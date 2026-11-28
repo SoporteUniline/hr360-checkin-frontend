@@ -10,10 +10,15 @@ import axios from "@/lib/axios";
 import Cookies from "js-cookie";
 import { contratosApi } from "@/lib/contratosApi";
 import { calculosLftApi } from "@/lib/calculosLftApi";
+import useSalarioMinimo from "../useSalarioMinimo";
 import {
   formularioVacio, formularioDesdeContrato, formularioParaDuplicar, formularioDesdeFicha, validarFormulario, cuerpoDeAlta, cambiosDeEdicion,
   hayCambios, queSePuedeEditar, pestanaDe,
 } from "@/lib/contratos/formularioContrato.mjs";
+import {
+  CAMPOS_JORNADA, jornadaDeFicha, aplicarJornada, avisoJornada, notaJornada, difiereDeJornada, fechasAntiguedad, leyDeRespuesta, textoVacacionesLey,
+  revisarVacaciones, revisarSalarioMinimo,
+} from "@/lib/contratos/condicionesContrato.mjs";
 
 const hoy = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
 const conToken = () => ({ headers: { Authorization: `Bearer ${Cookies.get("token")}` } });
@@ -50,6 +55,9 @@ export default function useFormularioContrato({ modo, id = null, duplicar = null
   const [intentado, setIntentado] = useState(false);
   const llenado = useRef(false);
   const vacacionesTocadas = useRef(false);
+  // (28/11/2026) Horas que RH escribió a mano: la jornada de la ficha nunca las pisa.
+  const horasTocadas = useRef(new Set());
+  const jornadaAplicadaA = useRef(null);
 
   // Llenar UNA vez (al llegar los datos); si después se vuelve a leer el contrato, lo capturado no se pisa.
   useEffect(() => {
@@ -82,19 +90,38 @@ export default function useFormularioContrato({ modo, id = null, duplicar = null
   const empleados = useMemo(() => catalogo.data?.empleados ?? [], [catalogo.data]);
   const persona = empleados.find((e) => e.id === form?.id_empleado) ?? null;
 
-  // Vacaciones de ley (art. 76, tabla 2023) a la fecha de inicio según la antigüedad; las calcula el servidor (motor LFT).
-  const ingreso = String(persona?.fecha_ingreso ?? contrato?.fecha_ingreso ?? "").slice(0, 10) || null;
-  const inicio = form?.fecha_inicio || "";
-  const ley = useSWR(inicio ? ["vacaciones-ley", ingreso, inicio] : null, () => calculosLftApi.vacacionesLey({ fechaIngreso: ingreso && ingreso <= inicio ? ingreso : inicio, fecha: inicio }), { revalidateOnFocus: false });
-  const vacacionesLey = useMemo(() => (ley.data?.dias ? { dias: Number(ley.data.dias), anio: ley.data.anio_servicio } : null), [ley.data]);
+  // (28/11/2026) La ficha de la persona elegida: su jornada (horario semanal y turno) y su fecha de ingreso.
+  const idPersona = form?.id_empleado || "";
+  const ficha = useSWR(idPersona ? ["contrato-ficha", idPersona] : null, () => axios.get(`/checador/empleados/${idPersona}`, conToken()).then((r) => r.data), { revalidateOnFocus: false });
+  const jornadaFicha = useMemo(() => jornadaDeFicha(ficha.data), [ficha.data]);
+  // Contrato NUEVO (también desde la ficha): al llegar la ficha se llenan entrada, salida y comida con su jornada, sin
+  // pisar lo que RH ya escribió. Al editar o duplicar se conservan las del contrato y solo se avisa si difieren.
+  useEffect(() => {
+    if (editar || duplicar || !jornadaFicha || !idPersona || jornadaAplicadaA.current === idPersona) return;
+    jornadaAplicadaA.current = idPersona;
+    setForm((f) => (f && f.id_empleado === idPersona ? aplicarJornada(f, jornadaFicha, horasTocadas.current) : f));
+  }, [editar, duplicar, jornadaFicha, idPersona]);
+
+  // Vacaciones de ley (art. 76, tabla 2023): las calcula el servidor (motor LFT) con la antigüedad de la persona, desde
+  // su fecha de ingreso hasta el inicio del contrato (o hoy, si todavía no hay inicio). Ver condicionesContrato.mjs.
+  const ingreso = String(ficha.data?.fecha_ingreso ?? persona?.fecha_ingreso ?? contrato?.fecha_ingreso ?? "").slice(0, 10) || null;
+  const fechas = fechasAntiguedad({ ingreso, inicio: form?.fecha_inicio || null, hoy: hoy() });
+  const esperarFicha = Boolean(idPersona) && ficha.isLoading;
+  const ley = useSWR(fechas && !esperarFicha ? ["vacaciones-ley", fechas.desde, fechas.hasta] : null,
+    () => calculosLftApi.vacacionesLey({ fechaIngreso: fechas.desde, fecha: fechas.hasta }), { revalidateOnFocus: false });
+  const vacacionesLey = useMemo(() => leyDeRespuesta(ley.data), [ley.data]);
   // En un contrato nuevo se proponen mientras RH no cambie el campo (como antes).
   useEffect(() => {
     if (editar || !vacacionesLey || vacacionesTocadas.current) return;
     autollenar("dias_vacaciones", String(vacacionesLey.dias), (x) => String(x.dias_vacaciones) !== String(vacacionesLey.dias));
   }, [editar, vacacionesLey]);
 
+  // Salario mínimo (la tabla del servidor y la zona de la empresa).
+  const minimo = useSalarioMinimo(idEmpresa, form?.fecha_inicio || hoy());
+
   const cambiar = (campo, valor) => {
     if (campo === "dias_vacaciones") vacacionesTocadas.current = true;
+    if (CAMPOS_JORNADA.includes(campo)) horasTocadas.current.add(campo);
     setForm((f) => {
       const nuevo = { ...f, [campo]: valor };
       if (campo === "id_empresa" && valor !== f.id_empresa) Object.assign(nuevo, { id_empleado: "", jefe_inmediato_id: "" });
@@ -147,5 +174,13 @@ export default function useFormularioContrato({ modo, id = null, duplicar = null
     cargando: (idFuente && detalle.isLoading) || !form, error: detalle.error ?? null, datos: detalle.data ?? null, contrato, mutarDetalle: detalle.mutate,
     form, original, cambiar, errores, faltantes, guardar, sucio, permiso, empleados, puestos: catalogo.data?.puestos ?? [], cargandoPersonas: catalogo.isLoading,
     persona, vacacionesLey,
+    // (28/11/2026) Lo que se llena o se revisa solo (condicionesContrato.mjs).
+    jornadaFicha,
+    notaJornada: jornadaFicha && form && !difiereDeJornada(form, jornadaFicha) ? notaJornada(jornadaFicha) : null,
+    avisoJornada: form ? avisoJornada(form, jornadaFicha) : null,
+    textoVacaciones: textoVacacionesLey(vacacionesLey, fechas),
+    revisarVacaciones: form && form.tipo_contrato !== "prestacion_servicios" ? revisarVacaciones(form.dias_vacaciones, vacacionesLey) : null,
+    revisarMinimo: form && !editar ? revisarSalarioMinimo({ salario: form.salario_base, periodicidad: form.periodicidad_pago, minimo }) : null,
+    minimo,
   };
 }

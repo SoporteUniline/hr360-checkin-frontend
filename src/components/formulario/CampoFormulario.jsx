@@ -25,19 +25,28 @@ export const CLASE_CONTROL_LINEA =
   "block w-full min-w-0 h-campo-linea rounded-none border-0 border-b border-borde-campo bg-transparent px-0 text-campo text-texto placeholder:text-texto-deshabilitado focus:border-brand focus:shadow-[inset_0_-1px_0_0_var(--adamia-blue)] focus:outline-none disabled:cursor-not-allowed disabled:border-dashed disabled:text-texto-secundario";
 export const CLASE_CONTROL_LINEA_ERROR =
   "border-peligro shadow-[inset_0_-1px_0_0_var(--adamia-peligro)] focus:border-peligro focus:shadow-[inset_0_-1px_0_0_var(--adamia-peligro)]";
+// (28/11/2026, estilo ADAMIA) Campo que hay que REVISAR (no es error: se puede guardar), p. ej. vacaciones por debajo de
+// la ley o un horario distinto al del turno: línea (o borde) ámbar de 2 px y el mensaje ámbar debajo.
+export const CLASE_CONTROL_LINEA_AVISO =
+  "border-revisar shadow-[inset_0_-1px_0_0_var(--adamia-revisar)] focus:border-revisar focus:shadow-[inset_0_-1px_0_0_var(--adamia-revisar)]";
+export const CLASE_CONTROL_AVISO = "border-2 border-revisar focus:border-revisar focus:ring-revisar/25";
 /** Para <textarea>: crece con el texto. */
 export const CLASE_TEXTO_LARGO = "h-auto min-h-28 py-3";
 /** Para <textarea> en línea: empieza de un renglón (como los demás campos) y crece con lo que se escribe. */
 export const CLASE_TEXTO_LARGO_LINEA = "h-auto min-h-campo-linea max-h-60 resize-none py-2 leading-normal [field-sizing:content]";
 
-/** Clases de un control. variante: "caja" (por omisión, el campo de siempre) o "linea" (solo línea abajo). */
-export const claseControl = (error = null, extra = "", variante = "caja") =>
+/**
+ * Clases de un control. variante: "caja" (el campo de siempre) o "linea" (solo línea abajo). aviso: true para el ámbar
+ * de «revisar» (el error gana si hay los dos).
+ */
+export const claseControl = (error = null, extra = "", variante = "caja", aviso = false) =>
   variante === "linea"
-    ? cn(CLASE_CONTROL_LINEA, error ? CLASE_CONTROL_LINEA_ERROR : "", extra)
-    : cn(CLASE_CONTROL, error ? CLASE_CONTROL_ERROR : "", extra);
+    ? cn(CLASE_CONTROL_LINEA, error ? CLASE_CONTROL_LINEA_ERROR : aviso ? CLASE_CONTROL_LINEA_AVISO : "", extra)
+    : cn(CLASE_CONTROL, error ? CLASE_CONTROL_ERROR : aviso ? CLASE_CONTROL_AVISO : "", extra);
 
-// Variante de los campos de todo un formulario (para no repetirla en cada campo). Hoy solo el contrato usa «linea»: el
-// dueño quiere evaluarla ahí antes de llevarla a las demás pantallas.
+// Variante de los campos de todo un formulario (para no repetirla en cada campo). (28/11/2026, estilo ADAMIA) El dueño
+// aprobó «linea» para todo el panel: PaginaFormulario la pone por omisión. Fuera de una página (ventana chica, filas
+// de una tabla) sigue «caja».
 const VarianteCampo = createContext("caja");
 /** <EstiloCampos variante="linea">…</EstiloCampos>: todos los CampoFormulario (y Dato) de adentro toman esa variante. */
 export function EstiloCampos({ variante = "caja", children }) {
@@ -48,7 +57,7 @@ export const useVarianteCampo = () => useContext(VarianteCampo);
 
 /**
  * Campo de formulario (28/11/2026, mockup aprobado; docs/sistema-diseno.md): etiqueta arriba (15 px en escritorio y
- * 17 en celular, peso 600, ligada con htmlFor/id), el control, y abajo la ayuda (gris) o el error (rojo). El error se anuncia al lector de pantalla con
+ * 17 en celular, peso 600, color #4b5270 del estilo ADAMIA, ligada con htmlFor/id), el control, y abajo la ayuda (gris) o el error (rojo). El error se anuncia al lector de pantalla con
  * aria-describedby y aria-invalid.
  *
  * Props:
@@ -57,6 +66,9 @@ export const useVarianteCampo = () => useContext(VarianteCampo);
  *   obligatorio  agrega el asterisco rojo y aria-required.
  *   ayuda        texto gris debajo (opcional).
  *   error        mensaje de error (opcional). Si hay error, la ayuda no se muestra.
+ *   aviso        (28/11/2026) mensaje ÁMBAR de «revisar» (opcional): no impide guardar. Si hay error, gana el error; si
+ *                hay aviso, la ayuda no se muestra (el aviso ya explica).
+ *   nota         (28/11/2026) un texto chico gris SIEMPRE visible debajo (p. ej. «Tomado de su turno «Matutino»»).
  *   variante     "caja" o "linea" (por omisión, la de <EstiloCampos>, y si no hay, "caja"). El control recibe además
  *                data-variante="linea" para que la lista nativa dibuje su flecha (globals.css).
  *   className    clases del contenedor (p. ej. `md:col-span-2` para ocupar todo el renglón).
@@ -69,16 +81,18 @@ export const useVarianteCampo = () => useContext(VarianteCampo);
  *     {(p) => <input {...p} value={puesto} onChange={(e) => setPuesto(e.target.value)} />}
  *   </CampoFormulario>
  */
-export default function CampoFormulario({ id, etiqueta, obligatorio = false, ayuda = null, error = null, variante = null, className = "", children }) {
+export default function CampoFormulario({ id, etiqueta, obligatorio = false, ayuda = null, error = null, aviso = null, nota = null, variante = null, className = "", children }) {
   const deFormulario = useVarianteCampo();
   const v = variante ?? deFormulario;
   const linea = v === "linea";
   const idAyuda = `${id}-ayuda`;
   const idError = `${id}-error`;
-  const describe = error ? idError : ayuda ? idAyuda : undefined;
+  const idAviso = `${id}-aviso`;
+  const idNota = `${id}-nota`;
+  const describe = [error ? idError : aviso ? idAviso : ayuda ? idAyuda : null, nota ? idNota : null].filter(Boolean).join(" ") || undefined;
   const props = {
     id,
-    className: claseControl(error, "", v),
+    className: claseControl(error, "", v, Boolean(aviso)),
     "aria-describedby": describe,
     "aria-invalid": error ? true : undefined,
     "aria-required": obligatorio || undefined,
@@ -86,14 +100,16 @@ export default function CampoFormulario({ id, etiqueta, obligatorio = false, ayu
   };
   return (
     <div className={cn("flex min-w-0 flex-col", linea ? "gap-1" : "gap-2 lg:gap-1.5", className)} data-campo={id}>
-      <label htmlFor={id} className="text-etiqueta font-semibold text-texto">
+      <label htmlFor={id} className="text-etiqueta font-semibold text-texto-apagado">
         {etiqueta}
         {obligatorio ? <span className="text-peligro-texto" aria-hidden="true"> *</span> : null}
       </label>
       {typeof children === "function" ? children(props) : children}
       {error
         ? <p id={idError} data-chico className="m-0 text-ayuda font-medium text-peligro-texto">{error}</p>
+        : aviso ? <p id={idAviso} data-chico data-revisar className="m-0 text-ayuda font-medium text-estado-aviso-texto">{aviso}</p>
         : ayuda ? <p id={idAyuda} data-chico className="m-0 text-ayuda text-texto-secundario">{ayuda}</p> : null}
+      {nota ? <p id={idNota} data-chico data-nota-campo className="m-0 text-ayuda text-texto-secundario">{nota}</p> : null}
     </div>
   );
 }

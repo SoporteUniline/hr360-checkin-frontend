@@ -174,3 +174,48 @@ export function horarioCorto(horario) {
   if (!/entrada/i.test(h) || horas.length < 2) return h;
   return `${horas[0]} a ${horas[1]}${horas.length >= 4 ? ` · comida ${horas[2]} a ${horas[3]}` : ""}`;
 }
+
+// ——— (28/11/2026, estilo ADAMIA, mockup «EstiloDetalle») Estado calculado y avisos del encabezado ———
+const diasEntre = (desde, hasta) => Math.round((Date.parse(`${hasta}T00:00:00Z`) - Date.parse(`${desde}T00:00:00Z`)) / 86400000);
+const fechaDMA = (f) => { const m = FECHA.exec(String(f ?? "")); return m ? `${m[3]}/${m[2]}/${m[1]}` : ""; };
+
+/**
+ * Estado del contrato CALCULADO con la fecha de fin (no solo el estatus guardado): un contrato «activo» cuya fecha de fin
+ * ya pasó está VENCIDO aunque nadie lo haya terminado. hoy: «AAAA-MM-DD» (Ciudad de México).
+ *   Terminado (gris) · Cancelado (gris) · Suspendido (ámbar) · Vencido (rojo, fin < hoy) · Por vencer (ámbar, 0–30 días)
+ *   · Vigente (verde).
+ * → { clave, texto, tono, dias } (dias: los que faltan para el fin, negativos si ya pasó; null sin fecha de fin).
+ */
+export function estadoCalculado(contrato, hoy) {
+  const e = String(contrato?.estatus ?? "").toLowerCase();
+  const fin = FECHA.test(String(contrato?.fecha_fin ?? "")) ? String(contrato.fecha_fin).slice(0, 10) : null;
+  const dias = fin && FECHA.test(String(hoy ?? "")) ? diasEntre(String(hoy).slice(0, 10), fin) : null;
+  if (e === "terminado") return { clave: "terminado", texto: "Terminado", tono: "neutro", dias };
+  if (e === "cancelado") return { clave: "cancelado", texto: "Cancelado", tono: "neutro", dias };
+  if (e === "suspendido") return { clave: "suspendido", texto: "Suspendido", tono: "aviso", dias };
+  if (dias != null && dias < 0) return { clave: "vencido", texto: "Vencido", tono: "error", dias };
+  if (dias != null && dias <= 30) return { clave: "por_vencer", texto: "Por vencer", tono: "aviso", dias };
+  return { clave: "vigente", texto: "Vigente", tono: "exito", dias };
+}
+
+/**
+ * Pastillas de la franja «Este contrato necesita atención» (solo las que aplican; vacía = no se muestra la franja).
+ * estado: estadoCalculado · firma: la del detalle · minimo: revisarSalarioMinimo(...) o null · vacaciones: { dias, ley }.
+ * → [{ clave, tono: "error" | "aviso", texto }]
+ */
+export function avisosDetalle({ contrato, estado, firma, minimo = null, vacaciones = null }) {
+  const abierto = !["terminado", "cancelado"].includes(estado?.clave);
+  const lista = [];
+  if (estado?.clave === "vencido") {
+    lista.push({ clave: "vencido", tono: "error", texto: `${contrato?.tipo_contrato === "prueba" ? "Prueba vencida" : "Venció"} el ${fechaDMA(contrato?.fecha_fin)}` });
+  } else if (estado?.clave === "por_vencer") {
+    lista.push({ clave: "por_vencer", tono: "aviso", texto: estado.dias === 0 ? "Vence hoy" : `Vence en ${estado.dias} ${estado.dias === 1 ? "día" : "días"}` });
+  }
+  if (minimo && abierto) lista.push({ clave: "minimo", tono: "error", texto: "Sueldo menor al mínimo" });
+  const r = firmaResumen(firma);
+  if (abierto && r.tono !== "exito") lista.push({ clave: "firma", tono: "aviso", texto: r.texto });
+  if (abierto && vacaciones?.ley && Number(vacaciones.dias) < Number(vacaciones.ley) && contrato?.tipo_contrato !== "prestacion_servicios") {
+    lista.push({ clave: "vacaciones", tono: "aviso", texto: "Vacaciones menores a la ley" });
+  }
+  return lista;
+}

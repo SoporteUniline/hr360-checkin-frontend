@@ -25,6 +25,53 @@ use; el contrato ya no. Ver la sección 9.
 > Regla de oro: los colores, alturas, letras y radios viven en **un solo lugar** (`src/app/globals.css`). Si el dueño
 > pide «botones más grandes» o «otro azul», se cambia ahí y cambia en todo el sistema.
 
+## 0. Estilo ADAMIA (28/11/2026, aprobado por el dueño, UNIVERSAL)
+
+El dueño aprobó el **«estilo ADAMIA»**, tomado de la página principal, para **todo el panel** (mockups
+`EstiloFormulario`, `EstiloDetalle` y, como referencia de tablas, `EstiloAsistencias`). Vive en las piezas compartidas:
+todo lo que usa `EncabezadoPagina`, `PaginaFormulario`, `SeccionFormulario` o `CampoFormulario` (contrato, permiso,
+acta, préstamo…) ya lo toma. **Sustituye** lo que más abajo diga «franja gris», «fondo #F9FAFB», «título de 26 px» o
+«índice y resumen» (eso queda como historia).
+
+| Pieza | Cómo se ve | Token / utilidad |
+|---|---|---|
+| Página | Fondo **blanco**, márgenes de 40 px en escritorio | `bg-white` (`PaginaFormulario`) |
+| Encabezado | **Sin franja**: «← Volver» azul, h1 en **Outfit** (la de los títulos de la página pública) de **34 px** (28 en celular), 700, -0.02em; descripción en #4b5270 | `font-titulo`, `text-titulo-pagina`, `text-texto-apagado` |
+| Sección / tarjeta | Fondo **#F5F6FB** (el `--soft` de la página principal), radio **20**, sin borde; ícono de lucide en un cuadro de 40 px (radio 12, #EAEFFF, ícono #2563eb), título Outfit 20/700 y subtítulo; adentro una **caja blanca de radio 14** con los campos o datos | `bg-suave`, `rounded-tarjeta`, `size-icono-seccion`, `rounded-icono-seccion`, `bg-icono-seccion`, `text-titulo-seccion`, `rounded-seccion` |
+| Campo | Variante **«línea»** (solo línea abajo) en toda página: azul al enfocar, **rojo** con error, **ámbar** si hay que revisar; etiqueta 600 en #4b5270 | `variante="linea"` (por omisión dentro de `PaginaFormulario`), `aviso=…`, `border-revisar` |
+| Dato destacado | El valor principal de una sección en grande (Outfit 30/34 px); el **dinero en azul** | `text-dato-destacado`, `DatoDestacado tono="dinero"` |
+| Etiqueta de estado | Redonda, sin emojis: verde #DCFCE7/#166534, ámbar #FEF3C7/#92400E, rojo #FEE2E2/#991B1B, azul **#EAEFFF**/#1E40AF, gris #F3F4F6/#374151 | `EtiquetaEstado tono=…` |
+| Botones | Los de siempre: 38 px en escritorio (48/56 en celular), **radio 10**, un solo azul por pantalla, Cancelar gris con contorno | `button.jsx` (`--adamia-radio-boton`: 10 también en escritorio) |
+
+**Legibilidad, sin bajar las reglas.** El mockup dibuja etiquetas y subtítulos de 14 px; aquí quedan en **15 px** en
+escritorio (17 en celular), que es el mínimo de `scripts/lib/reglasDiseno.mjs`: no se debilitó la regla por 1 px.
+
+**Piezas nuevas:**
+- `TarjetaAdamia` (`src/components/formulario/TarjetaAdamia.jsx`): el marco común (fondo suave, ícono, título y la
+  `CajaBlanca`). La usan `SeccionFormulario` y `SeccionDetalle`, así formulario y detalle se ven iguales.
+- `SeccionDetalle`, `ListaDetalle`, `DatoDetalle` y `DatoDestacado` (`src/components/detalle/SeccionDetalle.jsx`) para
+  las vistas de detalle en solo lectura.
+- `CampoFormulario` acepta `aviso` (mensaje ámbar de «revisar»: **no** impide guardar) y `nota` (texto gris fijo, p. ej.
+  «Tomado de su turno «Matutino»»). Clases sueltas: `claseControl(error, extra, variante, aviso)`.
+
+```jsx
+<PaginaFormulario data-vista="formulario-x" ancho="completo" encabezado={<EncabezadoPagina completo volver={{ href: "/panel/x", texto: "X" }} titulo="X nueva" descripcion="…" />} barra={…}>
+  <SeccionFormulario titulo="Sueldo y pago" descripcion="Lo que usa la nómina." icono={Banknote} columnas="auto" maxColumnas={3}>
+    <CampoFormulario id="x-dias" etiqueta="Días de vacaciones" aviso={menosQueLaLey ? "Revisar: la ley pide al menos 12 días." : null}
+      ayuda="Por ley le tocan 12 días (año 1 de antigüedad).">{(p) => <input {...p} type="number" />}</CampoFormulario>
+  </SeccionFormulario>
+</PaginaFormulario>
+
+<SeccionDetalle titulo="Sueldo y pago" subtitulo="Lo que usa la nómina" icono={Banknote} accion={<button …>Cambiar sueldo →</button>}>
+  <DatoDestacado etiqueta="Sueldo mensual" valor="$12,000" sufijo="al mes" tono="dinero" pastilla={{ tono: "error", texto: "Menor al mínimo" }} />
+  <ListaDetalle columnas={2}><DatoDetalle etiqueta="Pago" valor="Quincenal" /><DatoDetalle etiqueta="Diario" valor="$400.00" /></ListaDetalle>
+</SeccionDetalle>
+```
+
+Lo que sigue igual: `VentanaChica` (franja gris y campos de caja), las listas (tablas) y la ficha del empleado. Las
+tarjetas viejas de detalle (`TarjetaDetalle`: préstamo, nómina, bonos, revisar sueldos) siguen como estaban; se migran a
+`SeccionDetalle` cuando el dueño lo pida.
+
 ## 1. Tokens: dónde viven
 
 `src/app/globals.css` tiene tres partes:
@@ -42,8 +89,12 @@ use; el contrato ya no. Ver la sección 9.
 | `--adamia-blue` | `#2563eb` | `bg-brand`, `text-brand` | Azul ADAMIA: botón principal, enlaces, foco |
 | `--adamia-blue-hover` | `#1d4ed8` | `bg-brand-hover` | Azul al pasar el mouse |
 | `--adamia-navy` | `#080d36` | `text-navy` | Títulos (h1, h2) |
-| `--adamia-franja` | `#f3f4f6` | `bg-franja` | Encabezado de página y franja de cada sección |
-| `--adamia-bg-light` | `#f9fafb` | `bg-fondo-pagina` | Fondo de la página |
+| `--adamia-franja` | `#f3f4f6` | `bg-franja` | Franja de la ventana chica (desde el 28/11/2026 ya no en encabezados ni secciones) |
+| `--adamia-bg-light` | `#f9fafb` | `bg-fondo-pagina` | Fondo gris claro (la página ya es blanca: estilo ADAMIA) |
+| `--adamia-suave` | `#f5f6fb` | `bg-suave` | Sección o tarjeta (estilo ADAMIA) |
+| `--adamia-icono-seccion` | `#eaefff` | `bg-icono-seccion` | Cuadro del ícono de una sección |
+| `--adamia-texto-apagado` | `#4b5270` | `text-texto-apagado` | Etiquetas, subtítulos y descripción del encabezado |
+| `--adamia-revisar` | `#d97706` | `border-revisar` | Línea ámbar de un campo que hay que revisar |
 | `--adamia-borde` | `#e5e7eb` | `border-borde` | Bordes de tarjetas |
 | `--adamia-borde-campo` | `#d1d5db` | `border-borde-campo` | Borde de campos y botones con contorno |
 | `--adamia-texto` | `#111827` | `text-texto` | Texto normal |
@@ -57,7 +108,7 @@ use; el contrato ya no. Ver la sección 9.
 | `--adamia-paso-listo` | `#16a34a` | `bg-paso-listo` | Círculo ✓ del paso listo |
 
 **Estados** (fondo / texto): `exito` `#DCFCE7/#166534`, `aviso` `#FEF3C7/#92400E`, `error` `#FEE2E2/#991B1B`,
-`info` `#DBEAFE/#1E40AF`, `neutro` `#F3F4F6/#374151` → `bg-estado-exito text-estado-exito-texto`, etc.
+`info` `#EAEFFF/#1E40AF` (antes #DBEAFE), `neutro` `#F3F4F6/#374151` → `bg-estado-exito text-estado-exito-texto`, etc.
 **El color solo dice estado**; nunca se usa para decorar secciones (nada de fondos rosas, verdes o morados).
 **Sin degradados, nunca.**
 
@@ -92,9 +143,13 @@ mano; las utilidades ya cambian solas en 1024 px.
 | `--adamia-letra-campo` | 18 | **16** | `text-campo` |
 | `--adamia-letra-etiqueta` | 17 | **15** | `text-etiqueta` (en peso 600) |
 | `--adamia-letra-ayuda` | 16 | 15 | `text-ayuda` (ayuda y error debajo del campo) |
-| `--adamia-letra-titulo-seccion` | 20 | **18** | `text-titulo-seccion` (h2, peso 700) |
-| `--adamia-letra-titulo-pagina` | 26 | **26** | `text-titulo-pagina` (h1, peso 700, `letter-spacing: -0.02em`) |
-| `--adamia-radio-boton` | 10 | **8** | `rounded-boton` (botones y campos) |
+| `--adamia-letra-titulo-seccion` | 20 | **20** | `text-titulo-seccion` (h2 en Outfit, peso 700; 18 → 20 el 28/11/2026) |
+| `--adamia-letra-titulo-pagina` | 28 | **34** | `text-titulo-pagina` (h1 en Outfit, peso 700, `-0.02em`; 26 → 34 el 28/11/2026) |
+| `--adamia-radio-tarjeta` / `-icono-seccion` | 20 / 12 | 20 / 12 | `rounded-tarjeta`, `rounded-icono-seccion` |
+| `--adamia-alto-icono-seccion` | 40 | 40 | `size-icono-seccion` |
+| `--adamia-letra-dato-destacado` | 30 | **34** | `text-dato-destacado` (Outfit, 700) |
+| (letra de títulos) | Outfit | Outfit | `font-titulo` (en `@theme`: `--font-outfit` lo pone next/font en el `<body>`) |
+| `--adamia-radio-boton` | 10 | **10** | `rounded-boton` (botones y campos; 8 → 10 el 28/11/2026) |
 | `--adamia-radio-seccion` | 14 | 14 | `rounded-seccion` (tarjetas) |
 | `--adamia-ancho-resumen` | — | 300 | `w-resumen` (panel de resumen, desde 1200 px; 320 → 300 el 28/11/2026, con el índice a la izquierda) |
 
@@ -427,6 +482,18 @@ archivo no puede tener más casos que los anotados; cuando migres uno, corre `no
 Lo demás: ver la lista por módulo en `scripts/candado-diseno.excepciones.json`.
 
 ## 9. El contrato en una sola hoja (28/11/2026)
+
+> **Estilo ADAMIA (28/11/2026, lo vigente):** el contrato ya **no lleva índice ni resumen**: solo el formulario a todo lo
+> ancho (secciones con ícono, grilla de 4, 3, 2 o 1 columnas). La barra: Cancelar a la izquierda; a la derecha «Falta N
+> datos para guardar» y **«Guardar y ver contrato»**, que lleva al **detalle** del contrato creado o editado. Se llena
+> solo (`src/lib/contratos/condicionesContrato.mjs`): la **jornada** de la ficha («Tomado de su turno «X»»; ámbar
+> «Diferente al turno asignado (09:00–18:00…)» si RH la cambia; nunca pisa lo escrito a mano), las **vacaciones de
+> ley** con la antigüedad real («Por ley le tocan N días (año X de antigüedad)»; menos = «Revisar» ámbar, se puede
+> guardar) y el aviso **rojo** si el sueldo es menor al **salario mínimo** (tabla del servidor). El detalle
+> (`/panel/contratos/[id]`) va con `SeccionDetalle`: estado calculado (Vigente, Por vencer ≤ 30 días, Vencido,
+> Terminado), franja «Este contrato necesita atención», cuatro tarjetas y pestañas Historial · Firmas · Convenios de
+> sueldo · Documento. Lo de abajo es la versión anterior, como referencia.
+
 
 `src/app/panel/contratos/formulario/FormularioContrato.jsx` (nuevo, duplicar, desde la ficha y editar). Antes iba por
 pestañas de pasos (mockup v3); el dueño pidió «todo en una sola hoja hacia abajo, sin siguiente, siguiente»:

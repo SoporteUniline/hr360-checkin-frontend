@@ -30,7 +30,7 @@ export function Dato({ etiqueta, ayuda = null, className = "", children, ...prop
   const linea = useVarianteCampo() === "linea";
   return (
     <div className={cn("flex min-w-0 flex-col", linea ? "gap-1" : "gap-2", className)} {...props}>
-      <span className="text-etiqueta font-semibold text-texto">{etiqueta}</span>
+      <span className="text-etiqueta font-semibold text-texto-apagado">{etiqueta}</span>
       <span className={cn("flex items-center break-words font-bold text-texto", linea ? "min-h-campo-linea" : "min-h-campo")}>{children}</span>
       {ayuda ? <span data-chico className="text-ayuda text-texto-secundario">{ayuda}</span> : null}
     </div>

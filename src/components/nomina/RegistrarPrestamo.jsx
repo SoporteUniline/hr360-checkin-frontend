@@ -13,6 +13,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useSnackbar } from "notistack";
 import axios from "@/lib/axios";
 import { useGuardiaSalida } from "@/components/cambios/CambiosPendientes";
+import { HandCoins } from "lucide-react";
 import { BarraAccionesFormulario, EncabezadoPagina, PaginaFormulario, SeccionFormulario } from "@/components/formulario";
 import { mensajeError, SelectorEmpresa, useEmpresaNomina } from "./comun";
 import SelectorEmpleado from "./SelectorEmpleado";
@@ -81,7 +82,7 @@ export default function RegistrarPrestamo() {
         principal={{ texto: guardando ? "Guardando…" : "Registrar y enviar a firma", type: "submit", form: "formulario-prestamo", cargando: guardando }} />}
     >
       <form id="formulario-prestamo" onSubmit={alGuardar} noValidate aria-label="Registrar préstamo" className="max-w-3xl">
-        <SeccionFormulario titulo="Préstamo" descripcion="A quién, cuánto y en cuántos pagos se descuenta." columnas={1}>
+        <SeccionFormulario titulo="Préstamo" icono={HandCoins} descripcion="A quién, cuánto y en cuántos pagos se descuenta." columnas={1}>
           {empresa.empresas.length > 1 ? <SelectorEmpresa {...empresa} setIdEmpresa={(v) => { empresa.setIdEmpresa(v); setF({ ...f, id_empleado: "" }); }} /> : null}
           {empresa.idEmpresa ? <SelectorEmpleado idEmpresa={empresa.idEmpresa} value={f.id_empleado} onChange={(v) => setF({ ...f, id_empleado: v })} requerido grande /> : null}
           <div className="grid gap-5 sm:grid-cols-2">
