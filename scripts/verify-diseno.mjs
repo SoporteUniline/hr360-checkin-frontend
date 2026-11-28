@@ -98,7 +98,8 @@ try {
     await captura(page, `contrato-nuevo-${sufijo}`);
     if (!SOLO_CAPTURAS) {
       const enc = await estilo(page.locator("[data-encabezado-pagina]"));
-      assert.equal(enc.fondo, GRIS_FRANJA, "contrato: encabezado gris");
+      // (28/11/2026) El dueño pidió quitar la franja gris del contrato: encabezado sobre el fondo blanco de la página.
+      assert.equal(enc.fondo, "rgba(0, 0, 0, 0)", "contrato: encabezado sin franja gris");
       const h1 = await estilo(page.locator("[data-encabezado-pagina] h1"));
       assert.deepEqual([h1.letra, h1.peso], ["26px", "700"], "contrato: título de página de 26 px en 700");
       // Una sola hoja: las cinco secciones a la vista, sin pestañas ni «Continuar».
@@ -111,7 +112,7 @@ try {
       assert.equal(await indice.locator("[data-indice]").count(), 5);
       if (ancho >= 1200) assert.equal(Math.round((await page.locator("[data-indice-secciones]").boundingBox()).width), 232, "índice de 232 px");
       const seccion = await estilo(page.locator("[data-seccion-formulario] [data-franja]").first());
-      assert.equal(seccion.fondo, GRIS_FRANJA, "contrato: franja gris de la sección");
+      assert.equal(seccion.fondo, "rgb(255, 255, 255)", "contrato: título de sección sobre blanco, sin franja gris");
       // Campo «en línea» (pedido del dueño): sin caja, línea gris de 1 px abajo, 40 px en escritorio / 48 en celular.
       const linea = await page.locator("#ct-salario_base").evaluate((el) => { const st = getComputedStyle(el); return { alto: el.getBoundingClientRect().height, letra: st.fontSize, arriba: st.borderTopWidth, abajo: st.borderBottomWidth, colorAbajo: st.borderBottomColor, fondo: st.backgroundColor, radio: st.borderTopLeftRadius }; });
       assert.deepEqual([Math.round(linea.alto), linea.letra], movil ? [48, "18px"] : [40, "16px"], "contrato: campo en línea de 40/48 px con letra de 16/18");
