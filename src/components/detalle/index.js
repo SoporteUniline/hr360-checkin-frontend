@@ -8,3 +8,5 @@ export { default as FilaDato, ListaDatos } from "./FilaDato";
 export { default as LineaDeTiempo } from "./LineaDeTiempo";
 export { default as EstadoFirma } from "./EstadoFirma";
 export { Pastilla, TONOS } from "./tonos";
+// (28/11/2026, estilo ADAMIA) Tarjeta de detalle con ícono y caja blanca, dato y dato destacado.
+export { default as SeccionDetalle, DatoDetalle, DatoDestacado, ListaDetalle } from "./SeccionDetalle";

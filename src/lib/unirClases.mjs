@@ -10,11 +10,11 @@
 import { extendTailwindMerge } from "tailwind-merge";
 
 /** Alturas y anchos (h-*, w-*, size-*, min-h-*…): --spacing-* en globals.css. */
-export const TOKENS_TAMANO = ["boton", "boton-principal", "icono", "campo", "campo-linea", "relleno-campo", "resumen"];
+export const TOKENS_TAMANO = ["boton", "boton-principal", "icono", "campo", "campo-linea", "relleno-campo", "resumen", "icono-seccion"];
 /** Tamaños de letra (text-*): --text-* en globals.css. */
-export const TOKENS_LETRA = ["cuerpo", "boton", "boton-principal", "campo", "etiqueta", "ayuda", "titulo-seccion", "titulo-pagina"];
+export const TOKENS_LETRA = ["cuerpo", "boton", "boton-principal", "campo", "etiqueta", "ayuda", "titulo-seccion", "titulo-pagina", "dato-destacado"];
 /** Radios (rounded-*): --radius-* en globals.css. */
-export const TOKENS_RADIO = ["boton", "seccion"];
+export const TOKENS_RADIO = ["boton", "seccion", "tarjeta", "icono-seccion"];
 
 export const unirClases = extendTailwindMerge({
   extend: {

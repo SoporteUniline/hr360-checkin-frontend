@@ -32,7 +32,7 @@ function Campo({ etiqueta, grande = false, children }) {
   if (!etiqueta) return children;
   return (
     <div className={grande ? "flex min-w-0 flex-col gap-2" : "flex min-w-0 flex-col gap-1"}>
-      <span className={grande ? "text-etiqueta font-semibold text-texto" : "text-[12px] font-medium text-slate-500"} aria-hidden>{etiqueta}</span>
+      <span className={grande ? "text-etiqueta font-semibold text-texto-apagado" : "text-[12px] font-medium text-slate-500"} aria-hidden>{etiqueta}</span>
       {children}
     </div>
   );

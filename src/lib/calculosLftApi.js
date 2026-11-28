@@ -11,4 +11,9 @@ export const calculosLftApi = {
     const res = await axios.get("/checador/calculos-lft/publico/vacaciones-ley", { params: { fecha_ingreso: fechaIngreso, fecha } });
     return res.data;
   },
+  // (28/11/2026) Tabla de salarios mínimos por año y zona (la del motor del servidor). → { data: [{ anio, general, zlfn }], zonas }
+  async salariosMinimos() {
+    const res = await axios.get("/checador/calculos-lft/publico/salarios-minimos");
+    return res.data;
+  },
 };

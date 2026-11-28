@@ -1,6 +1,8 @@
 // app/layout.jsx
 // Tipografía oficial ADAMIA: Plus Jakarta Sans (28/11/2026, antes Inter). Variable CSS neutra: --font-adamia (src/fonts).
-import { plusJakartaSans } from "@/fonts";
+import { outfit, plusJakartaSans } from "@/fonts";
+// (28/11/2026, estilo ADAMIA) Outfit también en el panel (no solo en la página pública): es la letra de los títulos de
+// página y de sección (utilidad font-titulo, definida en @theme de globals.css).
 import "./globals.css";
 import { ClientProviders } from "@/app/ClientProviders";
 import GlobalThirdPartyScripts from "@/components/GlobalThirdPartyScripts";
@@ -57,7 +59,7 @@ export default function RootLayout({ children }) {
       </head>
 
       <body
-        className={`${plusJakartaSans.variable} antialiased`}
+        className={`${plusJakartaSans.variable} ${outfit.variable} antialiased`}
         style={{ fontFamily: "var(--font-adamia)" }}
       >
         <ClientProviders>{children}</ClientProviders>

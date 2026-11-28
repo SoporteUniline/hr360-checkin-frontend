@@ -1,5 +1,12 @@
 # Vistas de detalle (27/11/2026)
 
+
+> **Estilo ADAMIA (28/11/2026, aprobado por el dueño, mockup «EstiloDetalle»).** El detalle del contrato pasó a
+> `SeccionDetalle` / `DatoDestacado` / `DatoDetalle` (`src/components/detalle/SeccionDetalle.jsx`, ver
+> `docs/sistema-diseno.md` §0): página blanca, encabezado con el **estado calculado** con la fecha de fin
+> (`estadoCalculado`), franja de avisos solo si aplica (`avisosDetalle`, en `src/lib/contratos/detalleContrato.mjs`),
+> cuatro tarjetas y pestañas abajo (Historial · Firmas · Convenios de sueldo · Documento). `EncabezadoDetalle` y
+> `TarjetaDetalle` siguen en préstamo y nómina hasta que se migren.
 > Una **vista de detalle** es la pantalla principal al abrir un registro (un contrato, una persona, un permiso, un
 > finiquito, un acta). Reemplaza los diálogos de «Ver detalles» y los racimos de iconos en la fila. La primera es
 > **Contratos** (`/panel/contratos/[id]`, maquetas aprobadas «Main» y «ContratoMovil»); siguen Empleado 360, permisos,

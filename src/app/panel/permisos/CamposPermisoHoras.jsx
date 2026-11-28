@@ -20,7 +20,7 @@ const opcionGrande = (activa) =>
   }`;
 const ESTILO = {
   normal: { caja: "space-y-4 rounded-xl border border-slate-200 bg-slate-50/60 p-4", etiqueta: "text-sm font-medium text-gray-700", ayuda: "text-xs text-slate-500", ayudaOpcion: "block text-xs font-normal text-slate-500", opcion },
-  grande: { caja: "space-y-5", etiqueta: "text-etiqueta font-semibold text-texto", ayuda: "m-0 text-ayuda text-texto-secundario", ayudaOpcion: "block text-ayuda font-normal text-texto-secundario", opcion: opcionGrande },
+  grande: { caja: "space-y-5", etiqueta: "text-etiqueta font-semibold text-texto-apagado", ayuda: "m-0 text-ayuda text-texto-secundario", ayudaOpcion: "block text-ayuda font-normal text-texto-secundario", opcion: opcionGrande },
 };
 
 // Validación del formulario (mensajes para el usuario). Devuelve [] si todo está bien.

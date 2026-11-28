@@ -132,3 +132,32 @@ test("periodicidad por confirmar: cómo se paga hoy, cómo quedaría y las dos o
   assert.deepEqual(textoPeriodicidad({ ...p, periodicidad_guardada: null, periodicidad_como_dice: null, como_dice: null }).opciones.map((o) => o.decision), ["mensual"]);
   assert.deepEqual(textoPeriodicidad({ ...p, periodicidad_guardada: "mensual", periodicidad_como_dice: "Mensual" }).opciones.map((o) => o.texto), ["Es mensual (confirmar)"]);
 });
+
+// (28/11/2026, estilo ADAMIA) Estado calculado con la fecha de fin y la franja de avisos del detalle.
+import { estadoCalculado, avisosDetalle } from "../src/lib/contratos/detalleContrato.mjs";
+
+test("estado calculado: Vigente, Por vencer (≤ 30 días), Vencido y Terminado", () => {
+  const hoy = "2026-11-28";
+  assert.deepEqual(estadoCalculado({ estatus: "activo", fecha_fin: null }, hoy), { clave: "vigente", texto: "Vigente", tono: "exito", dias: null });
+  assert.equal(estadoCalculado({ estatus: "activo", fecha_fin: "2027-01-15" }, hoy).clave, "vigente", "48 días: vigente");
+  assert.deepEqual(estadoCalculado({ estatus: "activo", fecha_fin: "2026-12-28" }, hoy), { clave: "por_vencer", texto: "Por vencer", tono: "aviso", dias: 30 });
+  assert.equal(estadoCalculado({ estatus: "activo", fecha_fin: "2026-11-28" }, hoy).clave, "por_vencer", "vence hoy");
+  assert.deepEqual(estadoCalculado({ estatus: "Activo", fecha_fin: "2026-04-30" }, hoy), { clave: "vencido", texto: "Vencido", tono: "error", dias: -212 });
+  assert.equal(estadoCalculado({ estatus: "terminado", fecha_fin: "2026-04-30" }, hoy).texto, "Terminado", "terminado gana a vencido");
+  assert.equal(estadoCalculado({ estatus: "cancelado" }, hoy).tono, "neutro");
+  assert.equal(estadoCalculado({ estatus: "suspendido" }, hoy).texto, "Suspendido");
+});
+
+test("franja de avisos del detalle: solo lo que aplica", () => {
+  const hoy = "2026-11-28";
+  const vencido = { estatus: "activo", tipo_contrato: "prueba", fecha_fin: "2026-04-30" };
+  const a = avisosDetalle({ contrato: vencido, estado: estadoCalculado(vencido, hoy), firma: null, minimo: { mensaje: "x" }, vacaciones: { dias: 6, ley: 12 } });
+  assert.deepEqual(a.map((x) => [x.clave, x.tono, x.texto]), [
+    ["vencido", "error", "Prueba vencida el 30/04/2026"], ["minimo", "error", "Sueldo menor al mínimo"], ["firma", "aviso", "Sin firmar"], ["vacaciones", "aviso", "Vacaciones menores a la ley"],
+  ]);
+  const firmado = { empleado: { firmado: true }, empresa: { firmado: true } };
+  const vigente = { estatus: "activo", tipo_contrato: "indefinido", fecha_fin: null };
+  assert.deepEqual(avisosDetalle({ contrato: vigente, estado: estadoCalculado(vigente, hoy), firma: firmado, vacaciones: { dias: 14, ley: 12 } }), []);
+  const terminado = { estatus: "terminado", fecha_fin: "2026-04-30" };
+  assert.deepEqual(avisosDetalle({ contrato: terminado, estado: estadoCalculado(terminado, hoy), firma: null, minimo: { mensaje: "x" } }), [], "un contrato terminado no pide atención");
+});

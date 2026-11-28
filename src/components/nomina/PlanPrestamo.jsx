@@ -11,7 +11,7 @@ import { CLASE_CONTROL } from "@/components/formulario/CampoFormulario";
 
 // (28/11/2026) Campo y etiqueta del sistema de diseño (docs/sistema-diseno.md): salen de los tokens globales.
 export const CAMPO = CLASE_CONTROL;
-export const ETIQUETA = "grid content-start gap-2 text-etiqueta font-semibold text-texto";
+export const ETIQUETA = "grid content-start gap-2 text-etiqueta font-semibold text-texto-apagado";
 
 /** Entero ≥ 1 escrito en el campo «¿En cuántos pagos?» (o null). */
 export const pagosValidos = (v) => (/^\d+$/.test(String(v ?? "").trim()) && Number(v) >= 1 ? Number(v) : null);

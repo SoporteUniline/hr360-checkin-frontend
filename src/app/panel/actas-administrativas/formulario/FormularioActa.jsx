@@ -15,7 +15,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSWRConfig } from "swr";
 import { Controller } from "react-hook-form";
-import { PlusIcon, Search } from "lucide-react";
+import { CircleUser, ClipboardCheck, Gavel, MessageSquareQuote, PlusIcon, Search, TriangleAlert } from "lucide-react";
 import { useGuardiaSalida } from "@/components/cambios/CambiosPendientes";
 import {
   BarraAccionesFormulario, CampoFormulario, EncabezadoPagina, Lista, PaginaFormulario, PasosGuiados, SeccionFormulario, CLASE_TEXTO_LARGO,
@@ -117,7 +117,7 @@ export default function FormularioActa({ mode = "create", actaToEdit = null, dat
   };
   const tiposOpciones = (f.tiposActa || []).map((t) => ({ value: String(t.id_tipo_acta), label: `${t.nombre_tipo} (ID ${t.id_tipo_acta})` }));
   const Persona = (
-    <SeccionFormulario titulo="Persona y tipo de acta" columnas={1}>
+    <SeccionFormulario titulo="Persona y tipo de acta" icono={CircleUser} columnas={1}>
       {!editar ? (
         <CampoFormulario id={ID.empresa} etiqueta="Empresa" obligatorio error={error("empresa")}>
           {(p) => <Lista {...p} opciones={empresas} valor={valores.empresa} onCambio={f.cambiarEmpresa} vacio="Selecciona una empresa" />}
@@ -182,7 +182,7 @@ export default function FormularioActa({ mode = "create", actaToEdit = null, dat
 
   // ——— Paso 2: qué pasó ———
   const Hecho = (
-    <SeccionFormulario titulo="Qué pasó" descripcion="Cuándo y dónde fue, lo que pasó y quién lo vio.">
+    <SeccionFormulario titulo="Qué pasó" icono={TriangleAlert} descripcion="Cuándo y dónde fue, lo que pasó y quién lo vio.">
       <CampoFormulario id={ID.fechaIncidente} etiqueta="Fecha del incidente" obligatorio error={error("fechaIncidente")}>
         {(p) => <input {...p} type="date" {...form.register("fechaIncidente")} />}
       </CampoFormulario>
@@ -204,7 +204,7 @@ export default function FormularioActa({ mode = "create", actaToEdit = null, dat
   // ——— Paso 3: sanción y quién la elabora ———
   const autoElabora = !editar && f.autoElaboraDisponible;
   const Sancion = (
-    <SeccionFormulario titulo="Sanción y quién la elabora">
+    <SeccionFormulario titulo="Sanción y quién la elabora" icono={Gavel}>
       <CampoFormulario id={ID.sancion} etiqueta="Tipo de sanción" obligatorio error={error("sancion")} className="md:col-span-2">
         {(p) => <Lista {...p} opciones={SANCIONES.map((s) => ({ value: s, label: formatearTexto(s) }))} valor={valores.sancion}
           onCambio={(v) => form.setValue("sancion", v, { shouldDirty: true, shouldTouch: true })} vacio="Selecciona una sanción" />}
@@ -234,14 +234,14 @@ export default function FormularioActa({ mode = "create", actaToEdit = null, dat
         <Switch id={ID[name]} checked={field.value} onCheckedChange={field.onChange} aria-describedby={`${ID[name]}-ayuda`}
           className="mt-0.5 h-7 w-12 shrink-0 data-[state=checked]:bg-brand data-[state=unchecked]:bg-texto-deshabilitado [&>span]:size-6" />
         <div className="flex min-w-0 flex-col gap-1">
-          <label htmlFor={ID[name]} className="cursor-pointer text-etiqueta font-semibold text-texto">{etiqueta}</label>
+          <label htmlFor={ID[name]} className="cursor-pointer text-etiqueta font-semibold text-texto-apagado">{etiqueta}</label>
           <p id={`${ID[name]}-ayuda`} data-chico className="m-0 text-ayuda text-texto-secundario">{ayuda}</p>
         </div>
       </div>
     )} />
   );
   const Declaraciones = (
-    <SeccionFormulario titulo="Declaraciones" descripcion="Lo que dice la persona sobre los hechos.">
+    <SeccionFormulario titulo="Declaraciones" icono={MessageSquareQuote} descripcion="Lo que dice la persona sobre los hechos.">
       <CampoFormulario id={ID.descargo} etiqueta="Descargo del trabajador" ayuda="Opcional. La versión del empleado." className="md:col-span-2">
         {(p) => <textarea {...p} className={cn(p.className, CLASE_TEXTO_LARGO)} rows={4} {...form.register("descargo")} />}
       </CampoFormulario>
@@ -263,7 +263,7 @@ export default function FormularioActa({ mode = "create", actaToEdit = null, dat
     </div>
   );
   const bloque = (titulo, clave, filas) => (
-    <SeccionFormulario titulo={titulo} columnas={1}
+    <SeccionFormulario titulo={titulo} icono={ClipboardCheck} columnas={1}
       accion={<Button type="button" variant="outline" onClick={() => irAPaso(clave)}>Cambiar</Button>}>
       <dl className="m-0">{filas}</dl>
     </SeccionFormulario>
