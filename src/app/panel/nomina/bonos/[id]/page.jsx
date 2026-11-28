@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Kpi, mensajeError } from "@/components/nomina/comun";
 import { EncabezadoDetalle, Cargando, ErrorCarga, Tabla, celda } from "@/components/nomina/ModuloNomina";
 import FormConcepto, { CONDICION, FORMA } from "@/components/nomina/FormConcepto";
+import { textoSatConcepto } from "@/lib/nomina/formal.mjs";
 import { NombreEmpleado } from "@/components/empleado/FichaEmpleado";
 import { dinero } from "@/lib/nomina/nomina.mjs";
 
@@ -67,7 +68,7 @@ export default function DetalleBono() {
     <div className="space-y-5 p-1">
       <EncabezadoDetalle regreso="/panel/nomina/bonos" textoRegreso="Bonos y descuentos" icono={Settings2} titulo={c.nombre}
         subtitulo={`${c.tipo === "descuento" ? "Descuento" : "Bono"} · ${FORMA[c.forma]}${c.forma === "condicionado" ? ` (${CONDICION[c.condicion]})` : ""}`}
-        acciones={<Button variant="outline" onClick={() => setEditar({ ...c, valor: Number(c.valor), activo: Boolean(c.activo), para_todos: todos, condicion: c.condicion ?? "sin_faltas" })}><Pencil className="size-4" /> Editar</Button>} />
+        acciones={<Button variant="outline" onClick={() => setEditar({ ...c, valor: Number(c.valor), activo: Boolean(c.activo), para_todos: todos, condicion: c.condicion ?? "sin_faltas", clave_sat: c.clave_sat ?? "", trato_isr: c.trato_isr ?? "gravado" })}><Pencil className="size-4" /> Editar</Button>} />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Kpi titulo="Valor sugerido" valor={dinero(c.valor)} nota="cada persona puede tener el suyo" />
@@ -75,6 +76,8 @@ export default function DetalleBono() {
         <Kpi titulo="Quién" valor={todos ? "Todos" : "Asignado"} nota={todos ? "también quien entre después" : "solo a quien se le asigna"} />
         <Kpi titulo="Estado" valor={c.activo ? "Activo" : "Inactivo"} clase={c.activo ? "text-emerald-700" : "text-slate-500"} />
       </div>
+
+      {data.sat?.disponible ? <p className="text-base text-[#080d36]" data-clave-sat-detalle><b>Clave SAT:</b> {textoSatConcepto(c, data.sat)}</p> : null}
 
       {todos ? <p className="rounded-xl border border-blue-100 bg-blue-50/60 p-3 text-sm text-[#080d36]">Se lo ganan todos. Para que alguien no lo tenga, quítale la marca.</p> : null}
 
@@ -125,7 +128,7 @@ export default function DetalleBono() {
         </div>
       ) : null}
 
-      {editar ? <FormConcepto inicial={editar} idEmpresa={c.id_empresa} paraTodosDisponible={data.para_todos_disponible !== false} onCerrar={() => setEditar(null)} onGuardado={async () => { setEditar(null); await mutate(); }} /> : null}
+      {editar ? <FormConcepto inicial={editar} idEmpresa={c.id_empresa} paraTodosDisponible={data.para_todos_disponible !== false} sat={data.sat ?? null} onCerrar={() => setEditar(null)} onGuardado={async () => { setEditar(null); await mutate(); }} /> : null}
     </div>
   );
 }
