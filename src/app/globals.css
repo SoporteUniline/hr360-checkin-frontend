@@ -94,6 +94,19 @@
 
   --radius-boton: var(--adamia-radio-boton);
   --radius-seccion: var(--adamia-radio-seccion);
+  --radius-tarjeta: var(--adamia-radio-tarjeta);
+  --radius-icono-seccion: var(--adamia-radio-icono-seccion);
+  /* (28/11/2026, estilo ADAMIA) Colores y letra de títulos tomados de la página principal. */
+  --color-suave: var(--adamia-suave);
+  --color-icono-seccion: var(--adamia-icono-seccion);
+  --color-texto-apagado: var(--adamia-texto-apagado);
+  --color-revisar: var(--adamia-revisar);
+  /* La letra de títulos va aquí (inline) y no en :root: --font-outfit lo define next/font en el <body>, y un var() en
+     :root se resolvería antes de que exista. */
+  --font-titulo: var(--font-outfit), "Outfit", var(--font-adamia), system-ui, sans-serif;
+  --spacing-icono-seccion: var(--adamia-alto-icono-seccion);
+  --text-dato-destacado: var(--adamia-letra-dato-destacado);
+  --text-dato-destacado--line-height: 1.1;
 
   --text-cuerpo: var(--adamia-letra-cuerpo);
   --text-boton: var(--adamia-letra-boton);
@@ -141,7 +154,7 @@
   --adamia-estado-aviso-texto: #92400e;
   --adamia-estado-error: #fee2e2;
   --adamia-estado-error-texto: #991b1b;
-  --adamia-estado-info: #dbeafe;
+  --adamia-estado-info: #eaefff;     /* (28/11/2026, estilo ADAMIA) antes #dbeafe */
   --adamia-estado-info-texto: #1e40af;
   --adamia-estado-neutro: #f3f4f6;
   --adamia-estado-neutro-texto: #374151;
@@ -150,7 +163,16 @@
   --adamia-alto-boton-principal: 56px;
   --adamia-alto-icono: 44px;         /* botón de solo ícono: SOLO dentro de renglones de tabla */
   --adamia-radio-boton: 10px;
-  --adamia-radio-seccion: 14px;
+  --adamia-radio-seccion: 14px;      /* (28/11/2026, estilo ADAMIA) también la caja blanca de adentro de cada sección */
+  /* ——— Estilo ADAMIA (28/11/2026, aprobado por el dueño, tomado de la página principal; docs/sistema-diseno.md §0) ——— */
+  --adamia-suave: #f5f6fb;           /* fondo de cada sección / tarjeta (el --soft de la página principal) */
+  --adamia-icono-seccion: #eaefff;   /* cuadro del ícono de una sección (el ícono va en --adamia-blue) */
+  --adamia-texto-apagado: #4b5270;   /* etiquetas, subtítulos y descripción del encabezado (contraste 7.6:1 en blanco, 7:1 en #F5F6FB) */
+  --adamia-revisar: #d97706;         /* línea ámbar de un campo que hay que revisar (el texto va en --adamia-estado-aviso-texto) */
+  --adamia-radio-tarjeta: 20px;      /* sección o tarjeta (fondo #F5F6FB) */
+  --adamia-radio-icono-seccion: 12px;
+  --adamia-alto-icono-seccion: 40px;
+  --adamia-letra-dato-destacado: 30px; /* el valor principal de una sección (sueldo, horario, días) */
   --adamia-alto-campo: 56px;
   /* (28/11/2026) Campo «en línea» (solo una línea abajo, pedido del dueño para el contrato): un poco más bajo que el de
      caja porque no tiene relleno ni borde arriba. En celular, 48 para el dedo. */
@@ -166,7 +188,7 @@
   --adamia-letra-etiqueta: 17px;
   --adamia-letra-ayuda: 16px;
   --adamia-letra-titulo-seccion: 20px;
-  --adamia-letra-titulo-pagina: 26px;
+  --adamia-letra-titulo-pagina: 28px; /* (28/11/2026, estilo ADAMIA) Outfit; 34 en escritorio */
   --adamia-espaciado-titulo-pagina: -0.02em; /* el título de página va un poco apretado (mockup v3) */
   --adamia-ancho-resumen: 300px;     /* panel de resumen a la derecha de un formulario en página (desde 1200 px). (28/11/2026) 300 con el índice a la izquierda */
 
@@ -213,7 +235,7 @@
     --adamia-alto-boton: 38px;
     --adamia-alto-boton-principal: 38px;
     --adamia-alto-icono: 36px;
-    --adamia-radio-boton: 8px;
+    --adamia-radio-boton: 10px;       /* (28/11/2026, estilo ADAMIA) antes 8 */
     --adamia-alto-campo: 42px;
     --adamia-alto-campo-linea: 40px;
     --adamia-relleno-campo: 12px;
@@ -223,8 +245,9 @@
     --adamia-letra-campo: 16px;
     --adamia-letra-etiqueta: 15px;
     --adamia-letra-ayuda: 15px;
-    --adamia-letra-titulo-seccion: 18px;
-    --adamia-letra-titulo-pagina: 26px;
+    --adamia-letra-titulo-seccion: 20px; /* (28/11/2026, estilo ADAMIA) Outfit 20; antes 18 */
+    --adamia-letra-titulo-pagina: 34px;  /* (28/11/2026, estilo ADAMIA) Outfit 34; antes 26 */
+    --adamia-letra-dato-destacado: 34px;
   }
 }
 

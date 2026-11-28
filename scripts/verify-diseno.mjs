@@ -10,7 +10,7 @@
 //   · texto gris no más claro que #4B5563;
 //   · sin degradados y sin desborde horizontal;
 //   · la ventana chica (crear puesto) NO se cierra al hacer clic afuera (sí con Esc, Cancelar o la X).
-// Páginas: contrato nuevo y editar (una sola hoja: índice, grilla a todo el ancho, campos en línea y resumen), alta de empleado y la ventana «Nuevo puesto». El permiso y el acta en página
+// Páginas: contrato nuevo y editar (ESTILO ADAMIA, 28/11/2026: página blanca, título Outfit, secciones #F5F6FB con ícono, grilla a todo el ancho y campos en línea; sin índice ni resumen), alta de empleado y la ventana «Nuevo puesto». El permiso y el acta en página
 // se revisan con las mismas reglas (scripts/lib/reglasDiseno.mjs) en scripts/verify-permiso-acta-pagina.mjs.
 //
 // Uso (después de «NEXT_PUBLIC_RUTA_BACKEND=https://api.prueba.invalid/api npx next build»):
@@ -101,35 +101,37 @@ try {
       // (28/11/2026) El dueño pidió quitar la franja gris del contrato: encabezado sobre el fondo blanco de la página.
       assert.equal(enc.fondo, "rgba(0, 0, 0, 0)", "contrato: encabezado sin franja gris");
       const h1 = await estilo(page.locator("[data-encabezado-pagina] h1"));
-      assert.deepEqual([h1.letra, h1.peso], ["26px", "700"], "contrato: título de página de 26 px en 700");
+      // (28/11/2026, estilo ADAMIA) Título en Outfit de 34 px (28 en celular), 700; página blanca.
+      assert.deepEqual([h1.letra, h1.peso], [movil ? "28px" : "34px", "700"], "contrato: título de página de 34/28 px en 700");
+      assert.match(await page.locator("[data-encabezado-pagina] h1").evaluate((el) => getComputedStyle(el).fontFamily), /outfit/i, "contrato: título en Outfit");
+      assert.equal((await estilo(page.locator("[data-vista='formulario-contrato']"))).fondo, BLANCO, "contrato: página blanca");
       // Una sola hoja: las cinco secciones a la vista, sin pestañas ni «Continuar».
       assert.deepEqual(await page.locator("[data-seccion-formulario]").evaluateAll((els) => els.map((e) => e.dataset.panel)), ["persona", "sueldo", "jornada", "prestaciones", "documento"]);
       assert.equal(await page.locator("[data-pasos-pestanas], [data-pasos-movil], [data-accion='continuar'], [data-accion='atras']").count(), 0, "contrato: sin pasos ni Continuar/Atrás");
-      // Índice: columna a la izquierda desde 1200 px; con menos, pastillas arriba.
-      assert.equal(await page.locator("[data-indice-secciones]").isVisible(), ancho >= 1200, `contrato ${sufijo}: índice a la izquierda`);
-      assert.equal(await page.locator("[data-indice-compacto]").isVisible(), ancho < 1200, `contrato ${sufijo}: índice compacto arriba`);
-      const indice = page.locator(ancho >= 1200 ? "[data-indice-secciones]" : "[data-indice-compacto]");
-      assert.equal(await indice.locator("[data-indice]").count(), 5);
-      if (ancho >= 1200) assert.equal(Math.round((await page.locator("[data-indice-secciones]").boundingBox()).width), 232, "índice de 232 px");
-      const seccion = await estilo(page.locator("[data-seccion-formulario] [data-franja]").first());
-      assert.equal(seccion.fondo, "rgb(255, 255, 255)", "contrato: título de sección sobre blanco, sin franja gris");
+      // (28/11/2026, estilo ADAMIA) Sin índice ni resumen: solo el formulario a todo lo ancho.
+      assert.equal(await page.locator("[data-indice-secciones], [data-indice-compacto], [data-resumen-formulario], [data-resumen-plegable]").count(), 0, `contrato ${sufijo}: sin índice ni resumen`);
+      // Sección: tarjeta #F5F6FB de radio 20 sin borde, ícono de 40 px (radio 12, #EAEFFF, azul), título Outfit 20/700 y caja blanca de radio 14.
+      const sec = await page.locator("[data-seccion-formulario]").first().evaluate((el) => {
+        const s = getComputedStyle(el); const ic = el.querySelector("[data-icono-seccion]"); const i = getComputedStyle(ic); const h = getComputedStyle(el.querySelector("h2")); const c = getComputedStyle(el.querySelector("[data-caja-blanca]"));
+        return [s.backgroundColor, s.borderTopLeftRadius, s.borderTopWidth, Math.round(ic.getBoundingClientRect().width), i.borderTopLeftRadius, i.backgroundColor, i.color, h.fontSize, h.fontWeight, /outfit/i.test(h.fontFamily), c.backgroundColor, c.borderTopLeftRadius];
+      });
+      assert.deepEqual(sec, ["rgb(245, 246, 251)", "20px", "0px", 40, "12px", "rgb(234, 239, 255)", AZUL, "20px", "700", true, BLANCO, "14px"], `contrato ${sufijo}: sección estilo ADAMIA`);
+      const etiqueta = await estilo(page.locator("[data-campo='ct-salario_base'] label"));
+      assert.deepEqual([etiqueta.peso, await page.locator("[data-campo='ct-salario_base'] label").evaluate((el) => getComputedStyle(el).color)], ["600", "rgb(75, 82, 112)"], "contrato: etiqueta en 600 y #4b5270");
       // Campo «en línea» (pedido del dueño): sin caja, línea gris de 1 px abajo, 40 px en escritorio / 48 en celular.
       const linea = await page.locator("#ct-salario_base").evaluate((el) => { const st = getComputedStyle(el); return { alto: el.getBoundingClientRect().height, letra: st.fontSize, arriba: st.borderTopWidth, abajo: st.borderBottomWidth, colorAbajo: st.borderBottomColor, fondo: st.backgroundColor, radio: st.borderTopLeftRadius }; });
       assert.deepEqual([Math.round(linea.alto), linea.letra], movil ? [48, "18px"] : [40, "16px"], "contrato: campo en línea de 40/48 px con letra de 16/18");
       assert.deepEqual([linea.arriba, linea.abajo, linea.colorAbajo, linea.fondo, linea.radio], ["0px", "1px", BORDE_CAMPO, "rgba(0, 0, 0, 0)", "0px"], "contrato: solo línea abajo, sin caja");
       const barra = page.locator("[data-barra-formulario]");
-      await revisarBotones(barra, `contrato ${sufijo}`, { principal: "Guardar contrato", movil });
+      await revisarBotones(barra, `contrato ${sufijo}`, { principal: "Guardar y ver contrato", movil });
       await revisarDiseno(page, movil, `contrato nuevo ${sufijo}`);
       // Grilla que se acomoda al ancho de la TARJETA: 1, 2, 3 o 4 columnas (Persona y puesto, hasta 4).
-      const grilla = await page.locator("[data-panel='persona'] > div").last().evaluate((el) => ({ columnas: getComputedStyle(el).gridTemplateColumns.split(" ").length, ancho: el.closest("section").getBoundingClientRect().width }));
+      const grilla = await page.locator("[data-panel='persona'] [data-caja-blanca] > div").first().evaluate((el) => ({ columnas: getComputedStyle(el).gridTemplateColumns.split(" ").length, ancho: el.closest("[data-caja-blanca]").getBoundingClientRect().width }));
       const esperadas = grilla.ancho >= 960 ? 4 : grilla.ancho >= 672 ? 3 : grilla.ancho >= 416 ? 2 : 1;
       assert.equal(grilla.columnas, esperadas, `contrato ${sufijo}: ${esperadas} columnas con la tarjeta de ${Math.round(grilla.ancho)} px`);
       if (!movil) assert.ok(grilla.columnas >= 2, `contrato ${sufijo}: en escritorio, al menos 2 columnas (${grilla.columnas})`);
-      assert.equal(await page.locator("[data-resumen-formulario]").isVisible(), ancho >= 1200, `contrato ${sufijo}: resumen a la derecha`);
-      assert.equal(await page.locator("[data-resumen-plegable]").isVisible(), ancho < 1200, `contrato ${sufijo}: resumen plegable abajo`);
-      if (ancho >= 1200) assert.equal(Math.round((await page.locator("[data-resumen-formulario]").boundingBox()).width), 300, "resumen de 300 px");
       // Guardar vacío: el campo con error lleva la línea roja de 2 px (1 de borde + 1 de sombra) y el mensaje debajo.
-      await barra.getByRole("button", { name: "Guardar contrato" }).click();
+      await barra.getByRole("button", { name: "Guardar y ver contrato" }).click();
       await page.locator("#ct-salario_base-error").waitFor();
       const conError = await page.locator("#ct-salario_base").evaluate((el) => { const st = getComputedStyle(el); return [st.borderBottomColor, st.borderBottomWidth, st.boxShadow]; });
       assert.equal(conError[0], "rgb(220, 38, 38)", "con error, la línea en rojo #DC2626");
@@ -144,14 +146,10 @@ try {
     await dormir(600);
     await captura(page, `contrato-editar-${sufijo}`);
     if (!SOLO_CAPTURAS) {
-      const indice = page.locator(ancho >= 1200 ? "[data-indice-secciones]" : "[data-indice-compacto]");
-      assert.equal(await indice.locator("[data-completa]").count(), 5, "editar: las cinco secciones completas (✓)");
-      await revisarBotones(page.locator("[data-barra-formulario]"), `contrato editar ${sufijo}`, { principal: "Guardar cambios", movil });
+      assert.equal(await page.locator("[data-seccion-formulario] [data-icono-seccion]").count(), 5, "editar: las cinco secciones con su ícono");
+      await revisarBotones(page.locator("[data-barra-formulario]"), `contrato editar ${sufijo}`, { principal: "Guardar y ver contrato", movil });
       await revisarDiseno(page, movil, `contrato editar ${sufijo}`);
-      const resumen = page.locator(ancho >= 1200 ? "[data-resumen-formulario]" : "[data-resumen-plegable]");
-      if (ancho < 1200) await resumen.locator("summary").click();
-      assert.deepEqual(await resumen.locator("[data-resumen] dd").allInnerTexts(),
-        ["Persona Uno Demo", "Cajera · Ventas", "$12,000.00", "$6,000.00", "$400.00", "Diurna · 48 h a la semana · 08:00 a 16:00", "10 ene 2025", "Nada"]);
+      assert.equal(await page.locator("[data-indice-secciones], [data-resumen-formulario], [data-resumen-plegable]").count(), 0, "editar: sin índice ni resumen");
     }
 
     // 2. Alta de empleado (FormularioEmpleado).
@@ -212,7 +210,7 @@ try {
 
     assert.deepEqual(errores.filter((m) => !/ResizeObserver|hydrat/i.test(m)), [], `errores en la página (${sufijo})`);
     await ctx.close();
-    console.log(`✔ ${sufijo}: ${SOLO_CAPTURAS ? "capturas «antes»" : "contrato en una sola hoja (índice, campos en línea, error, botones), alta de empleado y ventana chica según el sistema de diseño"}`);
+    console.log(`✔ ${sufijo}: ${SOLO_CAPTURAS ? "capturas «antes»" : "contrato estilo ADAMIA (sin índice ni resumen, secciones #F5F6FB con ícono, título Outfit, campos en línea, error, botones), alta de empleado y ventana chica según el sistema de diseño"}`);
   }
   ok = true;
 } finally {

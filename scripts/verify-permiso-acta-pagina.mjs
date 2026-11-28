@@ -117,11 +117,16 @@ async function revisarBotones(barra, donde, principal, movil) {
 }
 async function encabezado(page, donde, titulo, movil) {
   const enc = await estilo(page.locator("[data-encabezado-pagina]"));
-  assert.equal(enc.fondo, GRIS_FRANJA, `${donde}: encabezado gris`);
+  // (28/11/2026, estilo ADAMIA) Encabezado sin franja gris, sobre la página blanca.
+  assert.equal(enc.fondo, "rgba(0, 0, 0, 0)", `${donde}: encabezado sin franja`);
   const h1 = page.locator("[data-encabezado-pagina] h1");
   assert.equal((await h1.innerText()).trim(), titulo, `${donde}: título`);
   const e = await estilo(h1);
-  assert.deepEqual([e.letra, e.peso], ["26px", "700"], `${donde}: h1 de 26 en 700`);
+  assert.deepEqual([e.letra, e.peso], [movil ? "28px" : "34px", "700"], `${donde}: h1 de 34 (28 en celular) en 700`);
+  assert.match(await h1.evaluate((el) => getComputedStyle(el).fontFamily), /outfit/i, `${donde}: h1 en Outfit`);
+  // Secciones: tarjeta #F5F6FB de radio 20, sin borde, con caja blanca adentro.
+  const sec = await page.locator("[data-seccion-formulario]").first().evaluate((el) => { const st = getComputedStyle(el); return [st.backgroundColor, st.borderTopLeftRadius, st.borderTopWidth, !!el.querySelector("[data-caja-blanca]")]; });
+  assert.deepEqual(sec, ["rgb(245, 246, 251)", "20px", "0px", true], `${donde}: secciones estilo ADAMIA`);
 }
 // Un aviso de notistack con ese texto.
 const aviso = (page, texto) => page.locator("#notistack-snackbar, [role=alert], .notistack-MuiContent").filter({ hasText: texto }).first();
@@ -140,7 +145,8 @@ const { base, firmar, cerrar } = await levantarNext();
 const browser = await chromium.launch({ args: ["--lang=es-MX"] });
 let ok = false;
 try {
-  for (const [ancho, alto, sufijo] of [[1440, 1000, "1440"], [390, 844, "390"]]) {
+  const ANCHOS = (process.env.ANCHOS || "1440,390").split(",").map(Number);
+  for (const [ancho, alto, sufijo] of ANCHOS.map((a) => [a, a < 1024 ? 844 : 1000, String(a)])) {
     const movil = ancho < 1024;
     const { ctx, page } = await contexto(browser, { base, ancho, alto, cookie: firmar("Recruiter", { id_usuario: 1 }), usuario: () => RH, manejar });
     const errores = [];
@@ -203,7 +209,8 @@ try {
     await vista.locator("#permiso-observaciones").fill("Trámite personal");
     await barraP.getByText("Tienes cambios sin guardar").waitFor({ timeout: 5000 });
     const campo = await estilo(vista.locator("#permiso-fecha-inicio"));
-    assert.deepEqual([Math.round(campo.alto), campo.letra], movil ? [56, "18px"] : [42, "16px"], `permiso ${sufijo}: campo de 42/56 px con letra de 16/18`);
+    // (28/11/2026, estilo ADAMIA) Los campos de una página van «en línea»: 40 px en escritorio y 48 en celular.
+    assert.deepEqual([Math.round(campo.alto), campo.letra], movil ? [48, "18px"] : [40, "16px"], `permiso ${sufijo}: campo en línea de 40/48 px con letra de 16/18`);
     const combo = await estilo(vista.getByLabel("Qué pasó"));
     assert.ok(combo.alto >= minimos(movil).campo - 0.5 && parseFloat(combo.letra) >= (movil ? 17 : 16), `permiso ${sufijo}: «Qué pasó» del alto de un campo (${combo.alto} px, ${combo.letra})`);
     await captura(page, `permiso-nuevo-lleno-${sufijo}`);
@@ -281,7 +288,10 @@ try {
     // Continuar sin empleado: error en el campo, se queda en el paso 1.
     await barraA.getByRole("button", { name: "Continuar" }).click();
     await page.locator("#acta-empleado-error").waitFor({ timeout: 5000 });
-    assert.equal((await estilo(page.locator("#acta-empleado"))).ancho, "2px", "campo con error: borde de 2 px");
+    // (28/11/2026, estilo ADAMIA) Campo en línea: con error la línea de abajo pasa a roja de 2 px (1 de borde + 1 de sombra).
+    const errLinea = await page.locator("#acta-empleado").evaluate((el) => { const st = getComputedStyle(el); return [st.borderBottomColor, st.borderBottomWidth, st.boxShadow]; });
+    assert.deepEqual(errLinea.slice(0, 2), ["rgb(220, 38, 38)", "1px"], "campo con error: línea roja");
+    assert.match(errLinea[2], /rgb\(220, 38, 38\)/, "campo con error: segundo píxel rojo (sombra interior)");
     await captura(page, `acta-nueva-error-${sufijo}`);
     await page.locator("#acta-empleado").fill("Uno");
     await page.getByRole("option", { name: "Persona Uno Demo" }).click();

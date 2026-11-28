@@ -12,7 +12,7 @@
 import { useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useSWRConfig } from "swr";
-import { Search } from "lucide-react";
+import { BadgeCheck, CalendarDays, MessageSquareText, Search, StickyNote, Users } from "lucide-react";
 import { useGuardiaSalida } from "@/components/cambios/CambiosPendientes";
 import {
   BarraAccionesFormulario, CampoFormulario, EncabezadoPagina, Lista, PaginaFormulario, SeccionFormulario, CLASE_TEXTO_LARGO, claseControl,
@@ -98,7 +98,7 @@ export default function FormularioPermiso({ editItem = null, idEmpresa = "all", 
           </div>
         ) : null}
 
-        <SeccionFormulario titulo={isEdit ? "Empresa y persona" : "Empresa y personas"} columnas={1}
+        <SeccionFormulario titulo={isEdit ? "Empresa y persona" : "Empresa y personas"} icono={Users} columnas={1}
           descripcion={isEdit ? null : "Puedes elegir a varias personas: a cada una se le registra el mismo permiso."}>
           <CampoFormulario id="permiso-empresa" etiqueta="Empresa" obligatorio ayuda={isEdit ? "La empresa de un permiso ya creado no se cambia." : null}>
             {(p) => (
@@ -115,7 +115,7 @@ export default function FormularioPermiso({ editItem = null, idEmpresa = "all", 
             </CampoFormulario>
           ) : (
             <div className="flex min-w-0 flex-col gap-2" data-campo="permiso-empleados">
-              <label htmlFor="permiso-buscar-empleado" className="text-etiqueta font-semibold text-texto">
+              <label htmlFor="permiso-buscar-empleado" className="text-etiqueta font-semibold text-texto-apagado">
                 Empleados<span className="text-peligro-texto" aria-hidden="true"> *</span>
               </label>
               <div className="relative">
@@ -148,17 +148,17 @@ export default function FormularioPermiso({ editItem = null, idEmpresa = "all", 
           )}
         </SeccionFormulario>
 
-        <SeccionFormulario titulo="Razón del permiso" descripcion="El motivo dice si el día es con o sin goce y qué pasa con las horas." columnas={1}>
+        <SeccionFormulario titulo="Razón del permiso" icono={MessageSquareText} descripcion="El motivo dice si el día es con o sin goce y qué pasa con las horas." columnas={1}>
           {/* Qué pasó + Motivo (el goce y las horas vienen del motivo). */}
           <CamposQuePaso grande tipos={tiposPermiso} idTipo={form.id_tipo_permiso} onTipo={f.elegirTipo} motivos={f.dataMotivos}
             par={form.par} onPar={f.cambiarPar} errorMotivo={hayError} />
         </SeccionFormulario>
 
-        <SeccionFormulario titulo="Cuándo" columnas={1}>
+        <SeccionFormulario titulo="Cuándo" icono={CalendarDays} columnas={1}>
           {/* Días completos o por horas (si el tipo abarca parte del día, ya lo dice el tipo). */}
           {f.parcial ? null : (
             <div className="flex min-w-0 flex-col gap-2">
-              <span className="text-etiqueta font-semibold text-texto" aria-hidden="true">Duración</span>
+              <span className="text-etiqueta font-semibold text-texto-apagado" aria-hidden="true">Duración</span>
               <div className="flex w-full flex-col gap-2 sm:flex-row" role="radiogroup" aria-label="Duración del permiso">
                 {[["dias", "Días completos"], ["horas", "Por horas"]].map(([valor, texto]) => (
                   <button key={valor} type="button" role="radio" aria-checked={form.modalidad === valor}
@@ -188,7 +188,7 @@ export default function FormularioPermiso({ editItem = null, idEmpresa = "all", 
         </SeccionFormulario>
 
         {isEdit ? (
-          <SeccionFormulario titulo="Estado" columnas={1}
+          <SeccionFormulario titulo="Estado" icono={BadgeCheck} columnas={1}
             descripcion={aprobado ? "Un permiso aprobado solo se puede cancelar." : "Aprobar, rechazar o cancelar se aplica al guardar."}>
             <CampoFormulario id="permiso-estado" etiqueta="Estado de la solicitud">
               {(p) => <Lista {...p} opciones={estados} valor={form.estado} onCambio={f.handleEstadoChange} />}
@@ -196,7 +196,7 @@ export default function FormularioPermiso({ editItem = null, idEmpresa = "all", 
           </SeccionFormulario>
         ) : null}
 
-        <SeccionFormulario titulo="Notas" columnas={1}>
+        <SeccionFormulario titulo="Notas" icono={StickyNote} columnas={1}>
           <CampoFormulario id="permiso-observaciones" etiqueta="Observaciones" ayuda="Opcional.">
             {(p) => <textarea {...p} rows={4} className={cn(p.className, CLASE_TEXTO_LARGO)} placeholder="Describe el motivo del permiso…"
               value={form.motivo} onChange={(e) => setForm((x) => ({ ...x, motivo: e.target.value }))} />}

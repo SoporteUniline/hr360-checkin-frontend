@@ -107,6 +107,8 @@ compilaste en una copia de trabajo.
 - Nada de degradados ni `font-extrabold`; títulos en 700 (el candado lo revisa).
 - Un solo botón principal azul por pantalla; Cancelar gris con contorno.
 - Más de 6 campos → página; hasta 6 y una idea → ventana chica. Las ventanas no se cierran al tocar afuera.
+- **Estilo ADAMIA** (28/11/2026, universal): página blanca, títulos en Outfit (`font-titulo`), secciones #F5F6FB con
+  ícono y caja blanca, campos en línea (ver `docs/sistema-diseno.md` §0).
 - Letra Plus Jakarta Sans (`var(--font-adamia)`). Letra de 16 px en escritorio y 17 en celular; botones de 38 px y
   campos de 42 en escritorio, botones de 48 (principal 56) y campos de 56 en celular (mockup v3; todo sale de los tokens).
 - No uses nombres de personas reales en datos de ejemplo ni en pruebas.

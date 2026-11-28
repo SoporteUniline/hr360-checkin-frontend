@@ -23,7 +23,7 @@ export default function CamposQuePaso({ tipos, idTipo, onTipo, motivos, par, onP
         esOtro={Boolean(motivo?.otro)} texto={par.texto} onTexto={(t) => onPar({ ...par, texto: t })} errorMotivo={errorMotivo && !motivo} grande={grande} />
       {rh && tipo && goce && r.clase !== "parcial" ? (
         <div className={grande ? "flex flex-col gap-2" : "flex flex-col gap-1"} data-goce-permiso>
-          <span className={grande ? "text-etiqueta font-semibold text-texto" : "text-[12px] font-medium text-slate-500"}>Goce del día</span>
+          <span className={grande ? "text-etiqueta font-semibold text-texto-apagado" : "text-[12px] font-medium text-slate-500"}>Goce del día</span>
           <GoceMotivo goce={goce} cambia={r.goceCambia} disabled={disabled} movil={movil} grande={grande} onCambio={(g) => onPar({ ...par, goce: g })}
             className={r.goceCambia ? "w-full sm:w-1/2 sm:pr-1.5" : grande ? "" : "h-9"} />
           <span data-chico={grande ? "" : undefined} className={grande ? "text-ayuda text-texto-secundario" : "text-[12px] text-slate-500"}>{r.clase === "ley" ? "Lo fija la ley." : r.goceCambia ? "Viene del motivo; puedes cambiarlo en este caso." : "Lo fija el motivo."}</span>
