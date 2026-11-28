@@ -299,7 +299,8 @@ try {
     await abrirEditar();
     // (28/11/2026) Sistema de diseño: encabezado gris; una sola hoja con el índice (✓ en las cinco secciones).
     const encE = await page.locator("[data-encabezado-pagina]").evaluate((el) => { const st = getComputedStyle(el); return [st.backgroundImage, st.backgroundColor]; });
-    assert.deepEqual(encE, ["none", "rgb(243, 244, 246)"], "editar: encabezado gris sin degradado");
+    // (28/11/2026) El dueño pidió quitar la franja gris: el encabezado va sobre el fondo blanco de la página (sin degradado).
+    assert.deepEqual(encE, ["none", "rgba(0, 0, 0, 0)"], "editar: encabezado sin franja gris ni degradado");
     assert.deepEqual(await page.locator("[data-seccion-formulario]").evaluateAll((els) => els.map((e) => e.dataset.panel)), ["persona", "sueldo", "jornada", "prestaciones", "documento"], "editar: las cinco secciones en una sola hoja");
     const indiceSel = ancho >= 1200 ? "[data-indice-secciones]" : "[data-indice-compacto]";
     assert.equal(await page.locator(`${indiceSel} [data-completa]`).count(), 5, "editar: el índice con ✓ en las cinco secciones");

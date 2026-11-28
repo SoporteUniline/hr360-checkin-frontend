@@ -42,14 +42,14 @@ export const RENGLON_COMPLETO = "col-span-full";
  *     <CampoFormulario id="clabe" etiqueta="CLABE" className={CAMPO_ANCHO}>{(p) => <input {...p} />}</CampoFormulario>
  *   </SeccionFormulario>
  */
-export default function SeccionFormulario({ titulo, descripcion = null, accion = null, columnas = 2, maxColumnas = 4, className = "", children, ...resto }) {
+export default function SeccionFormulario({ titulo, descripcion = null, accion = null, columnas = 2, maxColumnas = 4, franja = true, className = "", children, ...resto }) {
   const id = useId();
   const compacta = columnas === "auto";
   const grilla = compacta ? AUTO[maxColumnas] ?? AUTO[4] : COLUMNAS[columnas] ?? COLUMNAS[2];
   return (
     <section data-seccion-formulario data-columnas={columnas} aria-labelledby={id}
       className={cn("min-w-0 overflow-hidden rounded-seccion border border-borde bg-white scroll-mt-20 min-[75rem]:scroll-mt-4", compacta && "@container")} {...resto}>
-      <div data-franja className={cn("flex flex-wrap items-start justify-between gap-3 border-b border-borde bg-franja px-4 py-3.5", compacta ? "lg:px-5 lg:py-3" : "lg:px-7 lg:py-4")}>
+      <div data-franja className={cn("flex flex-wrap items-start justify-between gap-3 border-b border-borde px-4 py-3.5", franja ? "bg-franja" : "bg-white", compacta ? "lg:px-5 lg:py-3" : "lg:px-7 lg:py-4")}>
         <div className={cn("min-w-0", compacta && "lg:flex lg:flex-wrap lg:items-baseline lg:gap-x-3")}>
           <h2 id={id} className="m-0 text-titulo-seccion font-bold leading-snug text-navy">{titulo}</h2>
           {descripcion ? <p className={cn("m-0 mt-1 text-cuerpo text-texto-secundario", compacta && "lg:mt-0")}>{descripcion}</p> : null}

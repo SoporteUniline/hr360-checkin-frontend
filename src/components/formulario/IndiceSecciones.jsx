@@ -88,7 +88,7 @@ export default function IndiceSecciones({ secciones = [], titulo = "Secciones", 
       <a
         key={s.clave}
         href={`#${anclaSeccion(s.clave)}`}
-        onClick={(e) => { e.preventDefault(); irASeccion(s.clave); }}
+        onClick={(e) => { e.preventDefault(); e.currentTarget.blur(); irASeccion(s.clave); }}
         aria-current={activa ? "location" : undefined}
         data-indice={s.clave}
         data-activa={activa || undefined}

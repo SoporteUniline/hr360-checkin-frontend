@@ -158,7 +158,7 @@ export default function FormularioContrato({ modo, id = null, duplicar = null, i
 
   // ——— Secciones, una debajo de otra ———
   const Persona = (
-    <SeccionFormulario id={anclaSeccion("persona")} titulo="Persona y puesto" descripcion="Quién firma el contrato y qué hará." columnas="auto" maxColumnas={4} data-panel="persona">
+    <SeccionFormulario franja={false} id={anclaSeccion("persona")} titulo="Persona y puesto" descripcion="Quién firma el contrato y qué hará." columnas="auto" maxColumnas={4} data-panel="persona">
       {editar ? (
         <>
           <Dato etiqueta="Persona" className={CAMPO_ANCHO} ayuda="La persona no se cambia: para otra, crea un contrato nuevo.">
@@ -205,7 +205,7 @@ export default function FormularioContrato({ modo, id = null, duplicar = null, i
   const tarjeta = editar ? sueldoTarjeta(f.datos?.sueldo) : null;
   const vigente = String(contrato?.estatus ?? "").toLowerCase() === "activo";
   const Sueldo = editar ? (
-    <SeccionFormulario id={anclaSeccion("sueldo")} titulo="Sueldo y pago" descripcion="El sueldo que usan la nómina, los finiquitos y los aguinaldos." columnas="auto" data-panel="sueldo">
+    <SeccionFormulario franja={false} id={anclaSeccion("sueldo")} titulo="Sueldo y pago" descripcion="El sueldo que usan la nómina, los finiquitos y los aguinaldos." columnas="auto" data-panel="sueldo">
       <div className="col-span-full flex flex-col gap-3 @[42rem]:flex-row @[42rem]:items-center @[42rem]:justify-between @[42rem]:gap-6" data-sueldo-solo-lectura>
         <div className="flex min-w-0 flex-col gap-1">
           {tarjeta ? (
@@ -222,7 +222,7 @@ export default function FormularioContrato({ modo, id = null, duplicar = null, i
       </div>
     </SeccionFormulario>
   ) : (
-    <SeccionFormulario id={anclaSeccion("sueldo")} titulo="Sueldo y pago" descripcion="Lo que gana la persona y cada cuándo se le paga." columnas="auto" maxColumnas={3} data-panel="sueldo">
+    <SeccionFormulario franja={false} id={anclaSeccion("sueldo")} titulo="Sueldo y pago" descripcion="Lo que gana la persona y cada cuándo se le paga." columnas="auto" maxColumnas={3} data-panel="sueldo">
       {form.periodicidadOrigen ? (
         <Nota tono="aviso" data-aviso-periodicidad className={RENGLON_COMPLETO}>
           El contrato que estás duplicando guarda la periodicidad «{form.periodicidadOrigen}» y los cálculos de la nómina la leen como mensual
@@ -233,7 +233,7 @@ export default function FormularioContrato({ modo, id = null, duplicar = null, i
         {(p) => <Lista {...p} opciones={PERIODOS} valor={valor("periodicidad_pago")} onCambio={alCambiar("periodicidad_pago")} vacio="Elige una opción" />}
       </Campo>
       <Campo id="ct-salario_base" obligatorio etiqueta={`Sueldo ${porPeriodo(form.periodicidad_pago) || "por periodo"}`} error={errorDe("salario_base")}
-        ayuda="Lo que gana en cada periodo de pago, antes de impuestos.">
+        ayuda={`Lo que gana ${porPeriodo(form.periodicidad_pago) || "en cada periodo de pago"}, antes de impuestos.`}>
         {(p) => <input {...p} type="number" inputMode="decimal" min="0" step="0.01" placeholder="0.00" value={valor("salario_base")} onChange={alCambiar("salario_base")} />}
       </Campo>
       <Campo id="ct-moneda" etiqueta="Moneda" obligatorio error={errorDe("moneda")} className={TERCERO_A_LO_ANCHO}>
@@ -252,7 +252,7 @@ export default function FormularioContrato({ modo, id = null, duplicar = null, i
     </div>
   );
   const Jornada = (
-    <SeccionFormulario id={anclaSeccion("jornada")} titulo="Jornada y horario" descripcion="Cuántas horas trabaja y en qué horario." columnas="auto" maxColumnas={4} data-panel="jornada"
+    <SeccionFormulario franja={false} id={anclaSeccion("jornada")} titulo="Jornada y horario" descripcion="Cuántas horas trabaja y en qué horario." columnas="auto" maxColumnas={4} data-panel="jornada"
       // Las dos horas de un renglón necesitan ~260 px para no cortar «09:00 a. m.»: de 416 a 672 px van a lo ancho; de 672
       // a 960, dos por renglón; desde 960, cuatro con las horas más anchas que «Horas a la semana».
       className="@[42rem]:grid-cols-2 @[60rem]:grid-cols-[1fr_0.6fr_1.2fr_1.2fr]">
@@ -277,11 +277,11 @@ export default function FormularioContrato({ modo, id = null, duplicar = null, i
   );
 
   const Prestaciones = servicios ? (
-    <SeccionFormulario id={anclaSeccion("prestaciones")} titulo="Prestaciones" columnas="auto" data-panel="prestaciones">
+    <SeccionFormulario franja={false} id={anclaSeccion("prestaciones")} titulo="Prestaciones" columnas="auto" data-panel="prestaciones">
       <Nota className={RENGLON_COMPLETO}>La prestación de servicios no es una relación laboral: no lleva vacaciones, prima vacacional ni aguinaldo de ley.</Nota>
     </SeccionFormulario>
   ) : (
-    <SeccionFormulario id={anclaSeccion("prestaciones")} titulo="Prestaciones" descripcion="Lo que la ley pide como mínimo, o más si tu empresa lo da." columnas="auto" maxColumnas={3} data-panel="prestaciones">
+    <SeccionFormulario franja={false} id={anclaSeccion("prestaciones")} titulo="Prestaciones" descripcion="Lo que la ley pide como mínimo, o más si tu empresa lo da." columnas="auto" maxColumnas={3} data-panel="prestaciones">
       <Campo id="ct-dias_vacaciones" etiqueta="Días de vacaciones" error={errorDe("dias_vacaciones")}
         ayuda={f.vacacionesLey ? `La ley pide ${f.vacacionesLey.dias} días en el año ${f.vacacionesLey.anio} (art. 76). Puedes dar más.` : "La ley pide 12 días el primer año, 14 el segundo… (art. 76)."}>
         {(p) => <input {...p} type="number" inputMode="numeric" min="0" value={valor("dias_vacaciones")} onChange={alCambiar("dias_vacaciones")} disabled={soloLectura} />}
@@ -299,7 +299,7 @@ export default function FormularioContrato({ modo, id = null, duplicar = null, i
   );
 
   const Documento = (
-    <SeccionFormulario id={anclaSeccion("documento")} titulo="Documento" descripcion="Tipo de contrato, fechas y la causa u obra." columnas="auto" maxColumnas={3} data-panel="documento">
+    <SeccionFormulario franja={false} id={anclaSeccion("documento")} titulo="Documento" descripcion="Tipo de contrato, fechas y la causa u obra." columnas="auto" maxColumnas={3} data-panel="documento">
       <Campo id="ct-tipo_contrato" etiqueta="Tipo de contrato" obligatorio error={errorDe("tipo_contrato")} ayuda="Con el tipo se elige la plantilla del documento.">
         {(p) => <Lista {...p} opciones={TIPOS_OPCIONES} valor={valor("tipo_contrato")} onCambio={alCambiar("tipo_contrato")} vacio={form.tipo_contrato ? null : "Elige el tipo"} disabled={soloLectura} />}
       </Campo>
@@ -346,6 +346,7 @@ export default function FormularioContrato({ modo, id = null, duplicar = null, i
   const encabezado = (
     <EncabezadoPagina
       completo
+      fondo="ninguno"
       className="lg:px-8 lg:py-4"
       volver={{ href: volverA, texto: editar || duplicar ? `Contrato ${contrato?.folio ?? ""}` : "Contratos" }}
       titulo={editar ? nombre || "Contrato" : duplicar ? `Duplicar contrato ${contrato?.folio ?? ""}` : "Contrato nuevo"}
@@ -367,14 +368,14 @@ export default function FormularioContrato({ modo, id = null, duplicar = null, i
 
   return (
     <EstiloCampos variante="linea">
-      <PaginaFormulario
+      <PaginaFormulario fondo="blanco"
         data-vista="formulario-contrato"
         data-modo={modo}
         ancho="completo"
         encabezado={encabezado}
         barra={barra}
         indice={<IndiceSecciones secciones={secciones} />}
-        resumen={<ResumenFormulario filas={resumen.filas} faltan={soloLectura ? null : faltanTextos(f.faltantes)} nota={resumen.nota} />}
+        resumen={<ResumenFormulario franja={false} filas={resumen.filas} faltan={soloLectura ? null : faltanTextos(f.faltantes)} nota={resumen.nota} />}
       >
         {soloLectura ? <Nota tono="aviso" role="status" data-no-editable>{permiso.motivo}</Nota> : null}
         {errorServidor ? <Nota tono="error" role="alert" data-error-servidor>{errorServidor}</Nota> : null}

@@ -93,7 +93,7 @@ export function resumenContrato({ form = {}, nombrePersona = "", sueldoServidor 
   return {
     filas: [
       { clave: "persona", etiqueta: "Persona", valor: nombrePersona || "" },
-      { clave: "puesto", etiqueta: "Puesto", valor: [form.puesto, form.departamento].map((x) => String(x ?? "").trim()).filter(Boolean).join(" · ") },
+      { clave: "puesto", etiqueta: "Puesto", valor: [...new Set([form.puesto, form.departamento].map((x) => String(x ?? "").trim()).filter(Boolean))].join(" · ") },
       ...sueldo.filas,
       { clave: "jornada", etiqueta: "Jornada", valor: jornadaTexto(form) },
       { clave: "inicio", etiqueta: "Inicia el", valor: fechaCorta(form.fecha_inicio) },

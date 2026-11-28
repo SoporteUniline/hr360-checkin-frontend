@@ -25,11 +25,11 @@ import { cn } from "@/lib/utils";
  *     <SeccionFormulario titulo="Datos de la vacante" columnas="auto">…</SeccionFormulario>
  *   </PaginaFormulario>
  */
-export default function PaginaFormulario({ encabezado = null, barra = null, resumen = null, indice = null, ancho = "normal", children, className = "", ...resto }) {
+export default function PaginaFormulario({ encabezado = null, barra = null, resumen = null, indice = null, ancho = "normal", fondo = "gris", children, className = "", ...resto }) {
   const completo = ancho === "completo";
   const margen = completo ? "px-4 py-4 lg:px-8 lg:py-6" : "px-4 py-4 lg:px-12 lg:py-8";
   return (
-    <div className={cn("-m-5 flex min-h-[calc(100dvh-4rem)] flex-col bg-fondo-pagina text-cuerpo text-texto", className)} data-ancho={ancho} {...resto}>
+    <div className={cn("-m-5 flex min-h-[calc(100dvh-4rem)] flex-col text-cuerpo text-texto", fondo === "blanco" ? "bg-white" : "bg-fondo-pagina", className)} data-ancho={ancho} {...resto}>
       {encabezado}
       {resumen || indice ? (
         <div className={cn("flex flex-1 flex-col gap-4 min-[75rem]:flex-row min-[75rem]:items-start min-[75rem]:gap-5", margen)}>

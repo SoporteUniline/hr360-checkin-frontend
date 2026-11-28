@@ -33,15 +33,18 @@ export default function EncabezadoPagina({
   completo = false,
   className = "",
   icono = null,
+  // (28/11/2026) fondo="ninguno": sin franja gris ni línea; el título va directo sobre el fondo de la página (como la página principal).
+  fondo = "franja",
 }) {
   const texto = descripcion ?? subtitulo;
   return (
     <header
       data-encabezado-pagina
       className={cn(
-        "flex flex-col gap-4 bg-franja lg:flex-row lg:items-center lg:justify-between lg:gap-6",
+        "flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between lg:gap-6",
+        fondo === "ninguno" ? "bg-transparent" : "bg-franja",
         completo
-          ? "border-b border-borde px-4 pb-[18px] pt-4 lg:px-12 lg:py-6"
+          ? cn(fondo !== "ninguno" && "border-b border-borde", "px-4 pb-[18px] pt-4 lg:px-12 lg:py-6")
           : "rounded-seccion border border-borde px-4 py-4 lg:px-6 lg:py-5",
         className,
       )}
