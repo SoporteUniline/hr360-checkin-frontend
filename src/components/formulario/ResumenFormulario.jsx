@@ -51,18 +51,19 @@ function Datos({ filas, faltan, nota }) {
  *   <PaginaFormulario … resumen={<ResumenFormulario filas={[{ etiqueta: "Persona", valor: "Persona Uno Demo" },
  *     { etiqueta: "Por quincena", valor: "$6,000.00", destacado: true }]} faltan={["CLABE"]} />}>
  */
-export default function ResumenFormulario({ titulo = "Resumen", filas = [], faltan = null, nota = null }) {
+export default function ResumenFormulario({ titulo = "Resumen", filas = [], faltan = null, nota = null, franja = true }) {
+  const fondo = franja ? "bg-franja" : "bg-white";
   const id = useId();
   return (
     <>
       <aside aria-labelledby={id} data-resumen-formulario className="hidden w-resumen shrink-0 self-start overflow-hidden rounded-seccion border border-borde bg-white min-[75rem]:sticky min-[75rem]:top-4 min-[75rem]:block">
-        <div className="border-b border-borde bg-franja px-5 py-3">
+        <div className={`border-b border-borde ${fondo} px-5 py-3`}>
           <h2 id={id} className="m-0 text-titulo-seccion font-bold leading-snug text-navy">{titulo}</h2>
         </div>
         <Datos filas={filas} faltan={faltan} nota={nota} />
       </aside>
       <details data-resumen-plegable className="group overflow-hidden rounded-seccion border border-borde bg-white min-[75rem]:hidden">
-        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 bg-franja px-4 py-3 font-bold text-navy [&::-webkit-details-marker]:hidden">
+        <summary className={`flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 ${fondo} px-4 py-3 font-bold text-navy [&::-webkit-details-marker]:hidden`}>
           <span>
             {titulo}
             {faltan?.length ? <span className="font-semibold text-peligro-texto"> · Falta {faltan.length === 1 ? "1 dato" : `${faltan.length} datos`}</span> : null}
