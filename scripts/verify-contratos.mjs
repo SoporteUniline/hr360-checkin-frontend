@@ -262,7 +262,9 @@ const { base, firmar, cerrar } = await levantarNext();
 const browser = await chromium.launch({ args: ["--lang=es-MX"] });
 let ok = false;
 try {
-  for (const [ancho, alto, sufijo] of [[1440, 1000, "1440"], [390, 844, "390"], [360, 780, "360"]].filter(([a]) => !process.env.SOLO_ANCHO || String(a) === process.env.SOLO_ANCHO)) {
+  // ANCHOS=1920,1366 para capturas en otros anchos (por omisión 1440, 390 y 360).
+  const ANCHOS = process.env.ANCHOS ? process.env.ANCHOS.split(",").map((x) => [Number(x), Number(x) < 1024 ? 844 : 1000, x]) : [[1440, 1000, "1440"], [390, 844, "390"], [360, 780, "360"]];
+  for (const [ancho, alto, sufijo] of ANCHOS.filter(([a]) => !process.env.SOLO_ANCHO || String(a) === process.env.SOLO_ANCHO)) {
     E = estadoInicial();
     const movil = ancho < 1024;
     const completo = ancho !== 360;
