@@ -37,6 +37,9 @@ import { filtrarOpciones, moverActiva, opcionesParaMostrar, puedeOfrecerCrear } 
  *   sinResultados  texto cuando nada coincide (por omisión «No hay coincidencias»).
  *   cargando   muestra «Cargando…» en la lista.
  *   disabled   como en un <select>.
+ *   contenedor  (28/11/2026) elemento donde se dibuja el menú cuando la lista vive dentro de una ventana (Dialog de Radix):
+ *              debe quedar DENTRO de la ventana, si no la ventana le quita el foco al buscador y no se puede escribir.
+ *              Por omisión, el body (en página).
  * Deja data-lista-buscador y data-valor en el botón para las pruebas.
  */
 export default function ListaConBuscador({
@@ -52,6 +55,7 @@ export default function ListaConBuscador({
   disabled = false,
   className = "",
   id,
+  contenedor = undefined,
   ...props
 }) {
   const [abierta, setAbierta] = useState(false);
@@ -130,6 +134,7 @@ export default function ListaConBuscador({
         </button>
       </PopoverTrigger>
       <PopoverContent
+        container={contenedor}
         align="start"
         sideOffset={6}
         collisionPadding={16}

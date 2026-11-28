@@ -4,9 +4,9 @@ resumen: Enciende la nómina formal para que cada recibo calcule el ISR con el s
 modulo: nomina
 audiencia: [rh, dueno]
 pantallas: [/panel/nomina/configuracion, /panel/nomina/configuracion/personas/[id]]
-palabras: [nómina formal, nomina formal, ISR, impuesto, retención, subsidio para el empleo, IMSS, cuotas, cuota obrera, cuota patronal, salario base de cotización, SBC, SDI, salario diario integrado, registro patronal, prima de riesgo, RFC, régimen fiscal, código postal, tablas fiscales, UMA, gravado, exento, pre-nómina, timbrar]
+palabras: [exenciones, salario mínimo, clave SAT, horas extra por semana, nómina formal, nomina formal, ISR, impuesto, retención, subsidio para el empleo, IMSS, cuotas, cuota obrera, cuota patronal, salario base de cotización, SBC, SDI, salario diario integrado, registro patronal, prima de riesgo, RFC, régimen fiscal, código postal, tablas fiscales, UMA, gravado, exento, pre-nómina, timbrar]
 orden: 25
-actualizado: 2026-11-27
+actualizado: 2026-11-28
 fuentes: [src/app/panel/nomina/configuracion/page.jsx, src/app/panel/nomina/configuracion/personas/[id]/page.jsx, src/components/nomina/DesgloseFiscal.jsx, src/lib/nomina/formal.mjs, src/components/nomina/EditorRecibo.jsx, src/app/panel/nomina/[id]/page.jsx]
 ---
 
@@ -38,6 +38,17 @@ Para encenderla hacen falta dos cosas:
 5. Recalcula las nóminas que tengas en borrador para que lleven ISR e IMSS. Las nóminas autorizadas no cambian.
 
 > **Ojo:** Si enciendes o apagas la nómina formal después de calcular una nómina, ADAMIA no te deja enviarla ni autorizarla hasta que la recalcules. Así ningún recibo sale con el cálculo equivocado.
+
+## Exenciones con UMA o con salario mínimo
+
+En **Configuración**, la sección **Exenciones del ISR** tiene el campo **Exenciones con**. Decide con qué se calculan los topes exentos de las horas extra, la prima dominical y la prima vacacional:
+
+- **UMA (por omisión):** la postura conservadora; da menos exento.
+- **Salario mínimo:** lo que dice el art. 93 de la Ley del ISR («salario mínimo general del área geográfica del trabajador»); da más exento.
+
+Elígelo con tu contador, presiona **Guardar exenciones** y recalcula las nóminas en borrador. Cada recibo dice qué base se usó.
+
+> **Consejo:** Si un periodo cruza el 1 de enero o el 1 de febrero, cada día usa el salario mínimo y la UMA que valían ese día.
 
 ## Lo que falta para nómina formal
 
@@ -75,9 +86,11 @@ En el panel del recibo, la sección **ISR e IMSS** te muestra el desglose:
 
 | Renglón | Qué es |
 | --- | --- |
-| Gravado y exento por concepto | Qué parte de cada percepción paga ISR. Las horas extra dobles están exentas al 50 % (hasta 5 UMA por semana) y la prima dominical hasta 1 UMA por domingo. |
+| Exenciones calculadas con | La base que eligió tu empresa: UMA o salario mínimo. |
+| Gravado y exento por concepto | Qué parte de cada percepción paga ISR, con su clave del SAT. Las horas extra dobles y el descanso semanal trabajado están exentos al 50 % hasta 5 veces la base por **cada semana** de servicios; la prima dominical hasta 1 vez la base por domingo. El día festivo trabajado paga ISR completo. |
+| Tope exento por semana | Si hubo horas extra, cuánto se pudo exentar en cada semana (una quincena puede tener 2 o 3). |
 | ISR según tarifa | El impuesto antes del subsidio. |
-| Subsidio para el empleo aplicado | Lo que se resta del ISR cuando lo gravado no pasa del límite. Nunca se paga en efectivo. |
+| Subsidio para el empleo aplicado | Lo que se resta del ISR cuando lo gravado **del mes** no pasa del límite. En el mes nunca pasa del subsidio mensual y nunca se paga en efectivo. |
 | ISR retenido | Lo que se descuenta. |
 | Salario base de cotización y días cotizados | Con lo que se calcula el IMSS. Tiene un tope de 25 UMA. |
 | IMSS (cuota del trabajador) | Lo que se descuenta. A quien gana el salario mínimo no se le descuenta: la paga el patrón. |
