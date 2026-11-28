@@ -7,17 +7,30 @@
 //   4. Cambiar sueldo con convenio: el servidor recibe el sueldo, la fecha y el motivo; la tarjeta y el historial cambian.
 //   5. «Revisar sueldos»: la diferencia ficha ≠ contrato y su solución; la «periodicidad por confirmar» (hoy / como dice
 //      y la decisión); la nómina muestra el aviso (con los dos motivos) y no deja autorizar.
-//   2b. Editar en página con pasos guiados (solo manda lo que cambió; sueldo de solo lectura; aviso al salir con cambios).
+//   2b. Editar en página EN UNA SOLA HOJA (28/11/2026): solo manda lo que cambió; sueldo de solo lectura; aviso al
+//       salir con cambios; índice con ✓; grilla según el ancho de la tarjeta; resumen con el sueldo del servidor y «Ver
+//       documento». Puesto, departamento y lugar se eligen del CATÁLOGO con buscador (filtra sin acentos); un valor viejo
+//       que no está en el catálogo («Ventas») se ve y se conserva; «+ Crear» da de alta un puesto en ventana chica y lo
+//       deja elegido.
 //   2c. Ventanas: no se cierran con clic o toque afuera; sí con Esc y la X. «Más acciones» (menú) sí.
-//   2d. Alta en página: errores por pestaña; duplicar copia condiciones y encadena la renovación.
+//   2d. Alta en página: Guardar con faltantes marca TODOS los campos, avisa arriba con un enlace por sección, el índice
+//       lleva «Falta N», la pantalla baja a la primera sección con errores y el foco va a su campo (sin quitárselo a
+//       quien ya escribe en otro: regresión INC-012); duplicar copia condiciones y encadena la renovación.
 //   6. Editor de plantillas (categoría Contrato): «Se usa para», «Datos que se llenan solos» insertan {{contrato.*}} y la
 //      vista previa con un empleado la llena el servidor.
-//   En cada pantalla: letra ≥ 16 px (≥ 17 px en celular, salvo etiquetas y pastillas `data-chico`), títulos en 700,
-//   botones ≥ 48 px, sin desborde horizontal y sin fondos degradados.
+//   En cada pantalla: letra ≥ 16 px (≥ 17 px en celular, salvo pastillas `data-chico`; en escritorio las etiquetas de
+//   campo y los botones, 15), títulos en 700, botones ≥ 38 px en escritorio y ≥ 48 en celular (mockup v3,
+//   scripts/lib/reglasDiseno.mjs), sin desborde horizontal y sin fondos degradados.
 // Uso: NEXT_PUBLIC_RUTA_BACKEND=https://api.prueba.invalid/api npx next build
 //      CAPTURAS=/ruta PLAYWRIGHT_MODULE_PATH=/opt/node22/lib/node_modules/playwright node scripts/verify-contratos.mjs
 import assert from "node:assert/strict";
 import { chromium, contexto, dormir, levantarNext } from "./capturas-ayuda/comun.mjs";
+import { minimos } from "./lib/reglasDiseno.mjs";
+import { createRequire } from "node:module";
+// (28/11/2026) El backend simulado calcula las vacaciones de ley y el salario mínimo con la COPIA verificada del motor del
+// servidor (scripts/lib/calculos-lft-servidor.cjs). Antes respondía SIEMPRE «14 días, año 2» para cualquier persona: por
+// eso las capturas decían «año 2» para alguien que entró en abril de 2026.
+const L = createRequire(import.meta.url)(new URL("./lib/calculos-lft-servidor.cjs", import.meta.url).pathname);
 
 const OUT = process.env.CAPTURAS || null;
 const captura = async (page, nombre, completa = false) => { if (OUT) await page.screenshot({ path: `${OUT}/${nombre}.png`, fullPage: completa }); };
@@ -51,9 +64,34 @@ function estadoInicial() {
     periodicidades: [{ motivo: "periodicidad_por_confirmar", id_empleado: 18, nombre: "Dora Gil Mora", id_contrato: 7, folio: "CT-2026-0007", salario_contrato: 5000,
       periodicidad_guardada: "quincenal", periodicidad_como_dice: "Quincenal", hoy: { periodicidad: "Quincenal", mensual: 5000, monto: 2500 },
       como_dice: { periodicidad: "Quincenal", mensual: 10000, monto: 5000 } }],
-    pedidos: { periodicidad: [], convenio: [], solicitud: 0, preparar: 0, resolver: [], vistaPrevia: [], editar: [], crear: [] },
+    pedidos: { periodicidad: [], convenio: [], solicitud: 0, preparar: 0, resolver: [], vistaPrevia: [], editar: [], crear: [], altaPuesto: [] },
+    // Catálogos de la empresa 7. «Ventas» (el departamento del contrato) NO está: es un valor viejo que debe conservarse.
+    puestos: ["Cajera", "Almacenista", "Jefa de Almacén"], departamentos: ["Almacén", "Administración"], sucursales: ["Sucursal Centro", "Sucursal Norte"],
   };
 }
+// Ficha de cada persona (GET /checador/empleados/:id): horario semanal (horarios_empleado) y turno vigente.
+const SEMANA = (entrada, salida, comida, regreso) => ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes"].map((dia) => ({ dia, entrada, salida_comida: comida, regreso_comida: regreso, salida }));
+const FICHAS = {
+  15: { id_empleado: 15, fecha_ingreso: "2024-03-01", turno: { id_turno: 3, turno_nombre: "Matutino" }, horarios: SEMANA("09:00:00", "18:00:00", "14:00:00", "15:00:00") },
+  16: { id_empleado: 16, fecha_ingreso: "2026-04-15", turno: null, horarios: SEMANA("08:00:00", "17:00:00", "13:00:00", "14:00:00") },
+};
+// Un contrato VENCIDO con todo lo que pide atención (capturas del detalle): prueba que terminó el 30/04/2026, sin firmar,
+// $1,000 al mes (menos del mínimo) y 6 días de vacaciones (la ley pide 12).
+const VENCIDO = () => ({
+  contrato: {
+    id: 143, id_contrato: 143, folio: "CT-2026-0005", folio_contrato: "CT-2026-0005", id_empresa: 7, id_empleado: 16, nombre_empleado: "Persona Uno Demo", empresa: "Comercializadora Demo",
+    puesto: "Desarrollador", departamento: "Sistemas", sucursal: "Sucursal Centro", lugar_trabajo: "Sucursal Centro", tipo_contrato: "prueba", estatus: "activo",
+    fecha_inicio: "2026-04-01", fecha_fin: "2026-04-30", salario_base: 1000, periodicidad_pago: "Mensual", tipo_jornada: "Diurna", horas_semanales: 40,
+    horario: "Entrada: 09:00 | Salida: 18:00 | Comida: 14:00 - 15:00", descanso: "sábado y domingo", modalidad_trabajo: "Presencial", jefe_inmediato_id: null, nombre_jefe: "",
+    moneda: "MXN", dias_vacaciones: 6, aguinaldo_dias: 15, prima_vacacional: 25, prestaciones_superiores: null, notas: null, congelado: false, tiene_pdf: false, fecha_ingreso: "2026-04-15",
+  },
+  vigencia: { dias_para_vencer: -212 },
+  sueldo: { salario_base: 1000, periodicidad_pago: "Mensual", salario_diario: 33.33, salario_mensual: 1000, es_el_vigente: true, diferencia_ficha: null, pago: { periodicidad: "Mensual", monto: 1000 } },
+  vacaciones_ley: L.diasVacacionesALaFecha("2026-04-15", hoy),
+  firma: { empleado: { firmado: false, fecha: null }, empresa: { firmado: false, fecha: null, nombre: null }, solicitud: null },
+  otros_vigentes: [], cadena: { anterior: null, siguiente: null }, convenios: [], migracion: true,
+  eventos: [{ id: 2, tipo: "creado", titulo: "Contrato creado por RH Demo", fecha: "2026-04-01 09:00", nombre_usuario: "RH Demo" }],
+});
 let E = estadoInicial();
 const sd = () => Math.round((E.contrato.salario_base / 15) * 100) / 100;
 const detalle = () => ({
@@ -62,7 +100,7 @@ const detalle = () => ({
   sueldo: { salario_base: E.contrato.salario_base, periodicidad_pago: E.contrato.periodicidad_pago, salario_diario: sd(), salario_mensual: Math.round(E.contrato.salario_base * 2 * 100) / 100, es_el_vigente: true, diferencia_ficha: null,
     vigente: { origen: "contrato", salario: E.contrato.salario_base, periodicidad: "Quincenal" },
     pago: { periodicidad: "Quincenal", monto: E.contrato.salario_base } },
-  vacaciones_ley: 14,
+  vacaciones_ley: L.diasVacacionesALaFecha(E.contrato.fecha_ingreso, hoy),
   firma: E.firma, otros_vigentes: [], cadena: { anterior: { id: 98, folio: "CT-2024-0098" }, siguiente: null },
   eventos: [...E.eventos].reverse(), convenios: E.convenios, migracion: true,
 });
@@ -79,10 +117,15 @@ const NOMINA = () => ({ ok: true, puede_autorizar: true, sueldos_por_revisar: [.
   periodo: { id: 5, id_empresa: 7, periodicidad: "Quincenal", fecha_inicio: "2026-11-16", fecha_fin: "2026-11-30", estado: "por_autorizar", version: 3, total_neto: 0, total_transferencia: 0, total_efectivo: 0, creado_por_nombre: "Laura Ríos" },
   recibos: [] });
 
-function manejar({ ruta, metodo, cuerpo, json }) {
+function manejar({ ruta, metodo, cuerpo, json, url }) {
   const r = ruta.replace(/^\/checador/, "");
   if (r === "/contratos" && metodo === "GET") return json({ data: LISTA(), total: 2, estadisticas: { total: 2, activos: 2, porVencer: 1, vencidos: 0 } });
   if (r === "/contratos/142/detalle") return json(detalle());
+  if (r === "/contratos/143/detalle") return json(VENCIDO());
+  if (r === "/contratos/143/documento") return json({ congelado: false, html: DOCUMENTO, faltantes: [], plantilla: { id_plantilla: null, nombre: "Periodo de prueba (base ADAMIA)", origen: "base" } });
+  if (/^\/empleados\/\d+$/.test(r) && FICHAS[r.split("/")[2]]) return json(FICHAS[r.split("/")[2]]);
+  if (r.startsWith("/calculos-lft/publico/salarios-minimos")) return json({ data: L.SALARIOS_MINIMOS, zonas: L.ZONAS });
+  if (r.startsWith("/nomina/fiscal/configuracion")) return json({ ok: true, configuracion: { zona_salario_minimo: "general" } });
   if (r === "/contratos/142/documento") return json({ congelado: E.contrato.congelado, html: DOCUMENTO, faltantes: [], plantilla: { id_plantilla: null, nombre: "Contrato por tiempo indeterminado (base ADAMIA)", origen: "base" } });
   if (r === "/contratos/142/firmar-empresa" && metodo === "POST") {
     E.firma.empresa = { firmado: true, fecha: hoy, nombre: "Laura Ríos" };
@@ -116,10 +159,22 @@ function manejar({ ruta, metodo, cuerpo, json }) {
   if (r === "/contratos" && metodo === "POST") { E.pedidos.crear.push(cuerpo); return json({ id: 142, folio: "CT-2026-0143", cerrados: ["CT-2026-0142"] }, 201); }
   if (r.startsWith("/empleados/activos")) {
     return json({ data: [{ id_empleado: 15, nombre: "Ana", apellido_paterno: "Torres", apellido_materno: "Ruiz", puesto: "Cajera", departamento: "Ventas", fecha_ingreso: "2024-03-01" },
-      { id_empleado: 16, nombre: "Beto", apellido_paterno: "Ríos", apellido_materno: "Lara", puesto: "Almacenista", departamento: "Almacén", fecha_ingreso: "2025-02-01" }] });
+      { id_empleado: 16, nombre: "Beto", apellido_paterno: "Ríos", apellido_materno: "Lara", puesto: "Almacenista", departamento: "Almacén", fecha_ingreso: "2026-04-15" }] });
   }
   if (r.startsWith("/empleados/puestos")) return json([{ id: 1, nombre: "Cajera" }, { id: 2, nombre: "Almacenista" }]);
-  if (r.startsWith("/calculos-lft/publico/vacaciones-ley")) return json({ dias: 14, anio_servicio: 2 });
+  if (r === "/puestos" && metodo === "POST") {
+    E.pedidos.altaPuesto.push(cuerpo);
+    E.puestos.push(cuerpo.nombre);
+    return json({ id: 90 + E.puestos.length, nombre: cuerpo.nombre, id_empresa: cuerpo.id_empresa }, 201);
+  }
+  if (r.startsWith("/puestos")) return json({ puestos: E.puestos.map((n, i) => ({ id_puesto: i + 1, nombre_puesto: n, id_empresa: 7 })), total: E.puestos.length });
+  if (r.startsWith("/departamentos")) return json({ departamentos: E.departamentos.map((n, i) => ({ id_departamento: i + 1, nombre: n, id_empresa: 7 })), total: E.departamentos.length });
+  if (r.startsWith("/sucursales")) return json({ sucursales: E.sucursales.map((n, i) => ({ id_sucursal: i + 1, nombre: n, id_empresa: 7 })), total: E.sucursales.length });
+  if (r.startsWith("/calculos-lft/publico/vacaciones-ley")) {
+    const q = url.searchParams;
+    const a = L.antiguedad(q.get("fecha_ingreso"), q.get("fecha") || hoy);
+    return json({ anio_servicio: a.anio_en_curso, dias: L.diasVacacionesLey(a.anio_en_curso) });
+  }
   if (r === "/contratos/revisar-sueldos") return json({ diferencias: E.diferencias, periodicidades: E.periodicidades, duplicados: [], migracion: true });
   if (r === "/contratos/periodicidad/resolver" && metodo === "POST") {
     E.pedidos.periodicidad.push(cuerpo);
@@ -146,7 +201,7 @@ function manejar({ ruta, metodo, cuerpo, json }) {
 
 // ——— Reglas de lectura del dueño ———
 async function revisarLectura(page, movil, donde) {
-  const r = await page.evaluate((minimo) => {
+  const r = await page.evaluate((m) => {
     const raiz = document.querySelector("[data-vista]") ?? document.body;
     const visible = (el) => { const b = el.getBoundingClientRect(); const s = getComputedStyle(el); return b.width > 0 && b.height > 0 && s.visibility !== "hidden" && s.display !== "none"; };
     const chicos = [];
@@ -158,61 +213,75 @@ async function revisarLectura(page, movil, donde) {
       const s = getComputedStyle(el);
       if (/gradient/.test(s.backgroundImage)) degradados.push(el.tagName);
       const tieneTexto = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+      // Etiquetas de campo, botones y pestañas: 15 px en escritorio (mockup v3); en celular, como el texto normal.
+      const minimo = el.closest("label, .text-etiqueta, button, [role=tab], [data-accion], [data-slot='button']") ? m.letraControl : m.letra;
       if (tieneTexto && !el.closest("[data-chico]") && parseFloat(s.fontSize) < minimo) chicos.push(`${el.tagName} ${parseFloat(s.fontSize)}px «${el.textContent.trim().slice(0, 40)}»`);
-      if ((el.tagName === "BUTTON" || el.hasAttribute("data-accion")) && el.getBoundingClientRect().height < 47.5) botones.push(`«${el.textContent.trim().slice(0, 30)}» ${Math.round(el.getBoundingClientRect().height)}px`);
+      const minBoton = el.dataset.tamano === "icon" ? m.icono : m.boton;
+      if ((el.tagName === "BUTTON" || el.hasAttribute("data-accion")) && el.getBoundingClientRect().height < minBoton - 0.5) botones.push(`«${el.textContent.trim().slice(0, 30)}» ${Math.round(el.getBoundingClientRect().height)}px`);
       if (/^H[1-3]$/.test(el.tagName) && Number(s.fontWeight) !== 700) titulos.push(`${el.tagName} ${s.fontWeight}`);
     }
     return { chicos, botones, titulos, degradados, doc: document.documentElement.scrollWidth, ventana: window.innerWidth };
-  }, movil ? 17 : 16);
+  }, minimos(movil));
   assert.deepEqual(r.chicos, [], `${donde}: letra chica`);
-  assert.deepEqual(r.botones, [], `${donde}: botones de menos de 48 px`);
+  assert.deepEqual(r.botones, [], `${donde}: botones de menos de ${minimos(movil).boton} px`);
   assert.deepEqual(r.titulos, [], `${donde}: títulos que no son 700`);
   assert.deepEqual(r.degradados, [], `${donde}: fondos degradados`);
   assert.ok(r.doc <= r.ventana + 1, `${donde}: scroll horizontal (${r.doc} > ${r.ventana})`);
 }
-// (28/11/2026) Pasos guiados del formulario del contrato. En escritorio se salta con la lista de la izquierda; en celular
-// se avanza con «Continuar» (alta: revisa el paso) o «Siguiente» (editar) y se regresa con «Atrás».
-const PASOS = ["persona", "sueldo", "jornada", "prestaciones", "documento"];
-let irAPaso = async () => {};
-function preparaPasos(page, movil) {
-  irAPaso = async (clave) => {
-    if (!movil) {
-      await page.locator(`[data-pasos-lista] [data-paso='${clave}'] button`).click();
-    } else {
-      for (let i = 0; i < PASOS.length; i++) {
-        const texto = await page.locator("[data-pasos-movil]").innerText();
-        const actual = Number(texto.match(/Paso (\d+)/)[1]) - 1;
-        const meta = PASOS.indexOf(clave);
-        if (actual === meta) break;
-        const barra = page.locator("[data-barra-formulario]");
-        if (actual > meta) await barra.locator("[data-accion='atras']").click();
-        else await barra.locator("[data-accion='siguiente'], [data-accion='continuar']").first().click();
-        await dormir(150);
-      }
-    }
-    await page.locator(`[data-panel='${clave}']`).waitFor();
-  };
+// (28/11/2026) El formulario del contrato va en UNA SOLA HOJA: sin pasos. Las listas que vienen de un catálogo son
+// ListaConBuscador (un botón con data-valor y un menú con buscador).
+const valorLista = (page, id) => page.locator(`#${id}`).getAttribute("data-valor");
+async function elegirEnLista(page, id, buscar, opcion) {
+  await page.locator(`#${id}`).click();
+  const menu = page.locator("[data-lista-buscador-menu]");
+  await menu.waitFor();
+  if (buscar) await menu.getByRole("searchbox").fill(buscar);
+  await menu.locator("[role=option]").filter({ hasText: opcion }).first().click();
+  await menu.waitFor({ state: "detached" });
 }
+async function opcionesConBusqueda(page, id, buscar) {
+  await page.locator(`#${id}`).click();
+  const menu = page.locator("[data-lista-buscador-menu]");
+  await menu.waitFor();
+  await menu.getByRole("searchbox").fill(buscar);
+  await dormir(100);
+  const textos = (await menu.locator("[role=option]").allInnerTexts()).map((t) => t.split("\n")[0].trim());
+  await page.keyboard.press("Escape");
+  await menu.waitFor({ state: "detached" });
+  return textos;
+}
+/** Columnas que debe tener la grilla «auto» según el ancho de su tarjeta (SeccionFormulario: 416, 672 y 960 px). */
+const columnasEsperadas = (ancho, max = 4) => Math.min(max, ancho >= 960 ? 4 : ancho >= 672 ? 3 : ancho >= 416 ? 2 : 1);
+// (28/11/2026, estilo ADAMIA) La grilla vive dentro de la caja blanca de la sección; las columnas van con el ancho de la caja.
+const grillaDe = (page, panel) => page.locator(`[data-panel='${panel}'] [data-caja-blanca] > div`).first().evaluate((el) => ({ columnas: getComputedStyle(el).gridTemplateColumns.split(" ").length, ancho: el.closest("[data-caja-blanca]").getBoundingClientRect().width }));
+// Las pestañas de abajo del detalle (Historial, Firmas, Convenios de sueldo, Documento).
+const verPestana = async (page, clave) => { await page.locator(`[data-pestana='${clave}']`).click(); await page.locator(`#panel-${clave}:not([hidden])`).waitFor(); };
 const ignorar = (m) => /ResizeObserver|Failed to load resource|hydrat/i.test(m);
 
 const { base, firmar, cerrar } = await levantarNext();
 const browser = await chromium.launch({ args: ["--lang=es-MX"] });
 let ok = false;
 try {
-  for (const [ancho, alto, sufijo] of [[1440, 1000, "1440"], [390, 844, "390"], [360, 780, "360"]]) {
+  // ANCHOS=1920,1366 para capturas en otros anchos (por omisión 1440, 390 y 360).
+  const ANCHOS = process.env.ANCHOS ? process.env.ANCHOS.split(",").map((x) => [Number(x), Number(x) < 1024 ? 844 : 1000, x]) : [[1440, 1000, "1440"], [390, 844, "390"], [360, 780, "360"]];
+  for (const [ancho, alto, sufijo] of ANCHOS.filter(([a]) => !process.env.SOLO_ANCHO || String(a) === process.env.SOLO_ANCHO)) {
     E = estadoInicial();
     const movil = ancho < 1024;
     const completo = ancho !== 360;
     const { ctx, page } = await contexto(browser, { base, ancho, alto, cookie: firmar("Recruiter", { id_usuario: 1 }), usuario: () => RH, manejar });
     const errores = [];
     page.on("pageerror", (e) => errores.push(e.message));
-    preparaPasos(page, movil);
     // Botón de acción visible: en escritorio la barra; en celular la barra fija o «Más acciones».
     const accion = async (texto) => {
       if (!movil) return page.getByRole("toolbar", { name: "Acciones del contrato" }).getByRole("button", { name: texto, exact: true }).click();
       // Radix deja el resto de la página «aria-hidden» mientras cierra un diálogo: se espera a que se vaya.
       await page.locator("[role=dialog]").first().waitFor({ state: "detached", timeout: 15000 }).catch(() => {});
       await dormir(300);
+      // En celular los avisos (snackbar) quedan encima de la barra de abajo: se espera a que se vayan (crear un puesto
+      // desde el contrato deja uno más, «Puesto … creado»). El puntero se quita de encima: notistack no los cierra
+      // mientras el puntero está sobre ellos.
+      await page.mouse.move(200, 10);
+      await page.waitForFunction(() => !document.querySelector(".notistack-SnackbarContainer [role=alert]"), null, { timeout: 20000 }).catch(() => {});
       const barra = page.locator("[data-barra-movil]");
       const boton = barra.locator("[data-accion]").filter({ hasText: new RegExp(`^${texto.replace(/[()]/g, "\\$&")}$`) });
       if (await boton.count()) return boton.click();
@@ -230,29 +299,60 @@ try {
     await page.waitForURL(/\/panel\/contratos\/142$/, { timeout: 30000 });
     await page.locator("[data-tarjeta='sueldo']").waitFor({ timeout: 30000 });
 
-    // 2. Detalle según la maqueta, sin degradado.
-    const enc = await page.locator("[data-encabezado-detalle]").evaluate((el) => { const s = getComputedStyle(el); return { fondo: s.backgroundImage, color: s.backgroundColor, filo: s.borderTopWidth, colorFilo: s.borderTopColor }; });
-    assert.deepEqual([enc.fondo, enc.color, enc.filo, enc.colorFilo], ["none", "rgb(255, 255, 255)", "4px", "rgb(37, 99, 235)"], "encabezado blanco con filo azul de 4 px");
-    await page.getByText("CONTRATO CT-2026-0142 · TIEMPO INDETERMINADO", { exact: false }).first().waitFor();
-    assert.equal(await page.locator("[data-sueldo]").innerText(), "$10,500 al mes");
-    await page.getByText("Pago quincenal · $5,250.00 a la quincena · $350.00 diarios").waitFor();
-    await page.getByText("Este es el sueldo que usan la nómina, los finiquitos y los aguinaldos.").waitFor();
+    // 2. Detalle ESTILO ADAMIA (28/11/2026, mockup «EstiloDetalle»): página blanca, encabezado sin franja con el título en
+    //    Outfit, estado calculado, tarjetas #F5F6FB con ícono y caja blanca, datos destacados y pestañas abajo.
+    const enc = await page.locator("[data-vista='detalle-contrato']").evaluate((el) => {
+      const h1 = el.querySelector("h1"); const s = getComputedStyle(h1); const t = getComputedStyle(el.querySelector("[data-tarjeta='sueldo']"));
+      return { fondo: getComputedStyle(el).backgroundColor, letra: s.fontFamily, tam: parseFloat(s.fontSize), tarjeta: t.backgroundColor, radio: t.borderTopLeftRadius, borde: t.borderTopWidth, degradado: getComputedStyle(el).backgroundImage };
+    });
+    assert.deepEqual([enc.fondo, enc.tarjeta, enc.radio, enc.borde, enc.degradado], ["rgb(255, 255, 255)", "rgb(245, 246, 251)", "20px", "0px", "none"], "página blanca, tarjetas #F5F6FB de radio 20 sin borde");
+    assert.match(enc.letra, /Outfit|__outfit|outfit/i, "el título en la letra de títulos (Outfit)");
+    assert.equal(enc.tam, movil ? 28 : 34, "título de 34 px (28 en celular)");
+    assert.equal(await page.locator("[data-estado-contrato]").innerText(), "Vigente");
+    await page.locator("[data-encabezado-pagina]").getByText("CT-2026-0142").first().waitFor();
+    const sueldoGrande = page.locator("[data-tarjeta='sueldo'] [data-valor-destacado]");
+    assert.equal((await sueldoGrande.innerText()).trim(), "$10,500 al mes");
+    assert.equal(await sueldoGrande.evaluate((el) => getComputedStyle(el).color), "rgb(37, 99, 235)", "el dinero en azul");
+    assert.deepEqual(await page.locator("[data-tarjeta='sueldo'] dd").allInnerTexts(), ["Quincenal", "$5,250.00", "$350.00", "MXN"]);
+    await page.locator("[data-tarjeta='sueldo']").getByText("Lo que usan la nómina, los finiquitos y los aguinaldos").waitFor();
+    assert.equal((await page.locator("[data-tarjeta='jornada'] [data-valor-destacado]").innerText()).trim(), "08:00 – 16:00");
     await page.locator("[data-tarjeta='jornada']").getByText("Domingo").waitFor();
-    await page.locator("[data-tarjeta='prestaciones']").getByText("14 días (ley)").waitFor();
+    // Ana entró el 01/03/2024: hoy está en su 3.er año → la ley pide 16; el contrato dice 12.
+    await page.locator("[data-tarjeta='prestaciones'] [data-vacaciones]").getByText("La ley pide 16").waitFor();
+    assert.deepEqual(await page.locator("[data-avisos-contrato] li").allInnerTexts(), ["Sin firmar", "Vacaciones menores a la ley"]);
     await page.locator("[data-tarjeta='historial']").getByText("Contrato creado · renovación de CT-2024-0098").waitFor();
+    await verPestana(page, "documento");
     await page.locator("[data-documento]").getByText("CONTRATO INDIVIDUAL DE TRABAJO POR TIEMPO INDETERMINADO").waitFor();
+    await verPestana(page, "firmas");
     assert.deepEqual(await page.locator("[data-firma]").evaluateAll((els) => els.map((e) => e.dataset.firma)), ["pendiente", "pendiente"]);
-    const principal = movil ? page.locator("[data-barra-movil] [data-accion]").first() : page.getByRole("toolbar", { name: "Acciones del contrato" }).locator("[data-accion]").first();
+    await verPestana(page, "historial");
+    const principal = movil ? page.locator("[data-barra-movil] [data-accion]").first() : page.getByRole("toolbar", { name: "Acciones del contrato" }).locator("[data-accion]").last();
     assert.equal((await principal.innerText()).trim(), "Firmar como empresa", "una sola acción principal: firmar como empresa");
     if (!movil) {
       const textos = await page.getByRole("toolbar", { name: "Acciones del contrato" }).locator("[data-accion]").allInnerTexts();
-      assert.deepEqual(textos.map((t) => t.trim()), ["Firmar como empresa", "Mandar a firmar", "Descargar PDF", "Cambiar sueldo (convenio)", "Renovar", "Terminar contrato", "Editar datos"]);
+      assert.deepEqual(textos.map((t) => t.trim()), ["Ver documento", "Editar", "Mandar a firmar", "Descargar PDF", "Cambiar sueldo (convenio)", "Terminar", "Renovar", "Firmar como empresa"]);
       const primarios = await page.getByRole("toolbar", { name: "Acciones del contrato" }).locator("[data-accion]").evaluateAll((els) => els.filter((e) => getComputedStyle(e).backgroundColor === "rgb(37, 99, 235)").length);
       assert.equal(primarios, 1, "una sola principal (azul lleno)");
     }
     await revisarLectura(page, movil, `detalle ${sufijo}`);
-    await captura(page, `detalle-${sufijo}`, true);
+    await captura(page, `detalle-vigente-${sufijo}`, true);
     if (!movil) await captura(page, `detalle-${sufijo}-pantalla`);
+    // 2a. Detalle de un contrato VENCIDO con todo lo que pide atención: estado «Vencido», franja roja con sus pastillas,
+    //     «Menor al mínimo», «La ley pide 12» y la principal pasa a «Renovar contrato».
+    await page.goto(base + "/panel/contratos/143", { waitUntil: "domcontentloaded" });
+    await page.locator("[data-tarjeta='sueldo']").waitFor({ timeout: 30000 });
+    assert.equal(await page.locator("[data-estado-contrato]").innerText(), "Vencido");
+    assert.equal(await page.locator("[data-avisos-contrato]").getAttribute("data-avisos-contrato"), "error");
+    assert.deepEqual(await page.locator("[data-avisos-contrato] li").allInnerTexts(), ["Prueba vencida el 30/04/2026", "Sueldo menor al mínimo", "Sin firmar", "Vacaciones menores a la ley"]);
+    await page.locator("[data-tarjeta='sueldo'] [data-pastilla-dato]").getByText(/Menor al mínimo/).waitFor();
+    await page.locator("[data-tarjeta='prestaciones'] [data-vacaciones]").getByText("La ley pide 12").waitFor();
+    const principalV = movil ? page.locator("[data-barra-movil] [data-accion]").first() : page.getByRole("toolbar", { name: "Acciones del contrato" }).locator("[data-accion]").last();
+    assert.equal((await principalV.innerText()).trim(), "Renovar contrato", "vencido: la principal es renovar");
+    await revisarLectura(page, movil, `detalle vencido ${sufijo}`);
+    await captura(page, `detalle-vencido-${sufijo}`, true);
+    await page.goto(base + "/panel/contratos/142", { waitUntil: "domcontentloaded" });
+    await page.locator("[data-tarjeta='sueldo']").waitFor({ timeout: 30000 });
+
 
     // 2b. Editar EN PÁGINA, con pestañas (INC-CONTRATO-EDITAR-001: la ventana vieja mostraba en blanco «Diurna» y
     //     «Presencial» y al guardar mandaba todo). Solo se manda lo que cambió; el sueldo es de solo lectura.
@@ -270,42 +370,67 @@ try {
       await page.locator("#ct-puesto").waitFor({ timeout: 30000 });
     };
     await abrirEditar();
-    // (28/11/2026) Sistema de diseño: encabezado gris y pasos guiados (lista en escritorio, «Paso N de M» en celular).
+    // (28/11/2026) Sistema de diseño: encabezado gris; una sola hoja con el índice (✓ en las cinco secciones).
     const encE = await page.locator("[data-encabezado-pagina]").evaluate((el) => { const st = getComputedStyle(el); return [st.backgroundImage, st.backgroundColor]; });
-    assert.deepEqual(encE, ["none", "rgb(243, 244, 246)"], "editar: encabezado gris sin degradado");
-    if (movil) assert.match(await page.locator("[data-pasos-movil]").innerText(), /Paso 1 de 5 · Persona y puesto/);
-    else assert.deepEqual(await page.locator("[data-pasos-lista] [data-paso]").evaluateAll((els) => els.map((e) => e.dataset.paso)), PASOS);
-    if (!movil) assert.equal(await page.locator("[data-pasos-lista] [data-estado-paso='listo']").count(), 4, "editar: los demás pasos ya están «Listo»");
-    assert.equal(await page.locator("#ct-puesto").inputValue(), "Cajera");
+    // (28/11/2026) El dueño pidió quitar la franja gris: el encabezado va sobre el fondo blanco de la página (sin degradado).
+    assert.deepEqual(encE, ["none", "rgba(0, 0, 0, 0)"], "editar: encabezado sin franja gris ni degradado");
+    assert.deepEqual(await page.locator("[data-seccion-formulario]").evaluateAll((els) => els.map((e) => e.dataset.panel)), ["persona", "sueldo", "jornada", "prestaciones", "documento"], "editar: las cinco secciones en una sola hoja");
+    // (28/11/2026, estilo ADAMIA) Solo el formulario a todo lo ancho: sin índice de secciones ni resumen.
+    assert.equal(await page.locator("[data-indice-secciones], [data-indice-compacto], [data-resumen-formulario], [data-resumen-plegable]").count(), 0, "editar: sin índice ni resumen");
+    const seccion = await page.locator("[data-panel='persona']").evaluate((el) => { const s = getComputedStyle(el); return [s.backgroundColor, s.borderTopLeftRadius, s.borderTopWidth, !!el.querySelector("[data-icono-seccion]")]; });
+    assert.deepEqual(seccion, ["rgb(245, 246, 251)", "20px", "0px", true], "editar: sección #F5F6FB, radio 20, sin borde y con ícono");
+    // La grilla usa el ancho de la caja (1 a 4 columnas). «Ver documento» abre el contrato en otra pestaña.
+    const grilla = await grillaDe(page, "persona");
+    assert.equal(grilla.columnas, columnasEsperadas(grilla.ancho), `editar: columnas con la caja de ${Math.round(grilla.ancho)} px`);
+    if (!movil) assert.ok(grilla.columnas >= 3, "editar: en escritorio, al menos 3 columnas");
+    // La jornada del contrato (08:00–16:00) no es la del turno de la ficha (09:00–18:00): aviso ámbar para conciliar,
+    // sin cambiar lo guardado.
+    assert.equal((await page.locator("#ct-hora_entrada-aviso").innerText()).trim(), "Diferente al turno asignado (09:00–18:00, comida 14:00–15:00).");
+    assert.equal(await page.locator("[data-accion='ver-documento']").getAttribute("href"), "/panel/contratos/142#documento");
+    assert.equal(await page.locator("[data-accion='ver-documento']").getAttribute("target"), "_blank");
+    assert.equal(await valorLista(page, "ct-puesto"), "Cajera", "puesto elegido del catálogo");
+    assert.equal(await valorLista(page, "ct-lugar_trabajo"), "Sucursal Centro");
+    // Valor viejo fuera del catálogo: se ve («Ventas (no está en el catálogo)») y se conserva (no se borra).
+    assert.equal(await valorLista(page, "ct-departamento"), "Ventas", "el departamento viejo se conserva");
+    assert.equal((await page.locator("#ct-departamento").innerText()).trim(), "Ventas (no está en el catálogo)");
     assert.equal(await page.locator("#ct-modalidad_trabajo").inputValue(), "presencial", "«Presencial» guardado se ve seleccionado, no en blanco");
-    await revisarLectura(page, movil, `editar · persona ${sufijo}`);
-    await captura(page, `editar-persona-${sufijo}`, true);
-    await irAPaso("sueldo");
+    // El buscador filtra sin importar acentos ni mayúsculas.
+    assert.deepEqual(await opcionesConBusqueda(page, "ct-puesto", "ALMACEN"), ["Almacenista", "Jefa de Almacén", "Crear «ALMACEN»"], "el buscador filtra (sin acentos ni mayúsculas) y ofrece crear");
+    assert.deepEqual(await opcionesConBusqueda(page, "ct-departamento", "ventas"), ["Ventas (no está en el catálogo)", "Crear «ventas»"]);
+    await revisarLectura(page, movil, `editar ${sufijo}`);
+    await captura(page, `editar-${sufijo}`, true);
     await page.locator("[data-sueldo-solo-lectura]").getByText("Pago quincenal · $5,250.00 a la quincena · $350.00 diarios").waitFor();
     assert.equal(await page.locator("#ct-salario_base").count(), 0, "el sueldo no se edita aquí");
     await page.locator("[data-sueldo-solo-lectura]").getByRole("button", { name: "Cambiar sueldo (convenio)" }).waitFor();
-    await revisarLectura(page, movil, `editar · sueldo ${sufijo}`);
-    await captura(page, `editar-sueldo-${sufijo}`, true);
-    await irAPaso("jornada");
     assert.equal(await page.locator("#ct-tipo_jornada").inputValue(), "diurna", "«Diurna» guardado se ve seleccionado");
     assert.deepEqual([await page.locator("#ct-hora_entrada").inputValue(), await page.locator("#ct-hora_salida").inputValue(), await page.locator("#ct-hora_comida_fin").inputValue()], ["08:00", "16:00", "12:30"]);
-    await revisarLectura(page, movil, `editar · jornada ${sufijo}`);
-    await captura(page, `editar-jornada-${sufijo}`, true);
-    await irAPaso("prestaciones");
     assert.equal(await page.locator("#ct-dias_vacaciones").inputValue(), "12");
-    await irAPaso("documento");
     assert.equal(await page.locator("#ct-tipo_contrato").inputValue(), "indefinido");
-    await revisarLectura(page, movil, `editar · documento ${sufijo}`);
     const guardarE = page.locator("[data-barra-formulario] [data-accion='guardar']");
     const cancelarE = page.locator("[data-barra-formulario] [data-accion='cancelar']");
     assert.ok(await guardarE.isVisible() && await cancelarE.isVisible(), "Guardar y Cancelar siempre a la vista");
+    assert.equal(await page.locator("[data-barra-formulario] [data-accion='atras'], [data-barra-formulario] [data-accion='continuar'], [data-barra-formulario] [data-accion='siguiente']").count(), 0, "sin Atrás ni Continuar");
     if (movil) assert.ok((await guardarE.boundingBox()).height >= 55.5, "Guardar de 56 px en celular");
     // Sin cambios, Cancelar regresa sin preguntar.
     await cancelarE.click();
     await page.waitForURL(/\/panel\/contratos\/142$/, { timeout: 30000 });
-    // Con cambios: Cancelar pregunta; «Seguir editando» se queda; Guardar manda SOLO el puesto.
+    // Con cambios: «+ Crear» da de alta un puesto en ventana chica, lo deja elegido y no se pierde nada; Cancelar
+    // pregunta; «Seguir editando» se queda; Guardar manda SOLO el puesto (el departamento viejo se conserva).
     await abrirEditar();
-    await page.locator("#ct-puesto").fill("Cajera principal");
+    await page.locator("#ct-puesto").click();
+    await page.locator("[data-lista-buscador-menu]").getByRole("searchbox").fill("Cajera principal");
+    await page.locator("[data-lista-buscador-menu] [data-crear]").click();
+    const alta = page.getByRole("dialog");
+    await alta.getByRole("heading", { name: "Crear puesto" }).waitFor();
+    assert.equal(await alta.getByLabel(/Nombre del puesto/).inputValue(), "Cajera principal", "la ventana trae lo escrito");
+    await revisarLectura(page, movil, `crear puesto ${sufijo}`);
+    await captura(page, `crear-puesto-${sufijo}`);
+    await alta.getByRole("button", { name: "Guardar" }).click();
+    await alta.waitFor({ state: "detached", timeout: 15000 });
+    assert.deepEqual(E.pedidos.altaPuesto.at(-1), { nombre: "Cajera principal", id_empresa: 7 }, "se da de alta en el catálogo de la empresa");
+    assert.equal(await valorLista(page, "ct-puesto"), "Cajera principal", "el puesto nuevo queda elegido");
+    assert.equal(await valorLista(page, "ct-departamento"), "Ventas", "lo demás no se pierde");
+    await page.waitForFunction(() => document.activeElement?.id === "ct-puesto", null, { timeout: 5000 });
     await cancelarE.click();
     await page.locator("[data-dialogo-cambios]").waitFor({ timeout: 15000 });
     // La ventana compartida «Tienes cambios sin guardar» se lee a los 60 años: letra ≥ 16 px y botones ≥ 48 px.
@@ -319,7 +444,7 @@ try {
     assert.match(page.url(), /\/142\/editar$/);
     await guardarE.click();
     await page.waitForURL(/\/panel\/contratos\/142$/, { timeout: 30000 });
-    assert.deepEqual(E.pedidos.editar.at(-1), { puesto: "Cajera principal" }, "solo se manda lo que cambió");
+    assert.deepEqual(E.pedidos.editar.at(-1), { puesto: "Cajera principal" }, "solo se manda lo que cambió (el departamento viejo no se toca)");
     await page.getByText(/Cajera principal/).first().waitFor({ timeout: 15000 });
 
     // 2c. Ventanas: no se cierran con un clic o toque afuera; sí con Esc y con la X (dialog.jsx, para todas).
@@ -344,38 +469,110 @@ try {
     }
     E.contrato.puesto = "Cajera";
 
-    // 2d. Alta en página: vacía marca los errores por pestaña; duplicar copia las condiciones y encadena.
+    // 2d. Alta en página (una sola hoja): Guardar con faltantes marca todo y baja a la primera sección con errores;
+    //     duplicar copia las condiciones y encadena.
+    await page.clock.install(); // corre normal hasta que se pausa (regresión INC-012, abajo)
     await page.goto(base + "/panel/contratos/nuevo", { waitUntil: "domcontentloaded" });
     await page.locator("#ct-id_empleado").waitFor({ timeout: 60000 });
-    // «Continuar» revisa solo el paso: sin persona no avanza y marca ese dato.
-    await page.locator("[data-barra-formulario] [data-accion='continuar']").click();
+    await page.locator("#ct-notas").waitFor();
+    // Regresión INC-012: al guardar vacío el foco va a «Persona», pero si la persona ya está escribiendo en otro campo
+    // no se le quita (antes llegaba 60 ms después a ciegas). El reloj se pausa para que esa espera ocurra a la mitad de
+    // lo que se teclea, siempre.
+    await page.clock.pauseAt(Date.now() + 60_000);
+    await page.locator("[data-barra-formulario] [data-accion='guardar']").click();
     await page.locator("[data-errores]").waitFor();
-    assert.deepEqual((await page.locator("[data-errores] button").allInnerTexts()).map((t) => t.trim()), ["Persona y puesto (1)"]);
+    await page.locator("#ct-notas").click();
+    await page.keyboard.type("Obra");
+    await page.clock.runFor(1000);
+    await page.keyboard.type(" de temporada");
+    await page.clock.resume();
+    assert.equal(await page.evaluate(() => document.activeElement?.id), "ct-notas", "el foco no brinca de campo mientras se escribe");
+    assert.equal(await page.locator("#ct-notas").inputValue(), "Obra de temporada", "lo que se escribe tras el error se queda en su campo");
+    assert.equal(await valorLista(page, "ct-id_empleado"), "", "y no cae en la lista de personas");
+    await page.locator("#ct-notas").fill("");
+    // TODOS los campos con error en rojo, el aviso arriba con un enlace por sección y el índice con «Falta N».
+    assert.deepEqual((await page.locator("[data-errores] button").allInnerTexts()).map((t) => t.trim()), ["Persona y puesto (1)", "Sueldo y pago (2)", "Documento (2)"]);
+    assert.deepEqual(await page.locator("[aria-invalid='true']").evaluateAll((els) => els.map((e) => e.id)),
+      ["ct-id_empleado", "ct-periodicidad_pago", "ct-salario_base", "ct-tipo_contrato", "ct-fecha_inicio"], "se marcan en rojo todos los que faltan");
     await page.locator("#ct-id_empleado-error").waitFor();
-    if (!movil) {
-      // En escritorio se puede saltar al último paso: «Guardar contrato» vacío marca lo que falta en cada paso.
-      await irAPaso("documento");
-      await page.locator("[data-barra-formulario] [data-accion='guardar']").click();
-      await page.waitForFunction(() => document.querySelectorAll("[data-errores] button").length === 3);
-      assert.deepEqual((await page.locator("[data-errores] button").allInnerTexts()).map((t) => t.trim()), ["Persona y puesto (1)", "Sueldo y pago (2)", "Documento (2)"]);
-    }
+    assert.match(await page.locator("[data-barra-formulario] [data-estado-barra]").innerText(), /Faltan o hay que corregir 5 datos/);
     assert.equal(E.pedidos.crear.length, 0, "no se manda nada con datos faltantes");
     await revisarLectura(page, movil, `nuevo con errores ${sufijo}`);
     await captura(page, `nuevo-errores-${sufijo}`, true);
+    // El buscador de personas filtra; con la persona elegida, Guardar baja a la primera sección con errores (Sueldo y
+    // pago) y el foco va a su primer campo.
+    assert.deepEqual(await opcionesConBusqueda(page, "ct-id_empleado", "TORRES"), ["Ana Torres Ruiz"], "el buscador de personas filtra");
+    await elegirEnLista(page, "ct-id_empleado", "ana", "Ana Torres Ruiz");
+    assert.equal(await valorLista(page, "ct-id_empleado"), "15");
+    assert.equal(await valorLista(page, "ct-puesto"), "Cajera", "al elegir a la persona se sugiere su puesto (del catálogo)");
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await page.locator("[data-barra-formulario] [data-accion='guardar']").click();
+    await page.waitForFunction(() => document.activeElement?.id === "ct-salario_base", null, { timeout: 5000 });
+    const arriba = await page.locator("[data-panel='sueldo']").evaluate((el) => el.getBoundingClientRect().top);
+    assert.ok(arriba >= 0 && arriba < 260, `la pantalla bajó a «Sueldo y pago» (queda a ${Math.round(arriba)} px de arriba)`);
+    // Los enlaces del aviso llevan a cada sección (Documento es la última: queda a la vista aunque no llegue hasta arriba).
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await page.locator("[data-errores] [data-ir-seccion='documento']").click();
+    await page.waitForFunction(() => { const t = document.querySelector("[data-panel='documento']").getBoundingClientRect().top; return t >= 0 && t < innerHeight - 200; }, null, { timeout: 5000 });
+    // 2e. (28/11/2026) Contrato nuevo: la jornada sale de la ficha (turno «Matutino»), las vacaciones con la antigüedad
+    //     real (art. 76, motor del servidor), «Revisar» en ámbar con menos días, rojo con un sueldo menor al mínimo y
+    //     «Guardar y ver contrato» lleva al DETALLE del contrato creado.
+    await page.goto(base + "/panel/contratos/nuevo", { waitUntil: "domcontentloaded" });
+    await page.locator("#ct-id_empleado").waitFor({ timeout: 60000 });
+    await captura(page, `nuevo-vacio-${sufijo}`, true);
+    await page.locator("#ct-hora_comida_inicio").fill("13:30"); // RH escribe la comida a mano ANTES de elegir a la persona
+    await elegirEnLista(page, "ct-id_empleado", "ana", "Ana Torres Ruiz");
+    await page.waitForFunction(() => document.querySelector("#ct-hora_salida")?.value === "18:00", null, { timeout: 15000 });
+    assert.deepEqual(await Promise.all(["hora_entrada", "hora_salida", "hora_comida_inicio", "hora_comida_fin"].map((c) => page.locator(`#ct-${c}`).inputValue())),
+      ["09:00", "18:00", "13:30", "15:00"], "se llena con la jornada del turno sin pisar lo que RH escribió (comida 13:30)");
+    assert.match(await page.locator("#ct-hora_entrada-aviso").innerText(), /^Diferente al turno asignado \(09:00–18:00/, "lo escrito difiere del turno: aviso ámbar");
+    await page.locator("#ct-hora_comida_inicio").fill("14:00");
+    await page.locator("#ct-hora_entrada-nota").getByText("Tomado de su turno «Matutino»").waitFor({ timeout: 5000 });
+    assert.equal(await page.locator("#ct-hora_entrada-aviso").count(), 0, "igual al turno: sin aviso");
+    await page.locator("#ct-hora_entrada").fill("10:00");
+    await page.locator("#ct-hora_entrada-aviso").waitFor();
+    const lineaAmbar = await page.locator("#ct-hora_entrada").evaluate((el) => getComputedStyle(el).borderBottomColor);
+    assert.equal(lineaAmbar, "rgb(217, 119, 6)", "la línea del horario pasa a ámbar");
+    await page.locator("#ct-fecha_inicio").fill(hoy);
+    // Ana entró el 01/03/2024 → hoy está en su 3.er año: 16 días (antes el simulado decía 14 / año 2 para todos).
+    await page.waitForFunction(() => document.querySelector("#ct-dias_vacaciones")?.value === "16", null, { timeout: 15000 });
+    assert.equal((await page.locator("#ct-dias_vacaciones-ayuda").innerText()).trim(), "Por ley le tocan 16 días (año 3 de antigüedad).");
+    await page.locator("#ct-dias_vacaciones").fill("10");
+    assert.match(await page.locator("#ct-dias_vacaciones-aviso").innerText(), /^Revisar: la ley pide al menos 16 días/);
+    await page.locator("#ct-periodicidad_pago").selectOption("Mensual");
+    await page.locator("#ct-salario_base").fill("1000");
+    assert.match(await page.locator("#ct-salario_base-error").innerText(), /Menor al salario mínimo general de 2026: \$9,451\.20 al mes/);
+    await page.locator("#ct-tipo_contrato").selectOption("indefinido");
+    await revisarLectura(page, movil, `nuevo con avisos ${sufijo}`);
+    await captura(page, `nuevo-avisos-${sufijo}`, true);
+    // Quien entró en abril de 2026 está en su PRIMER año: 12 días.
+    await elegirEnLista(page, "ct-id_empleado", "beto", "Beto Ríos Lara");
+    await page.locator("#ct-dias_vacaciones-ayuda, #ct-dias_vacaciones-aviso").first().waitFor();
+    await page.waitForFunction(() => /año 1 de antigüedad/.test(document.querySelector("[data-campo='ct-dias_vacaciones']")?.innerText ?? ""), null, { timeout: 15000 });
+    await page.locator("#ct-salario_base").fill("12000");
+    const altasAntes = E.pedidos.crear.length;
+    await page.locator("[data-barra-formulario] [data-accion='guardar']").click();
+    await page.waitForURL(/\/panel\/contratos\/142$/, { timeout: 30000 });
+    await page.locator("[data-vista='detalle-contrato'] [data-tarjeta='sueldo']").waitFor({ timeout: 30000 });
+    assert.equal(E.pedidos.crear.length, altasAntes + 1, "se creó el contrato");
+    const altaN = E.pedidos.crear.at(-1);
+    assert.deepEqual([altaN.id_empleado, altaN.salario_base, altaN.dias_vacaciones], [16, 12000, 10], "lo capturado se manda (10 días: se puede guardar con «Revisar»)");
+    // Al cambiar de persona se toma SU jornada (08:00–17:00, comida 13:00–14:00), salvo lo que RH escribió a mano: la
+    // entrada (10:00) y el inicio de la comida (14:00).
+    assert.equal(altaN.horario, "Entrada: 10:00 | Salida: 17:00 | Comida: 14:00 - 14:00");
+
     await page.goto(base + "/panel/contratos/nuevo?duplicar=142", { waitUntil: "domcontentloaded" });
     await page.locator("#ct-puesto").waitFor({ timeout: 60000 });
-    assert.equal(await page.locator("#ct-puesto").inputValue(), "Cajera");
-    await irAPaso("sueldo");
+    await page.waitForFunction(() => document.querySelector("#ct-puesto")?.dataset.valor === "Cajera", null, { timeout: 15000 });
     assert.equal(await page.locator("#ct-periodicidad_pago").inputValue(), "Quincenal");
     assert.equal(await page.locator("#ct-salario_base").inputValue(), "5250");
-    await captura(page, `duplicar-sueldo-${sufijo}`, true);
-    await irAPaso("documento");
+    await captura(page, `duplicar-${sufijo}`, true);
     await page.locator("#ct-tipo_contrato").selectOption("indefinido");
     await page.locator("[data-barra-formulario] [data-accion='guardar']").click();
     await page.waitForURL(/\/panel\/contratos\/142$/, { timeout: 30000 });
-    const alta = E.pedidos.crear.at(-1);
-    assert.deepEqual([alta.id_empleado, alta.tipo_contrato, alta.salario_base, alta.periodicidad_pago, alta.es_renovacion, alta.contrato_anterior_id, alta.horario, alta.modalidad_trabajo],
-      [15, "indefinido", 5250, "Quincenal", 1, 142, "Entrada: 08:00 | Salida: 16:00 | Comida: 12:00 - 12:30", "presencial"]);
+    const altaC = E.pedidos.crear.at(-1);
+    assert.deepEqual([altaC.id_empleado, altaC.tipo_contrato, altaC.salario_base, altaC.periodicidad_pago, altaC.es_renovacion, altaC.contrato_anterior_id, altaC.horario, altaC.modalidad_trabajo, altaC.puesto, altaC.departamento],
+      [15, "indefinido", 5250, "Quincenal", 1, 142, "Entrada: 08:00 | Salida: 16:00 | Comida: 12:00 - 12:30", "presencial", "Cajera", "Ventas"], "duplicar conserva puesto y el departamento viejo");
     E = estadoInicial();
     await page.goto(base + "/panel/contratos/142", { waitUntil: "domcontentloaded" });
     await page.locator("[data-tarjeta='sueldo']").waitFor({ timeout: 30000 });
@@ -384,7 +581,9 @@ try {
       // 3. Firmas.
       await accion("Firmar como empresa");
       await page.getByRole("dialog").getByRole("button", { name: "Firmar contrato" }).click();
+      await verPestana(page, "firmas");
       await page.locator("[data-firma='firmado']").waitFor({ timeout: 15000 });
+      await verPestana(page, "historial");
       await page.locator("[data-tarjeta='historial']").getByText("Firmó la empresa: Laura Ríos").waitFor();
       assert.equal((await principal.innerText()).trim(), "Mandar a firmar", "después de firmar la empresa, la principal es mandar a firmar");
       await accion("Mandar a firmar");
@@ -395,6 +594,7 @@ try {
       await revisarLectura(page, movil, `enlace de firma ${sufijo}`);
       await captura(page, `mandar-a-firmar-${sufijo}`);
       await page.getByRole("dialog").getByRole("button", { name: "Listo" }).click();
+      await verPestana(page, "firmas");
       await page.locator("[data-firma='enviado']").waitFor({ timeout: 15000 });
       await page.getByText("Esperando la firma de la persona").first().waitFor({ timeout: 15000 }).catch(() => assert.ok(movil, "el encabezado dice que espera la firma"));
 
@@ -407,9 +607,13 @@ try {
       await revisarLectura(page, movil, `convenio ${sufijo}`);
       await captura(page, `convenio-${sufijo}`);
       await dlg.getByRole("button", { name: "Guardar convenio" }).click();
-      await page.locator("[data-sueldo]").getByText("$11,000").waitFor({ timeout: 15000 });
+      await page.locator("[data-tarjeta='sueldo'] [data-valor-destacado]").getByText("$11,000").waitFor({ timeout: 15000 });
       assert.deepEqual([E.pedidos.convenio[0].salario_nuevo, E.pedidos.convenio[0].fecha_efectiva, E.pedidos.convenio[0].motivo], [5500, hoy, "Revisión anual"]);
+      await verPestana(page, "historial");
       await page.locator("[data-tarjeta='historial']").getByText("Convenio: sueldo $5,250.00 → $5,500.00").waitFor();
+      await verPestana(page, "convenios");
+      await page.locator("[data-tarjeta='convenios']").getByText("$5,250.00 → $5,500.00").waitFor();
+      await verPestana(page, "historial");
       await revisarLectura(page, movil, `detalle después ${sufijo}`);
       await captura(page, `detalle-firmas-convenio-${sufijo}`, true);
     }
@@ -481,7 +685,7 @@ try {
 
     assert.deepEqual(errores.filter((m) => !ignorar(m)), [], `errores: ${errores.join(" | ")}`);
     await ctx.close();
-    console.log(`✔ ${sufijo}: lista → detalle, editar en página (pasos guiados, solo lo cambiado, aviso al salir), ventanas que no se cierran afuera, alta y duplicar, ${completo ? "firmas, convenio, " : ""}revisar sueldos, nómina bloqueada, editor de plantillas; letra, botones, sin desborde ni degradados`);
+    console.log(`✔ ${sufijo}: lista → detalle, editar en una sola hoja (catálogos con buscador, crear puesto, valor viejo conservado, solo lo cambiado, aviso al salir), ventanas que no se cierran afuera, alta (guardar con faltantes marca todo y baja a la sección; foco INC-012) y duplicar, ${completo ? "firmas, convenio, " : ""}revisar sueldos, nómina bloqueada, editor de plantillas; letra, botones, sin desborde ni degradados`);
   }
   ok = true;
   console.log("verify-contratos: todo bien");

@@ -15,8 +15,8 @@ import { TIPOS_OPCIONES, PERIODICIDADES } from "./detalleContrato.mjs";
 export { TIPOS_OPCIONES, PERIODICIDADES };
 
 export const JORNADAS = [
-  { value: "diurna", label: "Diurna (entre 6:00 y 20:00)" },
-  { value: "nocturna", label: "Nocturna (entre 20:00 y 6:00)" },
+  { value: "diurna", label: "Diurna (6:00 a 20:00)" },
+  { value: "nocturna", label: "Nocturna (20:00 a 6:00)" },
   { value: "mixta", label: "Mixta" },
   { value: "reducida", label: "Reducida" },
 ];
@@ -173,9 +173,9 @@ export function validarFormulario(f, { modo = "nuevo", vacacionesLey = null, ori
   if (tocoHorario && (!f.hora_entrada || !f.hora_salida)) err("hora_entrada", "Escribe la hora de entrada y la de salida.");
   if (Boolean(f.hora_comida_inicio) !== Boolean(f.hora_comida_fin)) err("hora_comida_inicio", "Escribe el inicio y el fin de la comida, o deja los dos vacíos.");
   if (f.tipo_contrato !== "prestacion_servicios") {
-    if (tocado("dias_vacaciones") && f.dias_vacaciones !== "" && vacacionesLey && Number(f.dias_vacaciones) < vacacionesLey) {
-      err("dias_vacaciones", `La ley pide al menos ${vacacionesLey} días de vacaciones; puedes dar más, no menos.`);
-    }
+    // (28/11/2026, pedido del dueño) Menos días de vacaciones que la ley ya NO impide guardar: se marca «Revisar» en ámbar
+    // (condicionesContrato.mjs, revisarVacaciones). Un número inválido sí es error.
+    if (f.dias_vacaciones !== "" && !(Number(f.dias_vacaciones) >= 0)) err("dias_vacaciones", "Escribe los días de vacaciones (un número).");
     if (tocado("aguinaldo_dias") && f.aguinaldo_dias !== "" && Number(f.aguinaldo_dias) < 15) err("aguinaldo_dias", "El aguinaldo es de al menos 15 días (art. 87).");
     if (tocado("prima_vacacional") && f.prima_vacacional !== "" && Number(f.prima_vacacional) < 25) err("prima_vacacional", "La prima vacacional es de al menos 25 % (art. 80).");
   }

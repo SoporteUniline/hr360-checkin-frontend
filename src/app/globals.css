@@ -12,8 +12,8 @@
   --color-brand-accent: var(--adamia-purple);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-inter);
-  --font-mono: var(--font-inter);
+  --font-sans: var(--font-adamia);
+  --font-mono: var(--font-adamia);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -51,9 +51,10 @@
   /* ── Sistema de diseño de formularios (28/11/2026, mockup aprobado; docs/sistema-diseno.md) ──────────────────────
      Cada token de abajo crea utilidades de Tailwind con nombre propio, para no repetir hex ni px por el código:
        colores   → bg-navy, text-texto-secundario, border-borde-campo, bg-estado-exito …
-       alturas   → h-boton (48), h-boton-principal (56), size-icono (44), h-campo (52 / 56 en celular)
+       alturas   → h-boton (38 escritorio / 48 celular), h-boton-principal (38 / 56), size-icono (36 / 44),
+                   h-campo (42 / 56), w-resumen (320, panel de resumen)
        letra     → text-cuerpo, text-boton, text-campo, text-etiqueta, text-ayuda, text-titulo-seccion …
-       radios    → rounded-boton (10), rounded-seccion (14)
+       radios    → rounded-boton (8 escritorio / 10 celular), rounded-seccion (14)
      El valor vive en :root (más abajo); cambiarlo ahí cambia todo el sistema. Si agregas un token de tamaño, de letra o
      de radio, regístralo también en src/lib/utils.js (cn) para que tailwind-merge lo reconozca. */
   --color-brand-hover: var(--adamia-blue-hover);
@@ -88,9 +89,24 @@
   --spacing-boton-principal: var(--adamia-alto-boton-principal);
   --spacing-icono: var(--adamia-alto-icono);
   --spacing-campo: var(--adamia-alto-campo);
+  --spacing-campo-linea: var(--adamia-alto-campo-linea);
+  --spacing-relleno-campo: var(--adamia-relleno-campo);
 
   --radius-boton: var(--adamia-radio-boton);
   --radius-seccion: var(--adamia-radio-seccion);
+  --radius-tarjeta: var(--adamia-radio-tarjeta);
+  --radius-icono-seccion: var(--adamia-radio-icono-seccion);
+  /* (28/11/2026, estilo ADAMIA) Colores y letra de títulos tomados de la página principal. */
+  --color-suave: var(--adamia-suave);
+  --color-icono-seccion: var(--adamia-icono-seccion);
+  --color-texto-apagado: var(--adamia-texto-apagado);
+  --color-revisar: var(--adamia-revisar);
+  /* La letra de títulos va aquí (inline) y no en :root: --font-outfit lo define next/font en el <body>, y un var() en
+     :root se resolvería antes de que exista. */
+  --font-titulo: var(--font-outfit), "Outfit", var(--font-adamia), system-ui, sans-serif;
+  --spacing-icono-seccion: var(--adamia-alto-icono-seccion);
+  --text-dato-destacado: var(--adamia-letra-dato-destacado);
+  --text-dato-destacado--line-height: 1.1;
 
   --text-cuerpo: var(--adamia-letra-cuerpo);
   --text-boton: var(--adamia-letra-boton);
@@ -100,6 +116,8 @@
   --text-ayuda: var(--adamia-letra-ayuda);
   --text-titulo-seccion: var(--adamia-letra-titulo-seccion);
   --text-titulo-pagina: var(--adamia-letra-titulo-pagina);
+  --text-titulo-pagina--letter-spacing: var(--adamia-espaciado-titulo-pagina);
+  --spacing-resumen: var(--adamia-ancho-resumen);
 }
 
 :root {
@@ -136,7 +154,7 @@
   --adamia-estado-aviso-texto: #92400e;
   --adamia-estado-error: #fee2e2;
   --adamia-estado-error-texto: #991b1b;
-  --adamia-estado-info: #dbeafe;
+  --adamia-estado-info: #eaefff;     /* (28/11/2026, estilo ADAMIA) antes #dbeafe */
   --adamia-estado-info-texto: #1e40af;
   --adamia-estado-neutro: #f3f4f6;
   --adamia-estado-neutro-texto: #374151;
@@ -145,8 +163,24 @@
   --adamia-alto-boton-principal: 56px;
   --adamia-alto-icono: 44px;         /* botón de solo ícono: SOLO dentro de renglones de tabla */
   --adamia-radio-boton: 10px;
-  --adamia-radio-seccion: 14px;
+  --adamia-radio-seccion: 14px;      /* (28/11/2026, estilo ADAMIA) también la caja blanca de adentro de cada sección */
+  /* ——— Estilo ADAMIA (28/11/2026, aprobado por el dueño, tomado de la página principal; docs/sistema-diseno.md §0) ——— */
+  --adamia-suave: #f5f6fb;           /* fondo de cada sección / tarjeta (el --soft de la página principal) */
+  --adamia-icono-seccion: #eaefff;   /* cuadro del ícono de una sección (el ícono va en --adamia-blue) */
+  --adamia-texto-apagado: #4b5270;   /* etiquetas, subtítulos y descripción del encabezado (contraste 7.6:1 en blanco, 7:1 en #F5F6FB) */
+  --adamia-revisar: #d97706;         /* línea ámbar de un campo que hay que revisar (el texto va en --adamia-estado-aviso-texto) */
+  --adamia-radio-tarjeta: 20px;      /* sección o tarjeta (fondo #F5F6FB) */
+  --adamia-radio-icono-seccion: 12px;
+  --adamia-alto-icono-seccion: 40px;
+  --adamia-letra-dato-destacado: 30px; /* el valor principal de una sección (sueldo, horario, días) */
   --adamia-alto-campo: 56px;
+  /* (28/11/2026) Campo «en línea» (solo una línea abajo, pedido del dueño para el contrato): un poco más bajo que el de
+     caja porque no tiene relleno ni borde arriba. En celular, 48 para el dedo. */
+  --adamia-alto-campo-linea: 48px;
+  /* (28/11/2026) Relleno a los lados del texto en los campos de caja. Es un token (y no `px-4 lg:px-3`) para que un
+     campo con ícono a la izquierda (`pl-12`, la lupa) conserve su espacio: la clase con `lg:` le ganaba al `pl-*` y la
+     lupa quedaba encima del texto («B🔍scar por nombre…»). */
+  --adamia-relleno-campo: 16px;
   --adamia-letra-cuerpo: 17px;
   --adamia-letra-boton: 17px;
   --adamia-letra-boton-principal: 18px;
@@ -154,7 +188,9 @@
   --adamia-letra-etiqueta: 17px;
   --adamia-letra-ayuda: 16px;
   --adamia-letra-titulo-seccion: 20px;
-  --adamia-letra-titulo-pagina: 26px;
+  --adamia-letra-titulo-pagina: 28px; /* (28/11/2026, estilo ADAMIA) Outfit; 34 en escritorio */
+  --adamia-espaciado-titulo-pagina: -0.02em; /* el título de página va un poco apretado (mockup v3) */
+  --adamia-ancho-resumen: 300px;     /* panel de resumen a la derecha de un formulario en página (desde 1200 px). (28/11/2026) 300 con el índice a la izquierda */
 
   --radius: 0.625rem;
   --card: oklch(1 0 0);
@@ -191,18 +227,27 @@
   --foreground: oklch(0.145 0 0);
 }
 
-/* Sistema de diseño: valores de escritorio (desde lg, 1024 px). En celular quedan los de :root (un punto más grandes). */
+/* Sistema de diseño: valores de escritorio (desde lg, 1024 px). En celular quedan los de :root (grandes, para el dedo).
+   (28/11/2026, mockup v3 aprobado) En escritorio los botones bajan a 38 px y los campos a 42 px: el dueño se quejó de
+   botones «enormes» (48/56) y de espacio desperdiciado. Se usan con el mouse, no con el dedo. */
 @media (min-width: 1024px) {
   :root {
-    --adamia-alto-campo: 52px;
+    --adamia-alto-boton: 38px;
+    --adamia-alto-boton-principal: 38px;
+    --adamia-alto-icono: 36px;
+    --adamia-radio-boton: 10px;       /* (28/11/2026, estilo ADAMIA) antes 8 */
+    --adamia-alto-campo: 42px;
+    --adamia-alto-campo-linea: 40px;
+    --adamia-relleno-campo: 12px;
     --adamia-letra-cuerpo: 16px;
-    --adamia-letra-boton: 16px;
-    --adamia-letra-boton-principal: 17px;
-    --adamia-letra-campo: 17px;
-    --adamia-letra-etiqueta: 16px;
+    --adamia-letra-boton: 15px;
+    --adamia-letra-boton-principal: 15px;
+    --adamia-letra-campo: 16px;
+    --adamia-letra-etiqueta: 15px;
     --adamia-letra-ayuda: 15px;
-    --adamia-letra-titulo-seccion: 21px;
-    --adamia-letra-titulo-pagina: 30px;
+    --adamia-letra-titulo-seccion: 20px; /* (28/11/2026, estilo ADAMIA) Outfit 20; antes 18 */
+    --adamia-letra-titulo-pagina: 34px;  /* (28/11/2026, estilo ADAMIA) Outfit 34; antes 26 */
+    --adamia-letra-dato-destacado: 34px;
   }
 }
 
@@ -247,7 +292,7 @@
 
   body {
     @apply bg-background text-foreground;
-    font-family: var(--font-inter), -apple-system, BlinkMacSystemFont,
+    font-family: var(--font-adamia), -apple-system, BlinkMacSystemFont,
       "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   }
 
@@ -258,7 +303,7 @@
   h4,
   h5,
   h6 {
-    font-family: var(--font-inter), sans-serif;
+    font-family: var(--font-adamia), sans-serif;
   }
 
   /* Smooth scroll */
@@ -563,7 +608,7 @@ html.adamia-native .adamia-web-only {
    (Input, Select, Textarea, FormLabel, FormMessage): con el atributo data-formulario-grande en su contenedor toman los
    tamaños del mockup (campo de 52/56 px, letra de 17/18, etiqueta de 16/17 en 600, error rojo con borde de 2 px) sin
    tocar su lógica. Los campos se reconocen por data-control="campo" (lo ponen Input, SelectTrigger y Textarea de
-   components/ui; data-slot no sirve porque FormControl lo cambia). Hoy lo usa la ficha del empleado (src/app/panel/empleados/FormularioEmpleado.jsx). Los formularios
+   components/ui; data-slot no sirve porque FormControl lo cambia). Hoy lo usan la ficha del empleado (src/app/panel/empleados/FormularioEmpleado.jsx) y las páginas de Permiso y Acta. Los formularios
    nuevos usan CampoFormulario y no necesitan esto. Un campo que deba quedarse chico lleva data-compacto.
    Fuera de @layer a propósito: le gana a las clases h-12 / text-base que cada campo trae escritas. */
 [data-formulario-grande] [data-control="campo"]:is(input, button):not([data-compacto]):not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
@@ -571,8 +616,29 @@ html.adamia-native .adamia-web-only {
   font-size: var(--adamia-letra-campo);
   border-radius: var(--adamia-radio-boton);
   border-color: var(--adamia-borde-campo);
-  padding-inline: 16px;
+  padding-inline-end: 16px;
   color: var(--adamia-texto);
+}
+/* (28/11/2026) El relleno de la izquierda solo si el campo no trae el suyo (`pl-10` de un campo con lupa o ícono): este
+   bloque está fuera de @layer y le ganaba al `pl-*`, y el ícono quedaba encima del texto. */
+[data-formulario-grande] [data-control="campo"]:is(input, button):not([data-compacto]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([class*="pl-"]) {
+  padding-inline-start: 16px;
+}
+/* (28/11/2026) Campo «en línea» del contrato (CampoFormulario variante="linea"): la lista nativa pierde su caja, así
+   que la flecha se dibuja a la derecha y el texto deja su lugar para que no se encimen. */
+select[data-variante="linea"] {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234b5563' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 2px center;
+  background-size: 18px;
+  padding-right: 28px;
+}
+/* El desplegable con iconos (SelectConIconos con `grande`, p. ej. «Qué pasó» y «Motivo» en la página de Permiso): si el
+   texto no cabe baja a un segundo renglón, así que crece en lugar de cortarse. */
+[data-formulario-grande] [data-control="campo"][data-select-grande] {
+  height: auto;
+  min-height: var(--adamia-alto-campo);
 }
 [data-formulario-grande] textarea[data-control="campo"]:not([data-compacto]) {
   font-size: var(--adamia-letra-campo);
