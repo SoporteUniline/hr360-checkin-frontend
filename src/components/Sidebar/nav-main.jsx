@@ -30,6 +30,7 @@ import {
   HeartHandshake,
   Gift,
   Wallet,
+  Stamp,
   Megaphone,
   Contact,
   HandCoins,
@@ -239,6 +240,13 @@ const dashboardItems = [
     url: "/dashboard/creditos-ia",
     rol: "Admin",
     icon: Wallet,
+  },
+  // (28/11/2026) Timbres de nómina por empresa y mes (CFDI con Facturama): dato para cobrar, sin cobro todavía.
+  {
+    title: "Timbres de nómina",
+    url: "/dashboard/timbres",
+    rol: "Admin",
+    icon: Stamp,
   },
   // Módulos por empresa: qué incluye cada plan (los extras de una empresa, en su detalle).
   {
