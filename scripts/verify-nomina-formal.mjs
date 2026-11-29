@@ -311,7 +311,9 @@ try {
     for (const t of ["ISR retenido", "$475.67", "IMSS a cargo del patrón", "$1,232.42", "Pre-nómina, no timbrada"]) await formal.getByText(t, { exact: true }).first().waitFor();
     await formal.getByText(/Sin ISR ni IMSS .*Beto Ruiz/).waitFor();
     await captura(pd, `nomina-formal-detalle${sufijo}`);
-    // El recibo de Ana: ISR e IMSS de solo lectura y el desglose.
+    // El recibo de Ana: ISR e IMSS de solo lectura y el desglose. (29/11/2026) La tabla de asistencia y pago quedó en su
+    // pestaña; la vista principal del detalle es la prenómina.
+    await pd.getByRole("tab", { name: "Asistencia y pago" }).click();
     await pd.getByRole("button", { name: "Ver asistencia de Ana Torres" }).click();
     await pd.getByRole("button", { name: "Revisar recibo y ajustar importes" }).click();
     const desglose = pd.locator("[data-desglose-fiscal=calculado]");

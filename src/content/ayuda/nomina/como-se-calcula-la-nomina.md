@@ -3,7 +3,7 @@ titulo: Cómo calcula ADAMIA la nómina
 resumen: De dónde sale cada número del recibo. Días pagados, sueldo, horas extra, prima dominical, festivos, faltas, permisos, retardos, bonos, préstamos y reparto entre transferencia y efectivo.
 modulo: nomina
 audiencia: [rh, dueno]
-pantallas: [/panel/nomina]
+pantallas: [/panel/nomina, /panel/nomina/nominas]
 palabras: [cálculo, calculo, días pagados, sueldo, sueldo del contrato, revisar sueldos, sin contrato vigente, horas extra, dobles, triples, prima dominical, festivo, descanso trabajado, faltas, retardos, permiso con goce, sin goce, transferencia, efectivo, mixto]
 orden: 20
 actualizado: 2026-11-27
