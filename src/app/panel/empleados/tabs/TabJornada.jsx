@@ -1,6 +1,11 @@
 "use client";
 
+// (29/11/2026, estilo ADAMIA) Tarjeta #F5F6FB con ícono (SeccionFicha), el turno con lista con buscador (es un catálogo)
+// y los totales como datos, sin cuadro alrededor. La lógica (turno, horarios, horas) no cambia.
+import { Clock } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
+import { ListaConBuscador, claseControl } from "@/components/formulario";
+import SeccionFicha from "../formulario/SeccionFicha";
 import { useEffect, useState } from "react";
 import axios from "@/lib/axios";
 import {
@@ -15,13 +20,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/context/AuthContext";
 import AvisoLimiteLegal from "@/components/asistencia/AvisoLimiteLegal";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 
 const DIAS_SEMANA = [
   "Lunes",
@@ -311,39 +309,14 @@ export default function TabJornada({ renderCampos = () => null, form, soloLectur
 
   return (
     <section className="space-y-6">
-      {/* Header de la sección */}
-      <div className="border border-slate-200 bg-white rounded-xl p-6">
-        <div className="flex items-center gap-3 mb-5">
-          <div className="bg-brand p-3 rounded-lg shadow-md">
-            <svg
-              className="w-6 h-6 text-white"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-              />
-            </svg>
-          </div>
-          <div>
-            <h3 className="text-titulo-seccion font-bold text-navy">Jornada laboral</h3>
-            <p className="text-cuerpo text-texto-secundario">
-              Define los horarios de trabajo semanales
-            </p>
-          </div>
-        </div>
-
+      <SeccionFicha titulo="Jornada laboral" subtitulo="Define los horarios de trabajo semanales" icono={Clock}>
         <div className="space-y-6">
           {renderCampos("inicio", true)}
           <FormField
             name="autoriza_horas_extra"
             control={form.control}
             render={({ field }) => (
-              <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4 shadow-sm">
+              <FormItem className="flex flex-row items-center justify-between gap-4 rounded-seccion border border-borde p-4">
                 <div className="space-y-0.5">
                   <FormLabel className="text-base">
                     Autorizar horas extra (reporte)
@@ -365,7 +338,7 @@ export default function TabJornada({ renderCampos = () => null, form, soloLectur
           />
           {renderCampos("autoriza_horas_extra", true)}
 
-          <div className="rounded-xl border bg-white p-4 shadow-sm">
+          <div className="rounded-seccion border border-borde p-4">
             <FormLabel className="mb-3 block text-base font-semibold">
               Tipo de jornada
             </FormLabel>
@@ -381,11 +354,11 @@ export default function TabJornada({ renderCampos = () => null, form, soloLectur
                 }}
                 className={`rounded-lg border-2 p-4 text-left transition ${
                   tipoHorario === "turno"
-                    ? "border-brand bg-blue-50"
-                    : "border-gray-200 bg-white hover:border-gray-300"
+                    ? "border-brand bg-seleccion"
+                    : "border-borde bg-white hover:border-borde-campo"
                 }`}
               >
-                <div className="font-semibold text-gray-900">
+                <div className="font-semibold text-texto">
                   Turno existente
                 </div>
 
@@ -408,11 +381,11 @@ export default function TabJornada({ renderCampos = () => null, form, soloLectur
                 }}
                 className={`rounded-lg border-2 p-4 text-left transition ${
                   tipoHorario === "personalizado"
-                    ? "border-brand bg-blue-50"
-                    : "border-gray-200 bg-white hover:border-gray-300"
+                    ? "border-brand bg-seleccion"
+                    : "border-borde bg-white hover:border-borde-campo"
                 }`}
               >
-                <div className="font-semibold text-gray-900">
+                <div className="font-semibold text-texto">
                   Horario personalizado
                 </div>
 
@@ -424,44 +397,30 @@ export default function TabJornada({ renderCampos = () => null, form, soloLectur
 
             {tipoHorario === "turno" && (
               <div className="mt-4">
-                <FormLabel className="mb-1.5 block text-sm font-medium">
+                <label htmlFor="ficha-turno" className="mb-1.5 block text-etiqueta font-semibold text-texto-apagado">
                   Turno
-                </FormLabel>
-
-                <Select
-                  value={idTurno ? String(idTurno) : ""}
-                  onValueChange={seleccionarTurno}
+                </label>
+                <ListaConBuscador
+                  id="ficha-turno"
+                  data-variante="linea"
+                  className={claseControl(null, "sm:max-w-md", "linea")}
+                  opciones={turnos.map((turno) => ({ value: String(turno.id_turno), label: turno.nombre }))}
+                  valor={idTurno ? String(idTurno) : ""}
+                  onCambio={seleccionarTurno}
+                  vacio={cargandoTurnos ? "Cargando turnos..." : "Selecciona un turno"}
+                  buscar="Buscar turno…"
+                  sinResultados="No hay turnos con ese nombre."
+                  cargando={cargandoTurnos}
                   disabled={
                     soloLectura ||
                     cargandoTurnos ||
                     cargandoTurnoEmpleado ||
                     !idEmpresa
                   }
-                >
-                  <SelectTrigger className="w-full sm:max-w-md">
-                    <SelectValue
-                      placeholder={
-                        cargandoTurnos
-                          ? "Cargando turnos..."
-                          : "Selecciona un turno"
-                      }
-                    />
-                  </SelectTrigger>
-
-                  <SelectContent>
-                    {turnos.map((turno) => (
-                      <SelectItem
-                        key={turno.id_turno}
-                        value={String(turno.id_turno)}
-                      >
-                        {turno.nombre}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                />
 
                 {!cargandoTurnos && turnos.length === 0 && (
-                  <p className="mt-2 text-sm text-amber-600">
+                  <p className="mt-2 text-cuerpo text-estado-aviso-texto">
                     No hay turnos activos registrados para esta empresa.
                   </p>
                 )}
@@ -474,9 +433,9 @@ export default function TabJornada({ renderCampos = () => null, form, soloLectur
           <AvisoLimiteLegal horarios={horarios} />
 
           {isSubmitted && errors.horarios && (
-            <div className="bg-red-50 border border-red-200 rounded-lg p-3">
-              <p className="text-red-800 text-sm font-medium">
-                ❌ {errors.horarios.message}
+            <div role="alert" className="rounded-seccion bg-estado-error px-4 py-3">
+              <p className="text-cuerpo font-medium text-estado-error-texto">
+                {errors.horarios.message}
               </p>
             </div>
           )}
@@ -485,7 +444,7 @@ export default function TabJornada({ renderCampos = () => null, form, soloLectur
             <>
               {" "}
               {/* Asignación rápida */}
-              <div className="border rounded-xl p-4 bg-slate-50 shadow-sm space-y-4">
+              <div className="space-y-4 rounded-seccion border border-borde p-4">
                 <FormLabel className="text-base font-semibold block mb-1">
                   Asignar horario a varios días
                 </FormLabel>
@@ -583,7 +542,7 @@ export default function TabJornada({ renderCampos = () => null, form, soloLectur
 
           <div className="overflow-x-auto">
             <table className="w-full text-cuerpo border border-borde rounded min-w-[600px]">
-              <thead className="bg-slate-100 text-left">
+              <thead className="bg-suave text-left">
                 <tr>
                   <th className="p-2">Día</th>
                   <th className="p-2">Entrada</th>
@@ -663,7 +622,7 @@ export default function TabJornada({ renderCampos = () => null, form, soloLectur
                   <FormLabel className="text-sm font-medium text-gray-700">
                     Promedio de horas por día
                   </FormLabel>
-                  <div className="px-4 py-3 bg-fondo-pagina border border-borde rounded-boton text-[22px] font-bold text-texto">
+                  <div data-dato-calculado className="font-titulo text-[24px] font-bold text-navy">
                     {field.value ?? "0.00"} hrs
                   </div>
                 </FormItem>
@@ -678,7 +637,7 @@ export default function TabJornada({ renderCampos = () => null, form, soloLectur
                   <FormLabel className="text-sm font-medium text-gray-700">
                     Horas de comida por día
                   </FormLabel>
-                  <div className="px-4 py-3 bg-fondo-pagina border border-borde rounded-boton text-[22px] font-bold text-texto">
+                  <div data-dato-calculado className="font-titulo text-[24px] font-bold text-navy">
                     {field.value ?? "0.00"} hrs
                   </div>
                 </FormItem>
@@ -690,7 +649,7 @@ export default function TabJornada({ renderCampos = () => null, form, soloLectur
               <FormLabel className="text-sm font-medium text-gray-700">
                 Horas totales por semana
               </FormLabel>
-              <div className="px-4 py-3 bg-fondo-pagina border border-borde rounded-boton text-[22px] font-bold text-texto">
+              <div data-dato-calculado className="font-titulo text-[24px] font-bold text-navy">
                 {hrsSemana} hrs
               </div>
             </FormItem>
@@ -698,7 +657,7 @@ export default function TabJornada({ renderCampos = () => null, form, soloLectur
           </div>
           {renderCampos("fin", true)}
         </div>
-      </div>
+      </SeccionFicha>
     </section>
   );
 }

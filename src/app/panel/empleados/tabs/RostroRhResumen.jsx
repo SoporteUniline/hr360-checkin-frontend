@@ -28,38 +28,38 @@ export default function RostroRhResumen({ idEmpleado, tieneRostro }) {
   if (!idEmpleado) return null;
   return (
     <div className="mt-3 grid gap-3" data-rostro-rh>
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
-        <p className="flex min-w-0 items-center gap-2 text-slate-700" data-rostro-fotos>
-          <Images className="size-4 shrink-0 text-slate-500" aria-hidden="true" />
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-seccion bg-suave px-3 py-2">
+        <p className="flex min-w-0 items-center gap-2 text-texto" data-rostro-fotos>
+          <Images className="size-4 shrink-0 text-texto-secundario" aria-hidden="true" />
           <span className="min-w-0">
             <b className="font-semibold">Fotos registradas:</b> {fotos.texto}
           </span>
         </p>
       </div>
       {fotos.anterior ? (
-        <p className="text-xs text-slate-500">
+        <p data-chico className="text-ayuda text-texto-secundario">
           Se registró con una sola foto. Volver a registrarlo con las 5 posiciones ayuda a que lo reconozca mejor.
         </p>
       ) : null}
 
       <section aria-labelledby="t-intentos-rostro" data-rostro-intentos>
-        <h4 id="t-intentos-rostro" className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
-          <AlertTriangle className="size-4 text-amber-600" aria-hidden="true" />
+        <h4 id="t-intentos-rostro" className="flex items-center gap-1.5 text-cuerpo font-semibold text-texto">
+          <AlertTriangle className="size-4 text-revisar" aria-hidden="true" />
           Últimos intentos que no lo reconocieron
         </h4>
         {intentos.length ? (
-          <ul className="mt-2 divide-y divide-slate-100 rounded-lg border border-slate-200">
+          <ul className="mt-2 divide-y divide-borde rounded-seccion border border-borde">
             {intentos.map((f) => (
               <li key={f.id} className="grid gap-0.5 px-3 py-2" data-intento>
-                <p className="font-medium text-slate-900">{f.motivo}</p>
-                <p className="text-xs text-slate-500">
+                <p className="font-medium text-texto">{f.motivo}</p>
+                <p data-chico className="text-ayuda text-texto-secundario">
                   {f.cuando} · {f.donde} · {f.metodo}
                 </p>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="mt-1 text-xs text-slate-500">Sin intentos fallidos recientes.</p>
+          <p data-chico className="mt-1 text-ayuda text-texto-secundario">Sin intentos fallidos recientes.</p>
         )}
       </section>
     </div>

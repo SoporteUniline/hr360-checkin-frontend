@@ -1,6 +1,9 @@
+// (29/11/2026, estilo ADAMIA) La pestaña Personal en una tarjeta #F5F6FB con ícono (SeccionFicha) y el estado civil con
+// lista con buscador y «+ Crear» en ventana chica (CampoCatalogo). Los campos, validaciones y lo que se guarda no cambian.
 import { Fragment } from "react";
-import { Combobox } from "@/components/Combobox";
-import { ComboboxEstadoCivil } from "@/components/ComboboxEstadoCivil";
+import { User } from "lucide-react";
+import SeccionFicha from "../formulario/SeccionFicha";
+import { CampoCatalogo } from "../formulario/CampoLista";
 import { FormLabelWithAsterisk } from "@/components/FormLabelWithAsterisk";
 import {
   FormField,
@@ -17,80 +20,19 @@ import {
   SelectContent,
   SelectItem,
 } from "@/components/ui/select";
-import { useEffect, useState } from "react";
-import { CreatableCombobox } from "@/components/CreatableCombobox";
-import axios from "@/lib/axios";
 
-export default function TabPersonales({ renderCampos = () => null, form, soloLectura }) {
+export default function TabPersonales({ renderCampos = () => null, form, soloLectura, foto = null }) {
   const idEmpresa = form.watch("id_empresa");
-  const [estadosCiviles, setEstadosCiviles] = useState([]);
-  const [loadingEstadosCiviles, setLoadingEstadosCiviles] = useState(false);
-
-  const fetchEstadosCiviles = async () => {
-    if (!idEmpresa) {
-      setEstadosCiviles([]);
-      return;
-    }
-
-    try {
-      setLoadingEstadosCiviles(true);
-
-      console.log("📡 Cargando estados civiles de empresa:", idEmpresa);
-
-      const res = await axios.get(
-        `${process.env.NEXT_PUBLIC_RUTA_BACKEND}/checador/estados-civiles`,
-        {
-          params: { id_empresa: idEmpresa },
-        },
-      );
-
-      const lista = Array.isArray(res.data.estados_civiles)
-        ? res.data.estados_civiles
-        : [];
-
-      setEstadosCiviles([
-        { value: "", label: "Selecciona un estado civil" },
-        ...lista.map((e) => ({
-          value: e.nombre,
-          label: e.nombre,
-        })),
-      ]);
-    } catch (error) {
-      console.error("❌ Error estados civiles", error);
-      setEstadosCiviles([]);
-    } finally {
-      setLoadingEstadosCiviles(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchEstadosCiviles();
-  }, [idEmpresa]);
-
   return (
     <section className="space-y-6">
-      {/* Información personal */}
-      <div className="border border-slate-200 bg-white rounded-xl p-6">
-        <div className="flex items-center gap-3 mb-5">
-          <div className="bg-brand p-3 rounded-lg shadow-md">
-            <svg
-              className="w-6 h-6 text-white"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-              />
-            </svg>
+      <SeccionFicha titulo="Información personal" subtitulo="Nombre, contacto y datos fiscales" icono={User}>
+        {/* (29/11/2026) En la página, la foto va aquí (en la ficha flotante sigue en el encabezado). */}
+        {foto ? (
+          <div className="mb-5 flex items-center gap-4" data-foto-ficha>
+            {foto}
+            <p className="m-0 text-cuerpo text-texto-secundario">Foto de perfil: se ve en la ficha y en la credencial. Tócala para cambiarla.</p>
           </div>
-          <h3 className="text-xl font-bold text-gray-900">
-            Información personal
-          </h3>
-        </div>
+        ) : null}
         <div className="employee-fields">
           {renderCampos("inicio")}
           <FormField
@@ -272,46 +214,8 @@ export default function TabPersonales({ renderCampos = () => null, form, soloLec
           />
           {renderCampos("sexo")}
 
-          <FormField
-            name="estado_civil"
-            control={form.control}
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Estado civil</FormLabel>
-
-                <CreatableCombobox
-                  value={field.value === "sin-seleccion" ? "" : field.value ?? ""}
-                  compareBy="label"
-                  displayValueAsLabel
-                  disabled={soloLectura || !idEmpresa}
-                  placeholder="Selecciona o crea estado civil..."
-                  searchPlaceholder="Buscar estado civil..."
-                  fetchOptions={(q) =>
-                    axios
-                      .get(
-                        `${process.env.NEXT_PUBLIC_RUTA_BACKEND}/checador/estados-civiles`,
-                        { params: { id_empresa: idEmpresa, nombre: q } },
-                      )
-                      .then((r) => r.data.estados_civiles || [])
-                  }
-                  createOption={(nombre) =>
-                    axios
-                      .post(
-                        `${process.env.NEXT_PUBLIC_RUTA_BACKEND}/checador/estados-civiles`,
-                        { nombre, id_empresa: idEmpresa },
-                      )
-                      .then((r) => r.data)
-                  }
-                  getOptionLabel={(o) => o.nombre}
-                  getOptionValue={(o) => o.nombre} // 🔥 CLAVE
-                  onChange={(nombre) => field.onChange(nombre)}
-                  onCreated={(nuevo) => field.onChange(nuevo.nombre)}
-                />
-
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+          <CampoCatalogo tipo="estado_civil" name="estado_civil" form={form} etiqueta="Estado civil" contexto={{ idEmpresa }}
+            vacio={idEmpresa ? "Elige el estado civil" : "Primero elige la empresa"} buscar="Buscar estado civil…" disabled={!idEmpresa} soloLectura={soloLectura} />
           {renderCampos("estado_civil")}
 
           <FormField
@@ -335,8 +239,8 @@ export default function TabPersonales({ renderCampos = () => null, form, soloLec
           />
           {renderCampos("direccion")}
         </div>
-      </div>
-      <div className="employee-fields">{renderCampos("fin")}</div>
+        <div className="employee-fields mt-5 empty:hidden">{renderCampos("fin")}</div>
+      </SeccionFicha>
     </section>
   );
 }

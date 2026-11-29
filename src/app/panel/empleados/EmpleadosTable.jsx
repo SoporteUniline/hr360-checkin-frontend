@@ -152,6 +152,8 @@ export default function EmpleadosTable({
   empleados,
   filterOptionsRows,
   abrirFormulario,
+  // (29/11/2026) El renglón lleva al detalle (abrirFormulario) y el lápiz a editar (editarEmpleado).
+  editarEmpleado = null,
   mutate,
   page,
   limit,
@@ -742,7 +744,7 @@ export default function EmpleadosTable({
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
-                            abrirFormulario(emp);
+                            (editarEmpleado ?? abrirFormulario)(emp);
                           }}
                           className="p-2 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors"
                           title="Editar"

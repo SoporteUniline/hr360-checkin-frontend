@@ -8,6 +8,7 @@ import { useSnackbar } from "notistack";
 import axios from "@/lib/axios";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { PasswordInput } from "@/components/ui/password-input";
+import { buttonVariants } from "@/components/ui/button";
 
 // Misma regla que el servidor: al menos 8 caracteres, con letras y números.
 export function problemaContrasena(c) {
@@ -70,8 +71,9 @@ export default function CambiarContrasenaEmpleado({ empleado, conTexto = false }
   return (
     <span onClick={(e) => e.stopPropagation()} className="contents">
       {conTexto ? (
-        <button type="button" onClick={() => setAbierto(true)} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">
-          <KeyRound className="size-4 text-amber-700" /> Cambiar contraseña
+        // (29/11/2026, estilo ADAMIA) El botón con contorno del sistema de diseño (38 / 48 px, letra de 15 / 17).
+        <button type="button" onClick={() => setAbierto(true)} className={buttonVariants({ variant: "outline" })} data-accion="cambiar-contrasena">
+          <KeyRound className="size-4" aria-hidden="true" /> Cambiar contraseña
         </button>
       ) : (
         <button type="button" onClick={() => setAbierto(true)} title="Cambiar contraseña" aria-label={`Cambiar contraseña de ${nombre}`}

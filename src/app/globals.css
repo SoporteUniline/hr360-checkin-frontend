@@ -656,6 +656,46 @@ select[data-variante="linea"] {
   color: var(--adamia-texto);
 }
 [data-formulario-grande] [data-slot="form-label"][data-error="true"] { color: var(--adamia-texto); }
+/* (29/11/2026, estilo ADAMIA en la ficha del empleado) Los campos de shadcn «en línea»: dentro de
+   <VarianteControl.Provider value="linea"> (src/components/ui/variante-control.js) Input, Textarea y SelectTrigger llevan
+   data-variante="linea" y se dibujan como CampoFormulario variante="linea": sin caja, solo una línea gris de 1 px abajo,
+   40 px en escritorio y 48 en celular (--adamia-alto-campo-linea), sin relleno a los lados (el valor queda alineado con
+   la etiqueta); al enfocar la línea pasa a azul de 2 px y con error a rojo de 2 px (el segundo píxel es una sombra
+   interior: el campo no brinca). Van después de las reglas de arriba para ganarles. */
+[data-formulario-grande] [data-control="campo"][data-variante="linea"]:is(input, button, textarea):not([data-compacto]):not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
+  height: var(--adamia-alto-campo-linea);
+  border: 0;
+  border-bottom: 1px solid var(--adamia-borde-campo);
+  border-radius: 0;
+  background-color: transparent;
+  box-shadow: none;
+  padding-inline-end: 4px;
+}
+[data-formulario-grande] [data-control="campo"][data-variante="linea"]:is(input, button, textarea):not([data-compacto]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([class*="pl-"]) {
+  padding-inline-start: 0;
+}
+[data-formulario-grande] textarea[data-control="campo"][data-variante="linea"]:not([data-compacto]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([data-x]) {
+  height: auto;
+  min-height: var(--adamia-alto-campo-linea);
+  padding-block: 8px;
+}
+[data-formulario-grande] [data-control="campo"][data-variante="linea"]:is(input, button, textarea):not([data-compacto]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):is(:focus, :focus-visible, [data-state="open"]) {
+  outline: none;
+  border-bottom-color: var(--adamia-blue);
+  box-shadow: inset 0 -1px 0 0 var(--adamia-blue);
+}
+/* Con error le gana a todo lo anterior (incluido el foco): un atributo más en el selector. */
+[data-formulario-grande] [data-control="campo"][data-variante="linea"][aria-invalid="true"]:is(input, button, textarea):not([data-compacto]):not([type="checkbox"]):not([type="radio"]):not([type="file"]), [data-formulario-grande] [data-control="campo"][data-variante="linea"][aria-invalid="true"]:is(input, button, textarea):not([data-compacto]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):is(:focus, :focus-visible) {
+  border: 0;
+  border-bottom: 1px solid var(--adamia-peligro);
+  box-shadow: inset 0 -1px 0 0 var(--adamia-peligro);
+}
+[data-formulario-grande] [data-control="campo"][data-variante="linea"]:is(input, button, textarea):not([data-compacto]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):disabled {
+  border-bottom-style: dashed;
+  background-color: transparent;
+  opacity: 1;
+  color: var(--adamia-text-secondary);
+}
 [data-formulario-grande] [data-slot="form-message"] {
   font-size: var(--adamia-letra-ayuda);
   font-weight: 500;

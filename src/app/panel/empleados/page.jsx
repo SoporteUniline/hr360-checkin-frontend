@@ -1,14 +1,18 @@
 "use client";
 
+// Lista de empleados. (29/11/2026, estilo ADAMIA) Solo cambió a dónde llevan las acciones: «Nuevo empleado» a la página
+// /panel/empleados/nuevo, el renglón al DETALLE /panel/empleados/[id] y el lápiz a /panel/empleados/[id]/editar (antes
+// las tres abrían el formulario encima de la lista). ?id= (búsqueda global, «Ver ficha» de otras pantallas) lleva al
+// detalle y ?id=&modo=editar a editar. La lista en sí no se rediseñó (es otro trabajo).
+
 import useCamposPersonalizados from "@/hooks/useCamposPersonalizados";
 import { FiltrosCamposEmpleado } from "@/components/CamposEmpleado";
 import { camposVisibles, registroColumnasCampos } from "@/lib/camposPersonalizados.mjs";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import useDebounce from "@/hooks/useDebounce";
 import EmpleadosDataContainer from "./EmpleadosDataContainer";
-import FormularioEmpleado from "./FormularioEmpleado";
 import MobileEmpleadosView from "./MobileEmpleadosView";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -62,9 +66,6 @@ export default function RegistroEmpleados() {
   const [mensajeCapacidad, setMensajeCapacidad] = useState("");
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
-  const [modoFormulario, setModoFormulario] = useState(false);
-  const [editar, setEditar] = useState(false);
-  const [values, setValues] = useState(null);
   const [sincronizandoEmpleados, setSincronizandoEmpleados] = useState(false);
   const [modalImportacionAbierto, setModalImportacionAbierto] = useState(false);
   const [modalSincronizacionAbierto, setModalSincronizacionAbierto] =
@@ -75,6 +76,7 @@ export default function RegistroEmpleados() {
   const [refreshSincronizacionToken, setRefreshSincronizacionToken] =
     useState(0);
   const searchParams = useSearchParams();
+  const router = useRouter();
   const [filtroNombre, setFiltroNombre] = useState(
     searchParams.get("buscar") || "",
   );
@@ -112,14 +114,12 @@ export default function RegistroEmpleados() {
     };
   }, []);
 
-  // Abrir empleado directo si viene ?id= desde la búsqueda global
+  // ?id= (búsqueda global, «Ver ficha» de otras pantallas): al detalle; con ?modo=editar, a editar.
   useEffect(() => {
     const idParam = searchParams.get("id");
     if (!idParam) return;
-    // Siempre abre editable (también con ?modo=editar, que sigue funcionando).
-    abrirFormulario({ id_empleado: idParam });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams]);
+    router.replace(`/panel/empleados/${encodeURIComponent(idParam)}${searchParams.get("modo") === "editar" ? "/editar" : ""}`);
+  }, [searchParams, router]);
 
   const idEmpresa = empresaActiva;
   const [camposFiltros, setCamposFiltros] = useState({});
@@ -189,9 +189,9 @@ export default function RegistroEmpleados() {
   };
   // console.log(dataUser);
 
-  // «En cuanto entre ya pueda editar»: un empleado existente abre directo en edición (sin el paso de solo
-  // lectura con botón «Editar»); sin empleado, abre el alta.
-  const abrirFormulario = async (empleado = null) => {
+  // (29/11/2026) Nuevo → la página de alta (con la empresa elegida); un empleado → su detalle. Para crear hay que elegir
+  // una empresa específica, como antes.
+  const abrirFormulario = (empleado = null) => {
     if (!empleado) {
       if (!idEmpresa || idEmpresa === "all") {
         setMensajeCapacidad(
@@ -200,26 +200,12 @@ export default function RegistroEmpleados() {
         setModalCapacidadAbierto(true);
         return;
       }
+      router.push(`/panel/empleados/nuevo?empresa=${encodeURIComponent(idEmpresa)}`);
+      return;
     }
-
-    if (empleado) {
-      try {
-        const { data } = await axios.get(
-          `${process.env.NEXT_PUBLIC_RUTA_BACKEND}/checador/empleados/${empleado.id_empleado}`,
-        );
-        empleado = data;
-      } catch (error) {
-        console.error("Error al obtener empleado:", error);
-        return;
-      }
-    }
-
-    console.log(empleado);
-
-    setValues(empleado);
-    setEditar(Boolean(empleado));
-    setModoFormulario(true);
+    router.push(`/panel/empleados/${empleado.id_empleado}`);
   };
+  const editarEmpleado = (empleado) => router.push(`/panel/empleados/${empleado.id_empleado}/editar`);
 
   const resetFilters = () => {
     setCamposFiltros({});
@@ -307,6 +293,7 @@ export default function RegistroEmpleados() {
     fechaDesde: "",
     setPage,
     abrirFormulario,
+    editarEmpleado,
     resetFilters,
     visibleColumns,
     limpiarFiltrosToken,
@@ -318,30 +305,6 @@ export default function RegistroEmpleados() {
     {errorCampos && <p role="alert" className="text-sm text-red-600">No se pudieron cargar los filtros personalizados.</p>}
     <FiltrosCamposEmpleado campos={camposConfigurados} empleados={data?.data || []} value={filtrosCamposVigentes} onChange={cambiarFiltrosCampos} />
   </>;
-
-  if (isMobile && modoFormulario) {
-    return (
-      <>
-        <div className="-m-5 min-h-[calc(100dvh-3.5rem)]">
-          <FormularioEmpleado
-            key={`formulario-${values?.id_empleado || "nuevo"}`}
-            editar={editar}
-            values={values}
-            page={page}
-            limit={limit}
-            setModoFormulario={setModoFormulario}
-            modoFormulario={modoFormulario}
-            mutate={mutate}
-          />
-        </div>
-        <ModalCapacidadAgotada
-          open={modalCapacidadAbierto}
-          onClose={() => setModalCapacidadAbierto(false)}
-          mensaje={mensajeCapacidad}
-        />
-      </>
-    );
-  }
 
   if (isMobile) {
     return (
@@ -374,18 +337,7 @@ export default function RegistroEmpleados() {
   return (
     <>
       <div className="min-h-screen bg-[#F9FAFB] p-6">
-        {modoFormulario ? (
-          <FormularioEmpleado
-            key={`formulario-${values?.id_empleado || "nuevo"}`}
-            editar={editar}
-            values={values}
-            page={page}
-            limit={limit}
-            setModoFormulario={setModoFormulario}
-            modoFormulario={modoFormulario}
-            mutate={mutate}
-          />
-        ) : (
+        {(
           <>
             <div className="mb-6">
               <EncabezadoPagina
