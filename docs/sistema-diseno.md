@@ -126,6 +126,34 @@ EN PESTAÑAS).** Alta, edición y detalle (la lista no se rediseñó, solo a dó
   firma y PIN —RH nunca ve el PIN—, probar rostro, registrarlo desde el celular), Bonos y descuentos, Documentos y Campos
   adicionales. El rostro con la cámara de la computadora se registra en Editar › Checador y acceso.
 
+**Reporte de horas en estilo ADAMIA (29/11/2026, mockup «ReporteHoras» aprobado por el dueño).** Todo
+`src/app/panel/reporte-horas/**` (la página pasó de 1823 líneas a piezas):
+- **Encabezado**: «Reporte de horas trabajadas» y debajo el rango y el alcance en texto («Del 18 al 24 de enero de 2027 ·
+  2 personas · Todas las unidades», `textoAlcance`) con «Actualizando…» discreto mientras llega; a la derecha **Excel** y
+  **PDF para firmar** con contorno (siempre visibles, deshabilitados sin datos).
+- **Filtros** (`FiltrosReporte.jsx`) en un renglón con **línea abajo** (`EstiloCampos variante="linea"`): Unidad y Puesto
+  con `ListaConBuscador`, Periodo de pago con `Lista`, Personas (la ventana de selección múltiple de siempre,
+  `SelectorPersonas.jsx`) y Fechas (`RangoFechasModal`). **Sin «Generar reporte»**: `useReporteHoras.js` pide de nuevo
+  `/horas-ley` 300 ms después del último cambio (una sola petición), cancela la anterior y descarta una respuesta vieja
+  (número de secuencia). Al entrar, «Este mes». En celular, una columna.
+- **Seis tarjetas** #F5F6FB (`TarjetasTotales.jsx`): trabajadas («de X programadas»), extra al doble, al triple (rojo si
+  hay), por autorizar (ámbar, «Ir a autorizar →» a Asistencias › Registros con el periodo y `aviso=horas-extra`), comida de
+  más (`resumen.comida.minutos_excedidos`) y personas con alertas «N de M» («Ver solo ellas →» activa el filtro rápido).
+- **Resumen por persona** (`TablaResumen.jsx`): recuadro con borde y radio 20, buscador con línea, chips Todas · Con
+  alertas · Por autorizar, tabla de 15 px (`data-chico`: medida aprobada en el mockup) con números a la derecha y
+  `tabular-nums`, TOTAL de lo que se ve. **Diferencia = trabajadas − programadas** (ámbar si es positiva). En celular
+  (< 1024 px), una tarjeta por persona.
+- **Día por día** (`HojaDiaPorDia.jsx`) dentro del renglón (acordeón, una abierta): Día, Entrada, Salida, Horas, Comida
+  (horario y chip ámbar «+10 min»; el texto completo en el `title`), Estado (chip; motivo y nota debajo), Extra / ley y el
+  subtotal de cada semana con su texto de siempre. «PDF de su hoja para firmar» = la exportación de siempre con esa sola
+  persona. **Las firmas ya solo están en el PDF**. El aviso de días medidos con el horario actual sigue en ámbar en la
+  hoja (y uno general arriba de la tabla).
+- La banda morada de la LFT es un `<details>` gris «Cómo se calculan…» cerrado (`ResumenLey.jsx`, que además exporta `Chip`).
+- **Excel y PDF sin cambios**: `exportarExcel.js` y `exportarPdf.js` son el código anterior movido tal cual;
+  `scripts/verify-reporte-horas.mjs` compara el Excel byte a byte y el texto del PDF (todas y una persona) contra
+  `scripts/fixtures/reporte-horas-*-antes.*`, capturados con la pantalla anterior. Reglas puras en
+  `src/lib/reporte-horas/reporte.mjs` (`scripts/test-reporte-horas.mjs`).
+
 Lo que sigue igual: `VentanaChica` (franja gris y campos de caja) y las demás listas (tablas). Las
 tarjetas viejas de detalle (`TarjetaDetalle`: préstamo, nómina, bonos, revisar sueldos) siguen como estaban; se migran a
 `SeccionDetalle` cuando el dueño lo pida.
