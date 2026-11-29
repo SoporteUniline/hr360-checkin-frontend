@@ -412,6 +412,8 @@ function api(metodo, p, q, usuario, cuerpo) {
     return { results: { data: solicitudes, total: solicitudes.length }, data: solicitudes, total: solicitudes.length,
       estadisticas: { total: 8, pendientes: 3, aprobados: 4, rechazados: 1, cancelados: 0 } };
   }
+  m = /\/checador\/solicitudes-permiso\/(\d+)$/.exec(p);
+  if (m && metodo === "GET" && solicitudes.some((x) => String(x.id) === m[1])) return solicitudes.find((x) => String(x.id) === m[1]);
   if (p.endsWith("/checador/solicitudes-permiso/por-autorizar")) {
     const pend = solicitudes.filter((s) => s.estado === "Pendiente");
     return { results: pend, data: pend, total: pend.length };
@@ -747,33 +749,30 @@ try {
 
   // ── Permisos ──
   await captura("permisos/permisos-tabla", { ruta: "/panel/permisos" });
+  // (28/11/2026, estilo ADAMIA) Alta y detalle en página propia; UNA persona con lista desplegable con buscador.
   const nuevoPermiso = async (pg, tipo, motivo) => {
-    await clic(pg, pg.getByRole("button", { name: "Nuevo permiso" }));
-    const dlg = pg.locator('[role="dialog"]');
-    await clic(pg, dlg.getByRole("combobox").first());
-    await clic(pg, pg.getByRole("option", { name: "Uniline" }));
-    await elegir(dlg.getByLabel("Qué pasó"), { label: tipo });
-    if (motivo) await elegir(dlg.getByLabel("Motivo"), { label: motivo });
-    await clic(pg, dlg.locator("li", { hasText: "Ana Torres" }).locator("input"));
-    await clic(pg, dlg.locator("li", { hasText: "Iván Delgado" }).locator("input"));
+    const persona = pg.locator("#permiso-empleado");
+    await pg.waitForFunction(() => document.querySelector("#permiso-empleado") && !document.querySelector("#permiso-empleado").disabled, null, { timeout: 30000 });
+    await clic(pg, persona);
+    await pg.locator("[data-lista-buscador-menu]").getByRole("searchbox").fill("ana");
+    await clic(pg, pg.locator("[data-lista-buscador-menu]").getByRole("option", { name: /Ana Torres/ }));
+    await elegir(pg.getByLabel("Qué pasó"), { label: tipo });
+    if (motivo) await elegir(pg.getByLabel("Motivo", { exact: true }), { label: motivo });
   };
-  await captura("permisos/permiso-nuevo", { ruta: "/panel/permisos",
+  await captura("permisos/permiso-nuevo", { ruta: "/panel/permisos/nuevo",
     preparar: async (pg) => {
       await nuevoPermiso(pg, "Inasistencia", "Visita al médico");
-      const dlg = pg.locator('[role="dialog"]');
-      await dlg.locator('input[type="date"]').first().fill("2026-11-27");
-      await dlg.locator('input[type="date"]').nth(1).fill("2026-11-27");
-    }, recorte: '[role="dialog"]' });
-  await captura("permisos/permiso-por-horas", { ruta: "/panel/permisos",
+      await pg.locator("#permiso-fecha-inicio").fill("2026-11-27");
+      await pg.locator("#permiso-fecha-fin").fill("2026-11-27");
+    } });
+  await captura("permisos/permiso-por-horas", { ruta: "/panel/permisos/nuevo",
     preparar: async (pg) => {
       await nuevoPermiso(pg, "Entrada tarde", "Visita al médico");
-      const dlg = pg.locator('[role="dialog"]');
-      await dlg.locator('input[type="date"]').first().fill("2026-11-27");
-      await dlg.getByLabel("Hasta qué hora").fill("11:00").catch(() => {});
-    }, recorte: '[role="dialog"]' });
-  await captura("permisos/permiso-detalle", { ruta: "/panel/permisos",
-    preparar: (pg) => clic(pg, pg.getByTitle("Ver").nth(3)), recorte: '[role="dialog"]' });
-  await captura("permisos/permisos-calendario", { ruta: "/panel/permisos", preparar: (pg) => clic(pg, pg.getByRole("button", { name: "Calendario" })) });
+      await pg.locator("#permiso-dia").fill("2026-11-27");
+      await pg.getByLabel("Hasta qué hora").fill("11:00").catch(() => {});
+    } });
+  await captura("permisos/permiso-detalle", { ruta: "/panel/permisos/302" });
+  await captura("permisos/permisos-calendario", { ruta: "/panel/permisos", preparar: (pg) => clic(pg, pg.getByRole("tab", { name: "Calendario" })) });
 
   // ── Solicitudes de mi equipo ──
   await captura("solicitudes-equipo/solicitudes-de-mi-equipo", { ruta: "/panel/solicitudes-equipo", espera: 4000 });

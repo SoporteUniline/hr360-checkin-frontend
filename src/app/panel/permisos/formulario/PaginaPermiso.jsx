@@ -2,7 +2,7 @@
 
 // Lo que necesita la página del permiso antes de dibujar el formulario (28/11/2026): los parámetros de la dirección
 // (?empresa= la unidad elegida en la lista, ?volver= a dónde regresar), el catálogo de tipos, los festivos de la empresa
-// (para la ventanita de días pasados, igual que la lista) y, al editar, el permiso tal cual lo da la lista.
+// (para la ventanita de días pasados y los días hábiles) y, al editar, el permiso (GET por id).
 import { useMemo } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -18,6 +18,8 @@ import usePermisoAEditar from "./usePermisoAEditar";
 export default function PaginaPermiso({ id = null }) {
   const q = useSearchParams();
   const idEmpresa = q.get("empresa") || "all";
+  // (28/11/2026) ?empleado=<id>: la persona ya elegida (p. ej. desde su ficha). Solo números.
+  const empleadoInicial = /^\d+$/.test(q.get("empleado") ?? "") ? q.get("empleado") : null;
   const volverA = rutaDeRegreso(q.get("volver"), RUTA_PERMISOS);
   const { data: tiposPermisoResp } = useTiposPermisoData();
   // Adaptar a la respuesta real del endpoint: { total, tiposPermiso: [...] }
@@ -42,7 +44,7 @@ export default function PaginaPermiso({ id = null }) {
   }
   // La «key» rehace el formulario si cambia el permiso o la empresa sin salir de la página.
   return (
-    <FormularioPermiso key={`${id ?? "nuevo"}-${idEmpresa}`} editItem={permiso} idEmpresa={idEmpresa} tiposPermiso={tiposPermiso}
-      festivosSet={festivosSet} volverA={volverA} />
+    <FormularioPermiso key={`${id ?? "nuevo"}-${idEmpresa}-${empleadoInicial ?? ""}`} editItem={permiso} idEmpresa={idEmpresa} tiposPermiso={tiposPermiso}
+      festivosSet={festivosSet} volverA={volverA} empleadoInicial={empleadoInicial} />
   );
 }

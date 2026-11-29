@@ -3,11 +3,11 @@ titulo: Cómo aprobar o rechazar un permiso o unas vacaciones
 resumen: Aprueba o rechaza en un clic las solicitudes pendientes; al aprobar, los días quedan marcados en Asistencias con su tipo, motivo y goce.
 modulo: permisos
 audiencia: [rh, dueno]
-pantallas: [/panel/permisos, /panel/permisos/[id]/editar]
+pantallas: [/panel/permisos, /panel/permisos/[id], /panel/permisos/[id]/editar]
 palabras: [aprobar permiso, rechazar permiso, autorizar, solicitud pendiente, vacaciones, estado, aprobado, rechazado, goce]
 orden: 20
 actualizado: 2026-11-28
-fuentes: [src/app/panel/permisos/page.jsx, src/app/panel/permisos/PermisosTable.jsx, src/app/panel/permisos/formulario/FormularioPermiso.jsx, src/app/panel/permisos/formulario/usePermisoFormulario.js]
+fuentes: [src/app/panel/permisos/page.jsx, src/app/panel/permisos/[id]/DetallePermiso.jsx, src/app/panel/permisos/PermisosTable.jsx, src/app/panel/permisos/formulario/FormularioPermiso.jsx, src/app/panel/permisos/formulario/usePermisoFormulario.js]
 ---
 
 ## Para qué sirve
@@ -20,7 +20,7 @@ Recursos Humanos y el dueño. Los jefes aprueban a su equipo en [Solicitudes de 
 
 ## Antes de empezar
 
-Entra a **Ausencias y permisos → Permisos**. Toca el contador **Pendientes** o filtra la columna Estado para ver solo lo que falta decidir.
+Entra a **Ausencias y permisos → Permisos**. Toca la tarjeta **Pendientes** para ver solo lo que falta decidir.
 
 ## Cómo aprobar o rechazar rápido
 
@@ -29,16 +29,18 @@ En la fila de un permiso **Pendiente** verás dos botones:
 1. **✓ (Aprobar)**: verás «Permiso aprobado».
 2. **✕ (Rechazar)**: verás «Permiso rechazado».
 
+También desde el **detalle** del permiso (toca su renglón): botones **Aprobar** (azul) y **Rechazar**.
+
 ![Tabla de permisos con los botones Aprobar y Rechazar en los pendientes](/ayuda/capturas/permisos/permisos-tabla.webp "Los pendientes tienen los botones ✓ y ✕ en la columna Acciones")
 
 ## Cómo aprobar eligiendo el goce
 
 Si el motivo permite cambiar el goce y quieres decidirlo al aprobar:
 
-1. Toca el lápiz (**Editar**). Se abre la página **Editar permiso**.
+1. Toca **⋯ → Editar** en la fila (o **Editar** en el detalle). Se abre la página **Editar permiso**.
 2. Revisa el **Goce del día**.
 3. En **Estado** elige **Aprobado**.
-4. Toca **Guardar cambios**.
+4. Toca **Guardar y ver permiso**: se guarda y se abre su detalle.
 
 ## Qué pasa al aprobar
 

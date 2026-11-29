@@ -64,7 +64,7 @@ const CONOCIDOS = [
 ];
 
 const PANTALLAS = [
-  { nombre: "permisos", ruta: "/panel/permisos", usuario: "rh", espera: "button[title=Editar]" },
+  { nombre: "permisos", ruta: "/panel/permisos", usuario: "rh", espera: "[data-vista='lista-permisos'] [data-accion-fila=mas]:visible" },
   { nombre: "empleados", ruta: "/panel/empleados", usuario: "rh", espera: "[data-encabezado-pagina], h1" },
   { nombre: "contratos", ruta: "/panel/contratos", usuario: "rh", espera: "[data-encabezado-pagina], h1" },
   { nombre: "nomina", ruta: "/panel/nomina", usuario: "rh", espera: "h1" },
