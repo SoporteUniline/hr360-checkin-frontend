@@ -98,8 +98,6 @@
     "src/app/panel/registro-asistencia/horas-reponer/DetalleCuentaReponer.jsx": 1,
     "src/app/panel/registro-asistencia/horas-reponer/VistaHorasReponer.jsx": 3,
     "src/app/panel/registro-de-entradas-y-salidas/EntradasDetalleSheet.jsx": 4,
-    "src/app/panel/reporte-horas/ResumenLey.jsx": 1,
-    "src/app/panel/reporte-horas/page.jsx": 1,
     "src/app/panel/usuarios-con-acceso/page.jsx": 1,
     "src/app/panel/vacaciones/planeacion/page.jsx": 2,
     "src/app/panel/vacaciones/por-periodo/page.jsx": 4,

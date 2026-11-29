@@ -66,6 +66,14 @@ export const MIGRADOS = [
   "src/app/panel/empleados/[id]/DetalleEmpleado.jsx",
   "src/app/panel/empleados/[id]/editar/EditarEmpleado.jsx",
   "src/app/panel/empleados/nuevo/NuevoEmpleadoPagina.jsx",
+  // (29/11/2026, estilo ADAMIA) Reporte de horas: encabezado, filtros en línea, tarjetas, resumen por persona y día por día.
+  "src/app/panel/reporte-horas/page.jsx",
+  "src/app/panel/reporte-horas/ResumenLey.jsx",
+  "src/app/panel/reporte-horas/FiltrosReporte.jsx",
+  "src/app/panel/reporte-horas/TarjetasTotales.jsx",
+  "src/app/panel/reporte-horas/TablaResumen.jsx",
+  "src/app/panel/reporte-horas/HojaDiaPorDia.jsx",
+  "src/app/panel/reporte-horas/SelectorPersonas.jsx",
 ];
 const esMigrado = (ruta) => MIGRADOS.includes(ruta) || ruta.startsWith("src/components/formulario/");
 

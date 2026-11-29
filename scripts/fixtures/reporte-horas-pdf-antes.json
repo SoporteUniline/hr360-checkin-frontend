@@ -1,0 +1,23 @@
+{
+  "capturado": "29/11/2026 con la pantalla anterior (commit 6dd8afa), reloj fijo 2027-01-25T10:00:00-06:00",
+  "excel": {
+    "nombre": "Reporte-horas-2027-01-01-al-2027-01-25.xls"
+  },
+  "excelUno": {
+    "nombre": "Reporte-horas-Emp-200-2027-01-01-al-2027-01-25.xls"
+  },
+  "pdf": {
+    "nombre": "Reporte-horas-2027-01-01-al-2027-01-25.pdf",
+    "paginas": [
+      "Reporte de Horas Trabajadas Generado el 25 de enero de 2027 EMPLEADO Persona Uno Demo EMPRESA Uniline PERIODO 18/01/2027 al 24/01/2027 DÍAS LABORADOS 6 TOTAL HORAS 53:00 en el periodo DÍAS TRABAJADOS 6 días únicos PROMEDIO DIARIO 8:50 horas / día HORAS EXTRA 11:00 autorizadas COMIDA 1:10 h se pasó 1 vez (+10 min) FECHA ENTRADA SALIDA HORAS COMIDA ESTADO MOTIVO NOTAS 18/01/2027 08:00 a.m. 05:00 p.m. 10:00 2:00 p.m.–3:10 p.m. · 70 de 60 min · +10 min Presente — — 19/01/2027 08:00 a.m. 05:00 p.m. 11:00 — Presente — — 20/01/2027 08:00 a.m. 06:00 p.m. 10:00 — Tarde Retardo Llegó tarde por tráfico Entrada 08:00 a.m. Salida 12:00 p.m. 4:00 hrs Entrada 01:00 p.m. Salida 06:00 p.m. 5:00 hrs Horas extra 6:00 p.m.–7:00 p.m. · 1 h · Inventario · Pago de horas extras · capturadas por RH 21/01/2027 - - 0:00 — Ausente Falta injustificada — FIRMA DEL EMPLEADO FIRMA DE AUTORIZACIÓN Página 1 de 3 Generado con ADAMIA · 25/01/2027 10:00 · Reporte de horas trabajadas",
+      "Reporte de Horas Trabajadas Generado el 25 de enero de 2027 EMPLEADO Persona Dos Demo EMPRESA Uniline PERIODO 18/01/2027 al 24/01/2027 DÍAS LABORADOS 6 TOTAL HORAS 41:00 en el periodo DÍAS TRABAJADOS 6 días únicos PROMEDIO DIARIO 6:50 horas / día HORAS EXTRA 0:00 autorizadas COMIDA 1:10 h se pasó 1 vez (+10 min) FECHA ENTRADA SALIDA HORAS COMIDA ESTADO MOTIVO NOTAS 18/01/2027 08:00 a.m. 05:00 p.m. 10:00 2:00 p.m.–3:10 p.m. · 70 de 60 min · +10 min Presente — — 19/01/2027 08:00 a.m. 05:00 p.m. 11:00 — Presente — — FIRMA DEL EMPLEADO FIRMA DE AUTORIZACIÓN Página 2 de 3 Generado con ADAMIA · 25/01/2027 10:00 · Reporte de horas trabajadas",
+      "Reporte de Horas Trabajadas Generado el 25 de enero de 2027 EMPLEADO Persona Tres Demo EMPRESA Uniline PERIODO 18/01/2027 al 24/01/2027 DÍAS LABORADOS 2 TOTAL HORAS 16:00 en el periodo DÍAS TRABAJADOS 2 días únicos PROMEDIO DIARIO 8:00 horas / día HORAS EXTRA 0:00 autorizadas COMIDA 2:00 h a tiempo FECHA ENTRADA SALIDA HORAS COMIDA ESTADO MOTIVO NOTAS 18/01/2027 08:00 a.m. 05:00 p.m. 8:00 2:00 p.m.–3:00 p.m. · 60 de 60 min Presente — — 19/01/2027 08:00 a.m. 05:00 p.m. 8:00 2:00 p.m.–3:00 p.m. · 60 de 60 min Completo — — FIRMA DEL EMPLEADO FIRMA DE AUTORIZACIÓN Página 3 de 3 Generado con ADAMIA · 25/01/2027 10:00 · Reporte de horas trabajadas"
+    ]
+  },
+  "pdfUno": {
+    "nombre": "Reporte-horas-Emp-200-2027-01-01-al-2027-01-25.pdf",
+    "paginas": [
+      "Reporte de Horas Trabajadas Generado el 25 de enero de 2027 EMPLEADO Persona Uno Demo EMPRESA Uniline PERIODO 18/01/2027 al 24/01/2027 DÍAS LABORADOS 6 TOTAL HORAS 53:00 en el periodo DÍAS TRABAJADOS 6 días únicos PROMEDIO DIARIO 8:50 horas / día HORAS EXTRA 11:00 autorizadas COMIDA 1:10 h se pasó 1 vez (+10 min) FECHA ENTRADA SALIDA HORAS COMIDA ESTADO MOTIVO NOTAS 18/01/2027 08:00 a.m. 05:00 p.m. 10:00 2:00 p.m.–3:10 p.m. · 70 de 60 min · +10 min Presente — — 19/01/2027 08:00 a.m. 05:00 p.m. 11:00 — Presente — — 20/01/2027 08:00 a.m. 06:00 p.m. 10:00 — Tarde Retardo Llegó tarde por tráfico Entrada 08:00 a.m. Salida 12:00 p.m. 4:00 hrs Entrada 01:00 p.m. Salida 06:00 p.m. 5:00 hrs Horas extra 6:00 p.m.–7:00 p.m. · 1 h · Inventario · Pago de horas extras · capturadas por RH 21/01/2027 - - 0:00 — Ausente Falta injustificada — FIRMA DEL EMPLEADO FIRMA DE AUTORIZACIÓN Página 1 de 1 Generado con ADAMIA · 25/01/2027 10:00 · Reporte de horas trabajadas"
+    ]
+  }
+}

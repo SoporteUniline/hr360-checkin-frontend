@@ -6,8 +6,8 @@ audiencia: [rh, dueno]
 pantallas: [/panel/reporte-horas]
 palabras: [reporte de horas, horas trabajadas, LFT, ley federal del trabajo, horas extra, dobles, triples, firma, PDF, Excel, periodo de pago, quincena, alertas de ley]
 orden: 10
-actualizado: 2026-11-27
-fuentes: [src/app/panel/reporte-horas/page.jsx, src/app/panel/reporte-horas/ResumenLey.jsx]
+actualizado: 2026-11-29
+fuentes: [src/app/panel/reporte-horas/page.jsx, src/app/panel/reporte-horas/FiltrosReporte.jsx, src/app/panel/reporte-horas/TablaResumen.jsx, src/app/panel/reporte-horas/HojaDiaPorDia.jsx, src/app/panel/reporte-horas/ResumenLey.jsx]
 ---
 
 ## Para qué sirve
@@ -19,7 +19,7 @@ El **Reporte de horas** junta, para cada persona y el periodo que elijas:
 - Su **comida** y cuánto se excedió.
 - Las **alertas de la ley** (más de 4 h extra en un día, extra en más de 4 días, jornada de más de 12 h, trabajo en domingo o festivo, etc.).
 
-Cada persona tiene su **hoja** con el detalle por día y espacio para la **firma del empleado** y la **firma de autorización**.
+Cada persona tiene su hoja **día por día**; el **PDF para firmar** trae el espacio para la **firma del empleado** y la **firma de autorización**.
 
 ## Quién la usa
 
@@ -27,37 +27,42 @@ Recursos Humanos y el dueño.
 
 ## Antes de empezar
 
-Entra a **Control de tiempo → Reporte de horas**.
+Entra a **Control de tiempo → Reporte de horas**. Al entrar ya ves **este mes** de todas las personas.
 
-## Cómo generar el reporte
+## Cómo elegir qué ver
 
-1. Elige los filtros:
+1. Cambia los filtros de arriba:
    - **Unidad de negocio**: una o todas.
-   - **Cargo**: un puesto o todos.
+   - **Puesto**: uno o todos.
    - **Periodo de pago**: Diario, Semanal, Catorcenal, Quincenal, Mensual, Por hora o todos.
-   - **Empleado(s)**: toca para buscar y marcar a varias personas. Si no eliges a nadie, se toman todos los del filtro.
-   - **Rango de fechas**: por ejemplo **Este mes**.
-2. El reporte se calcula solo al cambiar las fechas o las personas. Si cambias otros filtros, toca **Generar reporte**.
+   - **Personas**: toca para buscar y marcar a varias y luego **Aplicar selección**. Si no eliges a nadie, se toman todas las del filtro.
+   - **Fechas**: por ejemplo **Este mes** o **Semana pasada**.
+2. El reporte **se actualiza solo** al cambiar cualquier filtro (no hay botón). Mientras se calcula verás «Actualizando…» junto a las fechas.
 
-![Reporte de horas con los filtros, el resumen de la ley y la hoja de la primera persona](/ayuda/capturas/reporte-horas/reporte-de-horas.webp "Arriba el resumen del periodo contra la ley; abajo la hoja de cada persona, lista para firmar")
+![Reporte de horas con los filtros, las tarjetas y el resumen por persona](/ayuda/capturas/reporte-horas/reporte-de-horas.webp "Arriba los totales del periodo; abajo el resumen por persona")
 
-## Cómo leer el resumen de la ley
+## Cómo leer los totales
 
-La franja morada dice las reglas que aplican, por ejemplo «LFT · ordinaria máx. 48 h/semana · extra máx. 4 h/día en 4 días · 9 h dobles/semana, el resto triples · jornada máx. 12 h/día · menores: sin horas extra». Recuerda que **solo cuentan las horas extra autorizadas** en Asistencias.
+Seis tarjetas: **Horas trabajadas** (contra las programadas), **Extra al doble**, **Extra al triple** (en rojo si hay), **Por autorizar** (en ámbar; **Ir a autorizar →** te lleva a Asistencias), **Comida de más** y **Personas con alertas de ley** («1 de 3»; **Ver solo ellas →** deja en la tabla solo a esas personas).
 
-Debajo verás los totales (**Trabajadas**, **Extra dobles**, **Extra triples**, **Por autorizar** y **Empleados con alertas de ley**) y una tabla por persona. Toca a una persona para ir a su hoja.
+## Cómo leer el resumen por persona
 
-## Cómo leer la hoja de cada persona
+Una fila por persona con **Trabajadas**, **Programadas**, **Diferencia** (trabajadas menos programadas; en ámbar si trabajó de más), **Extra doble**, **Extra triple**, **Por autorizar**, **Comida de más** y sus **Alertas de ley**. Al final, el **Total**.
 
-- Datos: empleado, empresa, periodo y días laborados.
-- Totales: trabajadas, ordinarias, extra dobles, extra triples, por autorizar y comida.
-- Tabla por día: **Fecha**, **Entrada**, **Salida**, **Horas**, **Comida** (por ejemplo «2:00 p.m.–3:10 p.m. · 70 de 60 min · +10 min»), **Estado**, **Motivo**, **Notas** y **Extra / ley**.
-- Al final, los espacios para firmas.
+- Busca por nombre en **Buscar persona**.
+- Usa **Todas**, **Con alertas** o **Por autorizar** para ver solo a quienes te interesan.
+
+## Cómo ver el día por día de una persona
+
+Toca **Ver día por día** en su fila: se abre su hoja debajo con **Día**, **Entrada**, **Salida**, **Horas**, **Comida** (su horario y, si se pasó, «+10 min» en ámbar), **Estado** y **Extra / ley**, y el subtotal de cada semana. Solo se abre una a la vez; **Cerrar día por día** la cierra.
+
+**Cómo se calculan** (abajo) explica las reglas de la Ley Federal del Trabajo: ordinaria máxima por semana, extra máximo 4 h al día en 4 días, horas dobles y triples y jornada máxima de 12 h. Recuerda que **solo cuentan las horas extra autorizadas** en Asistencias.
 
 ## Cómo exportar o imprimir
 
-- **Exportar Excel**: descarga el reporte con sus columnas (incluida la comida).
-- **Guardar PDF**: descarga el PDF con todas las hojas, listo para imprimir y firmar.
+- **Excel**: descarga el reporte con sus columnas (incluida la comida).
+- **PDF para firmar**: descarga el PDF con la hoja de cada persona, lista para imprimir y firmar.
+- **PDF de su hoja para firmar** (dentro del día por día): el PDF de esa sola persona.
 
 ## Preguntas frecuentes
 
@@ -80,7 +85,7 @@ Porque no hay registro del horario que esa persona tenía esos días; se usó su
 ## Qué pasa si…
 
 - **…no hay datos en el periodo:** verás «Sin datos en el periodo».
-- **…todavía no has elegido filtros:** verás «Aún no hay reporte · Configura los filtros y pulsa “Generar reporte” para ver la vista previa aquí.».
+- **…ninguna persona cumple los filtros:** verás «No hay horas para mostrar · Ninguna persona cumple estos filtros…».
 - **…falla la exportación:** verás «No se pudo exportar a Excel» o «No se pudo generar el PDF».
 
 ## Relacionado
