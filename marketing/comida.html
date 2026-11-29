@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Adamia Comida</title>
+<style>
+@font-face{font-family:I;font-weight:400;src:url(node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2)}
+@font-face{font-family:I;font-weight:500;src:url(node_modules/@fontsource/inter/files/inter-latin-500-normal.woff2)}
+@font-face{font-family:I;font-weight:600;src:url(node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2)}
+@font-face{font-family:I;font-weight:700;src:url(node_modules/@fontsource/inter/files/inter-latin-700-normal.woff2)}
+@font-face{font-family:I;font-weight:800;src:url(node_modules/@fontsource/inter/files/inter-latin-800-normal.woff2)}
+@font-face{font-family:I;font-weight:900;src:url(node_modules/@fontsource/inter/files/inter-latin-900-normal.woff2)}
+@font-face{font-family:M;font-weight:500;src:url(node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2)}
+:root{--grad:linear-gradient(95deg,#2BBAFF 0%,#4F7BFF 45%,#7C5CFF 100%);--ink:#0B1220;--s50:#F8FAFC;--s100:#F1F5F9;--s200:#E2E8F0;--s400:#94A3B8;--s500:#64748B;--s800:#1E293B;--s900:#0F172A;--blue:#2563EB;--b500:#3B82F6}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#fff;font-family:I,sans-serif;color:var(--ink)}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;background:#fff}
+#brand{position:absolute;left:90px;top:150px;display:flex;align-items:center;gap:18px;z-index:5}
+#brand img{height:56px}
+#brand span{font-weight:600;letter-spacing:.2em;font-size:30px;color:#4B5563}
+.g{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.head{position:absolute;left:90px;right:90px;top:280px}
+.eyebrow{font-family:M;font-weight:500;font-size:26px;letter-spacing:.14em;color:#4F6BFF;text-transform:uppercase;margin-bottom:22px;display:flex;align-items:center;gap:14px}
+.eyebrow:before{content:"";width:12px;height:12px;border-radius:50%;background:#2BBAFF}
+h1{font-weight:900;font-size:104px;line-height:1.02;letter-spacing:-.045em}
+.l{display:block;overflow:hidden;padding-bottom:12px;margin-bottom:-12px}
+.l>span{display:inline-block}
+.timer{position:absolute;left:50%;top:600px;margin-left:-210px;width:420px;white-space:nowrap;justify-content:center;z-index:6;box-shadow:0 12px 30px rgba(79,70,229,.18);display:flex;align-items:center;gap:14px;padding:18px 28px;border-radius:999px;background:#EEF2FF;color:#4F46E5;font-weight:800;font-size:34px;font-variant-numeric:tabular-nums}
+
+/* phone */
+#phone{position:absolute;left:50%;top:640px;width:558px;height:1066px;margin-left:-279px;border-radius:78px;background:#0F172A;padding:14px;box-shadow:0 50px 100px rgba(15,23,42,.20),0 10px 30px rgba(15,23,42,.10)}
+#screen{position:relative;width:530px;height:1038px;border-radius:64px;overflow:hidden;background:var(--s50)}
+.app{position:absolute;left:0;top:0;width:390px;height:764px;transform:scale(1.359);transform-origin:0 0;background:var(--s50)}
+.island{position:absolute;top:10px;left:50%;width:110px;height:30px;margin-left:-55px;border-radius:20px;background:#000;z-index:50}
+.sb{height:48px;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0;font-size:14px;font-weight:600;color:var(--s900)}
+.sb i{display:inline-block;width:24px;height:11px;border-radius:3px;border:1.5px solid var(--s900);position:relative}
+.sb i:after{content:"";position:absolute;inset:1.5px;width:14px;background:var(--s900);border-radius:1px}
+.nav{height:46px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;background:#fff;border-bottom:1px solid var(--s200)}
+.nav img{height:22px}
+.nav b{font-size:12px;font-weight:600;letter-spacing:.18em;color:#4B5563;margin-left:6px}
+.nav .av{width:30px;height:30px;border-radius:50%;background:#DBEAFE;color:var(--blue);display:grid;place-items:center;font-size:11px;font-weight:800}
+.cont{padding:16px}
+.ttl{text-align:center;font-size:10px;font-weight:900;letter-spacing:.2em;color:var(--s400);text-transform:uppercase;margin-top:6px}
+.time{display:flex;align-items:flex-end;justify-content:center;gap:8px;font-size:60px;font-weight:900;letter-spacing:-.06em;color:var(--s900);line-height:1;padding-top:12px;font-variant-numeric:tabular-nums}
+.time span.ap{font-size:24px;font-weight:700;color:var(--b500);letter-spacing:0;padding-bottom:6px}
+.date{text-align:center;font-size:12px;font-weight:700;color:var(--s500);text-transform:uppercase;letter-spacing:.05em;margin-top:6px}
+.tabs{display:flex;margin-top:22px;background:rgba(226,232,240,.6);padding:6px;border-radius:16px;border:1px solid var(--s200);box-shadow:inset 0 2px 4px rgba(0,0,0,.05)}
+.tab{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 0;border-radius:12px;color:var(--s500);font-size:10px;font-weight:900;text-transform:uppercase}
+.tab.on{background:#fff;color:var(--s900);box-shadow:0 4px 10px rgba(15,23,42,.08)}
+.tab.on svg{stroke:var(--blue)}
+.cam{position:relative;margin-top:22px;height:380px;border-radius:22px;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#3A4566 0%,#1E2640 60%,#121830 100%)}
+.cam .btns{position:absolute;top:14px;right:12px;display:flex;gap:8px}
+.cam .btns div{padding:7px 10px;border-radius:8px;color:#fff;font-size:11px;font-weight:700;opacity:.9}
+.oval{position:absolute;left:50%;top:44px;width:200px;height:260px;margin-left:-100px;border-radius:50%;border:4px solid #3B82F6;box-shadow:0 0 0 2000px rgba(0,0,0,.25)}
+.scan{position:absolute;left:95px;right:95px;height:3px;background:linear-gradient(90deg,transparent,#60A5FA,transparent);box-shadow:0 0 18px 4px rgba(96,165,250,.6)}
+.pillst{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);padding:8px 16px;border-radius:10px;color:#fff;font-size:13px;font-weight:600;white-space:nowrap;box-shadow:0 6px 14px rgba(0,0,0,.25)}
+.hint{margin-top:16px;text-align:center;font-size:12px;color:var(--s500);font-weight:600}
+/* overlays inside app */
+.dim{position:absolute;inset:0;background:rgba(15,23,42,.4);z-index:20}
+.dim2{position:absolute;inset:0;background:rgba(15,23,42,.6);z-index:30}
+.sheet{position:absolute;left:12px;right:12px;bottom:12px;background:#fff;border-radius:40px;padding:22px 26px 14px;z-index:21}
+.handle{width:48px;height:6px;border-radius:6px;background:var(--s200);margin:0 auto 18px}
+.sheet h2{font-size:24px;font-weight:900;color:var(--s800);letter-spacing:-.02em}
+.sheet p{font-size:14px;color:var(--s500);font-weight:500;margin:8px 0 22px;line-height:1.5}
+.b1,.b2,.b3{width:100%;border-radius:16px;padding:20px 0;text-align:center;font-weight:700;font-size:15px;margin-bottom:12px;position:relative;overflow:hidden}
+.b1{background:var(--s100);color:var(--s900)}
+.b2{background:#EF4444;color:#fff;box-shadow:0 8px 18px rgba(239,68,68,.25)}
+.b3{color:var(--s400);padding:10px 0}
+.pop{position:absolute;left:24px;right:24px;top:150px;background:#fff;border-radius:48px;padding:34px 28px 32px;text-align:center;z-index:31;border:1px solid var(--s100);box-shadow:0 25px 50px rgba(0,0,0,.25)}
+.ph{position:relative;width:128px;height:128px;margin:0 auto 22px}
+.ph .img{width:128px;height:128px;border-radius:50%;border:8px solid var(--s50);overflow:hidden;box-shadow:0 12px 24px rgba(0,0,0,.12);background:linear-gradient(160deg,#DBEAFE,#E0E7FF)}
+.ph .ok{position:absolute;bottom:0;right:4px;width:40px;height:40px;border-radius:50%;background:#22C55E;border:4px solid #fff;display:grid;place-items:center;box-shadow:0 6px 12px rgba(0,0,0,.15)}
+.pop h3{font-size:30px;font-weight:900;color:var(--s800);letter-spacing:-.04em}
+.pop .mv{font-size:12px;font-weight:700;color:var(--s500);text-transform:uppercase;letter-spacing:.12em;margin:8px 0 18px}
+.exito{display:inline-flex;align-items:center;gap:8px;padding:12px 24px;border-radius:16px;background:#F0FDF4;color:#16A34A;font-weight:900;font-size:14px;text-transform:uppercase}
+.mins{display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:12px 18px;border-radius:16px;background:#EFF6FF;color:var(--blue);font-weight:800;font-size:14px}
+.tap{position:absolute;width:56px;height:56px;margin:-28px;border-radius:50%;background:rgba(37,99,235,.25);border:3px solid rgba(37,99,235,.55);z-index:40}
+
+/* end card */
+.end{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 90px 140px}
+.end h1{font-size:112px}
+.end .sub{font-size:44px;font-weight:600;color:#5B6785;margin-top:36px;letter-spacing:-.02em}
+.endbar{display:flex;align-items:center;gap:26px;margin-top:90px}
+.endbar img{height:120px}
+.endbar .wm{font-weight:600;font-size:56px;letter-spacing:.22em;color:#4B5563}
+.btn{display:inline-block;margin-top:56px;padding:30px 60px;border-radius:999px;background:var(--grad);color:#fff;font-size:46px;font-weight:800;letter-spacing:-.01em;box-shadow:0 16px 44px rgba(79,123,255,.35);align-self:flex-start}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="brand"><img src="mark.png"><span>ADAMIA</span></div>
+
+  <div class="head" id="hA">
+    <div class="eyebrow" data-t="0.1,4.3">Control de comidas</div>
+    <h1><span class="l"><span data-t="0.15,4.3" data-a="mask">Sale a comer.</span></span><span class="l"><span class="g" data-t="0.35,4.3" data-a="mask">Un toque.</span></span></h1>
+  </div>
+  <div class="head" id="hB">
+    <div class="eyebrow" data-t="4.65,7.2">Regreso registrado</div>
+    <h1><span class="l"><span data-t="4.7,7.2" data-a="mask">Regresa.</span></span><span class="l"><span class="g" data-t="4.9,7.2" data-a="mask">Queda registrado.</span></span></h1>
+  </div>
+
+  <div id="phone">
+    <div id="screen">
+      <div class="island"></div>
+      <div class="app">
+        <div class="sb"><span id="sbt">2:00</span><span style="display:flex;gap:6px;align-items:center"><svg width="16" height="11" viewBox="0 0 16 11"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.3" y="5" width="3" height="6" rx="1"/><rect x="8.6" y="2.5" width="3" height="8.5" rx="1"/><rect x="12.9" y="0" width="3" height="11" rx="1"/></svg><i></i></span></div>
+        <div class="nav"><div style="display:flex;align-items:center"><img src="mark.png"><b>ADAMIA</b></div><div class="av">AM</div></div>
+        <div class="cont">
+          <div class="ttl">Adamia - Sistema de Asistencia</div>
+          <div class="time"><span id="clk">2:00:00</span><span class="ap">PM</span></div>
+          <div class="date">jueves, 26 de noviembre de 2026</div>
+          <div class="tabs">
+            <div class="tab"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v.01M14 21h7M21 17v4"/></svg>QR</div>
+            <div class="tab"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M7 15h10"/></svg>Código</div>
+            <div class="tab on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M2 12s3-5 10-5 10 5 10 5-3 5-10 5-10-5-10-5z"/><circle cx="12" cy="12" r="2"/></svg>Rostro</div>
+          </div>
+          <div class="cam">
+            <svg style="position:absolute;left:0;top:0" width="358" height="380" viewBox="0 0 358 380">
+              <defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7A88B3"/><stop offset="1" stop-color="#3A466E"/></linearGradient></defs>
+              <ellipse cx="179" cy="170" rx="78" ry="98" fill="url(#sk)"/>
+              <path d="M40 400 C55 300 110 278 179 278 C248 278 303 300 318 400Z" fill="url(#sk)"/>
+            </svg>
+            <div class="oval" id="oval"></div>
+            <div class="scan" id="scan"></div>
+            <div class="btns"><div style="background:#2563EB">Cambiar</div><div style="background:#DC2626">Cerrar</div></div>
+            <div class="pillst" id="pst">Buscando rostro...</div>
+          </div>
+          <div class="hint">Colóquese frente a la cámara</div>
+        </div>
+
+        <div class="dim" id="dim"></div>
+        <div class="sheet" id="sheet">
+          <div class="handle"></div>
+          <h2>Turno abierto</h2>
+          <p>Detectamos que ya tienes un turno en proceso. ¿Cuál es el siguiente paso?</p>
+          <div class="b1" id="b1">Salida temporal</div>
+          <div class="b2">Cerrar turno</div>
+          <div class="b3">Cancelar</div>
+        </div>
+        <div class="tap" id="tap"></div>
+
+        <div class="dim2" id="dim2"></div>
+        <div class="pop" id="pop">
+          <div class="ph">
+            <div class="img"><svg width="112" height="112" viewBox="0 0 112 112"><circle cx="56" cy="44" r="20" fill="#93A4D8"/><path d="M16 112c4-26 20-38 40-38s36 12 40 38z" fill="#93A4D8"/><path d="M36 40c0-14 9-22 20-22s20 8 20 22c-4-7-12-10-20-10s-16 3-20 10z" fill="#3B3F5C"/></svg></div>
+            <div class="ok"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+          </div>
+          <h3>Ana Martínez</h3>
+          <div class="mv" id="mv">Salida a comer · 2:00 PM</div>
+          <div><span class="exito"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>¡Éxito!</span><span class="mins" id="mins">Comida: 60 min</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="timer" id="timer"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg><span id="tmr">00:00</span></div>
+
+  <div class="end" id="end">
+    <div class="eyebrow" data-t="7.45,99">Ley 2027</div>
+    <h1><span class="l"><span data-t="7.5,99" data-a="mask">Así de fácil</span></span><span class="l"><span data-t="7.65,99" data-a="mask">cumplirás con</span></span><span class="l"><span class="g" data-t="7.8,99" data-a="mask">la Ley 2027.</span></span></h1>
+    <div class="sub" data-t="8.2,99">Prepara tu empresa hoy.</div>
+    <div class="endbar" data-t="8.5,99" data-a="up"><img src="mark.png"><span class="wm">ADAMIA</span></div>
+    <div class="btn" data-t="8.8,99" data-a="pop">adamia.com.mx</div>
+  </div>
+</div>
+
+<script>
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const eOut=x=>1-Math.pow(1-x,3);
+const eIn=x=>x*x*x;
+const eBack=x=>{const c=1.70158,c3=c+1;return 1+c3*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+const eInOut=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+const $=id=>document.getElementById(id);
+const els=[...document.querySelectorAll('[data-t]')];
+function seg(t,a,d){return clamp((t-a)/d)}
+function render(t){
+  // generic in/out text
+  for(const el of els){
+    const [ti,to]=el.dataset.t.split(',').map(Number), a=el.dataset.a;
+    const pi=seg(t,ti,0.6), po=seg(t,to,0.35);
+    if(a==='mask'){el.style.transform=`translateY(${(1-eOut(pi))*110-eIn(po)*110}%)`;el.style.opacity=t<ti?0:1}
+    else if(a==='pop'){el.style.transform=`scale(${.6+.4*eBack(pi)})`;el.style.opacity=clamp(pi*1.6)*(1-po)}
+    else {el.style.transform=`translateY(${(1-eOut(pi))*50-po*30}px)`;el.style.opacity=clamp(pi*1.6)*(1-po)}
+  }
+  // phone in / out
+  const pin=eOut(seg(t,0.2,0.7)), pout=eInOut(seg(t,7.1,0.5));
+  const push=1+0.03*Math.sin(Math.PI*seg(t,3.0,1.2))+0.03*Math.sin(Math.PI*seg(t,6.0,1.1));
+  $('phone').style.transform=`translateY(${(1-pin)*500+pout*900}px) scale(${push})`;
+  $('phone').style.opacity=clamp(pin*2)*(1-pout);
+  // clock: 2:00 -> 3:00 between 4.3 and 5.2
+  const lap=eInOut(seg(t,4.3,0.9)); const secs=Math.round(lap*3600)+ (t>5.2?Math.floor((t-5.2)*1):0) + Math.floor(clamp(t,0,4.3)*1);
+  const hh=2+Math.floor(secs/3600), mm=Math.floor(secs%3600/60), ss=secs%60;
+  $('clk').textContent=`${hh}:${String(mm).padStart(2,'0')}:${String(ss).padStart(2,'0')}`;
+  $('sbt').textContent=`${hh}:${String(mm).padStart(2,'0')}`;
+  // timer chip (comida en curso)
+  const tOn=seg(t,4.1,0.3), tOff=seg(t,7.1,0.3);
+  $('timer').style.opacity=tOn*(1-tOff); $('timer').style.transform=`scale(${.7+.3*eBack(tOn)})`;
+  const tm=Math.round(60*lap); $('tmr').textContent=`Comida · ${tm} min`;
+  // scanning phases
+  const scanA=t>0.6&&t<1.8, scanB=t>5.25&&t<5.85, okA=t>=1.8&&t<4.3, okB=t>=5.85;
+  $('scan').style.opacity=(scanA||scanB)?1:0;
+  const sp=scanA?((t-0.6)%0.8)/0.8:((t-5.25)%0.6)/0.6; $('scan').style.top=(50+sp*250)+'px';
+  const ok=okA||okB; $('oval').style.borderColor=ok?'#22C55E':'#3B82F6';
+  $('pst').textContent=ok?'Rostro verificado':'Buscando rostro...'; $('pst').style.background=ok?'#16A34A':'#2563EB';
+  // bottom sheet 2.05 -> 3.0
+  const shIn=eOut(seg(t,2.05,0.4)), shOut=eInOut(seg(t,2.95,0.3));
+  $('sheet').style.transform=`translateY(${(1-shIn)*420+shOut*420}px)`;
+  $('dim').style.opacity=shIn*(1-shOut);
+  // tap on Salida temporal at 2.65
+  const tp=seg(t,2.6,0.4); $('tap').style.left='195px'; $('tap').style.top='575px';
+  $('tap').style.opacity=t>=2.5&&t<3.05?(t<2.6?(t-2.5)/0.1:1-tp*0.7):0; $('tap').style.transform=`scale(${t<2.6?1:1+tp*0.8})`;
+  $('b1').style.transform=`scale(${t>2.6&&t<2.8?0.96:1})`; $('b1').style.background=t>2.6&&t<2.95?'#E2E8F0':'#F1F5F9';
+  // popups
+  const A=seg(t,3.0,0.45), Ao=seg(t,4.15,0.25), B=seg(t,5.95,0.45), Bo=seg(t,7.0,0.25);
+  const isB=t>=5.5;
+  const pi=isB?B:A, po=isB?Bo:Ao;
+  $('pop').style.opacity=clamp(pi*2)*(1-po); $('pop').style.transform=`translateY(${(1-eOut(pi))*20}px) scale(${.8+.2*eBack(pi)-0.05*po})`;
+  $('dim2').style.opacity=clamp(pi*2)*(1-po);
+  $('mv').textContent=isB?'Regreso de comer · 3:00 PM':'Salida a comer · 2:00 PM';
+  $('mins').style.display=isB?'inline-flex':'none';
+  // end card
+  $('end').style.pointerEvents='none';
+  $('brand').style.opacity=clamp(t/0.3);
+}
+window.render=render; render(0);
+</script>
+</body>
+</html>
