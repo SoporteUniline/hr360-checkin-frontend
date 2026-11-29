@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import useSWR from "swr";
 import { useSnackbar } from "notistack";
-import { BadgeCheck, Building2, FileKey2, ListChecks, ReceiptText } from "lucide-react";
+import { BadgeCheck, Building2, FileKey2, ImageUp, ListChecks, ReceiptText } from "lucide-react";
 import axios from "@/lib/axios";
 import { Button } from "@/components/ui/button";
 import { CampoFormulario, EtiquetaEstado } from "@/components/formulario";
@@ -17,6 +17,8 @@ import { SelectorEmpresa, mensajeError, useEmpresaNomina } from "@/components/no
 import { ModuloNomina, Cargando } from "@/components/nomina/ModuloNomina";
 import Aviso from "@/components/nomina/AvisoTimbrado";
 import { dinero, fechaHora, mesTexto, revisarArchivosCsd, vigenciaCsd } from "@/lib/nomina/timbrado.mjs";
+import { RUTA_TIMBRES, esWebp, miles, revisarLogo } from "@/lib/nomina/timbres.mjs";
+import { descargar } from "@/components/nomina/comun";
 
 const get = (url) => axios.get(url).then((r) => r.data);
 const CAMPOS = ["razon_social", "riesgo_puesto", "clave_ent_fed"];
@@ -72,6 +74,69 @@ function SubirCsd({ idEmpresa, alSubir }) {
       <p className="text-texto-apagado">Es el sello digital (CSD) que da el SAT para facturar, no la e.firma. ADAMIA revisa que la contraseña abra la llave y que sea del RFC de la empresa.</p>
       <Button type="submit" size="lg" className="w-fit" loading={ocupado}>Cargar sello digital</Button>
     </form>
+  );
+}
+
+// (29/11/2026) pdf-lib (el recibo del servidor) no lee WebP: el navegador lo convierte a PNG antes de subirlo.
+async function aPng(archivo) {
+  const img = await createImageBitmap(archivo);
+  const lienzo = document.createElement("canvas");
+  lienzo.width = img.width;
+  lienzo.height = img.height;
+  lienzo.getContext("2d").drawImage(img, 0, 0);
+  const blob = await new Promise((r) => lienzo.toBlob(r, "image/png"));
+  return new File([blob], archivo.name.replace(/\.webp$/i, ".png"), { type: "image/png" });
+}
+
+// Logo del recibo timbrado (29/11/2026): es la imagen de la empresa (la de «Mi empresa»). PNG, JPG o WebP de hasta 2 MB.
+function LogoRecibo({ idEmpresa, logo, alSubir }) {
+  const { enqueueSnackbar } = useSnackbar();
+  const [archivo, setArchivo] = useState(null);
+  const [error, setError] = useState(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [viendo, setViendo] = useState(false);
+  const subir = async (e) => {
+    e.preventDefault();
+    const err = revisarLogo(archivo);
+    setError(err);
+    if (err) return;
+    setOcupado(true);
+    try {
+      const f = new FormData();
+      f.append("logo", esWebp(archivo) ? await aPng(archivo) : archivo);
+      await axios.post(`/checador/nomina/timbrado/configuracion/${idEmpresa}/logo`, f, { headers: { "Content-Type": "multipart/form-data" } });
+      enqueueSnackbar("Logo guardado: así saldrá en los recibos timbrados.", { variant: "success" });
+      setArchivo(null);
+      e.target.reset();
+      alSubir();
+    } catch (err2) {
+      setError(mensajeError(err2, "No se pudo guardar el logo."));
+    } finally {
+      setOcupado(false);
+    }
+  };
+  const vistaPrevia = async () => {
+    setViendo(true);
+    try { await descargar(axios, `/checador/nomina/timbrado/configuracion/${idEmpresa}/vista-previa`, "vista-previa-recibo.pdf", true); }
+    catch (err) { enqueueSnackbar(mensajeError(err, "No se pudo abrir la vista previa."), { variant: "error" }); }
+    finally { setViendo(false); }
+  };
+  return (
+    <SeccionDetalle titulo="Logo del recibo" subtitulo="Sale arriba en el PDF de cada recibo timbrado; si no hay, va el nombre de la empresa" icono={ImageUp} data-seccion="logo">
+      <div className="flex shrink-0 items-center justify-center rounded-[14px] border border-borde bg-white p-3" style={{ width: 200, height: 96 }} data-logo-actual>
+        {logo?.url ? <img src={logo.url} alt="Logo actual de la empresa" className="max-h-full max-w-full object-contain" /> : <span className="text-texto-apagado">Sin logo</span>}
+      </div>
+      <form onSubmit={subir} className="grid w-full min-w-0 flex-1 gap-3" noValidate data-subir-logo>
+        {logo?.url && !logo.apto_pdf ? <Aviso>Tu logo actual está en WebP y no puede ir en el PDF: vuelve a subirlo aquí (se convierte solo).</Aviso> : null}
+        <CampoFormulario id="logo-archivo" etiqueta="Imagen del logo (PNG, JPG o WebP, máximo 2 MB)" error={error} ayuda="Es la misma imagen de tu empresa en ADAMIA (Mi empresa): si la cambias aquí, cambia allá.">
+          {(p) => <input {...p} type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => { setArchivo(e.target.files?.[0] ?? null); setError(null); }} />}
+        </CampoFormulario>
+        <div className="flex flex-wrap gap-2.5">
+          <Button type="submit" variant="outline" loading={ocupado} disabled={!archivo}>Guardar logo</Button>
+          <Button type="button" variant="outline-brand" onClick={vistaPrevia} loading={viendo}>Vista previa del recibo (PDF)</Button>
+        </div>
+      </form>
+    </SeccionDetalle>
   );
 }
 
@@ -180,11 +245,15 @@ export default function TimbradoNomina() {
             ) : <p className="flex items-center gap-2 font-semibold"><BadgeCheck className="size-5 text-brand" aria-hidden="true" /> A la empresa no le falta nada para timbrar.</p>}
           </SeccionDetalle>
 
-          <SeccionDetalle titulo="Timbres del mes" subtitulo="Cada recibo timbrado usa un timbre; las cancelaciones se cuentan aparte" icono={ReceiptText} data-seccion="consumo">
+          <LogoRecibo idEmpresa={empresa.idEmpresa} logo={data.logo} alSubir={() => mutate()} />
+
+          <SeccionDetalle titulo="Timbres del mes" subtitulo="Cada recibo timbrado usa un timbre; una cancelación no lo devuelve" icono={ReceiptText} data-seccion="consumo"
+            accion={<Link href={RUTA_TIMBRES} className="font-semibold text-brand underline" data-ir-timbres>Mis timbres →</Link>}>
             <DatoDestacado etiqueta={mes ? `Timbres de ${mesTexto(mes.mes)}` : "Timbres"} valor={mes?.timbrados ?? 0} sufijo={`a ${dinero(data.consumo.precio)} c/u`} />
             <ListaDetalle columnas={2}>
+              <DatoDetalle etiqueta="Saldo de timbres" valor={data.timbres?.disponible ? `${miles(data.timbres.saldo)} timbres` : "—"} data-saldo-config />
               <DatoDetalle etiqueta="Cancelaciones" valor={String(mes?.cancelados ?? 0)} />
-              <DatoDetalle etiqueta="Importe" valor={`${dinero(mes?.importe ?? 0)} · todavía no se cobra`} />
+              <DatoDetalle etiqueta="Importe" valor={`${dinero(mes?.importe ?? 0)}${data.consumo.cobro_activo ? "" : " · todavía no se cobra"}`} />
               {(data.consumo.meses ?? []).slice(1, 4).map((m) => <DatoDetalle key={m.mes} etiqueta={mesTexto(m.mes)} valor={`${m.timbrados} timbres · ${m.cancelados} cancelados`} />)}
             </ListaDetalle>
           </SeccionDetalle>

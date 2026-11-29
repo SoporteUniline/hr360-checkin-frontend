@@ -15,7 +15,9 @@ export const PESTANAS = [
   // (27/11/2026) Nómina formal: el interruptor, datos fiscales de la empresa y de cada persona, y lo que falta.
   { href: "/panel/nomina/configuracion", texto: "Configuración", subtitulo: "Nómina formal (ISR e IMSS), datos fiscales y lo que falta para calcularla." },
   // (28/11/2026) Timbrado CFDI de nómina: sello digital, datos para timbrar y timbres del mes.
-  { href: "/panel/nomina/timbrado", texto: "Timbrado", subtitulo: "Sello digital (CSD), datos para timbrar los recibos ante el SAT y timbres del mes." },
+  { href: "/panel/nomina/timbrado", texto: "Timbrado", subtitulo: "Sello digital (CSD), datos para timbrar los recibos ante el SAT, logo del recibo y timbres del mes." },
+  // (29/11/2026) Venta de timbres: saldo, compra con Stripe e historial (página propia, estilo ADAMIA).
+  { href: "/panel/nomina/timbres", texto: "Mis timbres", subtitulo: "Saldo, compra e historial de tus timbres de nómina." },
 ];
 
 export function ModuloNomina({ acciones, children }) {
