@@ -1,9 +1,11 @@
-"use client";
-
 import * as React from "react"
 
 import { cn } from "@/lib/utils"
 import { useVarianteControl } from "./variante-control"
+
+// (29/11/2026) Sin "use client" a propósito: todos los que lo usan ya son componentes de cliente. Con la directiva, el
+// módulo se vuelve su propia frontera de cliente y Next dejaba DOS <link rel="canonical"> al ir del inicio a /login, al
+// blog y a un artículo (lo detectó scripts/verify-landing.mjs).
 
 // data-control="campo": marca estable para el sistema de diseño (globals.css, [data-formulario-grande]); no se usa
 // data-slot porque FormControl lo reemplaza por «form-control». Textarea y SelectTrigger llevan la misma marca.
