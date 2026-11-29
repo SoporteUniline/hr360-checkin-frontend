@@ -37,14 +37,31 @@ const VALORES = [
     fuente: { tipo: "DOF / IMSS", referencia: "Transitorio LSS, DOF 16/12/2020", url: null, secundarias: [] }, nota: "No se encontró en fuentes públicas: cotejar contra el transitorio." },
 ];
 const estado = {
-  cfg: { nomina_formal: 0, registro_patronal: null, rfc: null, regimen_fiscal: null, cp_expedicion: null, prima_riesgo: null, zona_salario_minimo: "general", disponible: true },
-  confirmadas: new Set(), puts: [], formal: [], confirmaciones: [], putsPersona: [],
+  cfg: { nomina_formal: 0, registro_patronal: null, rfc: null, regimen_fiscal: null, cp_expedicion: null, prima_riesgo: null, zona_salario_minimo: "general", base_exenciones: "uma", base_exenciones_disponible: true, disponible: true },
+  confirmadas: new Set(), puts: [], formal: [], confirmaciones: [], putsPersona: [], conceptos: [],
 };
+// (28/11/2026, revisión de la contadora) Un valor confirmado desde el código y un año futuro cargado por confirmar.
+const VALORES_EXTRA = [
+  { clave: "subsidio.2026", grupo: "Subsidio para el empleo", nombre: "Subsidio 2026-02-01 a 2026-12-31", texto: "15.02 % de $3,566.22 = $535.65 al mes", desde: "2026-02-01", hasta: "2026-12-31", huella: "d4".repeat(8),
+    fuente: { tipo: "DOF", referencia: "Decreto DOF 31/12/2025", url: null, secundarias: [] }, estado_origen: "por_confirmar", estado: "confirmado",
+    confirmacion: { origen: "codigo", por: "Contadora de Uniline (revisión técnica de nómina 2026)", en: "2026-11-28", fuente: "Revisión técnica de nómina 2026, contadora de Uniline, 28/11/2026", nota: "Se controla por mes." } },
+  { clave: "ceav.2027.4_01", grupo: "IMSS · cesantía y vejez patronal 2027", nombre: "4.01 UMA en adelante (2027)", texto: "8.603 %", desde: "2027-01-01", hasta: "2027-12-31", huella: "e5".repeat(8),
+    fuente: { tipo: "DOF / LSS", referencia: "Transitorio segundo, DOF 16/12/2020", url: null, secundarias: [] }, estado_origen: "por_confirmar", estado: "por_confirmar", confirmacion: null },
+];
+const VENCIMIENTOS = [
+  { serie: "salario_minimo", nombre: "Salario mínimo", estado: "por_vencer", vigente_hasta: "2026-12-31", falta_desde: "2027-01-01", dias_restantes: 34, por_confirmar: [],
+    cambia: "Cada 1 de enero", publica: "CONASAMI lo publica en el DOF en diciembre del año anterior", carga: "services/calculosLft.js → SALARIOS_MINIMOS", mensaje: "Vence el 31/12/2026 (faltan 34 días): carga el valor desde el 01/01/2027." },
+  { serie: "ceav", nombre: "Cesantía y vejez patronal", estado: "cargada_por_confirmar", vigente_hasta: "2030-12-31", falta_desde: "2031-01-01", dias_restantes: 1495, por_confirmar: ["ceav.2027.4_01"],
+    cambia: "Cada 1 de enero hasta 2030", publica: "Ya publicada: transitorio segundo del decreto DOF 16/12/2020", carga: "services/tablasFiscales.js → TRANSITORIO_CEAV", mensaje: "Cargada hasta el 31/12/2030, pero hay valores por confirmar." },
+  { serie: "imss", nombre: "Cuotas del IMSS por ramo", estado: "ok", vigente_hasta: "2026-12-31", falta_desde: "2027-01-01", por_confirmar: [], cambia: "Cada ejercicio", publica: "Ley del Seguro Social", carga: "services/tablasFiscales.js → IMSS", mensaje: "Cargada y confirmada." },
+];
+const SAT = { percepciones: [{ clave: "010", texto: "Premios por puntualidad" }, { clave: "029", texto: "Vales de despensa" }, { clave: "038", texto: "Otros ingresos por salarios" }],
+  deducciones: [{ clave: "004", texto: "Otros" }], por_omision: { percepcion: "038", descuento: "004" }, disponible: true };
 const pendientes = () => VALORES.filter((v) => !estado.confirmadas.has(v.clave));
 const faltaEmpresa = () => [...(!(Number(estado.cfg.prima_riesgo) > 0) ? ["Prima de riesgo de trabajo"] : []), ...(!estado.cfg.registro_patronal ? ["Registro patronal"] : [])];
 const configuracion = (rol) => ({
   ok: true, configuracion: estado.cfg,
-  tablas: { anio: 2026, pendientes: pendientes().map((v) => ({ clave: v.clave, grupo: v.grupo, nombre: v.nombre })), completas: pendientes().length === 0 },
+  tablas: { anio: 2026, pendientes: pendientes().map((v) => ({ clave: v.clave, grupo: v.grupo, nombre: v.nombre })), completas: pendientes().length === 0, vencimientos: VENCIMIENTOS.filter((v) => v.estado !== "ok") },
   faltantes: { empresa: { bloquea: faltaEmpresa(), avisos: ["Código postal de expedición"] }, total_personas: 2, personas_bloqueadas: 1,
     empleados: [{ id_empleado: 16, nombre: "Beto Ruiz Salinas de la Garza", puesto: "Almacenista", bloquea: ["Número de seguridad social (NSS de 11 dígitos)"], avisos: ["RFC", "CURP", "Código postal fiscal", "Tipo de contrato (catálogo SAT)"] }] },
   catalogos: { regimen_fiscal: [{ clave: "601", texto: "General de Ley Personas Morales" }, { clave: "626", texto: "Régimen Simplificado de Confianza" }],
@@ -57,7 +74,10 @@ const fiscalAna = {
   tarifa: { texto: "Tarifa de 15 días derivada de la mensual (÷ 30.4 × 15)", origen: "derivada", dias: 15 }, subsidio: { elegible: false, aplicado: 0, monto_periodo: 264.3, limite_periodo: 5670.72 },
   sbc: { diario: 420.84, origen: "calculado", factor: 1.0521, formula: "$400.00 × 1.0521 (1 + 15 días de aguinaldo/365 + 16 días de vacaciones × 25 %/365, año 3 de servicio)" }, dias_cotizados: 15,
   imss: { obrero: 154.05, obrero_causado: 154.05, obrero_a_cargo_patron: 0, patronal: 1232.42, ramos: [] },
-  conceptos: [{ clave: "sueldo", concepto: "Sueldo (días pagados)", importe: 6000, gravado: 6000, exento: 0, regla: "Gravado" }], avisos: [],
+  conceptos: [{ clave: "sueldo", concepto: "Sueldo (días pagados)", importe: 6000, gravado: 6000, exento: 0, regla: "Gravado", sat: { catalogo: "c_TipoPercepcion", clave: "001", texto: "Sueldos, Salarios Rayas y Jornales" } }], avisos: [],
+  exenciones_base: { tipo: "uma", texto: "UMA (por omisión)", valor_pago: 117.31 },
+  semanas_tiempo_extra: [{ lunes: "2026-11-30", importe: 600, tope: 586.55, exento_previo: 0, exento: 300 }],
+  deducciones: [{ clave: "isr", concepto: "ISR retenido", importe: 475.67, sat: { clave: "002" } }, { clave: "imss_obrero", concepto: "IMSS (cuota del trabajador)", importe: 154.05, sat: { clave: "001" } }], otros_pagos: [],
 };
 const dias = ["2026-12-01", "2026-12-02"].map((fecha) => ({ fecha, estado: "trabajado", min: 480, extra: 0, programado: 480, entrada: "09:00", salida: "17:00", retardo: false }));
 const recibos = () => [
@@ -109,8 +129,9 @@ async function rutas(ctx, usuario) {
     }
     if (p === "/checador/nomina/fiscal/empleados/16" && req.method() === "PUT") { estado.putsPersona.push(req.postDataJSON()); return ok({ ok: true }); }
     if (p === "/checador/nomina/tablas-fiscales" && req.method() === "GET") {
-      return ok({ ok: true, anio: 2026, pendientes_anio: pendientes().length, puede_confirmar: usuario().tipo_usuario === "Admin", disponible: true,
-        valores: VALORES.map((v) => ({ ...v, estado_origen: "por_confirmar", estado: estado.confirmadas.has(v.clave) ? "confirmado" : "por_confirmar", confirmacion: estado.confirmadas.has(v.clave) ? { por: "Equipo ADAMIA", nota: "Cotejado" } : null })) });
+      return ok({ ok: true, anio: 2026, pendientes_anio: pendientes().length, puede_confirmar: usuario().tipo_usuario === "Admin", disponible: true, vencimientos: VENCIMIENTOS,
+        revision: { por: "Contadora de Uniline (revisión técnica de nómina 2026)", fuente: "Revisión técnica de nómina 2026, contadora de Uniline, 28/11/2026", fecha: "2026-11-28" },
+        valores: [...VALORES.map((v) => ({ ...v, estado_origen: "por_confirmar", estado: estado.confirmadas.has(v.clave) ? "confirmado" : "por_confirmar", confirmacion: estado.confirmadas.has(v.clave) ? { origen: "panel", por: "Equipo ADAMIA", nota: "Cotejado" } : null })), ...VALORES_EXTRA] });
     }
     if (p === "/checador/nomina/tablas-fiscales/confirmar") {
       const b = req.postDataJSON();
@@ -125,7 +146,9 @@ async function rutas(ctx, usuario) {
         recibos: recibos(),
         fiscal: { isr_tarifa: 475.67, subsidio: 0, isr: 475.67, imss_obrero: 154.05, imss_patronal: 1232.42, obrero_a_cargo_patron: 0, gravado: 6000, exento: 0, sin_calcular: [{ id_empleado: 16, nombre: "Beto Ruiz", faltantes: [] }] } });
     }
-    if (p === "/checador/nomina/conceptos") return ok({ ok: true, conceptos: [] });
+    if (p === "/checador/nomina/conceptos" && req.method() === "POST") { estado.conceptos.push(req.postDataJSON()); return ok({ ok: true, id: 9 }, 201); }
+    if (p === "/checador/nomina/conceptos") return ok({ ok: true, conceptos: [{ id: 1, nombre: "Despensa", tipo: "percepcion", forma: "fijo", valor: 200, activo: 1, para_todos: 0, asignados: 2, clave_sat: "029", trato_isr: "exento" }], para_todos_disponible: true, sat: SAT });
+    if (p === "/checador/nomina/conceptos/9") return ok({ ok: true, concepto: { id: 9, id_empresa: 7, nombre: "Premio de puntualidad", tipo: "percepcion", forma: "fijo", valor: 300, activo: 1, para_todos: 0, clave_sat: "010", trato_isr: "gravado" }, para_todos_disponible: true, sat: SAT, personas: [] });
     return ok([]);
   });
 }
@@ -192,6 +215,17 @@ try {
       await page.getByText("Datos fiscales guardados.").waitFor();
       assert.deepEqual(estado.puts[0], { registro_patronal: "Y5412345101", prima_riesgo: "0.54355", regimen_fiscal: "601" }, "solo lo que cambió");
       await raiz.getByText("Falta en la empresa: Registro patronal.").waitFor({ state: "detached" });
+      // (28/11/2026) «Exenciones con»: UMA por omisión, se cambia a salario mínimo y se guarda sola.
+      const exenciones = raiz.locator("[data-exenciones]");
+      assert.equal(await exenciones.getByLabel("Exenciones con").inputValue(), "uma");
+      await exenciones.locator("[data-postura=salario_minimo]").getByText(/art\. 93 de la LISR/).waitFor();
+      assert.equal(await exenciones.getByRole("button", { name: "Guardar exenciones" }).isDisabled(), true, "sin cambios no guarda");
+      await exenciones.getByLabel("Exenciones con").selectOption("salario_minimo");
+      await exenciones.getByRole("button", { name: "Guardar exenciones" }).click();
+      await page.getByText(/Base de las exenciones guardada/).waitFor();
+      assert.deepEqual(estado.puts.at(-1), { base_exenciones: "salario_minimo" });
+      await raiz.locator("[data-vencimientos]").getByText(/Salario mínimo: falta desde el 01\/01\/2027/).waitFor();
+      estado.cfg.base_exenciones = "uma";
     }
     // «Lo que falta»: la persona y su página.
     const persona = raiz.locator("[data-persona='16']");
@@ -229,6 +263,19 @@ try {
     if (ancho === 1440) {
       await pa.getByText("3 valores de 2026 por confirmar").waitFor();
       await pa.locator("[data-valor='ceav.2026.2_00']").getByText(/No se encontró en fuentes públicas/).waitFor();
+      // Revisión de la contadora: confirmado desde el código, avisos de vencimiento, años futuros y procedimiento anual.
+      await pa.locator("[data-valor='subsidio.2026'] [data-confirmacion=codigo]").getByText("Confirmado por Contadora de Uniline (revisión técnica de nómina 2026) el 28/11/2026 · Revisión técnica de nómina 2026, contadora de Uniline, 28/11/2026").waitFor();
+      const venc = pa.locator("[data-vencimiento=salario_minimo]");
+      await venc.getByText("Por vencer", { exact: true }).waitFor();
+      await venc.getByText(/Falta desde el 01\/01\/2027/).waitFor();
+      await pa.locator("[data-vencimiento=ceav]").getByText("Cargada, por confirmar", { exact: true }).waitFor();
+      assert.equal(await pa.locator("[data-vencimiento=imss]").count(), 0, "lo que está al día no se avisa");
+      const futuros = pa.locator("[data-futuros]");
+      await futuros.getByText("Años futuros ya cargados (1 tabla, 1 por confirmar)").waitFor();
+      assert.equal(await pa.locator("[data-valor='ceav.2027.4_01']").isVisible(), false, "los años futuros van plegados");
+      await futuros.getByText(/Años futuros ya cargados/).click();
+      await pa.locator("[data-valor='ceav.2027.4_01']").getByText("8.603 %").waitFor();
+      await pa.locator("[data-procedimiento]").getByText(/Salario mínimo · Cada 1 de enero/).waitFor();
     }
     await legible(pa, "[data-pagina=tablas-fiscales]", { ancho, nombre: `tablas ${ancho}` });
     await captura(pa, `nomina-formal-tablas${sufijo}`);
@@ -264,7 +311,9 @@ try {
     for (const t of ["ISR retenido", "$475.67", "IMSS a cargo del patrón", "$1,232.42", "Pre-nómina, no timbrada"]) await formal.getByText(t, { exact: true }).first().waitFor();
     await formal.getByText(/Sin ISR ni IMSS .*Beto Ruiz/).waitFor();
     await captura(pd, `nomina-formal-detalle${sufijo}`);
-    // El recibo de Ana: ISR e IMSS de solo lectura y el desglose.
+    // El recibo de Ana: ISR e IMSS de solo lectura y el desglose. (29/11/2026) La tabla de asistencia y pago quedó en su
+    // pestaña; la vista principal del detalle es la prenómina.
+    await pd.getByRole("tab", { name: "Asistencia y pago" }).click();
     await pd.getByRole("button", { name: "Ver asistencia de Ana Torres" }).click();
     await pd.getByRole("button", { name: "Revisar recibo y ajustar importes" }).click();
     const desglose = pd.locator("[data-desglose-fiscal=calculado]");
@@ -277,17 +326,45 @@ try {
       assert.ok((await desglose.locator(`[data-fila-fiscal=${k}]`).innerText()).includes(v), `${k} = ${v}`);
     }
     await desglose.getByText("Pre-nómina, no timbrada").waitFor();
+    // (28/11/2026) Base de las exenciones, clave SAT por concepto, tope por semana y claves de las deducciones.
+    assert.match(await desglose.locator("[data-base-exenciones]").innerText(), /UMA \(por omisión\), \$117\.31 diarios/);
+    assert.match(await desglose.locator("[data-concepto-fiscal=sueldo]").innerText(), /^001/);
+    await desglose.locator("[data-semanas-extra]").getByText("Semana del 30/11/2026").waitFor();
+    assert.match(await desglose.locator("[data-claves-sat]").innerText(), /ISR retenido 002 · IMSS \(cuota del trabajador\) 001/);
     await dormir(300);
     await legible(pd, "[data-desglose-fiscal=calculado]", { ancho, nombre: `desglose ${ancho}` });
     await captura(pd, `nomina-formal-recibo${sufijo}`);
     // Sin desborde del documento en celular con el recibo abierto.
     assert.ok(await pd.evaluate((w) => document.documentElement.scrollWidth <= w, ancho), `sin desborde ${ancho}`);
+    // (28/11/2026, H-06) Bonos: la clave SAT en la lista y en el formulario (lista con buscador) con «Para el ISR».
+    await pd.goto(base + "/panel/nomina/bonos", { waitUntil: "domcontentloaded" });
+    await pd.locator("[data-clave-sat='1']").getByText("029 · Vales de despensa · Exento según la ley").waitFor({ timeout: 20000 });
+    if (ancho === 1440) {
+      await pd.getByRole("button", { name: "Nuevo bono o descuento" }).click();
+      const dlg = pd.getByRole("dialog", { name: "Nuevo bono o descuento" });
+      await dlg.getByLabel("Nombre").fill("Premio de puntualidad");
+      await dlg.getByRole("combobox", { name: /Clave SAT/ }).click();
+      // La lista con buscador dentro de la ventana: se puede ESCRIBIR en el buscador (el menú vive dentro de la ventana).
+      await pd.keyboard.type("puntual");
+      const menu = pd.locator("[data-lista-buscador-menu]");
+      assert.equal(await menu.getByRole("searchbox").inputValue(), "puntual", "el buscador recibe lo que se escribe");
+      assert.deepEqual(await menu.locator("[role=option]").allInnerTexts(), ["010 · Premios por puntualidad"]);
+      await menu.locator("[role=option]").first().click();
+      await menu.waitFor({ state: "detached" });
+      await dlg.getByLabel("Para el ISR").selectOption("exento");
+      await dlg.getByText(/Márcalo exento solo si tu contador lo confirma/).waitFor();
+      await dlg.getByRole("button", { name: "Guardar" }).click();
+      await pd.waitForURL("**/panel/nomina/bonos/9");
+      assert.deepEqual([estado.conceptos[0].clave_sat, estado.conceptos[0].trato_isr], ["010", "exento"]);
+      await pd.locator("[data-clave-sat-detalle]").getByText(/010 · Premios por puntualidad · Gravado/).waitFor();
+    }
+    await captura(pd, `nomina-formal-bonos${sufijo}`);
     await cd.close();
   }
 
   assert.deepEqual(errores, []);
   exito = true;
-  console.log("OK nómina formal: configuración (apagada, motivos, datos de la empresa, lo que falta), datos fiscales de la persona, tablas fiscales con fuente y confirmación por huella, encender en la página y desglose del recibo (ISR/IMSS de solo lectura) a 1440 y 390");
+  console.log("OK nómina formal: configuración (apagada, motivos, datos de la empresa, «Exenciones con», lo que falta, tablas por actualizar), datos fiscales de la persona, tablas fiscales con fuente, confirmación por huella y desde el código, avisos de vencimiento y años futuros, encender en la página, desglose del recibo (base, claves SAT, semanas) y clave SAT de los bonos a 1440 y 390");
 } finally {
   await browser.close();
   try { process.kill(-next.pid); } catch { next.kill(); }

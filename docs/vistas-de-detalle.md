@@ -7,6 +7,10 @@
 > (`estadoCalculado`), franja de avisos solo si aplica (`avisosDetalle`, en `src/lib/contratos/detalleContrato.mjs`),
 > cuatro tarjetas y pestañas abajo (Historial · Firmas · Convenios de sueldo · Documento). `EncabezadoDetalle` y
 > `TarjetaDetalle` siguen en préstamo y nómina hasta que se migren.
+> **Empleado (29/11/2026, estilo ADAMIA)**: `/panel/empleados/[id]` (`src/app/panel/empleados/[id]/DetalleEmpleado.jsx`),
+> con la banda «Esta persona necesita atención» (`avisosEmpleado` en `src/lib/empleado/detalleEmpleado.mjs`), cuatro
+> tarjetas (Datos personales · Puesto y organización · Jornada · Nómina y pago) y pestañas (Contactos de emergencia ·
+> Checador y rostro · Bonos y descuentos · Documentos · Campos adicionales). Se edita en `/panel/empleados/[id]/editar`.
 > Una **vista de detalle** es la pantalla principal al abrir un registro (un contrato, una persona, un permiso, un
 > finiquito, un acta). Reemplaza los diálogos de «Ver detalles» y los racimos de iconos en la fila. La primera es
 > **Contratos** (`/panel/contratos/[id]`, maquetas aprobadas «Main» y «ContratoMovil»); siguen Empleado 360, permisos,

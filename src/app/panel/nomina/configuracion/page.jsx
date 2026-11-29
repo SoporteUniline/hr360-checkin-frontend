@@ -5,13 +5,14 @@
 // Backend: /checador/nomina/fiscal/* (hr360-checkin-backend/docs/nomina-formal.md). Es una página, no una ventana.
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { Building2, ClipboardList, Power, Scale, TableProperties } from "lucide-react";
 import useSWR from "swr";
 import { useSnackbar } from "notistack";
 import axios from "@/lib/axios";
 import { SelectorEmpresa, mensajeError, useEmpresaNomina } from "@/components/nomina/comun";
 import { ModuloNomina, Cargando, ErrorCarga } from "@/components/nomina/ModuloNomina";
 import { Aviso, BOTON, BOTON_PELIGRO, BOTON_SECUNDARIO, CAMPO, Campo, Etiqueta, Tarjeta } from "@/components/nomina/PiezasFormal";
-import { cambiosDe, motivosParaNoEncender, valorCampo } from "@/lib/nomina/formal.mjs";
+import { BASES_EXENCIONES, avisosVencimiento, cambiosDe, fechaLarga, motivosParaNoEncender, valorCampo } from "@/lib/nomina/formal.mjs";
 
 const get = (url) => axios.get(url).then((r) => r.data);
 const CAMPOS = ["registro_patronal", "prima_riesgo", "rfc", "regimen_fiscal", "cp_expedicion", "zona_salario_minimo"];
@@ -24,11 +25,29 @@ export default function ConfiguracionNomina() {
   const [guardando, setGuardando] = useState(false);
   const [confirmar, setConfirmar] = useState(null); // "encender" | "apagar"
   const [rechazo, setRechazo] = useState(null);
+  // (28/11/2026, revisión de la contadora) «Exenciones con: UMA / Salario mínimo»: se guarda aparte.
+  const [base, setBase] = useState("uma");
   const cfg = data?.configuracion;
 
   useEffect(() => {
     if (cfg) setBorrador(Object.fromEntries(CAMPOS.map((k) => [k, valorCampo(cfg[k] ?? (k === "zona_salario_minimo" ? "general" : ""))])));
+    if (cfg) setBase(cfg.base_exenciones === "salario_minimo" ? "salario_minimo" : "uma");
   }, [cfg]);
+  const baseGuardada = cfg?.base_exenciones === "salario_minimo" ? "salario_minimo" : "uma";
+  const baseDisponible = cfg?.base_exenciones_disponible !== false;
+  const guardarBase = async (e) => {
+    e.preventDefault();
+    setGuardando(true);
+    try {
+      await axios.put(`/checador/nomina/fiscal/configuracion/${empresa.idEmpresa}`, { base_exenciones: base });
+      enqueueSnackbar("Base de las exenciones guardada. Recalcula las nóminas en borrador.", { variant: "success" });
+      await mutate();
+    } catch (err) {
+      enqueueSnackbar(mensajeError(err, "No se pudo guardar la base de las exenciones."), { variant: "error" });
+    } finally {
+      setGuardando(false);
+    }
+  };
 
   const original = cfg ? Object.fromEntries(CAMPOS.map((k) => [k, cfg[k] ?? (k === "zona_salario_minimo" ? "general" : null)])) : {};
   const cambios = cambiosDe(original, borrador);
@@ -66,6 +85,7 @@ export default function ConfiguracionNomina() {
   const campo = (k) => ({ id: `cfg-${k}`, value: borrador[k] ?? "", onChange: (e) => setBorrador({ ...borrador, [k]: e.target.value }) });
   const motivos = motivosParaNoEncender(data);
   const encendida = Number(cfg?.nomina_formal) === 1;
+  const vencen = avisosVencimiento(data?.tablas?.vencimientos).filter((v) => v.estado === "vencida" || v.estado === "por_vencer");
 
   return (
     <ModuloNomina acciones={<SelectorEmpresa {...empresa} />}>
@@ -75,7 +95,7 @@ export default function ConfiguracionNomina() {
         <Cargando />
       ) : (
         <div className="grid max-w-4xl gap-5 text-base" data-pagina="configuracion-nomina">
-          <Tarjeta id="titulo-formal" titulo="Manejar nómina formal" acciones={<Etiqueta tono={encendida ? "verde" : "gris"}>{encendida ? "Encendida" : "Apagada"}</Etiqueta>}>
+          <Tarjeta id="titulo-formal" titulo="Manejar nómina formal" icono={Power} acciones={<Etiqueta tono={encendida ? "verde" : "gris"}>{encendida ? "Encendida" : "Apagada"}</Etiqueta>}>
             <p>
               {encendida
                 ? "Cada recibo calcula el ISR (con el subsidio para el empleo) y la cuota del IMSS del trabajador, y muestra el costo del IMSS del patrón como información."
@@ -110,7 +130,7 @@ export default function ConfiguracionNomina() {
             )}
           </Tarjeta>
 
-          <Tarjeta id="titulo-empresa" titulo="Datos fiscales de la empresa">
+          <Tarjeta id="titulo-empresa" titulo="Datos fiscales de la empresa" icono={Building2}>
             <form onSubmit={guardar} className="grid gap-4 sm:grid-cols-2">
               <Campo etiqueta="Registro patronal (IMSS)" htmlFor="cfg-registro_patronal" ayuda="11 letras y números, sin guiones.">
                 <input className={CAMPO} maxLength={14} autoComplete="off" {...campo("registro_patronal")} />
@@ -142,14 +162,42 @@ export default function ConfiguracionNomina() {
             </form>
           </Tarjeta>
 
-          <Tarjeta id="titulo-tablas" titulo={`Tablas fiscales ${data.tablas.anio}`}
+          <Tarjeta id="titulo-exenciones" titulo="Exenciones del ISR" subtitulo="Horas extra, prima dominical y prima vacacional (art. 93 LISR)" icono={Scale}
+            acciones={<Etiqueta tono="gris">{BASES_EXENCIONES.find((b) => b.valor === baseGuardada)?.texto}</Etiqueta>}>
+            <form onSubmit={guardarBase} className="grid gap-4" data-exenciones>
+              <Campo etiqueta="Exenciones con" htmlFor="cfg-base_exenciones" ayuda="Elígelo con tu contador. Cada recibo dice con qué base se calculó.">
+                <select id="cfg-base_exenciones" className={CAMPO} value={base} disabled={!baseDisponible} onChange={(e) => setBase(e.target.value)}>
+                  {BASES_EXENCIONES.map((b) => <option key={b.valor} value={b.valor}>{b.texto}</option>)}
+                </select>
+              </Campo>
+              <dl className="grid gap-3 sm:grid-cols-2">
+                {BASES_EXENCIONES.map((b) => (
+                  <div key={b.valor} className="grid gap-1 rounded-xl border border-slate-200 p-4" data-postura={b.valor}>
+                    <dt className="font-bold">{b.texto}</dt>
+                    <dd className="text-slate-700">{b.explicacion}</dd>
+                  </div>
+                ))}
+              </dl>
+              {!baseDisponible ? <Aviso tono="ambar">Falta correr la migración 20270106_nomina_contadora.sql: por ahora se usa la UMA.</Aviso> : null}
+              <button type="submit" className={`${BOTON} w-fit`} disabled={!baseDisponible || base === baseGuardada || guardando}>Guardar exenciones</button>
+            </form>
+          </Tarjeta>
+
+          <Tarjeta id="titulo-tablas" icono={TableProperties} titulo={`Tablas fiscales ${data.tablas.anio}`}
             acciones={<Etiqueta tono={data.tablas.completas ? "verde" : "ambar"}>{data.tablas.completas ? "Confirmadas" : `${data.tablas.pendientes.length} por confirmar`}</Etiqueta>}>
-            <p>UMA, salario mínimo, tarifa del ISR, subsidio para el empleo y cuotas del IMSS. Cada valor dice de dónde sale (DOF, SAT o IMSS) y si ya lo confirmó un administrador de ADAMIA con un contador.</p>
+            <p>UMA, salario mínimo, tarifa del ISR, subsidio para el empleo y cuotas del IMSS. Cada valor dice de dónde sale (DOF, SAT o IMSS) y si ya lo confirmó un contador.</p>
+            {vencen.length ? (
+              <Aviso tono="ambar" titulo="Tablas por actualizar">
+                <ul className="grid list-disc gap-1 pl-5" data-vencimientos>
+                  {vencen.map((v) => <li key={v.serie}>{v.nombre}: falta desde el {fechaLarga(v.falta_desde)}. Las nóminas formales con días desde esa fecha no se calcularán hasta que ADAMIA la cargue.</li>)}
+                </ul>
+              </Aviso>
+            ) : null}
             {data.es_admin ? <Link href="/dashboard/tablas-fiscales" className={`${BOTON_SECUNDARIO} w-fit`}>Revisar y confirmar las tablas</Link>
               : <p className="text-slate-700">Las confirma el equipo de ADAMIA. Mientras haya valores por confirmar, la nómina formal no se puede encender.</p>}
           </Tarjeta>
 
-          <Tarjeta id="titulo-falta" titulo="Lo que falta para nómina formal">
+          <Tarjeta id="titulo-falta" titulo="Lo que falta para nómina formal" icono={ClipboardList}>
             {data.faltantes.empresa.bloquea.length || data.faltantes.empresa.avisos.length ? (
               <div className="grid gap-2">
                 <h3 className="text-lg font-bold">La empresa</h3>

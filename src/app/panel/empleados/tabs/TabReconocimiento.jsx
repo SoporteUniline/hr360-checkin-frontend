@@ -18,6 +18,7 @@ import { mensajeListo } from "@/lib/rostro/enlaceCelular.mjs";
 import { useCapturaRostro } from "@/components/rostro/useCapturaRostro";
 import CapturaGuiada from "@/components/rostro/CapturaGuiada";
 import { OVALO_FICHA } from "@/lib/rostro/guia.mjs";
+import SeccionFicha from "../formulario/SeccionFicha";
 
 export default function TabReconocimiento({
   renderCampos = () => null,
@@ -68,8 +69,10 @@ export default function TabReconocimiento({
   // Tres columnas en vez de una tira angosta: 1) documento (consentimiento),
   // 2) firma y PIN + aviso del rostro desde la app, 3) reconocimiento facial (instrucciones, cámara y botones).
   // Por ancho del contenedor (no de la ventana): 3 columnas ≥ 1024 px; 2 + 1 en tableta; apiladas en teléfono.
+  // (29/11/2026, estilo ADAMIA) Todo en una tarjeta #F5F6FB con ícono (SeccionFicha); los avisos con colores de estado.
   return (
-    <div className="@container w-full space-y-4 py-2">
+    <SeccionFicha titulo="Rostro, firma y PIN" subtitulo="Consentimiento, registro del rostro y firma con PIN" icono={ScanFace} cuerpo="lg:px-5">
+    <div className="@container w-full space-y-4">
       {renderCampos("inicio", true)}
       <div className="grid grid-cols-1 items-start gap-4 @2xl:grid-cols-2 @5xl:grid-cols-3" data-reconocimiento-columnas>
         <div className="min-w-0" data-columna="documento">
@@ -89,33 +92,33 @@ export default function TabReconocimiento({
           {valores.id_empleado ? <ProbarRostro idEmpleado={valores.id_empleado} nombre={nombreEmpleado} tieneRostro={tieneRostro} sinGuardar={descriptorReady} onAbrir={cancelar} /> : null}
           <RostroRhResumen idEmpleado={valores.id_empleado} tieneRostro={tieneRostro} />
           {rostroCelular ? (
-            <p role="status" className="mt-3 rounded-lg border border-green-200 bg-green-50 p-3 text-green-800">{mensajeListo(nombreEmpleado)} Ya lo usa para checar.</p>
+            <p role="status" className="mt-3 rounded-seccion bg-estado-exito px-4 py-3 text-estado-exito-texto">{mensajeListo(nombreEmpleado)} Ya lo usa para checar.</p>
           ) : null}
           {renderCampos("instrucciones", true)}
-          <div ref={bloqueRef} className="mt-4 grid gap-3 border-t border-slate-100 pt-4" data-registro-guiado>
+          <div ref={bloqueRef} className="mt-4 grid gap-3 border-t border-borde pt-4" data-registro-guiado>
             {!camaraVisible ? (
               <>
                 <p className="text-texto-secundario">Registro con 5 fotos: la persona mira al frente, sube y baja un poco la cara y la gira un poco a cada lado. Las fotos se toman solas, con buena luz y sin otras personas atrás.</p>
                 {!soloLectura ? (
                   <button type="button" onClick={registrar} disabled={fase === "preparando"}
-                    className={`${buttonVariants()} w-full`}>
+                    className={`${buttonVariants({ variant: "outline" })} w-full`}>
                     <Camera className="size-4" aria-hidden="true" />{fase === "preparando" ? "Preparando la cámara…" : tieneRostro ? "Volver a registrar" : "Registrar rostro"}
                   </button>
                 ) : null}
-                {aviso ? <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{aviso.texto}</p> : null}
+                {aviso ? <p role="alert" className="rounded-seccion bg-estado-error px-4 py-3 text-cuerpo text-estado-error-texto">{aviso.texto}</p> : null}
               </>
             ) : null}
             <CapturaGuiada captura={captura} className={camaraVisible ? "" : "hidden"} ovalo="inset-x-[20%] inset-y-[10%]" etiqueta="Vista de la cámara de esta computadora" />
             {renderCampos("camara", true)}
             {renderCampos("controles", true)}
             {descriptorReady && fase === "listo" ? (
-              <p role="status" className="rounded-lg border border-green-200 bg-green-50 p-3 text-green-800" data-rostro-capturado>{capturadas} fotos tomadas. Se guardan al guardar la ficha.</p>
+              <p role="status" className="rounded-seccion bg-estado-exito px-4 py-3 text-estado-exito-texto" data-rostro-capturado>{capturadas} fotos tomadas. Se guardan al guardar la ficha.</p>
             ) : null}
           </div>
           {/* También en modo «ver»: el QR guarda el rostro directo en el servidor (con su permiso de RH), no
               depende de guardar la ficha. Antes se ocultaba y en la ficha abierta en solo lectura no aparecía. */}
           {valores.id_empleado || !soloLectura ? (
-            <div className="mt-4 grid gap-2 border-t border-slate-100 pt-4" data-rostro-celular-bloque>
+            <div className="mt-4 grid gap-2 border-t border-borde pt-4" data-rostro-celular-bloque>
               <p className="text-texto-secundario">{soloLectura ? "¿Registrar o actualizar su rostro? La persona puede tomarlo con su celular." : "¿Es difícil con la cámara de la computadora? La persona puede tomarlo con su celular."}</p>
               {valores.id_empleado ? (
                 <RostroCelular idEmpleado={valores.id_empleado} nombre={nombreEmpleado} onRegistrado={alRegistrarDesdeCelular} onAbrir={cancelar} />
@@ -128,5 +131,6 @@ export default function TabReconocimiento({
       </div>
       {renderCampos("fin", true)}
     </div>
+    </SeccionFicha>
   );
 }

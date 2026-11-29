@@ -44,6 +44,28 @@ export const MIGRADOS = [
   "src/app/panel/permisos/formulario/PaginaPermiso.jsx",
   "src/app/panel/actas-administrativas/formulario/FormularioActa.jsx",
   "src/app/panel/actas-administrativas/formulario/PaginaActa.jsx",
+  // (28/11/2026, estilo ADAMIA) Todo Permisos: lista, tabla, detalle y las piezas del formulario.
+  "src/app/panel/permisos/page.jsx",
+  "src/app/panel/permisos/PermisosTable.jsx",
+  "src/app/panel/permisos/IconoTipo.jsx",
+  "src/app/panel/permisos/CamposQuePaso.jsx",
+  "src/app/panel/permisos/[id]/DetallePermiso.jsx",
+  "src/components/lista/TarjetasFiltro.jsx",
+  "src/components/lista/SelectorSuave.jsx",
+  // (29/11/2026, estilo ADAMIA) Empleados: alta y edición en página por pestañas, detalle y las piezas de la ficha.
+  "src/app/panel/empleados/tabs/TabPersonales.jsx",
+  "src/app/panel/empleados/tabs/TabLaborales.jsx",
+  "src/app/panel/empleados/tabs/TabNomina.jsx",
+  "src/app/panel/empleados/tabs/TabCuentasBancarias.jsx",
+  "src/app/panel/empleados/tabs/TabReconocimiento.jsx",
+  "src/app/panel/empleados/tabs/PagoNominaEmpleado.jsx",
+  "src/app/panel/empleados/formulario/CampoLista.jsx",
+  "src/app/panel/empleados/formulario/PestanasFicha.jsx",
+  "src/app/panel/empleados/formulario/SeccionFicha.jsx",
+  "src/app/panel/empleados/formulario/VentanaAltaCatalogoEmpleado.jsx",
+  "src/app/panel/empleados/[id]/DetalleEmpleado.jsx",
+  "src/app/panel/empleados/[id]/editar/EditarEmpleado.jsx",
+  "src/app/panel/empleados/nuevo/NuevoEmpleadoPagina.jsx",
 ];
 const esMigrado = (ruta) => MIGRADOS.includes(ruta) || ruta.startsWith("src/components/formulario/");
 

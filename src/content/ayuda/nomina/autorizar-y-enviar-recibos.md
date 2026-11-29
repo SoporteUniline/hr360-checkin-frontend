@@ -3,7 +3,7 @@ titulo: Cómo autorizar la nómina y enviar los recibos
 resumen: Envía la nómina al dueño, autorízala, manda los recibos en PDF por correo para firmar, revisa los envíos, descarga el Excel de pagos y cancela si hace falta.
 modulo: nomina
 audiencia: [rh, dueno]
-pantallas: [/panel/nomina]
+pantallas: [/panel/nomina, /panel/nomina/nominas]
 palabras: [autorizar nómina, enviar a autorizar, regresar a borrador, recibos por correo, firma del recibo, reintentar envíos, excel de pagos, cancelar nómina, candado, checadas bloqueadas]
 orden: 40
 actualizado: 2026-11-27

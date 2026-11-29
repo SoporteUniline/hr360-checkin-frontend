@@ -181,8 +181,6 @@
     "src/app/panel/vacaciones/vacaciones-theme.module.css": 1
   },
   "fondo-decorativo": {
-    "src/app/panel/empleados/tabs/TabContactosEmergencia.jsx": 2,
-    "src/app/panel/empleados/tabs/TabJornada.jsx": 2,
     "src/components/NewActaModal.jsx": 1
   }
 }

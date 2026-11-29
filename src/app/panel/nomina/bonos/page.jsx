@@ -11,6 +11,7 @@ import { Chip, Kpi, SelectorEmpresa, useEmpresaNomina } from "@/components/nomin
 import { ModuloNomina, Tabla, FilaEnlace, CeldaEnlace, celda, Cargando, ErrorCarga, Vacio } from "@/components/nomina/ModuloNomina";
 import FormConcepto, { CONDICION, FORMA, VACIO } from "@/components/nomina/FormConcepto";
 import { dinero } from "@/lib/nomina/nomina.mjs";
+import { textoSatConcepto } from "@/lib/nomina/formal.mjs";
 
 const get = (url) => axios.get(url).then((r) => r.data);
 const SUGERIDOS = [
@@ -48,7 +49,7 @@ export default function BonosNomina() {
           {conceptos.length === 0 ? (
             <Vacio titulo="Aún no hay bonos ni descuentos." texto="Crea los de tu empresa (puntualidad, asistencia, despensa…) y asígnalos a quien corresponda o a todos." />
           ) : (
-            <Tabla minimo={720} columnas={[{ titulo: "Concepto" }, { titulo: "Tipo" }, { titulo: "Cómo se aplica" }, { titulo: "Valor" }, { titulo: "Quién lo tiene" }, { titulo: "Estado" }]}>
+            <Tabla minimo={data?.sat?.disponible ? 900 : 720} columnas={[{ titulo: "Concepto" }, { titulo: "Tipo" }, { titulo: "Cómo se aplica" }, { titulo: "Valor" }, ...(data?.sat?.disponible ? [{ titulo: "Clave SAT" }] : []), { titulo: "Quién lo tiene" }, { titulo: "Estado" }]}>
               {conceptos.map((c) => {
                 const href = `/panel/nomina/bonos/${c.id}`;
                 return (
@@ -57,6 +58,7 @@ export default function BonosNomina() {
                     <td className={celda}>{c.tipo === "descuento" ? <Chip tono="rojo">Descuento</Chip> : <Chip tono="verde">Bono</Chip>}</td>
                     <td className={celda}>{FORMA[c.forma]}{c.forma === "condicionado" ? ` (${CONDICION[c.condicion]})` : ""}</td>
                     <td className={celda}>{dinero(c.valor)}</td>
+                    {data?.sat?.disponible ? <td className={celda} data-clave-sat={c.id}>{textoSatConcepto(c, data.sat)}</td> : null}
                     <td className={celda}>{Number(c.para_todos) ? <Chip tono="azul">Todos</Chip> : quien(c)}</td>
                     <td className={celda}>{c.activo ? <Chip tono="verde">Activo</Chip> : <Chip>Inactivo</Chip>}</td>
                   </FilaEnlace>
@@ -67,7 +69,7 @@ export default function BonosNomina() {
         </>
       )}
       {form ? (
-        <FormConcepto inicial={form} idEmpresa={empresa.idEmpresa} paraTodosDisponible={data?.para_todos_disponible !== false}
+        <FormConcepto inicial={form} idEmpresa={empresa.idEmpresa} paraTodosDisponible={data?.para_todos_disponible !== false} sat={data?.sat ?? null}
           onCerrar={() => setForm(null)} onGuardado={async (id) => { setForm(null); await mutate(); router.push(`/panel/nomina/bonos/${id}`); }} />
       ) : null}
     </ModuloNomina>

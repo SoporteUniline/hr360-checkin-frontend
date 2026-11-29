@@ -3,7 +3,7 @@ titulo: Cómo calcula ADAMIA la nómina
 resumen: De dónde sale cada número del recibo. Días pagados, sueldo, horas extra, prima dominical, festivos, faltas, permisos, retardos, bonos, préstamos y reparto entre transferencia y efectivo.
 modulo: nomina
 audiencia: [rh, dueno]
-pantallas: [/panel/nomina]
+pantallas: [/panel/nomina, /panel/nomina/nominas]
 palabras: [cálculo, calculo, días pagados, sueldo, sueldo del contrato, revisar sueldos, sin contrato vigente, horas extra, dobles, triples, prima dominical, festivo, descanso trabajado, faltas, retardos, permiso con goce, sin goce, transferencia, efectivo, mixto]
 orden: 20
 actualizado: 2026-11-27
@@ -82,8 +82,8 @@ Ejemplo con un sueldo semanal de $2,100.00 y 5.83 días pagados en una nómina d
 | Horas extra dobles | Horas extra **autorizadas** en Asistencias hasta el tope semanal de la ley | Horas × tarifa por hora × 2 |
 | Horas extra triples | Las horas autorizadas que pasan el tope semanal | Horas × tarifa por hora × 3 |
 | Prima dominical (25 %) | Por cada domingo trabajado | 25 % del sueldo diario |
-| Festivo trabajado (+200 %) | Por cada festivo en que trabajó | 2 sueldos diarios más |
-| Descanso trabajado (+200 %) | Si trabajó en su día de descanso y ese día **no** se pagó como horas extra | 2 sueldos diarios más |
+| Día festivo trabajado (+200 %) | Por cada festivo en que trabajó | 2 sueldos diarios más |
+| Descanso semanal trabajado (+200 %) | Si trabajó en su día de descanso y ese día **no** se pagó como horas extra | 2 sueldos diarios más |
 | Bono de desempeño | Si hay un bono aprobado en Evaluaciones para este periodo | El importe aprobado |
 
 > **Importante:** Solo cuentan las horas extra **autorizadas** en Asistencias. Si alguien se quedó más tiempo pero nadie lo autorizó, no se paga como extra.

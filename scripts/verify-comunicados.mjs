@@ -690,7 +690,10 @@ async function recorridoEmpleado(browser, { ancho, alto, sufijo }) {
     if (permiso === "denied") await tarjeta.getByText("Las notificaciones están bloqueadas en este navegador").waitFor();
     else await tarjeta.getByRole("button", { name: "Activar notificaciones" }).waitFor();
   }
-  await page.getByLabel("Ocultar mi cumpleaños").check({ force: true });
+  // (29/11/2026) Se pica la etiqueta, como una persona: el clic forzado sobre el input oculto (sr-only, 1 px) a veces
+  // caía fuera de él y la casilla no cambiaba («Clicking the checkbox did not change its state»), en CI y en local.
+  await page.locator('label[for="pref-cumple"]').click();
+  assert.equal(await page.getByLabel("Ocultar mi cumpleaños").isChecked(), true, "la casilla quedó marcada");
   await page.getByText("Tu cumpleaños ya no se publicará en el muro.").waitFor();
   assert.equal(ultimo("PUT", "/mi/preferencias").cuerpo.ocultar_cumpleanos, true);
   await captura(page, `7d-empleado-muro-final-${sufijo}`);

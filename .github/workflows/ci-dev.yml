@@ -98,7 +98,7 @@ jobs:
         run: node --test scripts/test-activos-modules.mjs scripts/test-activos-api.mjs
 
       - name: Asistencias — cálculo de horas y exportación
-        run: node --test scripts/test-fecha-input.mjs scripts/test-jornada-asistencia.mjs scripts/test-asistencias-hoy.mjs scripts/test-monitor.mjs scripts/test-situacion-hoy.mjs scripts/test-pausas-dia.mjs scripts/test-pin-rh.mjs scripts/test-pantalla-firma.mjs scripts/test-qr-imagen.mjs scripts/test-credencial.mjs scripts/test-consulta-periodo.mjs scripts/test-cambios-asistencia.mjs scripts/test-calendario-asistencia.mjs scripts/test-horas-extra.mjs scripts/test-horas-extra-dia.mjs scripts/test-reloj-dia.mjs scripts/test-tipos-goce.mjs scripts/test-quepaso-motivo.mjs scripts/test-monitor-equipo.mjs scripts/test-historial-asistencia.mjs scripts/test-semana-horas.mjs scripts/test-turnos-extra.mjs scripts/test-motivo-pendiente.mjs scripts/test-hora12.mjs scripts/test-masivo-asistencia.mjs scripts/test-control-horas-extra.mjs scripts/test-matriz-horas-extra.mjs scripts/test-permiso-horas.mjs scripts/test-horas-por-reponer.mjs scripts/test-fecha-hora.mjs scripts/test-activos.mjs scripts/test-evaluaciones.mjs scripts/test-reloj-recientes.mjs scripts/test-reloj-confirmacion.mjs scripts/test-facial-startup.mjs scripts/test-faceapi-browser.mjs scripts/test-cuerpo-bloqueado.mjs scripts/test-faceapi-preload.mjs scripts/test-local-clock-events.mjs scripts/test-diagnostico-reloj.mjs scripts/test-popups.mjs scripts/test-prospectos.mjs scripts/test-newsletter.mjs scripts/test-consentimiento.mjs scripts/test-nomina.mjs scripts/test-rutas-internas.mjs scripts/test-fetch-seguro.mjs scripts/test-pdf-marca.mjs scripts/test-html-seguro.mjs scripts/test-postulacion-token.mjs scripts/test-reporte-comida.mjs scripts/test-limite-legal.mjs scripts/test-whatsapp.mjs scripts/test-whatsapp-agente.mjs scripts/test-whatsapp-agenda.mjs scripts/test-whatsapp-adjuntos.mjs scripts/test-whatsapp-calendario.mjs scripts/test-whatsapp-salud.mjs scripts/test-modulos.mjs scripts/test-reclutamiento-adaptador.mjs scripts/test-proceso-whatsapp.mjs scripts/test-rostro-celular.mjs scripts/test-bolsa-trabajo.mjs scripts/test-cambios-pendientes.mjs scripts/test-rostro-guia.mjs scripts/test-rostro-poses.mjs scripts/test-rostro-reglas.mjs scripts/test-reloj-en-linea.mjs scripts/test-reloj-sonido.mjs scripts/test-encuadre-rostro.mjs scripts/test-pantalla-encendida.mjs scripts/test-retire-offline-worker.mjs scripts/test-mi-cuenta.mjs scripts/test-datos-vivos.mjs scripts/test-guion-landing.mjs scripts/test-clima.mjs scripts/test-clima-resultados.mjs scripts/test-clima-aviso.mjs scripts/test-clima-sugerencias.mjs scripts/test-whatsapp-atencion.mjs scripts/test-permisos.mjs scripts/test-whatsapp-lumo.mjs scripts/test-whatsapp-lumo-b.mjs scripts/test-aprobacion-whatsapp.mjs scripts/test-motivo-correccion.mjs scripts/test-calculos-lft.mjs scripts/test-mosaico.mjs scripts/test-descargas.mjs scripts/test-contratos.mjs scripts/test-formulario-contrato.mjs scripts/test-permiso-acta-pagina.mjs scripts/test-nomina-formal.mjs
+        run: node --test scripts/test-fecha-input.mjs scripts/test-jornada-asistencia.mjs scripts/test-asistencias-hoy.mjs scripts/test-monitor.mjs scripts/test-situacion-hoy.mjs scripts/test-pausas-dia.mjs scripts/test-pin-rh.mjs scripts/test-pantalla-firma.mjs scripts/test-qr-imagen.mjs scripts/test-credencial.mjs scripts/test-consulta-periodo.mjs scripts/test-cambios-asistencia.mjs scripts/test-calendario-asistencia.mjs scripts/test-horas-extra.mjs scripts/test-horas-extra-dia.mjs scripts/test-reloj-dia.mjs scripts/test-tipos-goce.mjs scripts/test-quepaso-motivo.mjs scripts/test-monitor-equipo.mjs scripts/test-historial-asistencia.mjs scripts/test-semana-horas.mjs scripts/test-turnos-extra.mjs scripts/test-motivo-pendiente.mjs scripts/test-hora12.mjs scripts/test-masivo-asistencia.mjs scripts/test-control-horas-extra.mjs scripts/test-matriz-horas-extra.mjs scripts/test-permiso-horas.mjs scripts/test-horas-por-reponer.mjs scripts/test-fecha-hora.mjs scripts/test-activos.mjs scripts/test-evaluaciones.mjs scripts/test-reloj-recientes.mjs scripts/test-reloj-confirmacion.mjs scripts/test-facial-startup.mjs scripts/test-faceapi-browser.mjs scripts/test-cuerpo-bloqueado.mjs scripts/test-faceapi-preload.mjs scripts/test-local-clock-events.mjs scripts/test-diagnostico-reloj.mjs scripts/test-popups.mjs scripts/test-prospectos.mjs scripts/test-newsletter.mjs scripts/test-consentimiento.mjs scripts/test-nomina.mjs scripts/test-rutas-internas.mjs scripts/test-fetch-seguro.mjs scripts/test-pdf-marca.mjs scripts/test-html-seguro.mjs scripts/test-postulacion-token.mjs scripts/test-reporte-comida.mjs scripts/test-limite-legal.mjs scripts/test-whatsapp.mjs scripts/test-whatsapp-agente.mjs scripts/test-whatsapp-agenda.mjs scripts/test-whatsapp-adjuntos.mjs scripts/test-whatsapp-calendario.mjs scripts/test-whatsapp-salud.mjs scripts/test-modulos.mjs scripts/test-reclutamiento-adaptador.mjs scripts/test-proceso-whatsapp.mjs scripts/test-rostro-celular.mjs scripts/test-bolsa-trabajo.mjs scripts/test-cambios-pendientes.mjs scripts/test-rostro-guia.mjs scripts/test-rostro-poses.mjs scripts/test-rostro-reglas.mjs scripts/test-reloj-en-linea.mjs scripts/test-reloj-sonido.mjs scripts/test-encuadre-rostro.mjs scripts/test-pantalla-encendida.mjs scripts/test-retire-offline-worker.mjs scripts/test-mi-cuenta.mjs scripts/test-datos-vivos.mjs scripts/test-guion-landing.mjs scripts/test-clima.mjs scripts/test-clima-resultados.mjs scripts/test-clima-aviso.mjs scripts/test-clima-sugerencias.mjs scripts/test-whatsapp-atencion.mjs scripts/test-permisos.mjs scripts/test-whatsapp-lumo.mjs scripts/test-whatsapp-lumo-b.mjs scripts/test-aprobacion-whatsapp.mjs scripts/test-motivo-correccion.mjs scripts/test-calculos-lft.mjs scripts/test-mosaico.mjs scripts/test-descargas.mjs scripts/test-contratos.mjs scripts/test-formulario-contrato.mjs scripts/test-permiso-acta-pagina.mjs scripts/test-nomina-formal.mjs scripts/test-timbrado.mjs scripts/test-timbres.mjs scripts/test-permisos-lista.mjs scripts/test-nomina-resumen.mjs scripts/test-pestanas-ficha.mjs scripts/test-detalle-empleado.mjs
 
       # (28/11/2026) Sistema de diseño de formularios (docs/sistema-diseno.md): reglas de los pasos guiados y de cn() con
       # los tokens, y el CANDADO: falla si aparece un degradado, peso 800, un <Button> de otro color, un --primary propio
@@ -212,6 +212,17 @@ jobs:
           set -euo pipefail
           mkdir -p capturas-aprobacion-whatsapp
           CAPTURAS=capturas-aprobacion-whatsapp node scripts/verify-aprobacion-whatsapp.mjs
+
+      # (28/11/2026) Permisos en estilo ADAMIA con el backend simulado (1920, 1366 y 390): tarjetas que filtran, buscador,
+      # tabla con estado en etiqueta, aprobar y rechazar desde la lista y el detalle, alta con UNA persona (lista con
+      # buscador) que lleva al detalle, errores con foco y ?empleado=. Reusa la compilación anterior.
+      - name: Permisos — lista, detalle y alta en estilo ADAMIA (Playwright)
+        env:
+          NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
+        run: |
+          set -euo pipefail
+          mkdir -p capturas-permisos
+          CAPTURAS=capturas-permisos node scripts/verify-permisos.mjs
 
       # (27/11/2026) Página de inicio con la compilación anterior (backend inexistente, dominio de producción: la prueba
       # de robots «no indexar» se omite con aviso): portada, mosaico, secciones nuevas (WhatsApp hasta el último mensaje,
@@ -366,6 +377,43 @@ jobs:
           mkdir -p capturas-nomina-formal
           CAPTURAS=capturas-nomina-formal node scripts/verify-nomina-formal.mjs
 
+      # (28/11/2026) Timbrado CFDI de nómina (Facturama) con el backend simulado: CSD por vencer y subirlo
+      # (multipart), datos para timbrar, lo que falta y a quién, timbrar por lote con avance, error del PAC en español,
+      # UUID, XML, reenviar, cancelar en la página, botón deshabilitado con la razón, «falta configurar», Mis recibos con
+      # UUID y el consumo del admin; reglas del estilo ADAMIA. Reusa la compilación anterior.
+      # (29/11/2026) Ahora a 1920, 1366 y 390, con la venta de timbres: Mis timbres (paquetes, cantidad libre, total y pago),
+      # bloqueo «Te faltan N timbres» + Comprar, ZIP, vista previa, logo y el panel del admin (cobro, precio y paquetes).
+      - name: Timbrado de nómina — CSD, lote, cancelación, Mis recibos y venta de timbres (Playwright)
+        env:
+          NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
+        run: |
+          set -euo pipefail
+          mkdir -p capturas-timbrado
+          CAPTURAS=capturas-timbrado node scripts/verify-timbrado.mjs
+
+      # (29/11/2026) Dashboard de nómina y prenómina con el backend simulado (1920, 1366 y 390): Resumen como entrada del
+      # módulo, 5 tarjetas, gráfica de 12 periodos con valor al pasar el mouse y con el teclado, picar un departamento
+      # filtra todo («Filtrado: X · Ver todos»), mes y año, «Antes de autorizar» con sus enlaces, prenómina con totales,
+      # buscador, departamento y ?filtro=, abrir el recibo y «Autorizar y timbrar» → confirmación de siempre. Reusa la compilación.
+      - name: Dashboard de nómina y prenómina (Playwright)
+        env:
+          NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
+        run: |
+          set -euo pipefail
+          mkdir -p capturas-dashboard-nomina
+          CAPTURAS=capturas-dashboard-nomina node scripts/verify-dashboard-nomina.mjs
+      # (29/11/2026) Empleados en estilo ADAMIA con el backend simulado (1920, 1366 y 390): alta y edición en página por
+      # pestañas (campos en línea, secciones #F5F6FB, «Guardar y ver empleado» siempre a la vista), errores en rojo con
+      # círculo rojo en la pestaña y salto a la primera con error, cambiar de pestaña conserva lo capturado, catálogos con
+      # buscador y «+ Crear» en ventana chica, POST y PUT IGUALES a los de la ficha anterior
+      # (scripts/fixtures/empleado-payload-antes.json) y el detalle con avisos y pestañas. Reusa la compilación anterior.
+      - name: Empleados — alta, edición y detalle en estilo ADAMIA (Playwright)
+        env:
+          NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
+        run: |
+          set -euo pipefail
+          mkdir -p capturas-empleado-adamia
+          CAPTURAS=capturas-empleado-adamia node scripts/verify-empleado-adamia.mjs
       # (28/11/2026) Expediente por etapas con el backend simulado (1440 y 390): tablero (porcentaje general, más incompleto
       # primero, filtro, Excel), pasos con quién y cuándo, «no aplica» con motivo, subir en la página (Esc), en plazo sin
       # «Depurar», depurar confirmando en la página y ZIP; letra ≥ 16/17 px, títulos 700, botones ≥ 48 px (principal ≥ 56),

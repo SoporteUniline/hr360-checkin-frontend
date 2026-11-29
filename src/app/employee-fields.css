@@ -35,3 +35,21 @@
     flex-basis: 100%;
   }
 }
+
+/* (29/11/2026, estilo ADAMIA en la ficha del empleado) Dentro de una sección de la ficha (SeccionFicha, caja blanca con
+   @container) la grilla se acomoda al ANCHO DE LA TARJETA, no de la pantalla, como el contrato: 2 columnas, 3 desde
+   672 px y 4 desde 1024 px (la página va a todo lo ancho). Un campo «sm:col-span-2» (nombre, puesto, dirección) ocupa
+   2 columnas en lugar de todo el renglón. Más aire entre campos: van «en línea» (sin caja). */
+[data-seccion-ficha] .employee-fields {
+  --employee-fields-gap: 1.5rem;
+  column-gap: 1.5rem;
+  row-gap: 1.25rem;
+}
+@container (min-width: 42rem) {
+  [data-seccion-ficha] .employee-fields { --employee-fields-columns: 3; }
+  [data-seccion-ficha] .employee-fields > [class~="sm:col-span-2"] { flex-basis: calc((100% - 3rem) / 3 * 2 + 1.5rem); }
+}
+@container (min-width: 64rem) {
+  [data-seccion-ficha] .employee-fields:not(.employee-fields-three) { --employee-fields-columns: 4; }
+  [data-seccion-ficha] .employee-fields:not(.employee-fields-three) > [class~="sm:col-span-2"] { flex-basis: calc((100% - 4.5rem) / 4 * 2 + 1.5rem); }
+}

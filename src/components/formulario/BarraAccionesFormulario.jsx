@@ -16,6 +16,8 @@ import { cn } from "@/lib/utils";
  *   siguiente   gris con contorno con flecha (para moverse entre pasos sin guardar; opcional).
  * aviso: texto o nodo chico junto a los botones (p. ej. «Borrador guardado hace 1 min» o «Tienes cambios sin guardar»).
  * Cada botón deja data-accion="<clave>" para las pruebas.
+ * principal.etiqueta (28/11/2026): nombre accesible cuando el texto visible es más corto en celular (p. ej. «Guardar»
+ *   en celular y «Guardar y ver permiso» en escritorio: así Cancelar y Guardar caben en un renglón).
  * enRenglon (28/11/2026, contrato en una sola hoja): solo Cancelar y la principal, también EN UN RENGLÓN en celular
  *   (Cancelar a la izquierda y la principal ocupando el resto), con el aviso arriba en una línea: la barra fija ocupa
  *   menos pantalla. El aviso puede ser un nodo (p. ej. con color de estado).
@@ -40,7 +42,7 @@ export default function BarraAccionesFormulario({ principal, cancelar = null, at
         {aviso ? <div data-chico data-aviso-barra className="order-0 w-full text-[15px] text-texto-secundario lg:order-2 lg:ml-auto lg:w-auto lg:text-right">{aviso}</div> : null}
         {principal ? (
           <Button type={principal.type ?? "button"} form={principal.form} size="lg" onClick={principal.onClick} disabled={principal.deshabilitado}
-            loading={principal.cargando} data-accion={principal.clave ?? "guardar"} className={cn("order-2 flex-1 lg:order-3 lg:flex-none", !aviso && "lg:ml-auto")}>
+            loading={principal.cargando} data-accion={principal.clave ?? "guardar"} aria-label={principal.etiqueta} className={cn("order-2 flex-1 lg:order-3 lg:flex-none", !aviso && "lg:ml-auto")}>
             {principal.texto ?? "Guardar"}
           </Button>
         ) : null}
