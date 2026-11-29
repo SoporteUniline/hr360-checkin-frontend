@@ -909,3 +909,114 @@
   .lh .haz::after, .lh .sync .phone::after { animation: none; display: none; }
   .lh .aurora { animation: none; }
 }
+
+/* ===== Banners animados (29/11/2026): escenas sobre la foto del carrusel (EscenaBanner.jsx) =====
+   Solo movimiento de piezas de la app (sin destellos). Cada escena se arma al entrar su diapositiva (.slide.on) en ~3 s y
+   queda quieta. Con «reducir movimiento» las duraciones bajan a 0 (regla general de .lh) y se ve el estado final. */
+.lh .slide-escena { position: absolute; top: 0; right: 0; bottom: 0; width: 58%; pointer-events: none; z-index: 1; }
+.lh .eb { position: absolute; inset: 0; font-family: var(--f); color: var(--ink); }
+.lh .eb-card, .lh .eb-chip, .lh .eb-msg { position: absolute; background: #fff; box-shadow: 0 24px 50px -20px rgba(11, 16, 51, .45), 0 0 0 1px rgba(11, 16, 51, .06); }
+.lh .eb-card { border-radius: 18px; padding: 14px 18px; display: flex; gap: 12px; align-items: center; }
+.lh .eb-card b { display: block; font: 700 1.02rem/1.2 var(--fh); }
+.lh .eb-card small { display: block; font-size: .8rem; color: var(--body); }
+.lh .eb-chip { border-radius: 999px; padding: 9px 16px; display: inline-flex; gap: 8px; align-items: center; font-size: .86rem; font-weight: 700; white-space: nowrap; }
+.lh .eb-chip svg { width: 16px; height: 16px; color: var(--blue); }
+.lh .eb-ok { width: 34px; height: 34px; flex: none; border-radius: 50%; display: grid; place-items: center; background: #16a34a; color: #fff; }
+.lh .eb-chip .eb-ok { width: 22px; height: 22px; }
+.lh .eb-ok svg { width: 60%; height: 60%; color: #fff; }
+.lh .eb-verde { color: #166534; }
+
+/* Entradas (estado final = visible). */
+.lh .eb-a, .lh .eb-b, .lh .eb-c { opacity: 1; }
+.lh .slide.on .eb-a { animation: eb-sube .7s var(--ease) .9s both; }
+.lh .slide.on .eb-b { animation: eb-sube .7s var(--ease) 1.5s both; }
+.lh .slide.on .eb-c { animation: eb-sube .7s var(--ease) 2.1s both; }
+@keyframes eb-sube { from { opacity: 0; transform: translateY(26px) scale(.94); } to { opacity: 1; transform: none; } }
+.lh .slide.on .eb-ok { animation: eb-pop .5s cubic-bezier(.34, 1.56, .64, 1) 1.3s both; }
+@keyframes eb-pop { from { transform: scale(0); } to { transform: scale(1); } }
+
+/* 1) Checada: pin que cae con onda y tarjeta de entrada. */
+.lh .eb-checada .eb-pin { position: absolute; left: 66%; top: 16%; width: 46px; height: 46px; color: #fff; filter: drop-shadow(0 10px 16px rgba(11, 16, 51, .45)); }
+.lh .eb-checada .eb-pin svg { width: 100%; height: 100%; color: var(--blue); }
+.lh .eb-checada .eb-onda { position: absolute; left: calc(66% + 23px); top: calc(16% + 44px); width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .9); opacity: 0; }
+.lh .slide.on .eb-checada .eb-pin { animation: eb-cae .7s cubic-bezier(.34, 1.56, .64, 1) .4s both; }
+.lh .slide.on .eb-checada .eb-onda { animation: eb-onda 1.6s ease-out 1s 2; }
+@keyframes eb-cae { from { opacity: 0; transform: translateY(-60px); } to { opacity: 1; transform: none; } }
+@keyframes eb-onda { from { opacity: .9; transform: scale(.2); } to { opacity: 0; transform: scale(1.4); } }
+.lh .eb-checada .eb-a { left: 22%; bottom: 26%; }
+.lh .eb-checada .eb-b { left: 46%; bottom: 14%; }
+
+/* 2) Ley 2027: jornada que se registra y multa. */
+.lh .eb-ley .eb-jornada { left: 18%; bottom: 30%; width: 330px; display: block; }
+.lh .eb-barra { height: 10px; border-radius: 99px; background: #e6e9f2; overflow: hidden; margin: 10px 0 6px; }
+.lh .eb-barra i { display: block; height: 100%; width: 100%; border-radius: 99px; background: var(--blue); transform-origin: left; }
+.lh .slide.on .eb-barra i { animation: eb-llena 2.2s var(--ease) 1.2s both; }
+@keyframes eb-llena { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.lh .eb-horas { display: flex; justify-content: space-between; font-size: .74rem; font-weight: 600; color: var(--body); }
+.lh .eb-ley .eb-multa { right: 8%; top: 16%; display: block; }
+.lh .eb-ley .eb-multa b { color: #b91c1c; font-size: 1.15rem; }
+.lh .slide.on .eb-num { display: inline-block; animation: eb-late .6s ease-out 2.2s 2; }
+@keyframes eb-late { 50% { transform: scale(1.18); } }
+.lh .eb-ley .eb-c { left: 34%; bottom: 14%; }
+
+/* 3) Rostro: marco que se cierra, línea que escanea y geocerca. */
+.lh .eb-marco { position: absolute; left: 20%; top: 8%; width: 170px; height: 210px; }
+.lh .eb-marco i { position: absolute; width: 46px; height: 46px; border: 4px solid #fff; filter: drop-shadow(0 0 8px rgba(255, 255, 255, .6)); }
+.lh .eb-marco i:nth-child(1) { left: 0; top: 0; border-right: 0; border-bottom: 0; border-radius: 18px 0 0 0; }
+.lh .eb-marco i:nth-child(2) { right: 0; top: 0; border-left: 0; border-bottom: 0; border-radius: 0 18px 0 0; }
+.lh .eb-marco i:nth-child(3) { left: 0; bottom: 0; border-right: 0; border-top: 0; border-radius: 0 0 0 18px; }
+.lh .eb-marco i:nth-child(4) { right: 0; bottom: 0; border-left: 0; border-top: 0; border-radius: 0 0 18px 0; }
+.lh .slide.on .eb-marco i { animation: eb-cierra .8s var(--ease) .4s both, eb-verde 0s linear 2.2s forwards; }
+@keyframes eb-cierra { from { opacity: 0; transform: scale(1.5); } to { opacity: 1; transform: none; } }
+@keyframes eb-verde { to { border-color: #22c55e; } }
+.lh .eb-linea { position: absolute; left: 8px; right: 8px; top: 8%; height: 3px; border-radius: 3px; background: #fff; box-shadow: 0 0 14px 3px rgba(255, 255, 255, .7); opacity: 0; }
+.lh .slide.on .eb-linea { animation: eb-escanea .9s ease-in-out 1s 2 alternate; }
+@keyframes eb-escanea { 0% { opacity: 1; top: 8%; } 100% { opacity: 1; top: 90%; } }
+.lh .eb-cerca { position: absolute; left: 30%; bottom: 4%; width: 300px; height: 110px; border-radius: 50%; border: 3px dashed rgba(255, 255, 255, .85); opacity: 0; }
+.lh .slide.on .eb-cerca { animation: eb-sube .8s var(--ease) 1.6s both; }
+.lh .eb-rostro .eb-a { left: 62%; top: 52%; }
+.lh .eb-rostro .eb-b { left: 22%; bottom: 12%; }
+
+/* 4) Permiso por WhatsApp: mensaje, aprobar y saldo. */
+.lh .eb-chat { position: absolute; left: 24%; top: 16%; width: 320px; display: grid; gap: 8px; }
+.lh .eb-msg { position: relative; border-radius: 4px 16px 16px 16px; padding: 12px 14px; font-size: .9rem; line-height: 1.4; }
+.lh .eb-msg b { color: var(--blue); }
+.lh .eb-btns { display: flex; gap: 6px; margin-top: 10px; }
+.lh .eb-btns span { flex: 1; text-align: center; padding: 7px 0; border-radius: 10px; border: 1px solid #d7dcea; font-weight: 700; font-size: .84rem; color: var(--blue); }
+.lh .slide.on .eb-apr { animation: eb-toque .5s ease 1.9s both; }
+@keyframes eb-toque { 50% { transform: scale(.92); background: #e7edff; } 100% { background: #e7edff; } }
+.lh .eb-msg.eb-yo { justify-self: end; border-radius: 16px 4px 16px 16px; background: #d9fdd3; font-weight: 700; }
+.lh .eb-msg.eb-yo em { font-style: normal; color: #027eb5; margin-left: 4px; }
+.lh .slide.on .eb-permiso .eb-b { animation-delay: 2.3s; }
+.lh .eb-permiso .eb-saldo { right: 10%; bottom: 16%; display: block; }
+.lh .eb-saldo b { position: relative; display: block; font-size: 1.5rem; }
+.lh .eb-12, .lh .eb-11 { display: inline-block; }
+.lh .eb-12 { display: none; }
+.lh .slide.on .eb-12 { display: inline-block; animation: eb-sale .4s ease 3.1s forwards; }
+.lh .slide.on .eb-11 { position: absolute; left: 0; animation: eb-entra .4s ease 3.1s both; }
+@keyframes eb-sale { to { opacity: 0; transform: translateY(-14px); } }
+@keyframes eb-entra { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.lh .slide.on .eb-permiso .eb-c { animation-delay: 2.7s; }
+
+/* 5) Módulos: fichas que caen en cascada. */
+.lh .eb-modulos { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 10px; padding: 0 6% 0 26%; }
+.lh .eb-mod { padding: 10px 18px; border-radius: 999px; background: #fff; color: var(--ink); font-weight: 700; font-size: .92rem; box-shadow: 0 18px 36px -18px rgba(11, 16, 51, .5); }
+.lh .slide.on .eb-mod { animation: eb-sube .6s var(--ease) calc(.6s + var(--i) * .16s) both; }
+.lh .eb-mod:nth-child(3n) { background: var(--blue); color: #fff; }
+
+@media (max-width: 980px) {
+  .lh .slide-escena { position: absolute; top: 0; bottom: auto; width: 100%; height: 250px; }
+  .lh .eb { font-size: 13px; }
+  .lh .eb-card { padding: 10px 12px; border-radius: 14px; }
+  .lh .eb-chip { padding: 7px 12px; font-size: .78rem; }
+  .lh .eb-checada .eb-a { left: 6%; bottom: 16%; } .lh .eb-checada .eb-b { left: auto; right: 6%; bottom: 4%; }
+  .lh .eb-ley .eb-jornada { left: 6%; bottom: 10%; width: 250px; } .lh .eb-ley .eb-multa { right: 6%; top: 8%; } .lh .eb-ley .eb-c { display: none; }
+  .lh .eb-marco { left: 34%; top: 6%; width: 110px; height: 140px; } .lh .eb-cerca { display: none; }
+  .lh .eb-rostro .eb-a { left: 6%; top: auto; bottom: 18%; } .lh .eb-rostro .eb-b { left: auto; right: 6%; bottom: 4%; }
+  .lh .eb-chat { left: 6%; top: 8%; width: 240px; } .lh .eb-permiso .eb-saldo { right: 6%; bottom: 8%; }
+  .lh .eb-modulos { padding: 0 4%; gap: 6px; } .lh .eb-mod { padding: 7px 12px; font-size: .78rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lh .eb-onda, .lh .eb-linea { display: none; }
+  .lh .slide.on .eb-12 { display: none; } .lh .slide.on .eb-11 { position: static; }
+}
