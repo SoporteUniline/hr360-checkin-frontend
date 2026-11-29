@@ -3,11 +3,11 @@ titulo: Cómo crear y calcular una nómina
 resumen: Crea la nómina de un periodo y deja que ADAMIA la calcule con la asistencia, los bonos, los descuentos y los préstamos de cada persona.
 modulo: nomina
 audiencia: [rh, dueno]
-pantallas: [/panel/nomina]
+pantallas: [/panel/nomina, /panel/nomina/nominas]
 palabras: [nueva nómina, crear nómina, calcular nómina, periodo, semanal, quincenal, catorcenal, mensual, periodicidad, borrador]
 orden: 10
-actualizado: 2026-11-27
-fuentes: [src/app/panel/nomina/page.jsx, src/components/nomina/ModuloNomina.jsx, src/components/nomina/comun.jsx, src/lib/nomina/nomina.mjs]
+actualizado: 2026-11-29
+fuentes: [src/app/panel/nomina/nominas/page.jsx, src/components/nomina/ModuloNomina.jsx, src/components/nomina/comun.jsx, src/lib/nomina/nomina.mjs]
 ---
 
 ## Para qué sirve
@@ -26,8 +26,8 @@ Recursos Humanos y el dueño de la cuenta. Un usuario con acceso necesita permis
 
 ## Cómo entrar a Nómina
 
-1. En el menú lateral abre **Nómina** y elige **Nóminas**.
-2. Arriba verás tres pestañas: **Nóminas**, **Bonos y descuentos** y **Préstamos**. Son las tres vistas del módulo; puedes pasar de una a otra sin salir.
+1. En el menú lateral abre **Nómina**: entras al **Resumen** (cuánto cuesta la nómina, a dónde se va el dinero y qué revisar antes de autorizar).
+2. Arriba están las pestañas del módulo: **Resumen**, **Nóminas**, **Bonos y descuentos**, **Préstamos**, **Configuración** y **Timbrado**. Para crear una nómina elige **Nóminas**.
 3. Si manejas varias empresas, aparece el selector **Empresa** junto al botón principal. Todo lo que ves y creas es de la empresa elegida.
 
 ![Pantalla de Nóminas con totales y lista de periodos](/ayuda/capturas/nomina/nominas-lista.webp "Nóminas: totales arriba y un renglón por periodo")

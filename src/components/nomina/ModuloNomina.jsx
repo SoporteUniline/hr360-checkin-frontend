@@ -9,7 +9,10 @@ import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
 import { mensajeError } from "./comun";
 
 export const PESTANAS = [
-  { href: "/panel/nomina", texto: "Nóminas", subtitulo: "Calcula, revisa y autoriza el pago de tu equipo. Recibos sin timbrar." },
+  // (29/11/2026) Dashboard de nómina: la pantalla de entrada del módulo (docs/nomina/dashboard.md). La lista de nóminas
+  // pasó a /panel/nomina/nominas.
+  { href: "/panel/nomina", texto: "Resumen", exacta: true, subtitulo: "Cuánto cuesta la nómina, a dónde se va el dinero y qué revisar antes de autorizar." },
+  { href: "/panel/nomina/nominas", texto: "Nóminas", subtitulo: "Calcula, revisa y autoriza el pago de tu equipo. Recibos sin timbrar." },
   { href: "/panel/nomina/bonos", texto: "Bonos y descuentos", subtitulo: "Catálogo de bonos y descuentos y a quién se le aplican." },
   { href: "/panel/nomina/prestamos", texto: "Préstamos", subtitulo: "Sin intereses. Se descuentan en la nómina cuando la persona firma su acuerdo." },
   // (27/11/2026) Nómina formal: el interruptor, datos fiscales de la empresa y de cada persona, y lo que falta.
@@ -18,18 +21,18 @@ export const PESTANAS = [
   { href: "/panel/nomina/timbrado", texto: "Timbrado", subtitulo: "Sello digital (CSD), datos para timbrar los recibos ante el SAT y timbres del mes." },
 ];
 
-export function ModuloNomina({ acciones, children }) {
+export function ModuloNomina({ acciones, descripcion, children }) {
   const pathname = usePathname();
-  const actual = [...PESTANAS].reverse().find((p) => pathname === p.href || pathname.startsWith(`${p.href}/`)) ?? PESTANAS[0];
+  const actual = [...PESTANAS].reverse().find((p) => pathname === p.href || (!p.exacta && pathname.startsWith(`${p.href}/`))) ?? PESTANAS[0];
   return (
     <div className="space-y-5 p-1">
-      <EncabezadoPagina icono={Wallet} titulo="Nómina" subtitulo={actual.subtitulo} acciones={acciones ? <div className="flex flex-wrap items-center justify-end gap-2">{acciones}</div> : null} />
-      <nav aria-label="Secciones de nómina" className="-mt-1 flex gap-1 overflow-x-auto border-b border-slate-200">
+      <EncabezadoPagina icono={Wallet} titulo="Nómina" subtitulo={descripcion ?? actual.subtitulo} acciones={acciones ? <div className="flex flex-wrap items-center justify-end gap-2">{acciones}</div> : null} />
+      <nav aria-label="Secciones de nómina" data-chico className="-mt-1 flex gap-1 overflow-x-auto border-b border-slate-200">
         {PESTANAS.map((p) => {
           const activa = p === actual;
           return (
             <Link key={p.href} href={p.href} aria-current={activa ? "page" : undefined}
-              className={`whitespace-nowrap border-b-2 px-3 py-2 text-[13.5px] font-semibold transition-colors ${activa ? "border-brand text-brand" : "border-transparent text-slate-500 hover:text-slate-800"}`}>
+              className={`whitespace-nowrap border-b-2 px-3 py-2.5 text-[15px] font-semibold transition-colors ${activa ? "border-brand text-brand" : "border-transparent text-texto-apagado hover:text-navy"}`}>
               {p.texto}
             </Link>
           );
