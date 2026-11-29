@@ -1,5 +1,6 @@
 import PaginaDetalle from "@/components/landing/sitio/PaginaDetalle";
 import { DETALLE } from "@/lib/sitio/detalles";
+import { moduloVideo, OTRAS_VIDEO } from "@/lib/sitio/videosModulos";
 
 // Mismo estilo que el inicio. El contenido vive en src/lib/sitio/detalles.js.
 export const metadata = {
@@ -9,5 +10,5 @@ export const metadata = {
 };
 
 export default function Pagina() {
-  return <PaginaDetalle d={DETALLE["reloj-checador"]} />;
+  return <PaginaDetalle d={DETALLE["reloj-checador"]} video={moduloVideo("reloj-checador")} otras={OTRAS_VIDEO} />;
 }

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { DETALLES } from "@/lib/sitio/modulos";
+import VideosModulo from "./VideosModulo";
 import "@/components/landing/home/landing-home.css";
 import "./detalle.css";
 
@@ -10,8 +11,10 @@ const Flecha = () => (
   </svg>
 );
 
-export default function PaginaDetalle({ d }) {
-  const otras = DETALLES.filter((x) => x.href !== d.ruta);
+// video: módulo de src/lib/sitio/videosModulos.js (sección «Míralo en acción»); otras: lista para «Otras funciones»
+// ({href, nombre, texto}); sin ella, las demás páginas de detalle.
+export default function PaginaDetalle({ d, video = null, otras: otrasProp = null }) {
+  const otras = (otrasProp || DETALLES).filter((x) => x.href !== d.ruta);
   return (
     <div className="lh dt" style={{ "--c": d.color }}>
       <section className="dt-hero">
@@ -19,7 +22,7 @@ export default function PaginaDetalle({ d }) {
           <div className="dt-hero-txt">
             <Link className="dt-volver" href="/funcionalidades">← Todas las funciones</Link>
             <span className="eyebrow">{d.eyebrow}</span>
-            <h1>{d.titulo}</h1>
+            <h1>{d.titulo}{d.acento ? <> <span className="dt-acento">{d.acento}</span></> : null}</h1>
             <p className="lead">{d.lead}</p>
             <div className="ctas">
               <Link className="btn btn-primary" href="/contacto">Solicitar demo <Flecha /></Link>
@@ -31,6 +34,8 @@ export default function PaginaDetalle({ d }) {
           </ul>
         </div>
       </section>
+
+      {video ? <VideosModulo m={video} /> : null}
 
       {d.bloques.map((b, i) => (
         <section key={b.titulo} className={`dt-bloque${i % 2 ? " gris" : ""}`}>
