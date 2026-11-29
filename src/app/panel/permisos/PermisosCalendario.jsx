@@ -151,22 +151,25 @@ export default function PermisosCalendario({
     if (estado === "Rechazado") return "line-through opacity-50 grayscale";
     return ""; // Aprobado / otros: sólido
   };
-  const headerBackground = headerTone === "blue" ? "bg-blue-600" : "bg-[#1f2937]";
-  const todayRing = headerTone === "blue" ? "ring-white" : "ring-[#60a5fa]";
+  // headerTone «suave» (28/11/2026, estilo ADAMIA en la página de Permisos): encabezado #F5F6FB con texto #4b5270, como
+  // las tablas del mockup «EstiloAsistencias». «dark» (Dashboard) y «blue» siguen igual.
+  const suave = headerTone === "suave";
+  const headerBackground = suave ? "bg-suave" : headerTone === "blue" ? "bg-blue-600" : "bg-[#1f2937]";
+  const todayRing = suave ? "ring-brand" : headerTone === "blue" ? "ring-white" : "ring-[#60a5fa]";
 
   return (
-    <div className="rounded-xl border border-gray-100 bg-white shadow-sm">
-      <div className="flex flex-wrap items-center gap-3 border-b border-gray-100 px-4 py-3">
-        <div className="text-sm font-semibold text-gray-900">
+    <div className={suave ? "overflow-hidden rounded-tarjeta border border-borde bg-white" : "rounded-xl border border-gray-100 bg-white shadow-sm"} data-calendario-permisos>
+      <div className={suave ? "flex flex-wrap items-center gap-3 border-b border-borde px-4 py-3 lg:px-5" : "flex flex-wrap items-center gap-3 border-b border-gray-100 px-4 py-3"}>
+        <div className={suave ? "font-titulo text-[18px] font-bold text-navy" : "text-sm font-semibold text-gray-900"}>
           {titulo}
-          <span className="ml-2 text-[12px] font-normal text-gray-500">
+          <span data-chico={suave ? "" : undefined} className={suave ? "ml-2 font-sans text-[15px] font-normal text-texto-apagado" : "ml-2 text-[12px] font-normal text-gray-500"}>
             {filas.length} empleado{filas.length === 1 ? "" : "s"} ·{" "}
             {dias.length} día{dias.length === 1 ? "" : "s"}
           </span>
         </div>
         <div className="flex-1" />
         {/* Leyenda dinámica de tipos + estados */}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-gray-600">
+        <div data-chico={suave ? "" : undefined} className={suave ? "flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-texto-apagado" : "flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-gray-600"}>
           {tiposPresentes.slice(0, 6).map((t) => (
             <span key={t.nombre} className="inline-flex items-center gap-1.5">
               <span className={`h-2.5 w-2.5 rounded-sm ${t.color.dot}`} />
@@ -191,7 +194,7 @@ export default function PermisosCalendario({
           </div>
         ) : (
           <table className="w-max min-w-full border-collapse text-[11px]">
-            <thead className={`sticky top-0 z-30 text-white ${headerBackground}`}>
+            <thead className={`sticky top-0 z-30 ${suave ? "text-texto-apagado" : "text-white"} ${headerBackground}`}>
               <tr>
                 <th className={`sticky left-0 z-40 w-[190px] min-w-[190px] max-w-[190px] px-3 py-1.5 text-left font-semibold ${headerBackground}`}>
                   Empleado
@@ -213,9 +216,9 @@ export default function PermisosCalendario({
                       <div
                         className={`text-[9px] font-normal ${
                           festivo
-                            ? "text-rose-300"
+                            ? suave ? "text-peligro-texto" : "text-rose-300"
                             : finde
-                              ? "text-amber-300"
+                              ? suave ? "text-estado-aviso-texto" : "text-amber-300"
                               : "opacity-70"
                         }`}
                       >

@@ -47,7 +47,7 @@ Si en **Qué pasó** eliges **Entrada tarde**, **Salida temprano** o **Salir en 
 6. Decide cómo se cubre el tiempo:
    - Con un tipo de parte del día, en **Horas no trabajadas**: Se reponen (tiempo por tiempo), Se descuentan o Se pagan. Si dice «🔒 Lo fija el tipo de registro.», no se puede cambiar.
    - Con **Por horas**, en **¿Cómo se cubre el tiempo?**: **Se repone** («Va a su cuenta de horas; lo repone otro día o el mismo día.») o **Se rebaja** («Queda como permiso con descuento para nómina.»).
-7. Toca **Guardar permiso**. Regresas a la lista y verás «Permiso por horas creado.».
+7. Toca **Guardar y ver permiso**. Verás «Permiso por horas creado.» y se abre su detalle. Mientras llenas, a la derecha ves en grande cuántas horas son (si sale y regresa) o la hora límite.
 
 ![Página Nuevo permiso por horas con el día, la hora y las horas no trabajadas](/ayuda/capturas/permisos/permiso-por-horas.webp "Un permiso por horas es de un solo día y dice cómo se cubre el tiempo")
 

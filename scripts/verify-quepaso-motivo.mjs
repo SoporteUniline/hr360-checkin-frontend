@@ -17,7 +17,7 @@ import { createHmac, randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { createRequire } from "node:module";
-import { elegir, textosOpciones, valorDe } from "./lib/desplegable.mjs";
+import { elegir, textosOpciones, valorDe, elegirEnLista } from "./lib/desplegable.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || "playwright");
@@ -455,36 +455,34 @@ try {
   await page.getByRole("button", { name: /Nuevo permiso/ }).first().click();
   await page.waitForURL(/\/panel\/permisos\/nuevo/, { timeout: 30000 });
   const dp = page.locator("[data-vista='formulario-permiso']");
-  const empresaSel = dp.locator("#permiso-empresa");
-  await empresaSel.waitFor({ timeout: 15000 });
-  if ((await empresaSel.inputValue()) !== "10") await empresaSel.selectOption({ label: "Empresa prueba" });
+  // (28/11/2026, estilo ADAMIA) Con una sola empresa ya viene puesta (no hay lista); la persona es UNA, con buscador.
+  await page.waitForFunction(() => document.querySelector("#permiso-empleado") && !document.querySelector("#permiso-empleado").disabled, null, { timeout: 15000 });
   assert.deepEqual(await textos(dp.getByLabel("Qué pasó")), ["Elige qué pasó…", "Inasistencia", "Entrada tarde", "Salida temprano", "Salir en medio turno"]);
   await elegir(dp.getByLabel("Qué pasó"), "2");
-  await dp.getByText("Diego León").waitFor({ timeout: 10000 });
-  await dp.locator("li", { hasText: "Diego León" }).getByRole("checkbox").check();
+  await elegirEnLista(dp.locator("#permiso-empleado"), "Diego León", { buscar: "diego" });
   const [ini, fin] = proximaSemana();
   await dp.locator('input[type="date"]').nth(0).fill(ini);
   await dp.locator('input[type="date"]').nth(1).fill(fin);
-  await page.getByRole("button", { name: "Guardar permiso" }).click();
-  await dp.getByText("Elige el motivo del permiso.").waitFor({ timeout: 5000 });
+  await page.getByRole("button", { name: "Guardar y ver permiso" }).click();
+  await dp.locator("[data-errores-permiso]").getByText("Elige el motivo del permiso.").waitFor({ timeout: 5000 });
   await elegir(dp.getByLabel("Motivo"), { label: "Permiso personal" });
   assert.equal(await valorDe(dp.getByLabel("Goce del día")), "sin", "goce del motivo");
   await parAlineado(dp, "permisos");
   // En página, los campos llevan la letra del sistema de diseño (17 px en escritorio).
   await letraCampos(dp.locator("[data-que-paso-permiso]"), "permisos", 16, 18);
   await foto(page, "permisos", dp);
-  await page.getByRole("button", { name: "Guardar permiso" }).click();
+  await page.getByRole("button", { name: "Guardar y ver permiso" }).click();
   await esperar(() => pet.permisos.length === 1, "POST permiso");
   assert.deepEqual(pet.permisos[0], { ids_empleados: [601], id_tipo_permiso: 2, fecha_inicio: ini, fecha_fin: fin, motivo: null, id_motivo_permiso: 2, goce: "sin" });
   // Salida temprano · Permiso laboral (no se cambia al aplicar): horas 🔒 y sin goce que elegir.
   // Al guardar regresa a la lista con el aviso; de ahí, otro permiso nuevo.
   await page.waitForURL(/\/panel\/permisos$/, { timeout: 15000 });
-  await page.getByText("Permiso(s) creado(s) correctamente.").first().waitFor({ timeout: 5000 });
+  await page.getByText("Permiso creado correctamente.").first().waitFor({ timeout: 5000 });
   await page.getByText("Sin permisos para mostrar").waitFor({ timeout: 30000 });
   await page.getByRole("button", { name: /Nuevo permiso/ }).first().click();
   await page.waitForURL(/\/panel\/permisos\/nuevo/, { timeout: 30000 });
   const dp2 = page.locator("[data-vista='formulario-permiso']");
-  await dp2.locator("#permiso-empresa").selectOption({ label: "Empresa prueba" });
+  await dp2.waitFor({ timeout: 30000 });
   await elegir(dp2.getByLabel("Qué pasó"), "5");
   await elegir(dp2.getByLabel("Motivo"), { label: "Permiso laboral" });
   assert.equal(await dp2.getByLabel("Horas no trabajadas").isDisabled(), true);

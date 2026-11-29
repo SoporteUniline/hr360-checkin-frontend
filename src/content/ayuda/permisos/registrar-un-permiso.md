@@ -1,18 +1,18 @@
 ---
-titulo: Cómo registrar un permiso para uno o varios empleados
-resumen: Desde Permisos, RH registra un permiso por días o por horas para una o varias personas a la vez, con su motivo y su goce.
+titulo: Cómo registrar un permiso
+resumen: Desde Permisos, RH registra un permiso por días o por horas para una persona, con su motivo y su goce, y lo ve en su detalle.
 modulo: permisos
 audiencia: [rh, dueno]
-pantallas: [/panel/permisos, /panel/permisos/nuevo]
-palabras: [permiso, nuevo permiso, registrar permiso, inasistencia justificada, motivo, goce, varios empleados, días completos, por horas, observaciones, traslape]
+pantallas: [/panel/permisos, /panel/permisos/nuevo, /panel/permisos/[id]]
+palabras: [permiso, nuevo permiso, registrar permiso, inasistencia justificada, motivo, goce, empleado, días completos, días hábiles, por horas, observaciones, traslape, detalle del permiso]
 orden: 10
 actualizado: 2026-11-28
-fuentes: [src/app/panel/permisos/page.jsx, src/app/panel/permisos/formulario/FormularioPermiso.jsx, src/app/panel/permisos/formulario/usePermisoFormulario.js, src/app/panel/permisos/CamposQuePaso.jsx, src/app/panel/permisos/CamposPermisoHoras.jsx, src/app/panel/permisos/PermisosTable.jsx, src/lib/asistencia/quePasoMotivo.mjs]
+fuentes: [src/app/panel/permisos/page.jsx, src/app/panel/permisos/[id]/DetallePermiso.jsx, src/lib/permisos/detallePermiso.mjs, src/app/panel/permisos/formulario/FormularioPermiso.jsx, src/app/panel/permisos/formulario/usePermisoFormulario.js, src/app/panel/permisos/CamposQuePaso.jsx, src/app/panel/permisos/CamposPermisoHoras.jsx, src/app/panel/permisos/PermisosTable.jsx, src/lib/asistencia/quePasoMotivo.mjs]
 ---
 
 ## Para qué sirve
 
-En **Permisos** se registran las ausencias **planeadas**: un día por un trámite, una mañana por una cita médica, unas horas para salir antes. Se pueden registrar para **varias personas a la vez**.
+En **Permisos** se registran las ausencias **planeadas**: un día por un trámite, una mañana por una cita médica, unas horas para salir antes. Cada permiso es de **una persona** (desde el 28/11/2026: antes se podían marcar varias). Si varias personas faltan por lo mismo, registra uno para cada una.
 
 Un permiso pasa por estados: **Pendiente** → **Aprobado** o **Rechazado**, y un aprobado se puede **Cancelar**.
 
@@ -29,25 +29,25 @@ Recursos Humanos y el dueño. Los empleados piden sus permisos desde su app ([C�
 
 ![Pantalla de Permisos con los contadores, los filtros y la tabla](/ayuda/capturas/permisos/permisos-tabla.webp "Los permisos con su tipo, fechas, días totales y hábiles, estado y acciones")
 
-- **Contadores:** Total permisos, Pendientes, Aprobados y Rechazados.
-- **Filtros:** Unidad de negocio, Rango de fechas (al entrar, **Todo el historial**) y **Limpiar**. Los encabezados de la tabla también filtran (empleado, tipo, estado…).
-- **Vistas:** **Tabla** o **Calendario**.
-- **Tabla:** folio, unidad, empleado, tipo (los permisos por horas dicen, por ejemplo, «Llega tarde · hasta 11:00 a.m. · se repone»), fechas, **Días totales**, **Días hábiles** (sin domingos ni festivos), estado y acciones.
+- **Tarjetas:** Todos, Pendientes, Aprobados y Rechazados, con cuántos hay. **Toca una para filtrar** la lista (la elegida lleva borde azul).
+- **Filtros:** una sola barra con el buscador (persona, área, unidad o empresa), el **Rango de fechas** (al entrar, **Todo el historial**), **Tipo o motivo** y **Limpiar**.
+- **Vistas:** **Tabla** o **Calendario** (a la derecha de los filtros). Arriba, **Exportar** (a Excel, con lo que se ve) y **Nuevo permiso**.
+- **Tabla:** el empleado con su área y unidad debajo, el tipo con su ícono (los permisos por horas dicen, por ejemplo, «Llega tarde · hasta 11:00 a.m.»), las fechas, **Días totales**, **Días hábiles** (sin domingos ni festivos), el estado (Pendiente en ámbar, Aprobado en verde, Rechazado en rojo) y las acciones: **✓ Aprobar** y **✕ Rechazar** en los pendientes, y **⋯** con Ver, Editar y Eliminar.
+- **Toca un renglón** para abrir el detalle del permiso.
 
 ## Cómo registrar un permiso por días
 
 1. Toca **Nuevo permiso**. Se abre la página **Nuevo permiso** (ya no es una ventana): arriba está **‹ Permisos** para regresar.
-2. Elige la **Empresa**.
-3. En **Qué pasó** elige el tipo (por ejemplo **Inasistencia**).
+2. En **Persona**: si tienes varias empresas, elige la **Empresa**. Luego abre **Persona**, escribe parte del nombre o del puesto y elige a **una** persona. (Si llegaste desde la ficha de alguien, ya viene elegida.)
+3. En **Razón del permiso**, en **Qué pasó** elige el tipo (por ejemplo **Inasistencia**).
 4. Elige el **Motivo** (por ejemplo **Visita al médico**). El **Goce del día** viene del motivo; si dice «Viene del motivo; puedes cambiarlo en este caso.», puedes cambiarlo. Si dice «Lo fija el motivo.» o «Lo fija la ley.», no.
-5. En **Empleados** busca y marca a una o varias personas (abajo dice cuántas llevas elegidas).
-6. En **Duración** deja **Días completos** y elige **Fecha inicio** y **Fecha fin**.
-7. Escribe **Observaciones** si quieres.
-8. Toca **Guardar permiso** (abajo a la derecha; en el celular, el botón azul de abajo).
+5. En **Cuándo** deja **Días completos** y elige **Fecha inicio** y **Fecha fin**. A la derecha ves en grande los **días hábiles** que cubre (sin sus días de descanso ni festivos).
+6. Escribe **Observaciones** si quieres.
+7. Toca **Guardar y ver permiso** (abajo a la derecha; en el celular dice **Guardar**).
 
-Regresas a la lista y verás «Permiso(s) creado(s) correctamente.». Si falta algo, arriba de la página sale **Corrige lo siguiente** con la lista de lo que falta. El permiso queda **Pendiente** hasta que alguien lo apruebe. Ver [Cómo aprobar o rechazar un permiso](/ayuda/permisos/aprobar-o-rechazar-un-permiso).
+Verás «Permiso creado correctamente.» y se abre el **detalle** del permiso. Si falta algo, arriba sale **Corrige lo siguiente**, los datos que faltan se marcan en rojo y el cursor va al primero. Ver [Cómo aprobar o rechazar un permiso](/ayuda/permisos/aprobar-o-rechazar-un-permiso).
 
-![Página Nuevo permiso con la empresa, Qué pasó, el motivo, el goce y los empleados](/ayuda/capturas/permisos/permiso-nuevo.webp "El goce del día viene del motivo elegido")
+![Página Nuevo permiso con la persona, Qué pasó, el motivo y el goce](/ayuda/capturas/permisos/permiso-nuevo.webp "El goce del día viene del motivo elegido")
 
 ## Cómo registrar un permiso por horas
 
@@ -55,9 +55,10 @@ Elige **Por horas** en Duración, o un tipo de parte del día (Entrada tarde, Sa
 
 ## Cómo ver o imprimir un permiso
 
-1. Toca el ojo (**Ver**) en la fila.
-2. Verás **Detalles del permiso** con su folio, empleado, tipo y motivo, fechas, días totales y hábiles, estado, observaciones, nota interna y quién lo actualizó.
-3. Toca **Descargar PDF** o **Imprimir permiso**: sale el formato «Solicitud de permiso» (o «Solicitud de vacaciones») con espacios para la firma del trabajador y del representante de la empresa.
+1. Toca el renglón del permiso (o **⋯ → Ver**).
+2. Se abre su página: arriba la persona, su estado, el folio, el tipo y las fechas; abajo las tarjetas **Persona**, **Razón y goce**, **Cuándo** (los días hábiles o las horas en grande) y **Observaciones y seguimiento** (cuándo se pidió y quién lo cambió por última vez).
+3. Toca **Más → Descargar PDF** o **Más → Imprimir** (en el celular, **Más acciones**): sale el formato «Solicitud de permiso» (o «Solicitud de vacaciones») con espacios para la firma del trabajador y del representante de la empresa.
+4. Desde ahí también puedes **Aprobar**, **Rechazar** (si está pendiente), **Editar** o **Eliminar**.
 
 ![Detalle de un permiso con su folio y los botones Descargar PDF e Imprimir permiso](/ayuda/capturas/permisos/permiso-detalle.webp "Desde el detalle se descarga o imprime el formato para firmar")
 
@@ -84,10 +85,10 @@ No. Si te equivocaste, elimínalo y créalo de nuevo.
 ## Qué pasa si…
 
 - **…la persona ya tiene un permiso en esas fechas:** verás «Existe un traslape con otro permiso activo o pendiente.».
-- **…no eliges a nadie:** verás «Selecciona al menos un empleado.».
+- **…no eliges a nadie:** verás «Selecciona un empleado.».
 - **…no eliges el tipo:** verás «Selecciona el tipo de permiso.».
 - **…la fecha fin es antes que la de inicio:** verás «La fecha fin no puede ser anterior a la fecha inicio.».
-- **…eliminas un permiso:** usa el bote de basura y confirma; verás «Permiso eliminado correctamente». Si estaba aprobado, sus días regresan a como estaban.
+- **…eliminas un permiso:** usa **⋯ → Eliminar** (o **Más → Eliminar** en el detalle) y confirma; verás «Permiso eliminado correctamente». Si estaba aprobado, sus días regresan a como estaban.
 
 ## Relacionado
 

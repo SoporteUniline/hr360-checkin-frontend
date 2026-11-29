@@ -683,6 +683,11 @@ th *,
   text-transform: none;
   letter-spacing: normal;
 }
+/* (28/11/2026, estilo ADAMIA, mockup «EstiloAsistencias») Tablas ya migradas (data-tabla-adamia, la primera es Permisos):
+   encabezado de 15 px como el resto de la letra chica del sistema (le gana a la regla de 12.5 px de arriba). */
+[data-tabla-adamia] th {
+  font-size: 15px;
+}
 
 /* Reloj checador (src/components/Clock/ResultadoChecada.jsx): entrada de la confirmación y barra que se vacía mientras
    se muestra. */

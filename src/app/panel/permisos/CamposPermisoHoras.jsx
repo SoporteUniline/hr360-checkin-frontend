@@ -7,6 +7,7 @@ import { TIPOS_HORAS, TRATAMIENTOS } from "@/lib/asistencia/permisoHoras.mjs";
 import { HORAS } from "@/lib/asistencia/tiposGoce.mjs";
 import SelectConIconos from "@/components/ui/SelectConIconos";
 import { ICONO_HORAS, ICONO_TIPO_HORAS } from "@/components/asistencia/iconosAsistencia";
+import { claseControl } from "@/components/formulario/CampoFormulario";
 
 const opcion = (activa) =>
   `flex-1 rounded-lg border px-3 py-2 text-left text-sm transition ${
@@ -21,6 +22,8 @@ const opcionGrande = (activa) =>
 const ESTILO = {
   normal: { caja: "space-y-4 rounded-xl border border-slate-200 bg-slate-50/60 p-4", etiqueta: "text-sm font-medium text-gray-700", ayuda: "text-xs text-slate-500", ayudaOpcion: "block text-xs font-normal text-slate-500", opcion },
   grande: { caja: "space-y-5", etiqueta: "text-etiqueta font-semibold text-texto-apagado", ayuda: "m-0 text-ayuda text-texto-secundario", ayudaOpcion: "block text-ayuda font-normal text-texto-secundario", opcion: opcionGrande },
+  // (28/11/2026, estilo ADAMIA, página de Permiso) Campos EN LÍNEA (solo línea abajo) como los de CampoFormulario.
+  linea: { caja: "flex flex-col gap-5", etiqueta: "text-etiqueta font-semibold text-texto-apagado", ayuda: "m-0 text-ayuda text-texto-secundario", ayudaOpcion: "block text-ayuda font-normal text-texto-secundario", opcion: opcionGrande },
 };
 
 // Validación del formulario (mensajes para el usuario). Devuelve [] si todo está bien.
@@ -55,8 +58,11 @@ export function datosPermisoHoras(form) {
 // horas: { valor, bloqueado, onChange } → «Horas no trabajadas» (se reponen / se descuentan / se pagan) en lugar de
 // «se repone / se rebaja»; null = no se muestra (el empleado no lo decide).
 // grande: con las medidas del sistema de diseño (página de Permiso, dentro de data-formulario-grande). Solo cambia el dibujo.
-export default function CamposPermisoHoras({ form, setForm, tipoFijo = false, horas, sinTratamiento = false, grande = false }) {
+// variante «linea» (estilo ADAMIA): día, horas y desplegables en línea, en una grilla de hasta 3 columnas. errores: los
+// campos a marcar en rojo ({ dia, tipo, desde, hasta }: true).
+export default function CamposPermisoHoras({ form, setForm, tipoFijo = false, horas, sinTratamiento = false, grande = false, variante = null, errores = {} }) {
   const set = (campo) => (e) => setForm((f) => ({ ...f, [campo]: e?.target ? e.target.value : e }));
+  if (variante === "linea") return <HorasEnLinea form={form} set={set} tipoFijo={tipoFijo} horas={horas} sinTratamiento={sinTratamiento} errores={errores} />;
   const e = grande ? ESTILO.grande : ESTILO.normal;
   const chico = grande ? "" : undefined;
   return (
@@ -112,6 +118,62 @@ export default function CamposPermisoHoras({ form, setForm, tipoFijo = false, ho
         </div>
       )}
       <p data-chico={chico} className={e.ayuda}>
+        Se cuenta lo que realmente faltó según sus checadas, sin pasar del permiso. Lo que pase del permiso cuenta como retardo normal.
+      </p>
+    </div>
+  );
+}
+
+// Mismos campos, en línea (página de Permiso). Mismos valores y validaciones: solo cambia el dibujo.
+function HorasEnLinea({ form, set, tipoFijo, horas, sinTratamiento, errores }) {
+  const e = ESTILO.linea;
+  const campo = (id, etiqueta, control) => (
+    <div className="flex min-w-0 flex-col gap-1" data-campo={id}>
+      <label htmlFor={id} className={e.etiqueta}>{etiqueta}<span className="text-peligro-texto" aria-hidden="true"> *</span></label>
+      {control}
+    </div>
+  );
+  return (
+    <div className={e.caja} data-permiso-horas data-variante-horas="linea">
+      <div className="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-3">
+        {campo("permiso-dia", "Día", <input id="permiso-dia" type="date" data-variante="linea" aria-invalid={errores.dia || undefined}
+          className={claseControl(errores.dia ? "error" : null, "", "linea")} value={form.fecha_inicio} onChange={set("fecha_inicio")} />)}
+        {tipoFijo ? null : campo("permiso-tipo-horas", "Tipo", (
+          <SelectConIconos id="permiso-tipo-horas" aria="Tipo de permiso por horas" valor={form.tipo_horas} onCambio={set("tipo_horas")} placeholder="Elige…" variante="linea"
+            error={Boolean(errores.tipo)} opciones={TIPOS_HORAS.map((t) => ({ valor: t.valor, texto: t.texto, ...ICONO_TIPO_HORAS[t.valor] }))} />
+        ))}
+        {form.tipo_horas && form.tipo_horas !== "llega_tarde" ? campo("permiso-hora-desde", form.tipo_horas === "sale_antes" ? "Sale desde las" : "Sale a las", (
+          <input id="permiso-hora-desde" type="time" aria-label="Desde qué hora" data-variante="linea" aria-invalid={errores.desde || undefined}
+            className={claseControl(errores.desde ? "error" : null, "", "linea")} value={form.hora_inicio} onChange={set("hora_inicio")} />
+        )) : null}
+        {form.tipo_horas && form.tipo_horas !== "sale_antes" ? campo("permiso-hora-hasta", form.tipo_horas === "llega_tarde" ? "Puede llegar hasta las" : "Regresa a las", (
+          <input id="permiso-hora-hasta" type="time" aria-label="Hasta qué hora" data-variante="linea" aria-invalid={errores.hasta || undefined}
+            className={claseControl(errores.hasta ? "error" : null, "", "linea")} value={form.hora_fin} onChange={set("hora_fin")} />
+        )) : null}
+        {horas ? (
+          <div className="flex min-w-0 flex-col gap-1">
+            <label htmlFor="horas-no-trabajadas" className={e.etiqueta}>Horas no trabajadas</label>
+            <SelectConIconos id="horas-no-trabajadas" aria="Horas no trabajadas" valor={horas.valor} disabled={horas.bloqueado} variante="linea"
+              onCambio={(v) => horas.onChange(v)} opciones={HORAS.map(([v, t]) => ({ valor: v, texto: t, ...ICONO_HORAS[v] }))} />
+            {horas.bloqueado ? <p data-chico className={e.ayuda}>Lo fija el tipo de registro.</p> : null}
+          </div>
+        ) : null}
+      </div>
+      {!horas && !sinTratamiento ? (
+        <div className="flex flex-col gap-2">
+          <span className={e.etiqueta}>¿Cómo se cubre el tiempo?<span className="text-peligro-texto" aria-hidden="true"> *</span></span>
+          <div className="flex flex-col gap-2 sm:flex-row" role="radiogroup" aria-label="Cómo se cubre el tiempo">
+            {TRATAMIENTOS.map((t, i) => (
+              <button key={t.valor} id={i === 0 ? "permiso-tratamiento" : undefined} type="button" role="radio" aria-checked={form.tratamiento === t.valor}
+                onClick={() => set("tratamiento")(t.valor)} className={e.opcion(form.tratamiento === t.valor)}>
+                <span className="block">{t.texto}</span>
+                <span data-chico className={e.ayudaOpcion}>{t.ayuda}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+      <p data-chico className={e.ayuda}>
         Se cuenta lo que realmente faltó según sus checadas, sin pasar del permiso. Lo que pase del permiso cuenta como retardo normal.
       </p>
     </div>
