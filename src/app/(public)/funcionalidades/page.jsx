@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CATEGORIAS, DETALLES, TOTAL_MODULOS } from "@/lib/sitio/modulos";
+import { MODULOS_VIDEO, videoDe } from "@/lib/sitio/videosModulos";
 import "@/components/landing/home/landing-home.css";
 import "./funciones.css";
 
@@ -54,6 +55,29 @@ export default function FuncionesPage() {
               </a>
             ))}
           </nav>
+        </div>
+      </section>
+
+      <section className="fx-videos" id="videos" aria-labelledby="fx-videos-titulo">
+        <div className="wrap">
+          <div className="fx-videos-enc">
+            <span className="eyebrow">Míralo en video</span>
+            <h2 id="fx-videos-titulo">{MODULOS_VIDEO.length} módulos, <span className="aurora">15 segundos cada uno.</span></h2>
+            <p>En la computadora y en el celular, con las pantallas reales de ADAMIA.</p>
+          </div>
+          <div className="fx-videos-grid">
+            {MODULOS_VIDEO.map((m) => (
+              <Link key={m.slug} className="fx-video" href={`/funcionalidades/${m.slug}`} style={{ "--c": m.color }}>
+                <span className="fx-video-img">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- póster webp ligero del video */}
+                  <img src={`${videoDe(m, "escritorio")}.webp`} alt="" width={640} height={360} loading="lazy" decoding="async" />
+                  <i aria-hidden="true">▶</i>
+                </span>
+                <small>{m.categoria}</small>
+                <b>{m.nombre}</b>
+              </Link>
+            ))}
+          </div>
         </div>
       </section>
 

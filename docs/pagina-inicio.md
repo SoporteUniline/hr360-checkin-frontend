@@ -178,3 +178,8 @@ exportar los PDF y las miniaturas con el mismo nombre de archivo, y se ajustan `
 (`scripts/test-descargas.mjs` falla si el PDF cambió y la tarjeta no). Nada que no esté en producción se anuncia en
 ellos. ❓ PENDIENTE (dueño): los PDF mencionan el muro (comunicados con confirmación de leído), que al 27/11/2026
 está en `dev` y no en `main`; deben pasar a producción junto con esa versión de la portada, no antes.
+
+## Videos de módulos (29/11/2026)
+
+Doce módulos tienen página con video en computadora y celular (`/funcionalidades/{slug}`). Ver `docs/videos-modulos.md`.
+Efectos de Magic UI portados a CSS al final de `landing-home.css`: brillo en `.btn-primary`, `.haz` en el borde y `.aurora` en texto. Respetan «reducir movimiento».
