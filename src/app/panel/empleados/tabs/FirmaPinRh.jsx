@@ -6,6 +6,7 @@
 // Reglas de qué mostrar: src/lib/firma/pinRh.mjs (scripts/test-pin-rh.mjs).
 import { useRef, useState } from "react";
 import useSWR from "swr";
+import { buttonVariants } from "@/components/ui/button";
 import { useSnackbar } from "notistack";
 import { KeyRound, LockOpen, RotateCcw } from "lucide-react";
 import axios from "@/lib/axios";
@@ -13,7 +14,8 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { ACCION_TEXTO, estadoPinRh } from "@/lib/firma/pinRh.mjs";
 
 const get = (url) => axios.get(url).then((r) => r.data);
-const TONO = { verde: "bg-green-50 text-green-800", ambar: "bg-amber-50 text-amber-800", rojo: "bg-red-50 text-red-700", gris: "bg-slate-100 text-slate-600" };
+// (29/11/2026, estilo ADAMIA) Etiquetas con los colores de estado del sistema de diseño.
+const TONO = { verde: "bg-estado-exito text-estado-exito-texto", ambar: "bg-estado-aviso text-estado-aviso-texto", rojo: "bg-estado-error text-estado-error-texto", gris: "bg-estado-neutro text-estado-neutro-texto" };
 const cuando = (v) => new Date(`${String(v).replace(" ", "T")}Z`).toLocaleString("es-MX", { timeZone: "America/Mexico_City", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
 
 const CONFIRMAR = {
@@ -59,34 +61,34 @@ export default function FirmaPinRh({ idEmpleado }) {
   };
 
   return (
-    <section aria-labelledby="firma-pin-rh" className="w-full rounded-xl border border-slate-200 bg-white p-4 text-sm" data-firma-pin-rh>
-      <h3 id="firma-pin-rh" className="flex items-center gap-2 font-semibold text-slate-900"><KeyRound className="size-4 text-brand" /> Firma y PIN</h3>
+    <section aria-labelledby="firma-pin-rh" className="w-full rounded-seccion border border-borde bg-white p-4 text-cuerpo" data-firma-pin-rh>
+      <h3 id="firma-pin-rh" className="flex items-center gap-2 text-cuerpo font-bold text-navy"><KeyRound className="size-4 text-brand" aria-hidden="true" /> Firma y PIN</h3>
       <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-2">
-        <dt className="text-slate-500">Firma</dt>
-        <dd><span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${TONO[s.firma.tono]}`}>{s.firma.texto}</span></dd>
-        <dt className="text-slate-500">PIN</dt>
+        <dt className="text-texto-apagado">Firma</dt>
+        <dd><span data-chico className={`rounded-full px-3 py-0.5 text-[15px] font-semibold ${TONO[s.firma.tono]}`}>{s.firma.texto}</span></dd>
+        <dt className="text-texto-apagado">PIN</dt>
         <dd className="min-w-0">
-          <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${TONO[s.pin.tono]}`} data-pin-estado={s.pin.texto}>{s.pin.texto}</span>
-          <p className="mt-1 text-xs text-slate-600">{s.pin.detalle}</p>
+          <span data-chico className={`rounded-full px-3 py-0.5 text-[15px] font-semibold ${TONO[s.pin.tono]}`} data-pin-estado={s.pin.texto}>{s.pin.texto}</span>
+          <p data-chico className="mt-1 text-ayuda text-texto-secundario">{s.pin.detalle}</p>
         </dd>
       </dl>
-      <p className="mt-3 text-xs text-slate-500">Por seguridad nadie de RH puede ver ni escribir el PIN: es la firma de la persona.</p>
+      <p data-chico className="mt-3 text-ayuda text-texto-secundario">Por seguridad nadie de RH puede ver ni escribir el PIN: es la firma de la persona.</p>
       {s.puedeDesbloquear || s.puedeRestablecer ? (
         <div className="mt-3 flex flex-wrap gap-2">
           {s.puedeDesbloquear ? (
-            <button type="button" onClick={() => setAccion("desbloquear")} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-300 px-3 text-[13px] font-semibold text-slate-800 hover:bg-slate-50">
+            <button type="button" onClick={() => setAccion("desbloquear")} className={buttonVariants({ variant: "outline" })}>
               <LockOpen className="size-4" aria-hidden="true" /> Desbloquear PIN
             </button>
           ) : null}
           {s.puedeRestablecer ? (
-            <button type="button" onClick={() => setAccion("restablecer_pin")} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-red-200 px-3 text-[13px] font-semibold text-red-700 hover:bg-red-50">
+            <button type="button" onClick={() => setAccion("restablecer_pin")} className={buttonVariants({ variant: "destructive-outline" })}>
               <RotateCcw className="size-4" aria-hidden="true" /> Restablecer PIN
             </button>
           ) : null}
         </div>
       ) : null}
       {data.historial?.length ? (
-        <ul className="mt-3 space-y-0.5 border-t border-slate-100 pt-2 text-xs text-slate-500" aria-label="Acciones de RH sobre el PIN">
+        <ul data-chico className="mt-3 space-y-0.5 border-t border-borde pt-2 text-ayuda text-texto-secundario" aria-label="Acciones de RH sobre el PIN">
           {data.historial.map((h, i) => <li key={i} className="break-words">{h.nombre_usuario || "RH"} {ACCION_TEXTO[h.accion] ?? h.accion} · {cuando(h.creado_en)}</li>)}
         </ul>
       ) : null}

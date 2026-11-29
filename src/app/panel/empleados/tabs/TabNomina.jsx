@@ -14,6 +14,8 @@ import {
   SelectItem,
 } from "@/components/ui/select";
 import { FormLabelWithAsterisk } from "@/components/FormLabelWithAsterisk";
+import { Banknote, Wallet } from "lucide-react";
+import SeccionFicha from "../formulario/SeccionFicha";
 import { BonosEmpleado, MedioPago } from "./PagoNominaEmpleado";
 import { useModulosActivos } from "@/components/modulos/useModulos";
 import Link from "next/link";
@@ -26,14 +28,16 @@ const pesos = (n) => `$${Number(n || 0).toLocaleString("es-MX", { minimumFractio
 // (27/11/2026, decisión del dueño) El sueldo vive en el contrato vigente: con contrato, la ficha lo muestra de solo
 // lectura con liga al contrato (se cambia con un convenio). Sin contrato vigente, la nómina usa el de la ficha
 // (marcado) y se ofrece crear el contrato con ese sueldo.
+// (29/11/2026, estilo ADAMIA) Dos tarjetas #F5F6FB con ícono (SeccionFicha); los avisos con los colores de estado
+// (azul información, ámbar aviso) y sin cuadros de colores propios. Los campos y lo que se guarda no cambian.
 function SueldoDelContrato({ salario }) {
   return (
-    <div className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-[16px] text-[#1E3A8A] md:col-span-2" data-sueldo-contrato>
+    <div className="rounded-seccion bg-estado-info px-4 py-3 text-cuerpo text-estado-info-texto md:col-span-2" data-sueldo-contrato>
       <p className="m-0 font-semibold">Sueldo del contrato {salario.folio ?? "vigente"}</p>
-      <p className="m-0 mt-1 text-[22px] font-bold text-gray-900">{pesos(salario.salario)} <span className="text-[16px] font-medium text-gray-700">{POR_PERIODO[salario.periodicidad] ?? ""}</span></p>
+      <p className="m-0 mt-1 font-titulo text-[24px] font-bold text-brand">{pesos(salario.salario)} <span className="font-sans text-cuerpo font-semibold text-texto-apagado">{POR_PERIODO[salario.periodicidad] ?? ""}</span></p>
       <p className="m-0 mt-1">Es el sueldo que usan la nómina, los finiquitos y los aguinaldos. Para cambiarlo, haz un convenio en el contrato.</p>
       {salario.id_contrato ? (
-        <Link href={`/panel/contratos/${salario.id_contrato}`} className="mt-2 inline-flex min-h-12 items-center font-semibold text-[#1E40C4] underline">Ver contrato</Link>
+        <Link href={`/panel/contratos/${salario.id_contrato}`} className="mt-2 inline-flex min-h-12 items-center font-semibold text-brand underline lg:min-h-0">Ver contrato</Link>
       ) : null}
     </div>
   );
@@ -45,10 +49,10 @@ function SinContratoVigente({ form, empleadoId }) {
   if (form.getValues("sueldo")) q.set("sueldo", String(form.getValues("sueldo")));
   if (form.getValues("periodo_pago")) q.set("periodicidad", String(form.getValues("periodo_pago")));
   return (
-    <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-[16px] text-amber-900 md:col-span-2" data-sin-contrato>
+    <div className="rounded-seccion bg-estado-aviso px-4 py-3 text-cuerpo text-estado-aviso-texto md:col-span-2" data-sin-contrato>
       <p className="m-0 font-semibold">Sin contrato vigente</p>
       <p className="m-0 mt-1">Mientras no tenga contrato, la nómina, los finiquitos y los aguinaldos usan el sueldo de esta ficha (marcado «sin contrato vigente»).</p>
-      <Link href={`/panel/contratos/nuevo?${q}`} className="mt-2 inline-flex min-h-12 items-center font-semibold text-[#1E40C4] underline">Crear contrato con este sueldo</Link>
+      <Link href={`/panel/contratos/nuevo?${q}`} className="mt-2 inline-flex min-h-12 items-center font-semibold text-estado-aviso-texto underline lg:min-h-0">Crear contrato con este sueldo</Link>
     </div>
   );
 }
@@ -73,31 +77,7 @@ export default function TabNomina({ renderCampos = () => null, form, soloLectura
 
   return (
     <section className="space-y-6">
-      <div className="border border-slate-200 bg-white rounded-xl p-6">
-        <div className="flex items-center gap-3 mb-5">
-          <div className="bg-brand p-3 rounded-lg shadow-md">
-            <svg
-              className="w-6 h-6 text-white"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-              />
-            </svg>
-          </div>
-          <div>
-            <h3 className="text-xl font-bold text-gray-900">Datos de nómina</h3>
-            <p className="text-cuerpo text-texto-secundario">
-              Configura la información salarial
-            </p>
-          </div>
-        </div>
-
+      <SeccionFicha titulo="Datos de nómina" subtitulo="Configura la información salarial" icono={Banknote}>
         <div className="space-y-6">
           {renderCampos("inicio", true)}
           <FormField
@@ -275,15 +255,17 @@ export default function TabNomina({ renderCampos = () => null, form, soloLectura
           {renderCampos("porcentaje", true)}
           {renderCampos("fin", true)}
         </div>
-      </div>
+      </SeccionFicha>
       {/* Nómina R1: cómo se le paga y qué bonos o descuentos tiene. */}
-      <div className="rounded-xl border-2 border-gray-100 bg-white p-6">
-        <h3 className="text-lg font-bold text-gray-900">Pago en la nómina</h3>
-        <p className="mb-4 text-cuerpo text-texto-secundario">Cómo recibe su pago y sus bonos o descuentos de cada periodo.</p>
+      <SeccionFicha titulo="Pago en la nómina" subtitulo="Cómo recibe su pago y sus bonos o descuentos de cada periodo" icono={Wallet}>
         <MedioPago form={form} soloLectura={soloLectura} />
-        <h4 className="mb-2 mt-6 font-semibold text-gray-900">Bonos y descuentos</h4>
-        {conNomina ? <BonosEmpleado idEmpleado={form.watch("id_empleado")} soloLectura={soloLectura} /> : null}
-      </div>
+        {conNomina ? (
+          <>
+            <h3 className="mb-2 mt-6 text-cuerpo font-bold text-navy">Bonos y descuentos</h3>
+            <BonosEmpleado idEmpleado={form.watch("id_empleado")} soloLectura={soloLectura} />
+          </>
+        ) : null}
+      </SeccionFicha>
     </section>
   );
 }
