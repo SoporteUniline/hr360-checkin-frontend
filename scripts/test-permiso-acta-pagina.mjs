@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { conParametros, rutaDeRegreso } from "../src/lib/formulario/rutaRegreso.mjs";
-import { filaPermiso, fotoPermiso, rutaEditarPermiso, rutaNuevoPermiso, urlFilaPermiso } from "../src/lib/permisos/paginaPermiso.mjs";
+import { fotoPermiso, rutaEditarPermiso, rutaNuevoPermiso } from "../src/lib/permisos/paginaPermiso.mjs";
 import {
   CAMPOS_PASO, PASOS_ACTA, SANCIONES, erroresPorPaso, formatearTexto, pasoDeCampo, primerCampoConError, primerPasoConError,
   rutaEditarActa, rutaNuevaActa, siNo,
@@ -33,22 +33,11 @@ test("rutas del permiso", () => {
   assert.equal(rutaNuevoPermiso({ empresa: 7 }), "/panel/permisos/nuevo?empresa=7");
   assert.equal(rutaEditarPermiso(501, { empresa: "7", volver: "/panel/monitor" }), "/panel/permisos/501/editar?empresa=7&volver=%2Fpanel%2Fmonitor");
   assert.equal(rutaEditarPermiso("5/1"), "/panel/permisos/5%2F1/editar", "el id va codificado");
+  assert.equal(rutaNuevoPermiso({ empleado: 15, volver: "/panel/panel-empleado?emp=15" }), "/panel/permisos/nuevo?empleado=15&volver=%2Fpanel%2Fpanel-empleado%3Femp%3D15");
 });
 
-test("permiso a editar: la misma consulta de la lista, acotada a la persona y su día", () => {
-  assert.equal(urlFilaPermiso({ id_empleado: 15, id_empresa: 7 }, "2026-12-07"),
-    "/checador/solicitudes-permiso?empresa=7&page=1&limit=100&id_empleado=15&desde=2026-12-06&hasta=2026-12-08");
-  assert.equal(urlFilaPermiso({ id_empleado: 15, empleado_id_empresa: 9 }, "2026-03-01"),
-    "/checador/solicitudes-permiso?empresa=9&page=1&limit=100&id_empleado=15&desde=2026-02-28&hasta=2026-03-02", "cruza de mes");
-  assert.equal(urlFilaPermiso({ id_empleado: 15, id_empresa: 7 }, "2026-01-01").includes("desde=2025-12-31"), true, "cruza de año");
-  assert.equal(urlFilaPermiso(null, "2026-12-07"), null);
-  assert.equal(urlFilaPermiso({ id_empleado: 15 }, "2026-12-07"), null, "sin empresa no se pide");
-  assert.equal(urlFilaPermiso({ id_empleado: 15, id_empresa: 7 }, "07/12/2026"), null, "fecha mal formada");
-  const resp = { data: [{ id: 500 }, { id: 501, goce_sueldo: 0 }] };
-  assert.deepEqual(filaPermiso(resp, "501"), { id: 501, goce_sueldo: 0 });
-  assert.equal(filaPermiso(resp, 9), null);
-  assert.equal(filaPermiso(null, 1), null);
-});
+// (28/11/2026, INC-PERMISO-001 del backend) La página de editar ya no pide la lista filtrada para leer el goce: el GET por
+// id da el goce del permiso. urlFilaPermiso y filaPermiso se quitaron (eran el rodeo).
 
 test("fotoPermiso: cambios sin guardar", () => {
   const form = { id_tipo_permiso: "3", motivo: "" };

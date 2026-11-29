@@ -24,10 +24,10 @@ Entra a **Ausencias y permisos → Permisos** y busca el permiso.
 
 ## Cómo cancelar un permiso aprobado
 
-1. Toca el lápiz (**Editar**) en la fila. Se abre la página **Editar permiso**.
+1. Toca **⋯ → Editar** en la fila (o **Editar** en el detalle del permiso). Se abre la página **Editar permiso**.
 2. En **Estado** elige **Cancelado** (en un aprobado es la única opción).
 3. Si el permiso tiene **días que ya pasaron**, se abre «Cancelar permiso: definir días pasados» (ver abajo).
-4. Toca **Guardar cambios**. Regresas a la lista.
+4. Toca **Guardar y ver permiso**. Se abre el detalle del permiso, ya Cancelado.
 
 Los días de **hoy en adelante** vuelven solos a «Sin checar» (respetando descansos y festivos): si la persona checa, cuentan como asistencia normal.
 

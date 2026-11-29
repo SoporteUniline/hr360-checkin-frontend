@@ -133,6 +133,8 @@ export default function DetalleNomina() {
         {a.regresar ? <Button variant="outline" size="sm" disabled={ocupado} onClick={() => accion("regresar", {}, "Regresó a borrador.")}>Regresar a borrador</Button> : null}
         {a.autorizar ? <Button size="sm" disabled={ocupado || (data.sueldos_por_revisar ?? []).length > 0} onClick={() => setConfirmar("autorizar")}>Autorizar y enviar recibos</Button> : null}
         {a.reenviar && recibos.some((r) => ["error", null].includes(r.envio_estado)) ? <Button variant="outline" size="sm" onClick={() => accion("reenviar", {}, "Reintentando los envíos.")}>Reintentar envíos</Button> : null}
+        {/* (28/11/2026) Timbrado CFDI (docs/timbrado-nomina.md del backend): su página dice si se puede y por qué no. */}
+        {periodo.estado === "autorizado" ? <Button asChild variant="outline" size="sm"><Link href={`/panel/nomina/${id}/timbrado`} data-ir-timbrado>Timbrar recibos (CFDI)</Link></Button> : null}
         <Button variant="outline" size="sm" onClick={() => descargar(axios, `/checador/nomina/periodos/${id}/excel`, `nomina-${periodo.fecha_inicio}.xlsx`).catch(() => enqueueSnackbar("No se pudo descargar el Excel.", { variant: "error" }))}>Excel de pagos</Button>
         {a.cancelar ? <Button variant="outline" size="sm" className="border-red-200 text-red-700 hover:bg-red-50" onClick={() => setConfirmar("cancelar")}>Cancelar nómina</Button> : null}
       </div>

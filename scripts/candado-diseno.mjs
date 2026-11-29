@@ -44,6 +44,14 @@ export const MIGRADOS = [
   "src/app/panel/permisos/formulario/PaginaPermiso.jsx",
   "src/app/panel/actas-administrativas/formulario/FormularioActa.jsx",
   "src/app/panel/actas-administrativas/formulario/PaginaActa.jsx",
+  // (28/11/2026, estilo ADAMIA) Todo Permisos: lista, tabla, detalle y las piezas del formulario.
+  "src/app/panel/permisos/page.jsx",
+  "src/app/panel/permisos/PermisosTable.jsx",
+  "src/app/panel/permisos/IconoTipo.jsx",
+  "src/app/panel/permisos/CamposQuePaso.jsx",
+  "src/app/panel/permisos/[id]/DetallePermiso.jsx",
+  "src/components/lista/TarjetasFiltro.jsx",
+  "src/components/lista/SelectorSuave.jsx",
 ];
 const esMigrado = (ruta) => MIGRADOS.includes(ruta) || ruta.startsWith("src/components/formulario/");
 

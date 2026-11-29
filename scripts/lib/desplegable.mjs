@@ -39,3 +39,16 @@ export async function gruposOpciones(combo) {
   await page.locator(MENU).waitFor({ state: "detached" });
   return grupos;
 }
+
+// (28/11/2026) ListaConBuscador (src/components/formulario/ListaConBuscador.jsx): lista desplegable con buscador. Se abre,
+// se escribe en su buscador y se elige la opción que contiene ese texto, como lo haría una persona.
+//   await elegirEnLista(page.locator("#permiso-empleado"), "Juan Prueba");
+export async function elegirEnLista(boton, texto, { buscar = texto } = {}) {
+  const page = boton.page();
+  await boton.click();
+  const menu = page.locator("[data-lista-buscador-menu]");
+  await menu.waitFor({ state: "visible" });
+  await menu.getByRole("searchbox").fill(buscar);
+  await menu.getByRole("option").filter({ hasText: texto }).first().click();
+  await menu.waitFor({ state: "detached" });
+}

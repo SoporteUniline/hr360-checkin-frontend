@@ -68,7 +68,30 @@ escritorio (17 en celular), que es el mínimo de `scripts/lib/reglasDiseno.mjs`:
 </SeccionDetalle>
 ```
 
-Lo que sigue igual: `VentanaChica` (franja gris y campos de caja), las listas (tablas) y la ficha del empleado. Las
+**Permisos en estilo ADAMIA (28/11/2026, «hazme Permisos con ese estilo»; primera LISTA migrada, mockup
+`EstiloAsistencias`).** Todo `src/app/panel/permisos/**`:
+- **Lista** (`page.jsx` + `PermisosTable.jsx`): título Outfit sin caja con su descripción; a la derecha Exportar y
+  «+ Nuevo permiso» (la única azul). `TarjetasFiltro` (`src/components/lista/`): tarjetas #F5F6FB con punto de color y el
+  número en Outfit que **filtran** (Todos, Pendientes, Aprobados, Rechazados; la activa con borde azul de 2 px, `aria-pressed`).
+  **Una sola barra de filtros** de 40 px (48 en celular): buscador (persona, área, unidad o empresa; `data-compacto`
+  porque es filtro, no campo de formulario), rango de fechas, «Tipo o motivo» (`ListaConBuscador`) y Limpiar; a la derecha
+  `SelectorSuave` (Tabla · Calendario, `role="tab"`). Tabla con `data-tabla-adamia` (encabezado #F5F6FB, títulos de 15 px
+  en 600: regla en `globals.css` que le gana a la de 12.5 px de todas las tablas), empleado con área y unidad chiquitas,
+  tipo como texto con ícono (`IconoTipo`), fechas en una columna, estado con `EtiquetaEstado`, ✓ y ✕ solo en pendientes y
+  «⋯» (Ver, Editar, Eliminar). El renglón abre el detalle. En celular, una tarjeta por permiso. Paginación con
+  `TablePagination tamano="adamia"` (15/17 px y botones del sistema).
+- **Formulario** (`formulario/FormularioPermiso.jsx`): como el contrato (`ancho="completo"`, barra `enRenglon`,
+  «Guardar y ver permiso» → detalle). **Una sola persona** con `ListaConBuscador` (`?empleado=` la deja puesta). Secciones
+  Persona → Razón del permiso → Cuándo → Observaciones. «Qué pasó», «Motivo», «Goce del día» y los campos por horas usan
+  la **variante `linea`** de `SelectConIconos` / `QuePasoMotivo` / `CamposQuePaso` / `CamposPermisoHoras` (Asistencias, el
+  reloj y la app del empleado no la usan y se ven igual). Dato destacado en «Cuándo»: días hábiles (`permisosDias.js`) o
+  las horas. Errores en rojo por campo, revisados en vivo después del primer intento, y foco con `prepararFocoCampo`.
+- **Detalle** (`[id]/DetallePermiso.jsx`, nuevo; antes la ventana del ojo): como el del contrato, con Aprobar (azul) y
+  Rechazar si está pendiente, Editar y «Más» (Descargar PDF, Imprimir, Eliminar). El PDF salió a `pdfPermiso.js`.
+- Reglas puras: `src/lib/permisos/detallePermiso.mjs` (prueba `scripts/test-permisos-lista.mjs`); en navegador
+  `scripts/verify-permisos.mjs` (1920, 1366 y 390).
+
+Lo que sigue igual: `VentanaChica` (franja gris y campos de caja), las demás listas (tablas) y la ficha del empleado. Las
 tarjetas viejas de detalle (`TarjetaDetalle`: préstamo, nómina, bonos, revisar sueldos) siguen como estaban; se migran a
 `SeccionDetalle` cuando el dueño lo pida.
 

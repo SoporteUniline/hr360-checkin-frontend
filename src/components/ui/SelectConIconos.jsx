@@ -13,6 +13,9 @@
 // grande (28/11/2026, formularios en página del sistema de diseño): el disparador lleva data-control="campo", así dentro
 // de un contenedor data-formulario-grande toma el alto (42/56 px) y la letra (16/18 px) de los campos (globals.css), y
 // las opciones van en letra de 16/17 px y 48 px de alto. Sin `grande` todo queda igual que antes.
+// variante «linea» (28/11/2026, estilo ADAMIA en la página de Permiso): el disparador es un campo EN LÍNEA como los de
+// CampoFormulario (solo línea abajo, 40/48 px, letra de 16/18, azul al enfocar, rojo con error) con el ícono de la
+// opción; las opciones, como `grande`. Asistencias, el reloj y la app del empleado no la usan: se ven como siempre.
 import { useEffect, useRef, useState } from "react";
 import * as SelectPrimitive from "@radix-ui/react-select";
 import { Check, ChevronDown } from "lucide-react";
@@ -42,6 +45,12 @@ function Icono({ icono: I, tono, chico = false }) {
 
 // Clases del disparador según la variante (mismas medidas que los campos del panel).
 function claseDisparador({ variante, movil, error }) {
+  if (variante === "linea") {
+    return cn("group inline-flex w-full min-w-0 min-h-campo-linea items-center gap-2 rounded-none border-0 border-b bg-transparent px-0 py-1 text-left text-campo text-texto outline-none transition-colors",
+      "data-[placeholder]:text-texto-deshabilitado disabled:cursor-not-allowed disabled:border-dashed disabled:text-texto-secundario",
+      error ? "border-peligro shadow-[inset_0_-1px_0_0_var(--adamia-peligro)]"
+        : "border-borde-campo focus-visible:border-brand focus-visible:shadow-[inset_0_-1px_0_0_var(--adamia-blue)] data-[state=open]:border-brand data-[state=open]:shadow-[inset_0_-1px_0_0_var(--adamia-blue)]");
+  }
   const alto = variante === "fila"
     ? (movil ? "h-11 text-base" : "h-9 text-[13.5px] max-sm:h-11 max-sm:text-base")
     // Campo: si el texto no cabe baja a un segundo renglón (nunca se corta).
@@ -102,6 +111,8 @@ export default function SelectConIconos({
   const radixValor = sinValor ? (vacio != null ? VACIO : "") : String(valor);
   const todas = vacio != null ? [{ valor: "", texto: vacio, icono: iconoVacio, tono: tonoVacio }, ...opciones] : opciones;
   const fila = variante === "fila";
+  const linea = variante === "linea";
+  const opcionesGrandes = grande || linea;
   // Abierto/cerrado controlado: Esc cierra SOLO el menú. Se atiende en `window` (antes que los diálogos y cajones de
   // Radix/vaul, que escuchan en `document` y, con copias distintas de su «capa», cerrarían también el diálogo).
   const [abierto, setAbierto] = useState(false);
@@ -122,7 +133,8 @@ export default function SelectConIconos({
   return (
     <Select open={abierto} onOpenChange={cambiarAbierto} value={radixValor} disabled={disabled} onValueChange={(v) => onCambio?.(v === VACIO ? "" : v)}>
       <SelectPrimitive.Trigger ref={disparador} id={id} aria-label={aria} autoFocus={autoFocus} data-valor={sinValor ? "" : String(valor)}
-        data-control={grande ? "campo" : undefined} data-select-grande={grande ? "" : undefined} aria-invalid={grande && error ? true : undefined}
+        data-control={grande || linea ? "campo" : undefined} data-select-grande={grande && !linea ? "" : undefined} data-variante={linea ? "linea" : undefined}
+        aria-invalid={(grande || linea) && error ? true : undefined}
         // Un <fieldset disabled> deshabilita el botón, pero Radix abre en pointerdown: se evita.
         onPointerDown={(e) => { if (e.currentTarget.matches(":disabled")) e.preventDefault(); }}
         className={cn(claseDisparador({ variante, movil, error }), className)}>
@@ -133,7 +145,7 @@ export default function SelectConIconos({
           </span>
         </span>
         <SelectPrimitive.Icon asChild>
-          <ChevronDown aria-hidden className={cn("shrink-0 text-slate-400 transition-transform group-data-[state=open]:rotate-180", fila ? "h-3.5 w-3.5" : "h-4 w-4")} />
+          <ChevronDown aria-hidden className={cn("shrink-0", linea ? "text-texto-secundario" : "text-slate-400", "transition-transform group-data-[state=open]:rotate-180", fila ? "h-3.5 w-3.5" : linea ? "h-[18px] w-[18px]" : "h-4 w-4")} />
         </SelectPrimitive.Icon>
       </SelectPrimitive.Trigger>
       <SelectPrimitive.Portal container={contenedor}>
@@ -149,11 +161,11 @@ export default function SelectConIconos({
               g.grupo ? (
                 <SelectGroup key={`g${i}`} className={i ? "mt-1 border-t border-slate-100 pt-1" : ""}>
                   <SelectPrimitive.Label data-grupo className="px-2 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-[0.07em] text-slate-400">{g.grupo}</SelectPrimitive.Label>
-                  {g.items.map((o) => <Opcion key={String(o.valor)} o={o} movil={movil} grande={grande} />)}
+                  {g.items.map((o) => <Opcion key={String(o.valor)} o={o} movil={movil} grande={opcionesGrandes} />)}
                 </SelectGroup>
               ) : (
                 <div key={`s${i}`} className={i ? "mt-1 border-t border-slate-100 pt-1" : ""}>
-                  {g.items.map((o) => <Opcion key={String(o.valor)} o={o} movil={movil} grande={grande} />)}
+                  {g.items.map((o) => <Opcion key={String(o.valor)} o={o} movil={movil} grande={opcionesGrandes} />)}
                 </div>
               )
             ))}

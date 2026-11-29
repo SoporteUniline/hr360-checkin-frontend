@@ -198,7 +198,7 @@ export default function EditorRecibo({ recibo, periodo, editable, idEmpresa, alC
           <Button variant="outline" onClick={() => descargar(axios, `/checador/nomina/recibos/${recibo.id}/pdf`, `recibo-${recibo.id}.pdf`, true).catch(() => enqueueSnackbar("No se pudo abrir el PDF.", { variant: "error" }))}>Ver recibo en PDF</Button>
           {!editable && periodo.estado === "borrador" ? <Chip>Solo lectura</Chip> : null}
           {nuevoConcepto ? (
-            <FormConcepto inicial={nuevoConcepto} idEmpresa={idEmpresa} paraTodosDisponible={catalogo.data?.para_todos_disponible !== false} onCerrar={() => setNuevoConcepto(null)}
+            <FormConcepto inicial={nuevoConcepto} idEmpresa={idEmpresa} paraTodosDisponible={catalogo.data?.para_todos_disponible !== false} sat={catalogo.data?.sat ?? null} onCerrar={() => setNuevoConcepto(null)}
               onGuardado={async (id, cuerpo) => { setNuevoConcepto(null); await catalogo.mutate(); await agregarConcepto(id, cuerpo.valor); }} />
           ) : null}
         </div>

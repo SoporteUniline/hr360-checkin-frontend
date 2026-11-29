@@ -6,7 +6,7 @@ import { createHmac, randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { createRequire } from "node:module";
-import { elegir, textosOpciones, valorDe } from "./lib/desplegable.mjs";
+import { elegir, textosOpciones, valorDe, elegirEnLista } from "./lib/desplegable.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || "playwright");
@@ -125,14 +125,12 @@ try {
   await dialogo.waitFor({ timeout: 30000 });
   await dialogo.getByRole("radio", { name: "Por horas" }).click();
   // Sin datos completos no se guarda.
-  await page.getByRole("button", { name: "Guardar permiso" }).click();
-  await dialogo.getByText("Elige el tipo de permiso por horas.").waitFor({ timeout: 5000 });
-  const empresaSel = dialogo.locator("#permiso-empresa");
-  if ((await empresaSel.inputValue()) !== "10") await empresaSel.selectOption({ label: "Empresa prueba" });
+  await page.getByRole("button", { name: "Guardar y ver permiso" }).click();
+  await dialogo.getByText("Elige el tipo de permiso por horas.").first().waitFor({ timeout: 5000 });
+  // (28/11/2026, estilo ADAMIA) Con una sola empresa ya viene puesta; la persona es UNA, con lista desplegable con buscador.
   // (24/11/2026) «Qué pasó» + «Motivo» (verify-quepaso-motivo.mjs): un tipo propio marcado como permiso se sigue pidiendo.
   await elegir(dialogo.getByLabel("Qué pasó"), { label: "Permiso personal" });
-  await dialogo.getByText("Juan Prueba").waitFor({ timeout: 10000 });
-  await dialogo.getByRole("checkbox").first().check();
+  await elegirEnLista(dialogo.locator("#permiso-empleado"), "Juan Prueba", { buscar: "juan" });
   await dialogo.locator('input[type="date"]').fill("2026-11-24");
   await elegir(dialogo.getByLabel("Tipo de permiso por horas"), "sale_regresa");
   await dialogo.getByLabel("Desde qué hora").fill("10:00");
@@ -140,15 +138,15 @@ try {
   await dialogo.getByRole("radio", { name: /Se repone/ }).click();
   await elegir(dialogo.getByLabel("Motivo", { exact: true }), { label: "Visita al médico" });
   if (process.env.CAPTURAS) await page.screenshot({ path: process.env.CAPTURAS + "/permiso-horas-form.png" });
-  await page.getByRole("button", { name: "Guardar permiso" }).click();
+  await page.getByRole("button", { name: "Guardar y ver permiso" }).click();
   for (let i = 0; i < 60 && !posts.length; i++) await dormir(100);
   assert.deepEqual(posts[0], {
     id_empleado: 300, id_tipo_permiso: 30, motivo: null, modalidad: "horas", tipo_horas: "sale_regresa", tratamiento: "repone",
     hora_inicio: "10:00", hora_fin: "12:00", fecha_inicio: "2026-11-24", fecha_fin: "2026-11-24",
     id_motivo_permiso: 1, goce: "con",
   });
-  // Al guardar regresa a la lista con el aviso.
-  await page.waitForURL(/\/panel\/permisos$/, { timeout: 15000 });
+  // «Guardar y ver permiso»: al detalle del permiso creado (el servidor regresa { id: 99 }), con el aviso.
+  await page.waitForURL(/\/panel\/permisos\/99$/, { timeout: 15000 });
   await page.getByText("Permiso por horas creado.").first().waitFor({ timeout: 5000 });
 
   // 3) Cuenta de horas en la ficha: debe 3 h, condonar 1 h con nota.

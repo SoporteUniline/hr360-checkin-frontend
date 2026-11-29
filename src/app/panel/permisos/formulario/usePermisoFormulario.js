@@ -5,7 +5,12 @@
 // cambio de estado y cancelación con días pasados); solo cambió dónde se dibuja: FormularioPermiso.jsx.
 // No cambies aquí reglas de negocio sin cambiarlas también en el backend (solicitudPermisoController).
 //   - Se relaciona con: src/lib/permisosApi.js, src/lib/asistencia/quePasoMotivo.mjs y CamposPermisoHoras.jsx.
-//   - Lo nuevo de la página (no es regla de negocio): `sucio` (hay cambios sin guardar) y `guardar()` regresa true/false.
+//   - Lo nuevo de la página (no es regla de negocio): `sucio` (hay cambios sin guardar) y `guardar()` regresa
+//     { ok, id } (el id del permiso creado o editado, para ir a su detalle).
+//   - (28/11/2026, estilo ADAMIA, pedido del dueño: «en empleados solo debe permitir uno a la vez y una lista
+//     desplegable») UNA sola persona también al crear (ListaConBuscador). El alta por días sigue por el mismo
+//     POST /solicitudes-permiso/masivo con un arreglo de UNA persona (ids_empleados: [id]); la de horas, POST normal.
+//     ?empleado=<id> la deja elegida (y, si no hay empresa elegida, se toma la de esa persona).
 import { useEffect, useRef, useState } from "react";
 import dayjs from "dayjs";
 import useSWR from "swr";
@@ -17,7 +22,8 @@ import { permisosApi } from "@/lib/permisosApi";
 import { hhmm } from "@/lib/fechaHora.mjs";
 import { tipoHorasDe } from "@/lib/asistencia/tiposGoce.mjs";
 import { aplicado, camposSolicitud, claseDe, faltaPar, parDesdeSolicitud, parVacio } from "@/lib/asistencia/quePasoMotivo.mjs";
-import { fotoPermiso } from "@/lib/permisos/paginaPermiso.mjs";
+import { fotoPermiso, ordenarErrores } from "@/lib/permisos/paginaPermiso.mjs";
+import { idCreado } from "@/lib/permisos/detallePermiso.mjs";
 import { datosPermisoHoras, erroresPermisoHoras } from "../CamposPermisoHoras";
 
 const esPorHoras = (item) => item?.modalidad === "horas";
@@ -42,12 +48,12 @@ const formVacio = () => ({
  * editItem: el permiso a editar tal cual lo da la lista (null = nuevo). idEmpresa: la unidad elegida en la lista
  * («all» = todas). tiposPermiso: catálogo de tipos de registro.
  */
-export default function usePermisoFormulario({ editItem = null, idEmpresa = "all", tiposPermiso = [] }) {
+export default function usePermisoFormulario({ editItem = null, idEmpresa = "all", tiposPermiso = [], empresas = [], empleadoInicial = null }) {
   const isEdit = Boolean(editItem);
   const { enqueueSnackbar } = useSnackbar();
   const [idEmpresaSeleccionada, setIdEmpresaSeleccionada] = useState("");
 
-  // Estado del formulario (sin id_empleado aquí porque puede ser uno/muchos/todos)
+  // Estado del formulario (la persona va aparte: empleadoId)
   const [form, setForm] = useState(formVacio);
   const tipoSel = (Array.isArray(tiposPermiso) ? tiposPermiso : []).find((t) => String(t.id) === String(form.id_tipo_permiso)) ?? null;
   // Un tipo que abarca parte del día (entrada, salida o en medio) siempre es por horas y ya dice cuál; con los demás se
@@ -75,9 +81,7 @@ export default function usePermisoFormulario({ editItem = null, idEmpresa = "all
   // Catálogo y selección de empleados
   const [empleados, setEmpleados] = useState([]); // [{ id, nombre }]
   const [empleadosListos, setEmpleadosListos] = useState(false);
-  const [empleadoId, setEmpleadoId] = useState(""); // para 'one'
-  const [empleadoIds, setEmpleadoIds] = useState([]); // para 'many'
-  const [empleadosBusqueda, setEmpleadosBusqueda] = useState("");
+  const [empleadoId, setEmpleadoId] = useState(""); // una sola persona (también al crear, 28/11/2026)
 
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState([]);
@@ -117,23 +121,26 @@ export default function usePermisoFormulario({ editItem = null, idEmpresa = "all
             .filter(Boolean)
             .join(" "),
           dias_trabajo: e.dias_trabajo || "",
+          puesto: e.puesto || e.nombre_puesto || "",
         }));
         setEmpleados(mapped);
-        // Prefill: en edición, fijar empleado; en creación, limpiar selección múltiple
+        // Prefill: en edición, la persona del permiso; al crear, la de ?empleado= si es de esta empresa.
         if (isEdit && editItem?.id_empleado) {
           setEmpleadoId(String(editItem.id_empleado));
+        } else if (!isEdit && empleadoInicial && mapped.some((e) => e.id === String(empleadoInicial))) {
+          setEmpleadoId(String(empleadoInicial));
         }
-        setEmpleadoIds([]);
       } catch {
         setEmpleados([]);
       } finally {
         setEmpleadosListos(true);
       }
     })();
-  }, [idEmpresaSeleccionada, isEdit, editItem]);
+  }, [idEmpresaSeleccionada, isEdit, editItem, empleadoInicial]);
 
   // Rellenar datos del form al abrir/editar
   const [iniciado, setIniciado] = useState(false);
+  const [buscandoEmpresa, setBuscandoEmpresa] = useState(false); // ?empleado= sin empresa: se pide la de esa persona
   useEffect(() => {
     let inicial = "";
     if (isEdit) {
@@ -141,8 +148,21 @@ export default function usePermisoFormulario({ editItem = null, idEmpresa = "all
     } else if (idEmpresa && idEmpresa !== "all") {
       inicial = String(idEmpresa);
     }
+    // Con una sola empresa no hay nada que elegir (como en el contrato).
+    if (!inicial && !isEdit && empresas.length === 1) inicial = String(empresas[0].id_empresa);
     if (inicial) {
       setIdEmpresaSeleccionada(inicial);
+    } else if (!isEdit && empleadoInicial) {
+      // ?empleado= sin empresa: la de esa persona.
+      setBuscandoEmpresa(true);
+      (async () => {
+        try {
+          const token = Cookies.get("token");
+          const r = await axios.get(`/checador/empleados/${encodeURIComponent(String(empleadoInicial))}`, { headers: { Authorization: `Bearer ${token}` } });
+          const de = r.data?.data?.id_empresa ?? r.data?.id_empresa;
+          if (de) setIdEmpresaSeleccionada(String(de));
+        } catch { /* se elige a mano */ } finally { setBuscandoEmpresa(false); }
+      })();
     }
     setForm({
       id_tipo_permiso: String(editItem?.id_tipo_permiso || ""),
@@ -175,8 +195,8 @@ export default function usePermisoFormulario({ editItem = null, idEmpresa = "all
 
   // ¿Hay cambios sin guardar? Se toma la «foto» de lo cargado cuando ya llegó todo (empleados y, al editar, el motivo
   // guardado) y se compara con lo de ahora.
-  const foto = fotoPermiso({ form, empleadoId, empleadoIds, idEmpresa: idEmpresaSeleccionada });
-  const listo = iniciado && (!idEmpresaSeleccionada || empleadosListos) && (!isEdit || parLeido || Boolean(errorMotivos));
+  const foto = fotoPermiso({ form, empleadoId, idEmpresa: idEmpresaSeleccionada });
+  const listo = iniciado && !buscandoEmpresa && (!idEmpresaSeleccionada || empleadosListos) && (!isEdit || parLeido || Boolean(errorMotivos));
   const fotoInicial = useRef(null);
   useEffect(() => {
     if (listo && fotoInicial.current === null) fotoInicial.current = foto;
@@ -186,9 +206,9 @@ export default function usePermisoFormulario({ editItem = null, idEmpresa = "all
   // Nota: antes se bloqueaba la edición cuando el periodo ya había finalizado.
   // Requerimiento nuevo: SIEMPRE permitir edición/cancelación, pero con validaciones.
 
-  // Regresa true si se guardó.
-  async function guardar() {
-    // Validaciones de formulario con mensajes amigables
+  // Validaciones de formulario con mensajes amigables (las de siempre). (28/11/2026) Aparte de «guardar» para que la
+  // página vuelva a revisar mientras se corrige: lo que ya se llenó deja de marcarse en rojo.
+  function validar() {
     const errs = [];
     if (!form.id_tipo_permiso) errs.push("Selecciona el tipo de permiso.");
     const faltaMotivo = tipoSel ? faltaPar(form.par, tipoSel, dataMotivos, { motivoObligatorio: true }) : "";
@@ -206,20 +226,20 @@ export default function usePermisoFormulario({ editItem = null, idEmpresa = "all
       }
     }
 
-    // Resolver a qué empleados aplica
-    let idsTarget = [];
-    if (isEdit) {
-      if (!empleadoId) errs.push("Selecciona un empleado.");
-      idsTarget = empleadoId ? [empleadoId] : [];
-    } else {
-      idsTarget = empleadoIds;
-      if (idsTarget.length === 0) errs.push("Selecciona al menos un empleado.");
-    }
+    if (!empleadoId) errs.push("Selecciona un empleado.");
+    return ordenarErrores(errs);
+  }
+  const erroresVivos = validar();
 
-    if (errs.length > 0) {
-      setErrors(errs);
+  // Regresa { ok, id }: ok si se guardó; id del permiso creado o editado (null si el servidor no lo mandó).
+  async function guardar() {
+    // Una sola persona, al crear y al editar.
+    const idsTarget = empleadoId ? [empleadoId] : [];
+    const ordenados = validar();
+    if (ordenados.length > 0) {
+      setErrors(ordenados);
       enqueueSnackbar("Revisa los campos marcados.", { variant: "warning" });
-      return false;
+      return { ok: false, id: null, errores: ordenados };
     }
     setErrors([]);
 
@@ -278,10 +298,12 @@ export default function usePermisoFormulario({ editItem = null, idEmpresa = "all
         enqueueSnackbar("Permiso actualizado correctamente.", {
           variant: "success",
         });
+        return { ok: true, id: editItem.id };
       } else if (porHoras) {
         // Por horas: una solicitud por empleado (el alta masiva es solo de días completos).
+        let creado = null;
         for (const id of idsTarget) {
-          await permisosApi.crear({
+          creado = await permisosApi.crear({
             id_empleado: Number(id),
             id_tipo_permiso: Number(form.id_tipo_permiso),
             motivo: form.motivo || null,
@@ -289,11 +311,12 @@ export default function usePermisoFormulario({ editItem = null, idEmpresa = "all
             ...nuevos(),
           });
         }
-        enqueueSnackbar(idsTarget.length === 1 ? "Permiso por horas creado." : `${idsTarget.length} permisos por horas creados.`, {
+        enqueueSnackbar("Permiso por horas creado.", {
           variant: "success",
         });
+        return { ok: true, id: idCreado(creado) };
       } else {
-        await permisosApi.crearMasivo({
+        const creado = await permisosApi.crearMasivo({
           ids_empleados: idsTarget.map(Number),
           id_tipo_permiso: Number(form.id_tipo_permiso),
           fecha_inicio: form.fecha_inicio,
@@ -302,11 +325,11 @@ export default function usePermisoFormulario({ editItem = null, idEmpresa = "all
           ...nuevos(),
         });
 
-        enqueueSnackbar("Permiso(s) creado(s) correctamente.", {
+        enqueueSnackbar("Permiso creado correctamente.", {
           variant: "success",
         });
+        return { ok: true, id: idCreado(creado) };
       }
-      return true;
     } catch (e) {
       console.error(e);
       const msg =
@@ -315,15 +338,11 @@ export default function usePermisoFormulario({ editItem = null, idEmpresa = "all
           ? "Existe un traslape con otro permiso activo o pendiente."
           : "Ocurrió un error al guardar.");
       enqueueSnackbar(msg, { variant: "error" });
-      return false;
+      return { ok: false, id: null, error: msg };
     } finally {
       setLoading(false);
     }
   }
-
-  const filteredEmpleados = empleados.filter((e) =>
-    e.nombre.toLowerCase().includes(empleadosBusqueda.trim().toLowerCase()),
-  );
 
   // Tipos de registro para reclasificación (se usa el mismo catálogo `tiposPermiso`).
   // Importante: aquí NO filtramos por `es_permiso`, porque el admin necesita escoger
@@ -401,15 +420,14 @@ export default function usePermisoFormulario({ editItem = null, idEmpresa = "all
 
   const cambiarEmpresa = (v) => {
     setIdEmpresaSeleccionada(v);
-    setEmpleadoIds([]);
-    setEmpleadoId(""); // Limpiar también el ID simple
+    setEmpleadoId(""); // la persona es de la empresa: se vuelve a elegir
   };
-  const alternarEmpleado = (id) => setEmpleadoIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  const empleado = empleados.find((e) => e.id === String(empleadoId)) ?? null;
 
   return {
     isEdit, form, setForm, tipoSel, parcial, porHoras, dataMotivos, ap, elegirTipo, cambiarPar, cambiarHoras,
-    idEmpresaSeleccionada, cambiarEmpresa, empleados, filteredEmpleados, empleadoId, setEmpleadoId, empleadoIds, alternarEmpleado,
-    empleadosBusqueda, setEmpleadosBusqueda, loading, errors, guardar, handleEstadoChange, sucio,
+    idEmpresaSeleccionada, cambiarEmpresa, empleados, empleadosListos, empleado, empleadoId, setEmpleadoId,
+    loading, errors, erroresVivos, guardar, handleEstadoChange, sucio,
     tiposRegistro, openCancelDiasPasados, cambiarVentanaDiasPasados, fechasPasadasPendientes, confirmarDiasPasados,
   };
 }

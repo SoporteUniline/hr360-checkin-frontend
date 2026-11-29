@@ -14,6 +14,8 @@ export const PESTANAS = [
   { href: "/panel/nomina/prestamos", texto: "Préstamos", subtitulo: "Sin intereses. Se descuentan en la nómina cuando la persona firma su acuerdo." },
   // (27/11/2026) Nómina formal: el interruptor, datos fiscales de la empresa y de cada persona, y lo que falta.
   { href: "/panel/nomina/configuracion", texto: "Configuración", subtitulo: "Nómina formal (ISR e IMSS), datos fiscales y lo que falta para calcularla." },
+  // (28/11/2026) Timbrado CFDI de nómina: sello digital, datos para timbrar y timbres del mes.
+  { href: "/panel/nomina/timbrado", texto: "Timbrado", subtitulo: "Sello digital (CSD), datos para timbrar los recibos ante el SAT y timbres del mes." },
 ];
 
 export function ModuloNomina({ acciones, children }) {

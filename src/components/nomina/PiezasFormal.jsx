@@ -2,21 +2,19 @@
 
 // Piezas de las pantallas de la nómina formal (configuración, datos de cada persona y tablas fiscales). Las usa también
 // gente mayor: letra de 16 px o más, títulos en 700, campos y botones de 48 px con texto y sin degradados.
+// (28/11/2026) Las tarjetas toman el «estilo ADAMIA» (docs/sistema-diseno.md §0): TarjetaAdamia + CajaBlanca.
+import TarjetaAdamia, { CajaBlanca } from "@/components/formulario/TarjetaAdamia";
 export const CAMPO = "h-12 w-full rounded-xl border border-[#C7CEDD] bg-white px-4 text-base text-[#0B1033] outline-none focus-visible:border-[#2C56E8] focus-visible:ring-[3px] focus-visible:ring-[#2C56E8]/30 disabled:bg-slate-50";
 const BASE = "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-base font-bold focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#2C56E8]/40 disabled:cursor-not-allowed disabled:opacity-60";
 export const BOTON = `${BASE} bg-[#2C56E8] text-white hover:bg-[#2347C4]`;
 export const BOTON_SECUNDARIO = `${BASE} border border-[#C7CEDD] bg-white text-[#0B1033] hover:bg-slate-50`;
 export const BOTON_PELIGRO = `${BASE} border border-red-300 bg-white text-red-800 hover:bg-red-50`;
 
-export function Tarjeta({ titulo, children, acciones, id }) {
+export function Tarjeta({ titulo, subtitulo = null, icono = null, children, acciones, id }) {
   return (
-    <section aria-labelledby={id} className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 text-base text-[#0B1033]">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id={id} className="text-xl font-bold">{titulo}</h2>
-        {acciones}
-      </div>
-      {children}
-    </section>
+    <TarjetaAdamia idTitulo={id} titulo={titulo} subtitulo={subtitulo} icono={icono} accion={acciones} className="text-base text-[#0B1033]">
+      <CajaBlanca className="grid gap-4 p-4 lg:p-5">{children}</CajaBlanca>
+    </TarjetaAdamia>
   );
 }
 

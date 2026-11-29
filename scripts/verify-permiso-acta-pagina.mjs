@@ -75,9 +75,8 @@ function manejar({ ruta, metodo, url, cuerpo, json }) {
   if (r === "/solicitudes-permiso/masivo" && metodo === "POST") { pet.permisosMasivo.push(cuerpo); return json({ ok: true, creados: 1 }); }
   if (r === "/solicitudes-permiso/501" && metodo === "PUT") { pet.permisoPut.push(cuerpo); return json({ ok: true }); }
   if (r === "/solicitudes-permiso/501/estado" && metodo === "PATCH") { pet.permisoEstado.push(cuerpo); return json({ ok: true }); }
-  // GET por id: la consulta del backend pisa goce_sueldo con el del tipo (tp.goce_sueldo); la página de edición NO debe
-  // usarlo, sino el mismo renglón que da la lista.
-  if (r === "/solicitudes-permiso/501") return json({ ...PERMISO, goce_sueldo: 1 });
+  // GET por id: (28/11/2026, INC-PERMISO-001 del backend) ya regresa el goce DEL PERMISO; la página de edición lo usa.
+  if (r === "/solicitudes-permiso/501") return json({ ...PERMISO });
   if (r.startsWith("/solicitudes-permiso")) {
     return json({ data: [PERMISO], total: 1, estadisticas: { total: 1, pendientes: 1, aprobados: 0, rechazados: 0, cancelados: 0 } });
   }
@@ -110,10 +109,12 @@ async function revisarBotones(barra, donde, principal, movil) {
   const c = await estilo(barra.getByRole("button", { name: "Cancelar" }));
   assert.deepEqual([c.fondo, c.borde, c.ancho], [BLANCO, BORDE_CAMPO, "1px"], `${donde}: Cancelar gris con contorno`);
   assert.ok(c.alto >= m.boton - 0.5, `${donde}: Cancelar de ${m.boton} px`);
-  // Cancelar a la izquierda de la principal en escritorio; en celular la principal va arriba, a todo lo ancho.
+  // Cancelar a la izquierda de la principal en escritorio; en celular la principal va arriba, a todo lo ancho, o (barra
+  // «en un renglón», la del permiso desde el 28/11/2026 como el contrato) Cancelar a la izquierda en el mismo renglón.
   const bp = await barra.getByRole("button", { name: principal }).first().boundingBox();
   const bc = await barra.getByRole("button", { name: "Cancelar" }).boundingBox();
-  assert.ok(bp.width > 300 ? bp.y < bc.y : bc.x < bp.x, `${donde}: acomodo de la barra`);
+  const mismoRenglon = Math.abs(bp.y - bc.y) < 2;
+  assert.ok(mismoRenglon ? bc.x < bp.x : bp.width > 300 ? bp.y < bc.y : bc.x < bp.x, `${donde}: acomodo de la barra ${JSON.stringify([bp, bc])}`);
 }
 async function encabezado(page, donde, titulo, movil) {
   const enc = await estilo(page.locator("[data-encabezado-pagina]"));
@@ -155,13 +156,13 @@ try {
 
     // ——— 1. Permiso nuevo ———
     await page.goto(base + "/panel/permisos", { waitUntil: "domcontentloaded" });
-    await page.locator("button[title=Editar]").first().waitFor({ timeout: 60000 }); // ya cargó la lista
+    await page.locator("[data-accion-fila=mas]:visible").first().waitFor({ timeout: 60000 }); // ya cargó la lista
     await page.getByRole("button", { name: /Nuevo permiso/ }).first().click({ timeout: 60000 });
     if (SOLO_CAPTURAS) {
       await dormir(1500);
       await captura(page, `permiso-nuevo-${sufijo}`);
       await page.goto(base + "/panel/permisos", { waitUntil: "domcontentloaded" });
-      await page.locator("button[title=Editar]").first().click({ timeout: 60000 });
+      await page.goto(base + "/panel/permisos/501/editar", { waitUntil: "domcontentloaded" });
       await dormir(1500);
       await captura(page, `permiso-editar-${sufijo}`);
       await page.goto(base + "/panel/actas-administrativas", { waitUntil: "domcontentloaded" });
@@ -183,60 +184,65 @@ try {
     await encabezado(page, `permiso nuevo ${sufijo}`, "Nuevo permiso", movil);
     assert.equal(await page.locator("[data-encabezado-pagina] a").first().getAttribute("href"), "/panel/permisos", "«← Permisos» vuelve a la lista");
     const barraP = page.locator("[data-barra-formulario]");
-    await revisarBotones(barraP, `permiso nuevo ${sufijo}`, "Guardar permiso", movil);
-    // Con «Todas las unidades» en la lista, la empresa se elige aquí (como en la ventana).
-    assert.equal(await vista.locator("#permiso-empresa").inputValue(), "");
+    await revisarBotones(barraP, `permiso nuevo ${sufijo}`, "Guardar y ver permiso", movil);
+    // (28/11/2026, estilo ADAMIA) Con una sola empresa no hay nada que elegir (como en el contrato) y la persona es UNA,
+    // con lista desplegable con buscador (antes: casillas para varias).
+    assert.equal(await vista.locator("#permiso-empresa").count(), 0, "una sola empresa: se muestra, no se elige");
+    assert.equal(await vista.locator("input[type=checkbox]").count(), 0, "sin casillas");
+    await page.waitForFunction(() => !document.querySelector("#permiso-empleado")?.disabled, null, { timeout: 15000 });
     await dormir(500);
     await captura(page, `permiso-nuevo-${sufijo}`);
-    await lupaNoEncima(vista.locator("#permiso-buscar-empleado"), `permiso nuevo ${sufijo}`);
-    await vista.locator("#permiso-empresa").selectOption("7");
-    await vista.getByText("Persona Uno Demo").waitFor({ timeout: 15000 });
     await revisarDiseno(page, movil, `permiso nuevo ${sufijo}`, "[data-vista='formulario-permiso']");
     // Sin datos: la lista de lo que falta, arriba.
-    await barraP.getByRole("button", { name: "Guardar permiso" }).click();
+    await barraP.getByRole("button", { name: "Guardar y ver permiso" }).click();
     const faltan = vista.locator("[data-errores-permiso]");
     await faltan.waitFor({ timeout: 5000 });
-    assert.match(await faltan.innerText(), /Selecciona el tipo de permiso\.[\s\S]*Selecciona al menos un empleado\./);
+    assert.match(await faltan.innerText(), /Selecciona un empleado\.[\s\S]*Selecciona el tipo de permiso\./);
     assert.equal(pet.permisosMasivo.length, 0, "sin datos no se manda nada");
     await captura(page, `permiso-nuevo-errores-${sufijo}`);
     await revisarDiseno(page, movil, `permiso nuevo con errores ${sufijo}`, "[data-vista='formulario-permiso']");
     // Llenar: falta justificada por permiso personal, 2 días, una persona.
     await elegir(vista.getByLabel("Qué pasó"), "3");
     await elegir(vista.getByLabel("Motivo", { exact: true }), { label: "Permiso personal" });
-    await vista.locator("li", { hasText: "Persona Uno Demo" }).getByRole("checkbox").check();
+    await vista.locator("#permiso-empleado").click();
+    await page.getByRole("searchbox", { name: "Buscar por nombre o puesto" }).fill("uno");
+    await page.getByRole("option", { name: /Persona Uno Demo/ }).click();
     await vista.locator("#permiso-fecha-inicio").fill("2026-12-14");
     await vista.locator("#permiso-fecha-fin").fill("2026-12-15");
     await vista.locator("#permiso-observaciones").fill("Trámite personal");
     await barraP.getByText("Tienes cambios sin guardar").waitFor({ timeout: 5000 });
     const campo = await estilo(vista.locator("#permiso-fecha-inicio"));
-    // (28/11/2026, estilo ADAMIA) Los campos de una página van «en línea»: 40 px en escritorio y 48 en celular.
+    // (28/11/2026, estilo ADAMIA) Los campos de una página van «en línea»: 40 px en escritorio y 48 en celular; «Qué pasó»
+    // también (variante «linea» de SelectConIconos), ya no de caja.
     assert.deepEqual([Math.round(campo.alto), campo.letra], movil ? [48, "18px"] : [40, "16px"], `permiso ${sufijo}: campo en línea de 40/48 px con letra de 16/18`);
     const combo = await estilo(vista.getByLabel("Qué pasó"));
-    assert.ok(combo.alto >= minimos(movil).campo - 0.5 && parseFloat(combo.letra) >= (movil ? 17 : 16), `permiso ${sufijo}: «Qué pasó» del alto de un campo (${combo.alto} px, ${combo.letra})`);
+    assert.ok(combo.alto >= minimos(movil).campoLinea - 0.5 && parseFloat(combo.letra) >= (movil ? 17 : 16), `permiso ${sufijo}: «Qué pasó» del alto de un campo en línea (${combo.alto} px, ${combo.letra})`);
     await captura(page, `permiso-nuevo-lleno-${sufijo}`);
     await revisarDiseno(page, movil, `permiso nuevo lleno ${sufijo}`, "[data-vista='formulario-permiso']");
-    await barraP.getByRole("button", { name: "Guardar permiso" }).click();
+    await barraP.getByRole("button", { name: "Guardar y ver permiso" }).click();
     await esperar(() => pet.permisosMasivo.length === 1, "POST masivo");
     assert.deepEqual(pet.permisosMasivo[0], { ids_empleados: [15], id_tipo_permiso: 3, fecha_inicio: "2026-12-14", fecha_fin: "2026-12-15",
       motivo: "Trámite personal", id_motivo_permiso: 2, goce: "sin" }, "lo mismo que mandaba la ventana");
+    // Este backend simulado no regresa el id ({ ok, creados }): sin detalle que abrir, regresa a la lista con el aviso.
     await page.waitForURL(/\/panel\/permisos$/, { timeout: 15000 });
-    await aviso(page, "Permiso(s) creado(s) correctamente.").waitFor({ timeout: 5000 });
+    await aviso(page, "Permiso creado correctamente.").waitFor({ timeout: 5000 });
 
     // ——— 2. Editar permiso ———
-    await page.locator("button[title=Editar]").first().click({ timeout: 30000 });
+    await page.locator("[data-accion-fila=mas]:visible").first().click({ timeout: 30000 });
+    await page.getByRole("menuitem", { name: "Editar" }).click();
     await page.waitForURL(/\/panel\/permisos\/501\/editar/, { timeout: 30000 });
     await vista.waitFor({ timeout: 30000 });
     await encabezado(page, `permiso editar ${sufijo}`, "Editar permiso", movil);
     await page.locator("#permiso-empleado").waitFor({ timeout: 15000 });
     await esperar(() => true, "");
-    await page.waitForFunction(() => document.querySelector("#permiso-empleado")?.value === "15", null, { timeout: 15000 });
+    await page.waitForFunction(() => document.querySelector("#permiso-empleado")?.dataset.valor === "15", null, { timeout: 15000 });
     assert.equal(await vista.locator("#permiso-fecha-inicio").inputValue(), "2026-12-07");
     assert.equal(await vista.locator("#permiso-observaciones").inputValue(), "Trámite en el banco");
     assert.equal(await barraP.getByText("Tienes cambios sin guardar").count(), 0, "al abrir no hay cambios");
     await dormir(500);
     await captura(page, `permiso-editar-${sufijo}`);
     await revisarDiseno(page, movil, `permiso editar ${sufijo}`, "[data-vista='formulario-permiso']");
-    await revisarBotones(barraP, `permiso editar ${sufijo}`, "Guardar cambios", movil);
+    await revisarBotones(barraP, `permiso editar ${sufijo}`, "Guardar y ver permiso", movil);
     await vista.locator("#permiso-observaciones").fill("Trámite en el banco, regresa el miércoles");
     await barraP.getByText("Tienes cambios sin guardar").waitFor({ timeout: 5000 });
     // Salir por «← Permisos» con cambios: pregunta; «Seguir editando» se queda con lo escrito.
@@ -248,13 +254,14 @@ try {
     await pregunta.waitFor({ state: "detached", timeout: 5000 });
     assert.match(page.url(), /\/panel\/permisos\/501\/editar/);
     assert.equal(await vista.locator("#permiso-observaciones").inputValue(), "Trámite en el banco, regresa el miércoles");
-    await barraP.getByRole("button", { name: "Guardar cambios" }).click();
+    await barraP.getByRole("button", { name: "Guardar y ver permiso" }).click();
     await esperar(() => pet.permisoPut.length === 1, "PUT permiso");
     assert.deepEqual(pet.permisoPut[0], { id_empleado: 15, id_tipo_permiso: 3, fecha_inicio: "2026-12-07", fecha_fin: "2026-12-08",
       motivo: "Trámite en el banco, regresa el miércoles", id_empresa: 7, modalidad: "dias", id_motivo_permiso: 2, goce: "sin" },
     "edición: lo mismo que mandaba la ventana (goce del permiso, no el del tipo)");
     assert.equal(pet.permisoEstado.length, 0, "sin cambio de estado no se manda");
-    await page.waitForURL(/\/panel\/permisos$/, { timeout: 15000 });
+    // «Guardar y ver permiso»: al detalle del permiso editado.
+    await page.waitForURL(/\/panel\/permisos\/501$/, { timeout: 15000 });
     await aviso(page, "Permiso actualizado correctamente.").waitFor({ timeout: 5000 });
 
     // ——— 3. Regresar al origen (?volver=) y Cancelar sin cambios ———

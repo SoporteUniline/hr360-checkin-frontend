@@ -23,7 +23,8 @@ export function BotonAccion({ accion, className = "" }) {
     </>
   );
   if (accion.href && !accion.deshabilitada) {
-    return <Link href={accion.href} className={`${clase} no-underline`} data-accion={accion.clave}>{contenido}</Link>;
+    // data-slot="button": se ve y mide como botón (letra de 15 px en escritorio, como los demás botones).
+    return <Link href={accion.href} className={`${clase} no-underline`} data-accion={accion.clave} data-slot="button">{contenido}</Link>;
   }
   return (
     <button type="button" className={clase} onClick={accion.onClick} disabled={accion.deshabilitada || accion.cargando} title={accion.ayuda} data-accion={accion.clave}>
