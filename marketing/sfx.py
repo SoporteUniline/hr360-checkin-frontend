@@ -28,7 +28,7 @@ for b in range(5):
         m=[ch[0],ch[2],ch[1],ch[3]][k%4]+12
         add(keys(mid(m),1.0,4),st+k*bar/8,pan=(.3 if k%2 else -.3),g=.035)
     for k in range(4):
-        if st+k*bar/4<7.1 or st+k*bar/4>=7.4: add(kick(),st+k*bar/4,g=.18)
+        if True: add(kick(),st+k*bar/4,g=.18)
 # sfx
 def beep(f,d=.12): x=np.arange(int(d*sr))/sr; return np.sin(2*np.pi*f*x)*np.exp(-x*25)
 def click(): n=int(.03*sr); return rng.standard_normal(n)*np.exp(-np.arange(n)/sr*250)*.6
@@ -39,10 +39,11 @@ def chime(base):
     return out
 def whoosh(d=.6):
     n=int(d*sr); x=lp(rng.standard_normal(n),.12); return x*np.sin(np.pi*np.arange(n)/n)**2
-add(beep(1760),1.8,g=.18); add(beep(1760),5.85,g=.18)
-add(click(),2.62,g=.5)
-add(chime(84),3.0,g=.20); add(chime(88),5.95,g=.20)
-add(whoosh(.9),4.2,g=.35); add(whoosh(.6),6.95,g=.4)
+add(beep(1760),1.9,g=.18); add(beep(1760),6.65,g=.18)
+add(click(),0.72,g=.5); add(click(),5.72,g=.5)
+add(chime(84),1.95,g=.20); add(chime(88),6.7,g=.20)
+add(whoosh(.5),2.75,g=.3); add(whoosh(.5),5.8,g=.3); add(whoosh(.6),6.95,g=.4)
+for k in range(24): add(click(),3.2+2.4*(k/24)**0.8,g=.12)
 add(chime(79),8.8,g=.16)
 mix=np.stack([L,R],1); x=np.arange(N)/sr
 mix*=(np.minimum(1,x/0.4)*np.minimum(1,(T-x)/0.8).clip(0))[:,None]
