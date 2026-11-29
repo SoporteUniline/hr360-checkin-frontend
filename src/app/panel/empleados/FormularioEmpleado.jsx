@@ -930,7 +930,7 @@ export default function FormularioEmpleado({
     ) : hayCambios ? (
       <span className="font-semibold text-estado-aviso-texto" data-sin-guardar data-estado-barra="sin-guardar">Tienes cambios sin guardar</span>
     ) : (
-      <span data-estado-barra="listo">{editar ? "Sin cambios" : "Llena los datos y guarda"}</span>
+      <span data-estado-barra="listo" className="max-sm:hidden">{editar ? "Sin cambios" : "Llena los datos y guarda"}</span>
     );
     return (
       <Form {...form}>
@@ -966,7 +966,7 @@ export default function FormularioEmpleado({
                   aviso={estadoBarra}
                   principal={soloLectura
                     ? { clave: "volver", texto: "Volver al empleado", onClick: () => router.push(volverA) }
-                    : { clave: "guardar", texto: "Guardar y ver empleado", onClick: alGuardar, cargando: isSubmitting }}
+                    : { clave: "guardar", etiqueta: "Guardar y ver empleado", texto: <span>Guardar<span className="max-sm:hidden"> y ver empleado</span></span>, onClick: alGuardar, cargando: isSubmitting }}
                   cancelar={soloLectura ? null : { onClick: cancelar, deshabilitado: isSubmitting }}
                   className="lg:px-10 lg:py-3.5"
                 />
