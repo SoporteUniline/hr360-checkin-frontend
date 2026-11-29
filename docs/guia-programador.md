@@ -64,7 +64,7 @@ Lo que se sumó después y también se sigue: las reglas puras en `src/lib/<modu
 | Asistencias | `app/panel/registro-asistencia/` | `hooks/useAsistencia*.js`, `lib/asistencia/` |
 | Reloj checador | `components/RelojChecador.jsx`, `components/Clock/` | `hooks/useRelojChecador.js`, `lib/reloj/` |
 | Contratos | `app/panel/contratos/` (`formulario/`, `[id]/`, `nuevo/`) | `lib/contratos/`, `lib/contratosApi.js` |
-| Vacaciones y permisos | `app/panel/vacaciones/`, `app/panel/permisos/` (alta y edición en página: `permisos/formulario/`, `nuevo/`, `[id]/editar/`) | `hooks/usePermisos*.js`, `lib/permisos/` |
+| Vacaciones y permisos | `app/panel/vacaciones/`, `app/panel/permisos/` (estilo ADAMIA: lista, detalle `[id]/`, alta y edición en página: `permisos/formulario/`, `nuevo/`, `[id]/editar/`) | `hooks/usePermisos*.js`, `lib/permisos/` |
 | Incidencias | `app/panel/incidencias/` | — |
 | Nómina y préstamos | `app/panel/nomina/`, `components/nomina/` | `lib/nomina/` |
 | Expediente | `app/panel/expediente/`, `components/expediente/` | `lib/expediente/`, `lib/expedienteApi.js` |
