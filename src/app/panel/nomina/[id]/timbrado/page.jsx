@@ -18,6 +18,7 @@ import TarjetaAdamia, { CajaBlanca } from "@/components/formulario/TarjetaAdamia
 import { descargar, mensajeError } from "@/components/nomina/comun";
 import Aviso from "@/components/nomina/AvisoTimbrado";
 import { MOTIVOS, accionesTimbre, agruparFaltantes, avance, dinero, estadoDe, fechaCorta, fechaHora, vigenciaCsd } from "@/lib/nomina/timbrado.mjs";
+import { RUTA_TIMBRES, UMBRAL_BAJO, miles, textoFaltan } from "@/lib/nomina/timbres.mjs";
 
 const get = (url) => axios.get(url).then((r) => r.data);
 
@@ -116,6 +117,7 @@ export default function TimbrarNomina() {
     refreshInterval: (d) => (d?.en_curso || d?.resumen?.pendientes ? 1500 : 0),
   });
   const [ocupado, setOcupado] = useState(false);
+  const [bajando, setBajando] = useState(null);
   const [cancelando, setCancelando] = useState(null);
   const volver = { href: `/panel/nomina/${id}`, texto: "Detalle de la nómina" };
 
@@ -125,11 +127,25 @@ export default function TimbrarNomina() {
       await axios.post(`/checador/nomina/timbrado/periodos/${id}/timbrar`);
       enqueueSnackbar("Timbrando los recibos uno por uno…", { variant: "info" });
     } catch (e) {
-      enqueueSnackbar(mensajeError(e, "No se pudo empezar el timbrado."), { variant: "error" });
+      // (29/11/2026) 402 SIN_TIMBRES: el saldo no alcanza para el lote (el servidor dice cuántos faltan).
+      enqueueSnackbar(mensajeError(e, "No se pudo empezar el timbrado."), { variant: e?.response?.data?.codigo === "SIN_TIMBRES" ? "warning" : "error" });
     } finally {
       setOcupado(false);
       mutate();
     }
+  };
+  // (29/11/2026) «Descargar todo (ZIP)»: una carpeta por persona con su XML y su PDF; y la vista previa del PDF con el logo.
+  const bajarZip = async () => {
+    setBajando("zip");
+    try { await descargar(axios, `/checador/nomina/timbrado/periodos/${id}/zip`, `Recibos-timbrados-N${id}.zip`); }
+    catch (e) { enqueueSnackbar(e?.response?.status === 404 ? "Esta nómina todavía no tiene recibos timbrados." : "No se pudo descargar el ZIP.", { variant: "error" }); }
+    finally { setBajando(null); }
+  };
+  const vistaPrevia = async () => {
+    setBajando("vista");
+    try { await descargar(axios, `/checador/nomina/timbrado/configuracion/${data.periodo.id_empresa}/vista-previa`, "vista-previa-recibo.pdf", true); }
+    catch { enqueueSnackbar("No se pudo abrir la vista previa del recibo.", { variant: "error" }); }
+    finally { setBajando(null); }
   };
 
   const sinConfigurar = error?.response?.data?.codigo === "FALTA_CONFIGURAR";
@@ -147,17 +163,33 @@ export default function TimbrarNomina() {
   const grupos = agruparFaltantes(data);
   const v = vigenciaCsd(data.csd);
   const enCurso = data.en_curso || resumen.pendientes > 0;
+  const t = data.timbres ?? {};
+  const sinTimbres = data.codigo_razon === "SIN_TIMBRES";
   return (
     <PaginaFormulario data-vista="timbrado-periodo" ancho="completo"
       encabezado={(
         <EncabezadoPagina completo volver={volver} titulo="Timbrar recibos"
           descripcion={`Nómina del ${fechaCorta(periodo.fecha_inicio)} al ${fechaCorta(periodo.fecha_fin)} · ${periodo.periodicidad} · CFDI de nómina ante el SAT`}
           junto={<EtiquetaEstado tono={resumen.total && resumen.timbrados === resumen.total ? "exito" : enCurso ? "info" : "neutro"}>{enCurso ? "Timbrando…" : avance(resumen)}</EtiquetaEstado>}
-          acciones={<Button size="lg" onClick={timbrar} disabled={!data.puede_timbrar || enCurso} loading={ocupado} aria-describedby={data.razon ? "razon-timbrar" : undefined}>Timbrar recibos</Button>}
+          acciones={(
+            <div className="flex flex-wrap items-center gap-2.5 max-sm:w-full">
+              <Button variant="outline" onClick={bajarZip} loading={bajando === "zip"} disabled={!resumen.timbrados} data-zip>Descargar todo (ZIP)</Button>
+              {sinTimbres && !enCurso ? <Button asChild variant="outline-brand" data-comprar><Link href={RUTA_TIMBRES}>Comprar timbres</Link></Button> : null}
+              <Button size="lg" onClick={timbrar} disabled={!data.puede_timbrar || enCurso} loading={ocupado} aria-describedby={data.razon ? "razon-timbrar" : undefined}>Timbrar recibos</Button>
+            </div>
+          )}
         />
       )}>
       <div className="grid gap-5">
-        {data.razon && !enCurso ? <div id="razon-timbrar" data-razon><Aviso tono={data.puede_timbrar ? "azul" : "ambar"} titulo="Por qué no se puede timbrar">{data.razon}</Aviso></div> : null}
+        {data.razon && !enCurso ? (
+          <div id="razon-timbrar" data-razon data-codigo={data.codigo_razon ?? undefined}>
+            <Aviso tono={data.puede_timbrar ? "azul" : "ambar"} titulo={sinTimbres ? textoFaltan(t.faltan) : "Por qué no se puede timbrar"}>
+              <p>{data.razon}</p>
+              {sinTimbres ? <p>Tienes {miles(t.saldo)} {t.saldo === 1 ? "timbre" : "timbres"}{t.apartados ? ` (${miles(t.apartados)} apartados por otro timbrado en curso)` : ""}. <Link href={RUTA_TIMBRES} className="font-semibold text-brand underline">Comprar timbres</Link></p> : null}
+            </Aviso>
+          </div>
+        ) : null}
+        {t.disponible && t.cobro_activo && !sinTimbres && t.saldo < UMBRAL_BAJO ? <Aviso titulo="Te quedan pocos timbres">Tienes {miles(t.saldo)}. <Link href={RUTA_TIMBRES} className="font-semibold text-brand underline">Comprar timbres</Link></Aviso> : null}
         {data.pac?.ambiente === "sandbox" ? <Aviso tono="azul" titulo="Ambiente de pruebas (sandbox)">Estos recibos no tienen validez ante el SAT.</Aviso> : null}
 
         <SeccionDetalle titulo="Avance" subtitulo="Un recibo a la vez; si uno falla, los demás sí se timbran" icono={Stamp} data-seccion="avance">
@@ -167,6 +199,7 @@ export default function TimbrarNomina() {
             <DatoDetalle etiqueta="Cancelados" valor={String(resumen.cancelados)} />
             <DatoDetalle etiqueta="Sello digital" valor={`${v.texto}${data.csd?.rfc ? ` · ${data.csd.rfc}` : ""}`} />
             <DatoDetalle etiqueta="Listos para timbrar" valor={String(data.listos)} />
+            {t.disponible ? <DatoDetalle etiqueta="Timbres disponibles" valor={`${miles(t.saldo)}${t.cobro_activo ? "" : " · el cobro aún no está activo"}`} data-saldo-periodo /> : null}
           </ListaDetalle>
         </SeccionDetalle>
 
@@ -188,7 +221,8 @@ export default function TimbrarNomina() {
           </TarjetaAdamia>
         ) : null}
 
-        <TarjetaAdamia titulo="Recibos" subtitulo="Estado ante el SAT de cada persona" icono={FileCheck2} data-seccion="recibos">
+        <TarjetaAdamia titulo="Recibos" subtitulo="Estado ante el SAT de cada persona. El PDF es el recibo de ADAMIA con el logo de tu empresa" icono={FileCheck2} data-seccion="recibos"
+          accion={<Button variant="outline-brand" onClick={vistaPrevia} loading={bajando === "vista"} data-vista-previa>Vista previa del PDF</Button>}>
           <CajaBlanca className="px-4 py-4 lg:px-5">
             {data.recibos.length ? (
               <ul className="grid">{data.recibos.map((r) => <Recibo key={r.id_recibo} r={r} cancelando={cancelando} setCancelando={setCancelando} alCambiar={() => mutate()} />)}</ul>

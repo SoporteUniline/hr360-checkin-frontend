@@ -66,7 +66,7 @@ Lo que se sumó después y también se sigue: las reglas puras en `src/lib/<modu
 | Contratos | `app/panel/contratos/` (`formulario/`, `[id]/`, `nuevo/`) | `lib/contratos/`, `lib/contratosApi.js` |
 | Vacaciones y permisos | `app/panel/vacaciones/`, `app/panel/permisos/` (estilo ADAMIA: lista, detalle `[id]/`, alta y edición en página: `permisos/formulario/`, `nuevo/`, `[id]/editar/`) | `hooks/usePermisos*.js`, `lib/permisos/` |
 | Incidencias | `app/panel/incidencias/` | — |
-| Nómina y préstamos | `app/panel/nomina/`, `components/nomina/` | `lib/nomina/` |
+| Nómina y préstamos | `app/panel/nomina/` (Resumen = dashboard en `/panel/nomina`, lista en `nominas/`, prenómina en `[id]`), `components/nomina/` | `lib/nomina/` (`resumen.mjs`: dashboard; `docs/nomina/dashboard.md`) |
 | Expediente | `app/panel/expediente/`, `components/expediente/` | `lib/expediente/`, `lib/expedienteApi.js` |
 | Reclutamiento | `app/panel/reclutamiento/`, `components/reclutamiento/` | `hooks/useReclutamiento.js` |
 | Actas administrativas | `app/panel/actas-administrativas/` (alta y edición en página, por pasos: `formulario/`, `nueva/`, `[id]/editar/`) | `hooks/useAdministrativeMinutes.js`, `lib/actasEstatus.mjs`, `lib/actas/` |

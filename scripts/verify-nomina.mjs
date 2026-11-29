@@ -55,6 +55,13 @@ async function rutas(ctx, usuario) {
       estado.periodos.push({ id: 5, id_empresa: 7, periodicidad: b.periodicidad, fecha_inicio: b.fecha_inicio, fecha_fin: b.fecha_fin, estado: "borrador", version: 1, empleados: 1, total_neto: 1600, total_transferencia: 1000, total_efectivo: 600, creado_por_nombre: "RH Prueba", recibos: [recibo()] });
       return ok({ ok: true, id: 5 }, 201);
     }
+    // (29/11/2026) Prenómina del detalle (GET de solo lectura; no es una acción del flujo).
+    if (p === "/checador/nomina/periodos/5/prenomina") {
+      const r = estado.periodos[0].recibos[0];
+      return ok({ ok: true, periodo: { id: 5, estado: estado.periodos[0].estado }, anterior: null, departamentos: ["Empaque"],
+        totales: { personas: 1, percepciones: r.total_percepciones, deducciones: 0, isr: 0, imss: 0, imss_patronal: 0, neto: r.neto, con_avisos: 0 },
+        filas: [{ id_recibo: 11, id_empleado: 15, nombre: "Ana Torres", puesto: "Empacadora", departamento: "Empaque", percepciones: r.total_percepciones, deducciones: 0, isr: 0, imss: 0, imss_patronal: 0, neto: r.neto, anterior_neto: null, diferencia: null, cambio: null, cambio_grande: false, nuevo: false, avisos: [] }] });
+    }
     const m = /^\/checador\/nomina\/periodos\/5(?:\/(\w+))?$/.exec(p);
     if (m) {
       const per = estado.periodos[0];
@@ -121,14 +128,16 @@ try {
   page.on("pageerror", (e) => errores.push(e.message));
 
   // 1) Lista vacía → nueva nómina semanal (fechas sugeridas) → detalle.
-  await page.goto(base + "/panel/nomina", { waitUntil: "domcontentloaded" });
+  // (29/11/2026) La lista de nóminas está en /panel/nomina/nominas (la entrada del módulo es el dashboard).
+  await page.goto(base + "/panel/nomina/nominas", { waitUntil: "domcontentloaded" });
   await page.getByText("Aún no hay nóminas.").waitFor({ timeout: 20000 });
   await page.getByRole("button", { name: "Nueva nómina" }).first().click();
   await page.getByRole("button", { name: "Crear y calcular" }).click();
   await page.waitForURL("**/panel/nomina/5");
   await page.getByRole("heading", { name: /Nómina del/ }).waitFor();
   await page.getByText("$1,600.00").first().waitFor();
-  // La tabla dice cuánto trabajó, faltas, retardos y horas extra (no solo el total).
+  // La tabla dice cuánto trabajó, faltas, retardos y horas extra (no solo el total). Está en la pestaña «Asistencia y pago».
+  await page.getByRole("tab", { name: "Asistencia y pago" }).click();
   await page.getByText("Asistencia del periodo").waitFor();
   const fila = page.getByRole("row", { name: /Ana Torres/ });
   for (const t of ["4 d", "34 h", "2 h", "4.67"]) assert.ok((await fila.innerText()).includes(t), `fila con ${t}`);
@@ -233,6 +242,7 @@ try {
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: "Autorizar y enviar recibos" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Autorizar" }).click();
+  await page.getByRole("tab", { name: "Asistencia y pago" }).click(); // el estado del envío está en esa tabla
   await page.getByText("Enviado").first().waitFor({ timeout: 5000 });
   assert.deepEqual(estado.posts.map((x) => [x.accion, x.rol]), [["enviar", "rh"], ["autorizar", "dueno"]]);
 
