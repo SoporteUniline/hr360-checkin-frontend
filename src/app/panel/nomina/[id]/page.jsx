@@ -127,25 +127,6 @@ export default function DetalleNomina() {
         <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Enviada al dueño de la cuenta para su autorización.</p>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-        <Kpi titulo="Personas" valor={recibos.length} nota={conAvisos ? `${conAvisos} con avisos por revisar` : "sin avisos"} />
-        <Kpi titulo="Neto a pagar" valor={dinero(periodo.total_neto)} clase="text-[#2c56e8]" />
-        <Kpi titulo="Por transferencia" valor={dinero(periodo.total_transferencia)} />
-        <Kpi titulo="En efectivo" valor={dinero(periodo.total_efectivo)} />
-      </div>
-
-      {(() => {
-        const suma = (k) => recibos.reduce((t, r) => t + (Number(r.datos?.resumen?.[k]) || 0), 0);
-        const extra = suma("minDobles") + suma("minTriples");
-        return (
-          <div className="grid grid-cols-3 gap-2 text-sm md:max-w-xl">
-            <Kpi titulo="Faltas" valor={suma("faltas")} clase={suma("faltas") ? "text-red-700" : "text-gray-900"} />
-            <Kpi titulo="Retardos" valor={suma("retardos")} nota="no descuentan sueldo" clase={suma("retardos") ? "text-amber-700" : "text-gray-900"} />
-            <Kpi titulo="Horas extra" valor={horas(extra)} nota={suma("minTriples") ? `${horas(suma("minTriples"))} al triple` : null} />
-          </div>
-        );
-      })()}
-
       <div className="flex flex-wrap gap-2">
         {a.recalcular ? <Button variant="outline" size="sm" disabled={ocupado} onClick={() => accion("calcular", {}, "Nómina recalculada con la asistencia actual.")}>Recalcular</Button> : null}
         {a.enviar ? <Button size="sm" disabled={ocupado || negativos > 0} onClick={() => setConfirmar("enviar")}>Enviar a autorizar</Button> : null}
@@ -161,6 +142,29 @@ export default function DetalleNomina() {
 
       <SelectorSuave etiqueta="Vista de la nómina" valor={vistaDetalle} alCambiar={setVistaDetalle}
         opciones={[{ valor: "prenomina", texto: "Prenómina" }, { valor: "asistencia", texto: "Asistencia y pago" }]} />
+      {/* (29/11/2026) Las tarjetas de asistencia y pago van solo en su pestaña: en «Prenómina» repetían personas y neto. */}
+      {vistaDetalle === "asistencia" ? (
+        <>
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+          <Kpi titulo="Personas" valor={recibos.length} nota={conAvisos ? `${conAvisos} con avisos por revisar` : "sin avisos"} />
+          <Kpi titulo="Neto a pagar" valor={dinero(periodo.total_neto)} clase="text-[#2c56e8]" />
+          <Kpi titulo="Por transferencia" valor={dinero(periodo.total_transferencia)} />
+          <Kpi titulo="En efectivo" valor={dinero(periodo.total_efectivo)} />
+        </div>
+
+        {(() => {
+          const suma = (k) => recibos.reduce((t, r) => t + (Number(r.datos?.resumen?.[k]) || 0), 0);
+          const extra = suma("minDobles") + suma("minTriples");
+          return (
+            <div className="grid grid-cols-3 gap-2 text-sm md:max-w-xl">
+              <Kpi titulo="Faltas" valor={suma("faltas")} clase={suma("faltas") ? "text-red-700" : "text-gray-900"} />
+              <Kpi titulo="Retardos" valor={suma("retardos")} nota="no descuentan sueldo" clase={suma("retardos") ? "text-amber-700" : "text-gray-900"} />
+              <Kpi titulo="Horas extra" valor={horas(extra)} nota={suma("minTriples") ? `${horas(suma("minTriples"))} al triple` : null} />
+            </div>
+          );
+        })()}
+        </>
+      ) : null}
       {vistaDetalle === "prenomina" ? (
         <Prenomina idPeriodo={id} filtroInicial={params.get("filtro") ?? ""} fechaInicio={periodo.fecha_inicio} alAbrir={(idRecibo) => setAbierto(idRecibo)} />
       ) : recibos.length === 0 ? (
