@@ -104,7 +104,7 @@ export default function RostroCelular({ idEmpleado, nombre, onRegistrado, onAbri
 
   if (sinMigracion) {
     return (
-      <p role="status" className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
+      <p role="status" className="rounded-seccion bg-suave p-3 text-cuerpo text-texto">
         «Continuar desde el celular» aún no está disponible (falta una actualización del sistema). Puedes registrar el rostro con la cámara de esta computadora.
       </p>
     );

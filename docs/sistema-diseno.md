@@ -91,7 +91,42 @@ escritorio (17 en celular), que es el mínimo de `scripts/lib/reglasDiseno.mjs`:
 - Reglas puras: `src/lib/permisos/detallePermiso.mjs` (prueba `scripts/test-permisos-lista.mjs`); en navegador
   `scripts/verify-permisos.mjs` (1920, 1366 y 390).
 
-Lo que sigue igual: `VentanaChica` (franja gris y campos de caja), las demás listas (tablas) y la ficha del empleado. Las
+**Empleados en estilo ADAMIA (29/11/2026, mismo molde que Contratos y Permisos; el dueño pidió que el formulario SIGA
+EN PESTAÑAS).** Alta, edición y detalle (la lista no se rediseñó, solo a dónde llevan sus acciones):
+- **Rutas**: `/panel/empleados/nuevo?empresa=&pestana=`, `/panel/empleados/[id]/editar?pestana=` y el detalle
+  `/panel/empleados/[id]`. En la lista, «Nuevo empleado» va al alta, el renglón al detalle y el lápiz a editar;
+  `/panel/empleados?id=` (búsqueda global, «Ver ficha» de otras pantallas) redirige al detalle (`&modo=editar`, a editar).
+  La ficha flotante desde otras pantallas (`components/empleado/FichaEmpleado.jsx`) sigue igual en ventana, con las
+  mismas pestañas y campos nuevos.
+- **Formulario** (`FormularioEmpleado.jsx` con `pagina`): `PaginaFormulario ancho="completo"`, encabezado sin franja,
+  pestañas ADAMIA (`formulario/PestanasFicha.jsx`: Personal · Trabajo · Checador y acceso · Pago · Documentos), cada
+  bloque en `formulario/SeccionFicha.jsx` (el marco de `TarjetaAdamia`), barra `enRenglon` con Cancelar y **«Guardar y ver
+  empleado»** que lleva al detalle. Reglas de las pestañas: un solo react-hook-form; cada pestaña se monta la primera vez
+  que se abre y se queda montada (oculta), así no se pierde lo capturado; al guardar con errores, círculo rojo con
+  cuántos en cada pestaña, aviso arriba con un botón por pestaña, salto a la **primera** pestaña con error y foco con
+  `prepararFocoCampo` (INC-012). Reglas puras: `src/lib/empleado/pestanasFicha.mjs` (`scripts/test-pestanas-ficha.mjs`).
+- **Barra siempre a la vista** (`formulario/BarraFijaFicha.jsx`): el `<main>` del panel lleva `overflow-hidden` y por eso la
+  barra `sticky` de los formularios en página NO se pega (en el contrato hay que bajar hasta el final). Aquí se fija a la
+  ventana con el ancho de la página (ResizeObserver). No se tocó el `<main>` para no cambiar todas las pantallas.
+- **Campos de shadcn en línea**: la ficha sigue usando `Input`, `Select` y `Textarea` de `components/ui` (con su lógica de
+  siempre). Dentro de `<VarianteControl.Provider value="linea">` (`src/components/ui/variante-control.js`) llevan
+  `data-variante="linea"` y `globals.css` los dibuja como `CampoFormulario variante="linea"` (línea gris abajo, azul al
+  enfocar, roja con error; 40/48 px). Fuera del proveedor no cambian.
+- **Catálogos** (`formulario/CampoLista.jsx` + `catalogosEmpleado.js`): unidad de negocio, puesto, departamento y estado
+  civil con `ListaConBuscador` y «+ Crear» en `VentanaAltaCatalogoEmpleado` (si la persona puede editar ese catálogo); la
+  ventana va FUERA del `<form>` de la ficha (si no, su «enviar» guardaría la ficha). Empresa, los tres responsables, el
+  turno y el banco (8 opciones) también con buscador. Se guarda lo mismo de antes (el nombre; los ids como número).
+- **Lo que se manda no cambió**: `scripts/verify-empleado-adamia.mjs` compara el POST y el PUT multipart contra
+  `scripts/fixtures/empleado-payload-antes.json`, capturado con la ficha anterior y las mismas capturas.
+- **Detalle** (`[id]/DetalleEmpleado.jsx`): foto, nombre, estado, «Puesto · Área · No. · desde…»; Credencial, Cambiar
+  contraseña y Editar (azul); banda «Esta persona necesita atención» solo con lo que se calcula con datos que ya llegan
+  (faltan RFC/CURP/NSS, sin rostro si checa con cara, contrato por vencer ≤ 30 días o vencido, sin contrato vigente;
+  `src/lib/empleado/detalleEmpleado.mjs`, `scripts/test-detalle-empleado.mjs`), cuatro `SeccionDetalle` (Datos personales ·
+  Puesto y organización · Jornada · Nómina y pago) y pestañas: Contactos de emergencia, Checador y rostro (consentimiento,
+  firma y PIN —RH nunca ve el PIN—, probar rostro, registrarlo desde el celular), Bonos y descuentos, Documentos y Campos
+  adicionales. El rostro con la cámara de la computadora se registra en Editar › Checador y acceso.
+
+Lo que sigue igual: `VentanaChica` (franja gris y campos de caja) y las demás listas (tablas). Las
 tarjetas viejas de detalle (`TarjetaDetalle`: préstamo, nómina, bonos, revisar sueldos) siguen como estaban; se migran a
 `SeccionDetalle` cuando el dueño lo pida.
 
@@ -473,7 +508,7 @@ archivo no puede tener más casos que los anotados; cuando migres uno, corre `no
 - `scripts/verify-diseno.mjs` (Playwright, 1440 y 390, backend simulado; `ANCHOS=1920,1366,390` para otros): contrato
   nuevo y editar en una sola hoja (índice, campos en línea de 40/48 px, columnas según el ancho de la tarjeta, resumen a la
   derecha o plegable, línea roja con error), alta de empleado (4
-  pestañas) y la ventana «Crear puesto». `ETAPA=antes` solo toma capturas para comparar antes y después.
+  pestañas, ahora en su página) y la ventana «Crear puesto». `ETAPA=antes` solo toma capturas para comparar antes y después.
 - `scripts/lib/reglasDiseno.mjs` tiene las medidas mínimas (`MINIMOS`): en escritorio botón ≥ 38 (ícono ≥ 36), campo ≥ 42,
   letra ≥ 16 (etiquetas, botones, pestañas y lo `data-chico`, ≥ 15); en celular botón ≥ 48, campo ≥ 48, letra ≥ 17. Los campos en línea (`data-variante="linea"`): ≥ 40 en
   escritorio y ≥ 48 en celular. La
@@ -501,6 +536,10 @@ archivo no puede tener más casos que los anotados; cuando migres uno, corre `no
   (`lib/formulario/rutaRegreso.mjs`). Sin él, regresa a la lista del módulo.
 - La lógica de negocio no cambió: los hooks son copia fiel de las ventanas. `PermisoDialog.jsx` y `NewActaModal.jsx`
   quedaron **sin uso** y se borran cuando el dueño lo confirme.
+
+**Empleado** (29/11/2026, estilo ADAMIA, por pestañas): `/panel/empleados/nuevo` y `/panel/empleados/[id]/editar`
+(`FormularioEmpleado` con `pagina`), detalle `/panel/empleados/[id]`. Ver §0. `NuevoEmpleado.jsx` (Dialog) y el viejo
+`DetalleEmpleado.jsx` de la carpeta `empleados/` ya no se usan; se borran cuando el dueño lo confirme.
 
 Lo demás: ver la lista por módulo en `scripts/candado-diseno.excepciones.json`.
 

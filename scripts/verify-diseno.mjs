@@ -152,28 +152,29 @@ try {
       assert.equal(await page.locator("[data-indice-secciones], [data-resumen-formulario], [data-resumen-plegable]").count(), 0, "editar: sin índice ni resumen");
     }
 
-    // 2. Alta de empleado (FormularioEmpleado).
+    // 2. Alta de empleado. (29/11/2026, estilo ADAMIA) Ya no se abre encima de la lista: es la página
+    //    /panel/empleados/nuevo, por pestañas, con campos «en línea» y «Guardar y ver empleado» (lo demás del alta, el
+    //    payload y el detalle los revisa scripts/verify-empleado-adamia.mjs).
     await page.goto(base + "/panel/empleados", { waitUntil: "domcontentloaded" });
     await page.getByRole("button", { name: movil ? /^Nuevo$/ : "Nuevo empleado" }).first().click({ timeout: 60000 });
+    await page.waitForURL(/\/panel\/empleados\/nuevo/, { timeout: 60000 });
     await page.getByRole("tab", { name: "Personal" }).waitFor({ timeout: 60000 });
     await dormir(600);
     await captura(page, `empleado-nuevo-${sufijo}`);
     if (!SOLO_CAPTURAS) {
-      const guardar = page.locator("[data-boton-guardar]:visible").first();
-      const g = await estilo(guardar);
-      assert.equal(g.fondo, AZUL, `empleado ${sufijo}: Registrar en azul`);
-      assert.ok(g.alto >= (movil ? 55.5 : 37.5), `empleado ${sufijo}: Registrar de ${movil ? 56 : 38} px (mide ${g.alto})`);
-      const titulos = await page.locator("[data-vista='ficha-empleado'] :is(h1,h2,h3)").evaluateAll((els) => els.filter((e) => e.offsetWidth).map((e) => getComputedStyle(e).fontWeight));
+      const barraEmp = page.locator("[data-barra-formulario]");
+      await revisarBotones(barraEmp, `empleado ${sufijo}`, { principal: "Guardar y ver empleado", movil });
+      const titulos = await page.locator("[data-vista='formulario-empleado'] :is(h1,h2,h3)").evaluateAll((els) => els.filter((e) => e.offsetWidth).map((e) => getComputedStyle(e).fontWeight));
       assert.ok(titulos.length && titulos.every((p) => p === "700"), `empleado ${sufijo}: títulos en 700 (${titulos})`);
-      const campoNombre = await estilo(page.locator("[data-vista='ficha-empleado'] input[data-control='campo']:visible").first());
-      assert.deepEqual([Math.round(campoNombre.alto), campoNombre.letra], movil ? [56, "18px"] : [42, "16px"], `empleado ${sufijo}: campos de 42/56 px con letra de 16/18`);
-      const enc = await estilo(page.locator("[data-encabezado-ficha]"));
-      assert.equal(enc.fondo, GRIS_FRANJA, `empleado ${sufijo}: encabezado gris`);
+      const campoNombre = await estilo(page.locator("[data-vista='formulario-empleado'] input[data-control='campo']:visible").first());
+      assert.deepEqual([Math.round(campoNombre.alto), campoNombre.letra], movil ? [48, "18px"] : [40, "16px"], `empleado ${sufijo}: campos en línea de 40/48 px con letra de 16/18`);
+      const enc = await estilo(page.locator("[data-encabezado-pagina]").first());
+      assert.equal(enc.fondo, "rgba(0, 0, 0, 0)", `empleado ${sufijo}: encabezado sin franja (estilo ADAMIA)`);
       // Las 4 pestañas del alta, cada una con las reglas del sistema de diseño.
       for (const pestana of ["Personal", "Trabajo", "Checador y acceso", "Pago"]) {
         await page.getByRole("tab", { name: pestana }).click();
         await dormir(700);
-        await revisarDiseno(page, movil, `empleado alta · ${pestana} ${sufijo}`, "[data-vista='ficha-empleado']");
+        await revisarDiseno(page, movil, `empleado alta · ${pestana} ${sufijo}`, "[data-vista='formulario-empleado']");
       }
       await page.getByRole("tab", { name: "Personal" }).click();
     }

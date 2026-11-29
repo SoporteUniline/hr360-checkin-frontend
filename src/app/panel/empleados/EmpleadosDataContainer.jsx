@@ -21,6 +21,8 @@ export default function EmpleadosDataContainer({
   estado,
   setPage,
   abrirFormulario,
+  // (29/11/2026) El lápiz «Editar» de cada renglón va a /panel/empleados/[id]/editar.
+  editarEmpleado,
   fechaDesde,
   resetFilters,
   visibleColumns,
@@ -139,7 +141,8 @@ export default function EmpleadosDataContainer({
           camposConfigurados={camposConfigurados}
           empleados={empleados}
           filterOptionsRows={filterOptionsRows}
-          abrirFormulario={abrirFormulario} // 🔑
+          abrirFormulario={abrirFormulario}
+          editarEmpleado={editarEmpleado}
           mutate={mutate}
           page={page}
           limit={limit}

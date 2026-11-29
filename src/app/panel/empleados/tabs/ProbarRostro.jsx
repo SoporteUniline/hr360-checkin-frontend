@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import useSWR from "swr";
 import { ScanFace } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import axios from "@/lib/axios";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useCapturaRostro } from "@/components/rostro/useCapturaRostro";
@@ -60,9 +61,9 @@ export default function ProbarRostro({ idEmpleado, nombre, tieneRostro, sinGuard
   const sinReferencia = !cargando && abierto && !referencia.current;
   return (
     <div className="mt-2 grid gap-2" data-probar-rostro>
-      {estado.detalle ? <p className="text-xs text-slate-500" data-rostro-detalle>{estado.detalle}</p> : null}
+      {estado.detalle ? <p data-chico className="text-ayuda text-texto-secundario" data-rostro-detalle>{estado.detalle}</p> : null}
       <button type="button" onClick={abrir}
-        className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 hover:bg-slate-50">
+        className={`${buttonVariants({ variant: "outline" })} w-full`}>
         <ScanFace className="size-4" aria-hidden="true" />Probar rostro
       </button>
 
