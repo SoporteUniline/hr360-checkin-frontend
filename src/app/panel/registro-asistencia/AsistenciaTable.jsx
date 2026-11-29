@@ -6,6 +6,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { porcentajeDeFilas } from "@/lib/asistencia/porcentajeAsistencia.mjs";
 import LocalClockRows from '@/components/Clock/LocalClockRows';
 import AsistenciaRow from "./AsistenciaRow";
 import { Button } from "@/components/ui/button";
@@ -986,15 +987,9 @@ export default function AsistenciaTable({
               )) : groupedRows ? (
                 groupedRows.map(([groupName, rows]) => {
                   const isCollapsed = collapsedGroups.has(groupName);
-                  const porcentajeAsistencia =
-                    rows.length > 0
-                      ? Math.round(
-                          (rows.filter((r) => r.estadoAsistencia !== "Ausente")
-                            .length /
-                            rows.length) *
-                            100,
-                        )
-                      : 0;
+                  // (29/11/2026) Días trabajados ÷ días que tenía que venir: el descanso y el festivo no cuentan y las
+                  // justificadas no lo bajan (src/lib/asistencia/porcentajeAsistencia.mjs, misma regla que el servidor).
+                  const porcentajeAsistencia = porcentajeDeFilas(rows).porcentaje;
                   return (
                     <Fragment key={groupName}>
                       <TableRow
@@ -1021,7 +1016,7 @@ export default function AsistenciaTable({
                             </span>
                             {agrupar !== "estado" && !porSituacion && (
                               <span className="ml-auto text-xs font-bold text-blue-600">
-                                {porcentajeAsistencia}% asistencia
+                                {porcentajeAsistencia == null ? "Sin días laborables" : `${porcentajeAsistencia}% asistencia`}
                               </span>
                             )}
                           </div>
