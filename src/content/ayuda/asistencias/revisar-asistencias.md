@@ -4,10 +4,10 @@ resumen: En Asistencias consultas el historial de checadas de cualquier periodo,
 modulo: asistencias
 audiencia: [rh, dueno]
 pantallas: [/panel/registro-asistencia]
-palabras: [asistencias, historial, registro de asistencia, exportar, excel, pdf, matriz, filtros, rango de fechas, agrupar, columnas, vistas guardadas, presentes, ausencias, tardanzas]
+palabras: [asistencias, historial, registro de asistencia, exportar, excel, pdf, matriz, filtros, rango de fechas, agrupar, agrupar por niveles, por año, por mes, por empleado, columnas, vistas guardadas, presentes, ausencias, tardanzas]
 orden: 10
-actualizado: 2026-11-27
-fuentes: [src/app/panel/registro-asistencia/page.jsx, src/app/panel/registro-asistencia/ResumenAsistencia.jsx, src/app/panel/registro-asistencia/AsistenciaTable.jsx, src/app/panel/registro-asistencia/AsistenciaRow.jsx, src/app/panel/registro-asistencia/AsistenciaMatriz.jsx, src/app/panel/registro-asistencia/AsistenciaDataContainer.jsx, src/app/panel/registro-asistencia/MobileAsistenciaView.jsx, src/components/filtros/RangoFechasModal.jsx, src/components/tabla/VistasGuardadas.jsx, src/components/tabla/ColumnasSelector.jsx]
+actualizado: 2026-11-30
+fuentes: [src/app/panel/registro-asistencia/page.jsx, src/app/panel/registro-asistencia/ResumenAsistencia.jsx, src/app/panel/registro-asistencia/AsistenciaTable.jsx, src/app/panel/registro-asistencia/AsistenciaRow.jsx, src/app/panel/registro-asistencia/AsistenciaMatriz.jsx, src/app/panel/registro-asistencia/AsistenciaDataContainer.jsx, src/app/panel/registro-asistencia/MobileAsistenciaView.jsx, src/app/panel/registro-asistencia/AgruparNiveles.jsx, src/app/panel/monitor/comunes.jsx, src/lib/asistencia/agruparNiveles.mjs, src/components/filtros/RangoFechasModal.jsx, src/components/tabla/VistasGuardadas.jsx, src/components/tabla/ColumnasSelector.jsx]
 ---
 
 ## Para qué sirve
@@ -59,9 +59,24 @@ La banda de arriba muestra el **porcentaje de asistencia del periodo** y una bar
 ## Cómo buscar, agrupar y ordenar
 
 - **Buscar empleado...**: escribe parte del nombre.
-- **Agrupar**: Sin agrupar, **Situación de hoy** (solo si estás viendo hoy: «Requieren atención», «Trabajando», «Ya salieron»…), Unidad de negocio, Departamento, Tipo de registro o Estado. Cada grupo se puede plegar con su flecha.
+- **Agrupar**: agrupa por **niveles** (ver abajo). Con el periodo «Hoy», si no has elegido nada, la tabla se divide por **Situación de hoy** («Requieren atención», «Trabajando», «Ya salieron»…).
 - **Ordenar y filtrar por columna**: los encabezados con flechas ordenan; los que tienen un triángulo abren un filtro por valor (por ejemplo, solo un departamento).
 - **Limpiar**: quita todos los filtros y regresa a hoy.
+
+## Cómo agrupar por niveles
+
+Puedes agrupar hasta en **tres niveles**, por ejemplo primero por **Año**, luego por **Empleado** y luego por **Tipo de registro**:
+
+1. Toca **Agrupar**.
+2. Toca los campos en el orden que quieras: **Empleado**, **Día**, **Mes** («Noviembre 2026»), **Año**, **Año-Mes** («2026 · Noviembre»), **Unidad de negocio**, **Departamento**, **Tipo de registro** o **Estado** (con «Hoy», también **Situación de hoy**). Un campo elegido ya no se ofrece otra vez.
+3. Con las flechas **subir** y **bajar** cambias el orden; con la **✕** quitas un nivel. **Sin agrupar** los quita todos.
+
+Cada grupo muestra cuántos registros tiene y su **% de asistencia** (días que trabajó entre los días que tenía que venir; si nadie tenía que venir dice «Sin días laborables»). Las fechas van de la más reciente a la más antigua y los nombres en orden alfabético.
+
+- Con **Situación de hoy** se usan los colores del [Monitor](/ayuda/monitor/usar-el-monitor): un punto en cada grupo (rojo «Requieren atención», verde trabajando o en comida, gris azulado «Por entrar», gris claro «Ya salieron», violeta «No laboran hoy») y el círculo con las iniciales de cada persona del color de su grupo. Con otros campos el círculo va en gris.
+- La **flecha** de cada grupo lo pliega o despliega. Arriba de la tabla, **Plegar todo**, **Hasta …** (por ejemplo «Hasta Empleado») y **Desplegar todo** pliegan por nivel.
+- Se agrupa **todo el periodo**, aunque la tabla esté en páginas de 10: mientras se agrupa no hay páginas.
+- Tu elección se recuerda en ese navegador y también se guarda con **Guardar vista actual**.
 
 ## Qué significa cada columna
 
@@ -121,7 +136,7 @@ La **Matriz** muestra empleados contra días, con una letra por día: **P** pres
 
 ## En el celular
 
-En el celular, Asistencias se ve por día: flechas para cambiar de día, una barra de búsqueda, chips para filtrar (Todos, Presentes, Tarde…) y una tarjeta por persona con su entrada y salida. El botón del embudo abre más filtros. Toca a una persona para ver su detalle.
+En el celular, Asistencias se ve por día: flechas para cambiar de día, una barra de búsqueda, chips para filtrar (Todos, Presentes, Tarde…) y una tarjeta por persona con su entrada y salida. El botón del embudo abre más filtros. Toca a una persona para ver su detalle. El botón de las capas (junto al embudo) abre **Agrupar** en una hoja de abajo, con los mismos niveles que en la computadora.
 
 ![Asistencias en el celular con tarjetas por persona](/ayuda/capturas/asistencias/asistencias-celular.webp "En el celular cada persona es una tarjeta con su entrada y su salida")
 
@@ -146,7 +161,8 @@ Ahora vive aquí: las horas extra se autorizan en el reloj de cada día (botón 
 ## Qué pasa si…
 
 - **…el servidor no entrega el periodo completo al exportar:** no se descarga un archivo incompleto; verás «No se pudo exportar: no se descargó el periodo completo. Intenta de nuevo.».
-- **…eliges «Situación de hoy» y luego cambias a otro día:** esa agrupación solo existe para hoy; elige otra.
+- **…eliges «Situación de hoy» y luego cambias a otro día:** esa agrupación solo existe para hoy; se quita sola y los demás niveles se conservan.
+- **…no se pudo descargar todo el periodo para agrupar:** verás un aviso en ámbar; los grupos y su % solo cuentan la página que ves.
 - **…una fila es de un día festivo o domingo:** la columna Día lo indica y el pago especial lo calcula el sistema; no se puede editar a mano.
 
 ## Relacionado

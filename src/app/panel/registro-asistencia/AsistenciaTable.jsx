@@ -6,7 +6,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { porcentajeDeFilas } from "@/lib/asistencia/porcentajeAsistencia.mjs";
 import LocalClockRows from '@/components/Clock/LocalClockRows';
 import AsistenciaRow from "./AsistenciaRow";
 import { Button } from "@/components/ui/button";
@@ -15,7 +14,7 @@ import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 import timezone from "dayjs/plugin/timezone";
 import { useEmpresaTimezone } from "@/context/AuthContext";
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import HeaderMultiFilter from "@/components/tabla/HeaderMultiFilter";
 import ActiveFilterChips from "@/components/tabla/ActiveFilterChips";
 import { ArrowUpDown, ArrowUp, ArrowDown, ChevronDown } from "lucide-react";
@@ -36,7 +35,12 @@ import {
 import { FIJA_RELOJ, derechaEstado, derechaMotivo, fijaEstado, fijaMotivo } from "./columnasFijas";
 import { permisoFila } from "@/lib/asistencia/tiposGoce.mjs";
 import { estadoMotivo, textoColumnaEstado } from "@/lib/asistencia/quePasoMotivo.mjs";
-import { AGRUPAR_SITUACION, agruparPorSituacion } from "@/lib/asistencia/situacionHoy.mjs";
+import { AGRUPAR_SITUACION } from "@/lib/asistencia/situacionHoy.mjs";
+import {
+  SIN_PORCENTAJE, aplanarArbol, armarArbol, normalizarNiveles, rutasDelNivel, textoPorcentaje, textoRegistros,
+} from "@/lib/asistencia/agruparNiveles.mjs";
+import { BarraPlegado } from "./AgruparNiveles";
+import { PUNTO_GRUPO } from "@/app/panel/monitor/comunes";
 
 // ExcelJS (~900 KB) se descarga y evalúa solo al exportar, no al entrar a Asistencias (27/11/2026, rendimiento en celular).
 const cargarExportador = () => import("@/utils/exportExcelJS").then((m) => m.exportToExcel);
@@ -109,7 +113,10 @@ export default function AsistenciaTable({
   setPage,
   visibleColumns,
   onRowClick,
+  // (30/11/2026) Niveles de «Agrupar» (["anio", "empleado", "tipo"]; un texto viejo vale como un nivel).
   agrupar = null,
+  // ¿Ya llegó TODO el periodo para agrupar? "completo" | "cargando" | "error" (ver AsistenciaDataContainer).
+  periodoEstado = "completo",
   footer = null,
   soloHorasExtra = false,
   soloSinComida = false,
@@ -138,7 +145,6 @@ export default function AsistenciaTable({
   const [correccionSeleccionada, setCorreccionSeleccionada] = useState([]);
   const [estadoAsistenciaSeleccionado, setEstadoAsistenciaSeleccionado] =
     useState([]);
-  const [collapsedGroups, setCollapsedGroups] = useState(() => new Set());
 
   // Visibilidad de columnas: si `visibleColumns` viene (no vacío) manda sobre
   // `mostrarCamposExtras`; si no, se conserva el comportamiento actual.
@@ -372,10 +378,14 @@ export default function AsistenciaTable({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasActiveHeaderFilters, filtrados, page, limit, filteredRowsAll, ordenarExtras, sortConfig?.sortOrder]);
 
-  // Agrupación de los renglones YA calculados para la página (no altera
-  // filtrado ni paginación). Conserva el orden de aparición.
+  // (30/11/2026) Agrupar por niveles (src/lib/asistencia/agruparNiveles.mjs). Se agrupa TODO el periodo con los filtros
+  // de columna (filteredRowsAll), no solo la página: con páginas de 10 los grupos y su % serían falsos. Si el periodo
+  // completo no se pudo descargar, se agrupa la página y se avisa.
   // «Situación de hoy» cambia con la hora (alguien pasa de «Por entrar» a «No ha llegado»): se recalcula cada minuto.
-  const porSituacion = agrupar === AGRUPAR_SITUACION;
+  const niveles = useMemo(() => normalizarNiveles(agrupar), [agrupar]);
+  const clavesNiveles = niveles.join(">");
+  const agrupando = niveles.length > 0;
+  const porSituacion = niveles.includes(AGRUPAR_SITUACION);
   const [ahoraMs, setAhoraMs] = useState(() => Date.now());
   useEffect(() => {
     if (!porSituacion) return undefined;
@@ -383,45 +393,29 @@ export default function AsistenciaTable({
     const t = setInterval(() => setAhoraMs(Date.now()), 60000);
     return () => clearInterval(t);
   }, [porSituacion]);
-  const groupedRows = useMemo(() => {
-    if (!agrupar) return null;
-    if (porSituacion) return agruparPorSituacion(displayedRows, fallbackTimezone, ahoraMs);
-    const getGroupName = (registro) => {
-      switch (agrupar) {
-        case "unidad":
-          return (
-            registro.unidad_negocio ||
-            registro.sucursal ||
-            registro.empresa_nombre ||
-            "Sin unidad"
-          );
-        case "departamento":
-          return registro.departamento || "Sin departamento";
-        case "tipo":
-          return registro.tipo_registro_nombre || "Sin tipo";
-        case "estado":
-          return estadoFila(registro).texto || "Sin estado";
-        default:
-          return "Sin grupo";
-      }
-    };
-    const map = new Map();
-    for (const registro of displayedRows) {
-      const name = getGroupName(registro);
-      if (!map.has(name)) map.set(name, []);
-      map.get(name).push(registro);
-    }
-    return [...map.entries()];
-  }, [agrupar, displayedRows, porSituacion, fallbackTimezone, ahoraMs]);
+  const ordenFechas = sortConfig?.sortBy === "fecha" && sortConfig?.sortOrder === "asc" ? "asc" : "desc";
+  const soloPagina = periodoEstado === "error";
+  const filasAgrupadas = useMemo(() => {
+    if (!agrupando || periodoEstado === "cargando") return null;
+    if (soloPagina) return displayedRows;
+    return ordenarExtras ? ordenarPorHorasExtra(filteredRowsAll, { zonaDe, orden: sortConfig.sortOrder }) : filteredRowsAll;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [agrupando, periodoEstado, soloPagina, displayedRows, filteredRowsAll, ordenarExtras, sortConfig?.sortOrder]);
+  const arbol = useMemo(
+    () => (filasAgrupadas ? armarArbol(filasAgrupadas, niveles, { ordenFechas, zona: fallbackTimezone, ahoraMs }) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [filasAgrupadas, clavesNiveles, ordenFechas, fallbackTimezone, porSituacion ? ahoraMs : 0],
+  );
+  // Grupos plegados (por ruta). Al cambiar los niveles todo vuelve a verse desplegado.
+  const [plegados, setPlegados] = useState(() => new Set());
+  useEffect(() => { setPlegados(new Set()); }, [clavesNiveles]);
+  const renglones = useMemo(() => (arbol ? aplanarArbol(arbol, plegados) : null), [arbol, plegados]);
 
-  const toggleGroup = (name) => {
-    setCollapsedGroups((prev) => {
+  const toggleGroup = (ruta) => {
+    setPlegados((prev) => {
       const next = new Set(prev);
-      if (next.has(name)) {
-        next.delete(name);
-      } else {
-        next.add(name);
-      }
+      if (next.has(ruta)) next.delete(ruta);
+      else next.add(ruta);
       return next;
     });
   };
@@ -642,7 +636,7 @@ export default function AsistenciaTable({
   };
   // Selección para acciones masivas (casilla en cada fila). Solo filas que siguen cargadas.
   const filasSeleccionadas = readOnly ? [] : optionSourceRows.filter((r) => seleccionados.has(r.id));
-  const visiblesSeleccionables = readOnly ? [] : (displayedRows ?? []).filter((r) => r?.id != null);
+  const visiblesSeleccionables = readOnly ? [] : ((agrupando && filasAgrupadas) || displayedRows || []).filter((r) => r?.id != null);
   const marcadasVisibles = visiblesSeleccionables.filter((r) => seleccionados.has(r.id)).length;
   const todasVisiblesMarcadas = visiblesSeleccionables.length > 0 && marcadasVisibles === visiblesSeleccionables.length;
   const alternarVisibles = (v) => setSeleccionados((prev) => {
@@ -651,8 +645,10 @@ export default function AsistenciaTable({
     return s;
   });
 
-  const renderAsistenciaRow = (reg) => (
+  // grupoMonitor: color del círculo de iniciales (el del Monitor si se agrupa por «Situación de hoy»; null = gris neutro).
+  const renderAsistenciaRow = (reg, grupoMonitor = null) => (
     <AsistenciaRow
+      grupoMonitor={grupoMonitor}
       indiceFestivos={indiceFestivos}
       key={reg.id}
       registro={reg}
@@ -800,6 +796,23 @@ export default function AsistenciaTable({
           ]}
           onClearAll={clearAllTableFilters}
         />
+
+        {agrupando ? (
+          <div className="flex flex-col gap-2 border-b border-slate-100 px-4 py-2.5 sm:px-5 lg:flex-row lg:items-center lg:justify-between" data-aviso-agrupado>
+            <BarraPlegado
+              niveles={niveles}
+              onPlegarHasta={(nivel) => setPlegados(rutasDelNivel(arbol, nivel))}
+              onDesplegar={() => setPlegados(new Set())}
+            />
+            <p className={`text-[14px] ${soloPagina ? "font-semibold text-estado-aviso-texto" : "text-slate-600"}`} role={soloPagina ? "alert" : undefined}>
+              {periodoEstado === "cargando"
+                ? "Cargando todo el periodo para agrupar…"
+                : soloPagina
+                  ? "No se pudo cargar todo el periodo: los grupos y su % solo cuentan esta página."
+                  : `Agrupado con ${textoRegistros(filasAgrupadas?.length ?? 0)} del periodo.`}
+            </p>
+          </div>
+        ) : null}
 
         <div className="overflow-x-auto [scrollbar-color:#cbd5e1_transparent] [scrollbar-width:thin]">
           <Table>
@@ -975,7 +988,13 @@ export default function AsistenciaTable({
             </TableHeader>
             <TableBody>
               <LocalClockRows events={localEvents} columns={visibleColumnCount} timezone={userTimezone} />
-              {displayedRows.length === 0 ? (localEvents.length ? null : (
+              {agrupando && periodoEstado === "cargando" ? (
+                <TableRow>
+                  <TableCell colSpan={visibleColumnCount} className="py-12 text-center text-[15px] text-slate-500" data-cargando-periodo>
+                    Cargando todo el periodo para agrupar…
+                  </TableCell>
+                </TableRow>
+              ) : (renglones ? renglones.length === 0 : displayedRows.length === 0) ? (localEvents.length ? null : (
                 <TableRow>
                   <TableCell
                     colSpan={visibleColumnCount}
@@ -984,56 +1003,19 @@ export default function AsistenciaTable({
                     No hay registros para los filtros seleccionados.
                   </TableCell>
                 </TableRow>
-              )) : groupedRows ? (
-                groupedRows.map(([groupName, rows]) => {
-                  const isCollapsed = collapsedGroups.has(groupName);
-                  // (29/11/2026) Días trabajados ÷ días que tenía que venir: el descanso y el festivo no cuentan y las
-                  // justificadas no lo bajan (src/lib/asistencia/porcentajeAsistencia.mjs, misma regla que el servidor).
-                  const porcentajeAsistencia = porcentajeDeFilas(rows).porcentaje;
-                  return (
-                    <Fragment key={groupName}>
-                      <TableRow
-                        data-grupo={groupName}
-                        aria-expanded={!isCollapsed}
-                        onClick={() => toggleGroup(groupName)}
-                        className="cursor-pointer select-none border-b border-slate-100 bg-blue-50/40 hover:bg-blue-50/60"
-                      >
-                        <TableCell
-                          colSpan={visibleColumnCount}
-                          className="py-2"
-                        >
-                          <div className="flex items-center gap-2">
-                            <ChevronDown
-                              className={`h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 ${
-                                isCollapsed ? "-rotate-90" : ""
-                              }`}
-                            />
-                            <span className="text-[13px] font-semibold text-slate-800">
-                              {groupName}
-                            </span>
-                            <span className="text-xs text-slate-400" data-grupo-cuenta>
-                              {porSituacion ? `· ${rows.length}` : `· ${rows.length} empleado${rows.length === 1 ? "" : "s"}`}
-                            </span>
-                            {agrupar !== "estado" && !porSituacion && (
-                              <span className="ml-auto text-xs font-bold text-blue-600">
-                                {porcentajeAsistencia == null ? "Sin días laborables" : `${porcentajeAsistencia}% asistencia`}
-                              </span>
-                            )}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                      {!isCollapsed && rows.map(renderAsistenciaRow)}
-                    </Fragment>
-                  );
-                })
+              )) : renglones ? (
+                renglones.map((r) => (r.tipo === "fila" ? renderAsistenciaRow(r.fila, r.grupoMonitor) : (
+                  <EncabezadoGrupo key={r.grupo.ruta} grupo={r.grupo} plegado={r.plegado} grupoMonitor={r.grupoMonitor} columnas={visibleColumnCount}
+                    onAlternar={() => toggleGroup(r.grupo.ruta)} />
+                )))
               ) : (
-                displayedRows.map(renderAsistenciaRow)
+                displayedRows.map((reg) => renderAsistenciaRow(reg))
               )}
             </TableBody>
           </Table>
         </div>
 
-        {footer && (
+        {footer && !(agrupando && !soloPagina) && (
           <div className="border-t border-slate-100 bg-white">
             {footer}
           </div>
@@ -1048,5 +1030,46 @@ export default function AsistenciaTable({
         />
       )}
     </>
+  );
+}
+
+// (30/11/2026) Encabezado de un grupo (por niveles): sangría según el nivel, flecha para plegar (botón con aria-expanded,
+// también con teclado), número de registros y % de asistencia del grupo (porcentajeDeFilas; null → «Sin días laborables»).
+// El texto queda fijo a la izquierda al desplazar la tabla a lo ancho.
+const SANGRIA = ["pl-0", "pl-6", "pl-12"];
+const FONDO_NIVEL = ["bg-slate-100/80", "bg-slate-50", "bg-white"];
+// (30/11/2026) Agrupado por «Situación de hoy»: punto del color de su grupo en el Monitor (PUNTO_GRUPO).
+function EncabezadoGrupo({ grupo, plegado, grupoMonitor = null, columnas, onAlternar }) {
+  const conPorcentaje = !SIN_PORCENTAJE.has(grupo.campo);
+  return (
+    <TableRow
+      data-grupo={grupo.etiqueta}
+      data-nivel={grupo.nivel}
+      data-ruta={grupo.ruta}
+      className={`cursor-pointer select-none border-b border-slate-200 hover:bg-slate-100 ${FONDO_NIVEL[grupo.nivel] ?? "bg-white"}`}
+      onClick={onAlternar}
+    >
+      <TableCell colSpan={columnas} className="py-1.5">
+        <div className={`sticky left-3 inline-flex max-w-[calc(100vw-4rem)] items-center gap-2 ${SANGRIA[grupo.nivel] ?? "pl-12"}`}>
+          <button
+            type="button"
+            aria-expanded={!plegado}
+            aria-label={`${plegado ? "Desplegar" : "Plegar"} ${grupo.etiqueta}`}
+            onClick={(e) => { e.stopPropagation(); onAlternar(); }}
+            className="inline-flex size-9 shrink-0 items-center justify-center rounded-full text-slate-500 hover:bg-white hover:text-slate-900"
+          >
+            <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${plegado ? "-rotate-90" : ""}`} aria-hidden="true" />
+          </button>
+          {grupoMonitor ? <span aria-hidden="true" data-punto-grupo={grupoMonitor} className={`size-2.5 shrink-0 rounded-full ${PUNTO_GRUPO[grupoMonitor]}`} /> : null}
+          <span className={`text-[15px] text-slate-900 ${grupo.nivel === 0 ? "font-bold" : "font-semibold"}`}>{grupo.etiqueta}</span>
+          <span className="whitespace-nowrap text-[14px] text-slate-600" data-grupo-cuenta>· {textoRegistros(grupo.total)}</span>
+          {conPorcentaje ? (
+            <span className="whitespace-nowrap rounded-full bg-estado-info px-2.5 py-0.5 text-[14px] font-semibold text-estado-info-texto" data-grupo-porcentaje>
+              {textoPorcentaje(grupo.porcentaje)}
+            </span>
+          ) : null}
+        </div>
+      </TableCell>
+    </TableRow>
   );
 }

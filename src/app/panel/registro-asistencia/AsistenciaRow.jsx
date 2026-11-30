@@ -11,6 +11,7 @@ import { FIJA_RELOJ, derechaEstado, derechaMotivo, fijaEstado, fijaMotivo } from
 import CeldaObservaciones from "./CeldaObservaciones";
 import CeldasControlHorasExtra from "./CeldasControlHorasExtra";
 import { NombreEmpleado } from "@/components/empleado/FichaEmpleado";
+import { Avatar, TONO_GRUPO } from "@/app/panel/monitor/comunes";
 import { useEmpresaTimezone } from "@/context/AuthContext";
 import { calcularResumenJornada, formatearMinutos } from "@/utils/asistenciaHoras";
 import { minutosDescanso } from "@/lib/asistencia/jornada.mjs";
@@ -43,6 +44,9 @@ export default function AsistenciaRow({
   seleccion = null,
   control = null,
   onAbrirReloj = null,
+  // (30/11/2026) Círculo de iniciales como en el Monitor: clave de su grupo del Monitor (agrupado por «Situación de hoy»)
+  // → su color; null → gris neutro (sin agrupar o con otros campos). undefined → sin círculo (otras pantallas).
+  grupoMonitor = undefined,
 }) {
   const fallbackTimezone = useEmpresaTimezone(empresaActiva);
   const userTimezone = registro.zona_horaria || fallbackTimezone;
@@ -108,6 +112,10 @@ export default function AsistenciaRow({
                 onClick={(e) => e.stopPropagation()}
                 className="mr-2.5 h-4 w-4 cursor-pointer align-middle accent-blue-600"
               />
+            ) : null}
+            {grupoMonitor !== undefined ? (
+              <Avatar registro={registro} tono={TONO_GRUPO[grupoMonitor] ?? "neutro"} data-avatar-grupo={grupoMonitor ?? "neutro"}
+                className="mr-2.5 inline-grid size-[30px] align-middle text-[12px]" />
             ) : null}
             <NombreEmpleado id={registro.id_empleado}>{registro.nombre} {registro.apellido_paterno}</NombreEmpleado>
           </TableCell>
