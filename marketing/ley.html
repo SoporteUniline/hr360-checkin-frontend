@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Adamia Ley 2027</title>
+<style>
+@font-face{font-family:I;font-weight:500;src:url(node_modules/@fontsource/inter/files/inter-latin-500-normal.woff2)}
+@font-face{font-family:I;font-weight:600;src:url(node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2)}
+@font-face{font-family:I;font-weight:700;src:url(node_modules/@fontsource/inter/files/inter-latin-700-normal.woff2)}
+@font-face{font-family:I;font-weight:800;src:url(node_modules/@fontsource/inter/files/inter-latin-800-normal.woff2)}
+@font-face{font-family:I;font-weight:900;src:url(node_modules/@fontsource/inter/files/inter-latin-900-normal.woff2)}
+@font-face{font-family:M;font-weight:500;src:url(node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2)}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body,#st{width:1080px;height:1920px;overflow:hidden;background:#fff;font-family:I,sans-serif;color:#0B1220}
+#st{position:relative}
+#brand{position:absolute;left:90px;top:150px;display:flex;align-items:center;gap:18px;z-index:5}
+#brand img{height:56px}#brand span{font-weight:600;letter-spacing:.2em;font-size:30px;color:#4B5563}
+.g{background-image:linear-gradient(135deg,#2BBAFF,#4F7BFF,#7C5CFF,#2BBAFF);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent}
+.rg{background:linear-gradient(95deg,#DC2626,#F97316);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sc{position:absolute;left:90px;right:90px;top:270px;bottom:330px;display:flex;flex-direction:column;justify-content:center}
+.eyebrow{font-family:M;font-weight:500;font-size:26px;letter-spacing:.14em;color:#4F6BFF;text-transform:uppercase;margin-bottom:22px;display:flex;align-items:center;gap:14px}
+.eyebrow:before{content:"";width:12px;height:12px;border-radius:50%;background:#2BBAFF}
+.eyebrow.rd{color:#DC2626}.eyebrow.rd:before{background:#DC2626}
+h1{font-weight:900;font-size:104px;line-height:1.02;letter-spacing:-.045em}
+.l{display:block;overflow:hidden;padding-bottom:12px;margin-bottom:-12px}.l>span{display:inline-block}
+.card{background:#fff;border:1px solid #E2E8F0;border-radius:32px;box-shadow:0 40px 90px rgba(15,23,42,.12);position:relative}
+.beam{position:absolute;inset:-4px;border-radius:36px;padding:4px;pointer-events:none;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+/* S1 barras */
+.chart{margin-top:80px;height:760px;display:flex;align-items:flex-end;gap:26px;padding:40px 40px 0}
+.bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.bar .v{font-size:44px;font-weight:800;letter-spacing:-.03em;margin-bottom:14px}
+.bar .b{width:100%;border-radius:22px 22px 8px 8px;background:#E0E7FF;transform-origin:bottom}
+.bar.on .b{background:linear-gradient(180deg,#4F7BFF,#2563EB)}
+.bar .y{font-family:M;font-size:28px;color:#64748B;margin-top:16px}
+.bar.on .y{color:#2563EB;font-weight:700}
+.tag{position:absolute;padding:14px 24px;border-radius:999px;background:#0B1220;color:#fff;font-size:30px;font-weight:700}
+/* S2 multa */
+.multa{margin-top:70px;padding:50px 56px}
+.multa small{display:block;font-size:30px;color:#64748B;font-weight:600}
+.multa .n{font-size:150px;font-weight:900;letter-spacing:-.05em;line-height:1.05;margin-top:10px}
+.multa .p{font-size:34px;color:#475569;margin-top:6px}
+.reg{margin-top:34px;padding:34px 40px;display:flex;flex-direction:column;gap:20px}
+.rr{display:flex;align-items:center;gap:22px;font-size:36px;font-weight:600}
+.rr i{width:54px;height:54px;border-radius:50%;background:#16A34A;display:grid;place-items:center;flex:none}
+.rr span.h{margin-left:auto;font-family:M;font-size:34px;color:#334155}
+/* S3 semana */
+.wk{margin-top:70px;padding:46px 46px 40px}
+.wk small{font-size:28px;color:#64748B;font-weight:600}
+.stack{display:flex;height:110px;border-radius:22px;overflow:hidden;background:#F1F5F9;margin-top:22px}
+.stack i{display:block;height:100%}
+.leg{display:flex;justify-content:space-between;margin-top:26px}
+.leg div{font-size:28px;color:#475569;font-weight:600}
+.leg b{display:block;font-size:56px;font-weight:900;letter-spacing:-.03em}
+.rules{display:flex;flex-wrap:wrap;gap:16px;margin-top:34px}
+.rules span{padding:16px 26px;border-radius:999px;background:#F1F5F9;font-size:30px;font-weight:700;color:#0F172A}
+/* S4 reporte */
+.rep{margin-top:60px;padding:40px 40px 30px}
+.rep .hd{display:flex;justify-content:space-between;align-items:center}
+.rep .hd b{font-size:40px;font-weight:800;letter-spacing:-.02em}
+.badge{padding:10px 20px;border-radius:999px;font-size:26px;font-weight:700}
+.row{display:grid;grid-template-columns:2fr 1.3fr .9fr .9fr;gap:10px;align-items:center;padding:22px 0;border-top:1px solid #F1F5F9;font-size:30px}
+.row.h{font-size:20px;font-weight:700;color:#64748B;text-transform:uppercase;letter-spacing:.06em;border:0}
+.pp{display:flex;align-items:center;gap:16px}.pp span{width:60px;height:60px;border-radius:50%;color:#fff;display:grid;place-items:center;font-weight:800;font-size:22px}
+/* fin */
+.end{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 90px 140px}
+.end h1{font-size:112px}
+.end .sub{font-size:42px;font-weight:600;color:#5B6785;margin-top:32px}
+.endbar{display:flex;align-items:center;gap:26px;margin-top:80px}.endbar img{height:120px}.endbar span{font-weight:600;font-size:56px;letter-spacing:.22em;color:#4B5563}
+.btn{display:inline-block;margin-top:52px;padding:30px 60px;border-radius:999px;background:linear-gradient(95deg,#2BBAFF,#4F7BFF,#7C5CFF);color:#fff;font-size:46px;font-weight:800;align-self:flex-start;position:relative;overflow:hidden;box-shadow:0 16px 44px rgba(79,123,255,.35)}
+.btn .shim{position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.6) 50%,transparent 65%);background-size:250% 100%}
+.fuente{position:absolute;left:90px;right:90px;bottom:250px;font-size:22px;color:#94A3B8}
+</style></head><body>
+<div id="st">
+  <div id="brand"><img src="mark.png"><span>ADAMIA</span></div>
+
+  <section class="sc" data-s="0,3.4">
+    <div class="eyebrow" data-t="0.1">Reforma LFT · DOF 1 may 2026</div>
+    <h1><span class="l"><span data-t="0.15" data-a="m">La jornada baja</span></span><span class="l"><span class="g" data-t="0.35" data-a="m">a 40 horas.</span></span></h1>
+    <div class="card chart" data-t="0.4" data-a="up">
+      <div class="beam"></div>
+      <div class="bar" id="b0"><span class="v">48 h</span><i class="b" style="height:100%" data-h="0.7"></i><span class="y">2026</span></div>
+      <div class="bar on" id="b1"><span class="v">46 h</span><i class="b" style="height:87.5%" data-h="0.95"></i><span class="y">2027</span></div>
+      <div class="bar" id="b2"><span class="v">44 h</span><i class="b" style="height:75%" data-h="1.2"></i><span class="y">2028</span></div>
+      <div class="bar" id="b3"><span class="v">42 h</span><i class="b" style="height:62.5%" data-h="1.45"></i><span class="y">2029</span></div>
+      <div class="bar" id="b4"><span class="v">40 h</span><i class="b" style="height:50%" data-h="1.7"></i><span class="y">2030</span></div>
+      <div class="tag" data-t="2.1" data-a="pop" style="left:120px;top:-34px">El primer ajuste: 2027</div>
+    </div>
+  </section>
+
+  <section class="sc" data-s="3.4,6.6">
+    <div class="eyebrow rd" data-t="3.5">Desde el 1 de enero de 2027</div>
+    <h1><span class="l"><span data-t="3.55" data-a="m">Registro digital</span></span><span class="l"><span class="rg" data-t="3.75" data-a="m">obligatorio.</span></span></h1>
+    <div class="card multa" data-t="3.9" data-a="up"><small>Multa por no registrar la jornada</small><div class="n"><span style="font-size:70px;color:#64748B">250 a </span><span class="rg" id="uma">0</span><span style="font-size:60px"> UMA</span></div><div class="p">hasta <b>$586,550</b> con la UMA de 2026</div></div>
+    <div class="card reg" data-t="4.6" data-a="up">
+      <div class="rr" data-t="4.9" data-a="up"><i><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>Entrada registrada<span class="h">8:57</span></div>
+      <div class="rr" data-t="5.2" data-a="up"><i><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>Salida a comer<span class="h">14:00</span></div>
+      <div class="rr" data-t="5.5" data-a="up"><i><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>Salida registrada<span class="h">18:02</span></div>
+    </div>
+  </section>
+
+  <section class="sc" data-s="6.6,10.6">
+    <div class="eyebrow" data-t="6.7">Horas extra en 2027</div>
+    <h1><span class="l"><span data-t="6.75" data-a="m">¿Al doble</span></span><span class="l"><span class="g" data-t="6.95" data-a="m">o al triple?</span></span></h1>
+    <div class="card wk" data-t="7.1" data-a="up"><small>Una semana de Ana · 59 h trabajadas</small>
+      <div class="stack"><i id="s1" style="background:#2563EB"></i><i id="s2" style="background:#F59E0B"></i><i id="s3" style="background:#DC2626"></i></div>
+      <div class="leg"><div><b style="color:#2563EB"><span id="n1">0</span> h</b>ordinarias</div><div><b style="color:#D97706"><span id="n2">0</span> h</b>al doble</div><div><b style="color:#DC2626"><span id="n3">0</span> h</b>al triple</div></div>
+    </div>
+    <div class="rules"><span data-t="9.0" data-a="pop">Máx. 4 h extra al día</span><span data-t="9.2" data-a="pop">Máx. 4 días por semana</span><span data-t="9.4" data-a="pop">Máx. 12 h por día</span></div>
+  </section>
+
+  <section class="sc" data-s="10.6,13.0">
+    <div class="eyebrow" data-t="10.7">ADAMIA lo calcula solo</div>
+    <h1><span class="l"><span data-t="10.75" data-a="m">Cada semana,</span></span><span class="l"><span class="g" data-t="10.95" data-a="m">sin Excel.</span></span></h1>
+    <div class="card rep" data-t="11.1" data-a="up"><div class="beam"></div>
+      <div class="hd"><b>Reporte de horas</b><span class="badge" style="background:#EFF6FF;color:#1D4ED8">Límite 2027: 46 h</span></div>
+      <div class="row h"><span>Persona</span><span>Trabajadas</span><span>Doble</span><span>Triple</span></div>
+      <div class="row" data-t="11.4" data-a="up"><div class="pp"><span style="background:#e11d48">AT</span><b>Ana Torres</b></div><span>59 h</span><b style="color:#D97706">9 h</b><b style="color:#DC2626">4 h</b></div>
+      <div class="row" data-t="11.55" data-a="up"><div class="pp"><span style="background:#0ea5e9">CR</span><b>Carlos Ruiz</b></div><span>50 h</span><b style="color:#D97706">4 h</b><span>—</span></div>
+      <div class="row" data-t="11.7" data-a="up"><div class="pp"><span style="background:#7c3aed">LG</span><b>Lucía Gómez</b></div><span>46 h</span><span>—</span><span>—</span></div>
+    </div>
+  </section>
+
+  <div class="end" data-s="13.0,99">
+    <div class="eyebrow" data-t="13.05">Ley 2027</div>
+    <h1><span class="l"><span data-t="13.1" data-a="m">Prepara</span></span><span class="l"><span data-t="13.22" data-a="m">tu empresa</span></span><span class="l"><span class="g" data-t="13.34" data-a="m">hoy.</span></span></h1>
+    <div class="sub" data-t="13.6">Jornada, registro y horas extra, según la ley.</div>
+    <div class="endbar" data-t="13.8" data-a="up"><img src="mark.png"><span>ADAMIA</span></div>
+    <div class="btn" data-t="14.0" data-a="pop">adamia.com.mx<span class="shim"></span></div>
+  </div>
+  <div class="fuente" data-t="0.5">Reforma a la LFT publicada en el DOF el 1 de mayo de 2026. Datos de ejemplo.</div>
+</div>
+<script>
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), seg=(t,a,d)=>clamp((t-a)/d);
+const eOut=x=>1-Math.pow(1-x,3), eIn=x=>x*x*x, eInOut=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+const eBack=x=>{const c=1.70158,c3=c+1;return 1+c3*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+const $=id=>document.getElementById(id);
+const scs=[...document.querySelectorAll('[data-s]')];
+function render(t){
+  for(const sc of scs){const [a,b]=sc.dataset.s.split(',').map(Number); const vis=t>=a&&t<b; sc.style.display=vis?'flex':'none'; if(!vis)continue;
+    const out=clamp((t-(b-0.35))/0.35); sc.style.opacity=1-eOut(out); sc.style.transform=`translateY(${-50*eInOut(out)}px)`; sc.style.filter=out>0?`blur(${out*12}px)`:'';
+    sc.querySelectorAll('[data-t]').forEach(el=>{const p=seg(t,+el.dataset.t,0.6), a=el.dataset.a;
+      if(a==='m'){el.style.transform=`translateY(${(1-eOut(p))*110}%)`}
+      else if(a==='pop'){el.style.transform=`scale(${.6+.4*eBack(p)})`;el.style.opacity=clamp(p*1.6)}
+      else if(a==='up'){el.style.transform=`translateY(${(1-eOut(p))*60}px)`;el.style.opacity=clamp(p*1.6);el.style.filter=p<1?`blur(${(1-p)*8}px)`:''}
+      else {el.style.opacity=clamp(p*1.6)}});
+  }
+  document.querySelectorAll('.bar .b').forEach(b=>{b.style.transform=`scaleY(${eOut(seg(t,+b.dataset.h,0.8))})`});
+  document.querySelectorAll('.bar .v').forEach((v,i)=>{v.style.opacity=seg(t,0.9+0.25*i,0.4)});
+  $('uma').textContent=Math.round(5000*eOut(seg(t,4.1,1.3))).toLocaleString('en-US');
+  const w1=eInOut(seg(t,7.4,1.0)), w2=eInOut(seg(t,8.3,0.6)), w3=eInOut(seg(t,8.85,0.5));
+  $('s1').style.width=(46/59*100*w1)+'%'; $('s2').style.width=(9/59*100*w2)+'%'; $('s3').style.width=(4/59*100*w3)+'%';
+  $('n1').textContent=Math.round(46*w1); $('n2').textContent=Math.round(9*w2); $('n3').textContent=Math.round(4*w3);
+  document.querySelectorAll('.g').forEach(e=>e.style.backgroundPosition=`${(t*22)%200}% 50%`);
+  const ang=(t*95)%360; document.querySelectorAll('.beam').forEach(b=>b.style.background=`conic-gradient(from ${ang}deg,transparent 0deg,transparent 250deg,#2BBAFF 300deg,#7C5CFF 345deg,transparent 360deg)`);
+  document.querySelectorAll('.shim').forEach(e=>e.style.backgroundPosition=`${200-((t*70)%250)}% 0`);
+  $('brand').style.opacity=clamp(t/0.3)*(1-seg(t,12.8,0.3));
+}
+window.render=render; window.TMAP=T=>T; render(0);
+</script></body></html>
