@@ -1,5 +1,7 @@
 "use client";
 
+import { cargarListadoEmpleados } from "@/lib/fetcher";
+import { demoCompartida } from "@/lib/demo-compartida.mjs";
 import { useEffect, useMemo, useState } from "react";
 import axios from "@/lib/axios";
 import {
@@ -42,7 +44,9 @@ export default function AsignarEmpleadosDialog({
         setCargando(true);
 
         const [empleadosResponse, asignadosResponse] = await Promise.all([
-          axios.get(
+          demoCompartida
+            ? cargarListadoEmpleados(`/checador/empleados?empresa=${idEmpresa}&estado=Activo`).then((data) => ({ data }))
+            : axios.get(
             `${process.env.NEXT_PUBLIC_RUTA_BACKEND}/checador/empleados`,
             {
               params: {
@@ -63,7 +67,9 @@ export default function AsignarEmpleadosDialog({
           ? empleadosResponse.data.data
           : [];
 
-        const listaAsignados = Array.isArray(asignadosResponse.data?.empleados)
+        const listaAsignados = Array.isArray(asignadosResponse.data)
+          ? asignadosResponse.data
+          : Array.isArray(asignadosResponse.data?.empleados)
           ? asignadosResponse.data.empleados
           : [];
 

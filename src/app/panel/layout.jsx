@@ -1,8 +1,12 @@
+import { redirect } from "next/navigation";
+import { demoCompartida, demoCookie } from "@/lib/demo-compartida.mjs";
+import { datosVisita } from "@/lib/demo-servidor.mjs";
+import { AuthVisita } from "@/context/AuthContext";
+import VisitaDemo from "@/app/demo/VisitaDemo";
 import { cache } from "react";
 import { AppSidebar } from "../../components/Sidebar/app-sidebar";
 import { SiteHeader } from "../../components/Sidebar/site-header";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
-import { checkSubscriptionDirect } from "@/lib/db-queries";
 import { cookies, headers } from "next/headers";
 import SubscriptionRequiredView from "@/components/SubscriptionRequiredView";
 import { FichaEmpleadoProvider } from "@/components/empleado/FichaEmpleado";
@@ -20,11 +24,36 @@ const RUTAS_SIN_RESTRICCION = ["/panel/mi-suscripcion", "/panel/seguridad"];
 
 // Cachea por request/argumento
 const getSubscriptionStatus = cache(async (userId, idEmpresa) => {
-  return await checkSubscriptionDirect(userId, idEmpresa);
+  const { checkSubscriptionDirect } = await import("@/lib/db-queries");
+  return checkSubscriptionDirect(userId, idEmpresa);
 });
 
 export default async function LayoutPanel({ children }) {
   const cookieStore = await cookies();
+  if (demoCompartida) {
+    const visita = datosVisita(cookieStore.get(demoCookie)?.value);
+    if (!visita) redirect("/demo");
+    const { id_usuario, id_empresa, nombre, correo, zona_horaria, empresas_detalle = [] } = visita.datos;
+    const perfil = {
+      id_usuario, id_empresa, nombre, correo, zona_horaria, tipo_usuario: "Recruiter",
+      empresas: [id_empresa],
+      empresas_detalle: empresas_detalle.map(({ id_empresa, nombre, zona_horaria }) => ({ id_empresa, nombre, zona_horaria })),
+    };
+    return (
+      <AuthVisita perfil={perfil} id={visita.datos.visitaId}>
+        <SidebarProvider>
+          <CuerpoDesbloqueado />
+          <AppSidebar variant="inset" />
+          <SidebarInset>
+            <SiteHeader><VisitaDemo vence={visita.vence} id={visita.datos.visitaId} identidad={visita.datos.identidad} /></SiteHeader>
+            <div className="panel-modules-content flex flex-1 flex-col p-5 text-sm text-gray-900">
+              {children}
+            </div>
+          </SidebarInset>
+        </SidebarProvider>
+      </AuthVisita>
+    );
+  }
   const token = cookieStore.get(nombreCookieSesion)?.value;
   const headersList = await headers();
   const pathname = headersList.get("x-pathname") || "";

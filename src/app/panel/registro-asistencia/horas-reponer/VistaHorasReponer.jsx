@@ -6,6 +6,7 @@
 //   Registrar reposición → PUT /checador/horas-extra/empleado/:id (forma «Reposición de tiempo por tiempo»)
 //   Rebajar / Condonar    → POST /checador/cuenta-horas/:id/cierres · Deshacer → POST /checador/cuenta-horas/cierres/:id/deshacer
 //   Cancelar un permiso   → PATCH /checador/solicitudes-permiso/:id/estado { estado: "Cancelado" }
+import { demoCompartida } from "@/lib/demo-compartida.mjs";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import useSWR from "swr";
@@ -31,7 +32,7 @@ export const urlPorReponer = (idEmpresa) => `/checador/cuenta-horas/por-reponer?
 
 // Lo comparten la pestaña (número de personas) y la vista: misma clave de SWR, una sola petición.
 export function usePorReponer(idEmpresa, activo = true) {
-  return useSWR(activo && idEmpresa ? urlPorReponer(idEmpresa) : null, fetcherWithToken,
+  return useSWR(!demoCompartida && activo && idEmpresa ? urlPorReponer(idEmpresa) : null, fetcherWithToken,
     { revalidateOnFocus: false, shouldRetryOnError: false, keepPreviousData: true });
 }
 

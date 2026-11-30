@@ -10,6 +10,7 @@
 //   canal no ha dado señales (el backend manda «ping» cada 30 s).
 // Todo pasa por el refrescador único (lib/asistencia/refrescoAsistencias.js): revalida todas las claves que dependen de
 // las asistencias, junta ráfagas y no recarga mientras hay una edición con cambios sin guardar.
+import { demoCompartida } from "@/lib/demo-compartida.mjs";
 import { useEffect, useRef } from "react";
 import { useSnackbar } from "notistack";
 import { useAuth } from "@/context/AuthContext";
@@ -23,7 +24,7 @@ const SONDEO_REVISION_MS = 15000; // cada cuánto se revisa si toca el sondeo (e
 // romper a quien lo pase.
 export default function useRefrescoChecadas(idEmpresa, _mutate, { avisar = true } = {}) {
   const { dataUser } = useAuth();
-  const canal = empresasDelCanal(idEmpresa, dataUser?.empresas);
+  const canal = demoCompartida ? null : empresasDelCanal(idEmpresa, dataUser?.empresas);
   const { enqueueSnackbar } = useSnackbar();
   const ultimoAviso = useRef(0);
   const ultimoPing = useRef(null);
@@ -67,6 +68,17 @@ export default function useRefrescoChecadas(idEmpresa, _mutate, { avisar = true 
 
   // Respaldo: volver a la pestaña y sondeo ligero mientras se ve.
   useEffect(() => {
+    if (demoCompartida) {
+      const revisarDemo = () => {
+        if (document.visibilityState === "visible" && navigator.onLine) refrescador.avisar("sondeo");
+      };
+      const intervalo = setInterval(revisarDemo, 10000);
+      document.addEventListener("visibilitychange", revisarDemo);
+      return () => {
+        clearInterval(intervalo);
+        document.removeEventListener("visibilitychange", revisarDemo);
+      };
+    }
     if (!canal) return undefined;
     const montado = Date.now();
     const alCambiarVisibilidad = () => {

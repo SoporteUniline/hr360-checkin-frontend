@@ -84,7 +84,7 @@ export default function PantallaKiosco({
     rostro: <PanelRostro onNoReconoce={onNoReconoce} compacto={celular} />,
     qr: <PanelQR onAbrirQR={onAbrirQR} registrando={registrando} compacto={celular} />,
   }[metodo];
-  const selector = <SelectorMetodo metodo={metodo} onCambiar={onCambiarMetodo} compacto={celular} />;
+  const selector = onCambiarMetodo && <SelectorMetodo metodo={metodo} onCambiar={onCambiarMetodo} compacto={celular} />;
   const comer = <TarjetaVoyAComer {...voyAComer} compacto={celular} />;
   // «Últimos»: con Código en pantallas bajas no cabe junto al teclado; se esconde para no desplazar.
   const tarjetaUltimos = (className = "") => ultimos && (

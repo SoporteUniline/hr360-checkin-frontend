@@ -2,6 +2,7 @@
 // Módulos activos de la sesión. Arranca con lo que mandó /users/verify/token (llega
 // junto con el usuario: el menú no parpadea) y se refresca con /checador/modulos/activos cuando RH cambia algo.
 // Mientras no hay datos (servidor viejo o Admin) no se filtra nada. La verdad está en el servidor (403 MODULO_INACTIVO).
+import { demoCompartida } from "@/lib/demo-compartida.mjs";
 import useSWR, { mutate } from "swr";
 import axios from "@/lib/axios";
 import { useAuth } from "@/context/AuthContext";
@@ -13,7 +14,7 @@ const opciones = { revalidateOnFocus: false, revalidateIfStale: false, dedupingI
 
 export function useModulosActivos() {
   const { dataUser, modulosSesion, isAuthChecked } = useAuth();
-  const consulta = dataUser && dataUser.tipo_usuario !== "Admin";
+  const consulta = !demoCompartida && dataUser && dataUser.tipo_usuario !== "Admin";
   const llave = consulta ? [CLAVE_ACTIVOS, dataUser.id_usuario, dataUser.id_empleado ?? null] : null;
   // Con lo de la sesión no se vuelve a pedir al montar; solo cuando alguien llama refrescarModulos().
   const { data } = useSWR(llave, () => axios.get(CLAVE_ACTIVOS).then((r) => r.data), {

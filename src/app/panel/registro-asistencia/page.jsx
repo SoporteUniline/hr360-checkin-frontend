@@ -1,6 +1,7 @@
 // src/app/panel/registro-asistencia/page.jsx
 "use client";
 
+import { demoCompartida } from "@/lib/demo-compartida.mjs";
 import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
@@ -59,7 +60,7 @@ const PESTANAS = [
   ["reponer", "Horas por reponer", "Quién te debe horas de permisos y qué hacer con ellas"],
 ];
 // Pestaña que abre el enlace (?vista=reponer | horas); lo demás abre Registros.
-const VISTAS_URL = ["reponer", "horas"];
+const VISTAS_URL = demoCompartida ? [] : ["reponer", "horas"];
 // Formato de Registros: tabla (con filtros por columna y exportar) o matriz (personas × días).
 const FORMATOS = [["lista", "Tabla", List], ["matriz", "Matriz", Grid3x3]];
 function FormatoRegistros({ vista, onElegir, movil = false }) {
@@ -82,7 +83,7 @@ function PestanasAsistencia({ vista, onElegir, movil = false, conteos = {} }) {
   return (
     <div role="tablist" aria-label="Vistas de asistencia"
       className={`gap-1 rounded-[10px] bg-[#e8ebf3] p-1 ${movil ? "grid grid-cols-3" : "inline-flex"}`}>
-      {PESTANAS.map(([clave, texto, ayuda]) => {
+      {PESTANAS.slice(0, demoCompartida ? 1 : PESTANAS.length).map(([clave, texto, ayuda]) => {
         const activa = clave === "registros" ? vista === "lista" || vista === "matriz" : vista === clave;
         const n = Number(conteos[clave]) || 0;
         return (
@@ -121,7 +122,7 @@ export default function ControlAsistencia() {
   const searchParams = useSearchParams();
   const router = useRouter();
   // Enlaces viejos a «Hoy / En vivo» (?vista=envivo): esa vista ahora es el Monitor.
-  const aMonitor = esVistaEnVivo(searchParams.get("vista"));
+  const aMonitor = !demoCompartida && esVistaEnVivo(searchParams.get("vista"));
   useEffect(() => {
     if (aMonitor) router.replace(RUTA_MONITOR);
   }, [aMonitor, router]);
@@ -155,7 +156,7 @@ export default function ControlAsistencia() {
   const [page, setPage] = useState(1);
   // Escritorio arranca en "Todos los registros": se ve el periodo completo y los
   // filtros por columna se aplican sobre todo. Celular conserva páginas de 500.
-  const [limit, setLimit] = useState(LIMITE_TODOS);
+  const [limit, setLimit] = useState(demoCompartida ? 100 : LIMITE_TODOS);
   const [filtroEmpleado, setFiltroEmpleado] = useState(
     searchParams.get("empleado") || "",
   );
@@ -241,7 +242,7 @@ export default function ControlAsistencia() {
   // al nuevo límite.
   useEffect(() => {
     setPage(1);
-    setLimit(isMobile ? 500 : LIMITE_TODOS);
+    setLimit(demoCompartida ? 100 : isMobile ? 500 : LIMITE_TODOS);
   }, [isMobile]);
 
   // «Registrar asistencia masiva» ya no está en Asistencias: lo reemplazan «Marcar como…» y «Cargar horario

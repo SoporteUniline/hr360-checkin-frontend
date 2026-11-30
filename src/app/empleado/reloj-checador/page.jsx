@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import RelojChecador from "@/components/RelojChecador";
 import Navbar from "@/components/Navbar";
 import Link from "next/link";
+import { demoCompartida } from "@/lib/demo-compartida.mjs";
 
 export default function EmpleadoInicioPage() {
   const { dataUser, isLoggedIn } = useAuth();
@@ -82,9 +83,10 @@ export default function EmpleadoInicioPage() {
     return (
       <>
         {/* En celular solo el reloj: la vuelta al inicio queda en el menú de la franja. */}
-        <div className="hidden md:block"><Navbar /></div>
+        {!demoCompartida && <div className="hidden md:block"><Navbar /></div>}
         <div className="md:pt-14">
           <Link href="/empleado/panel/inicio" className="hidden md:flex min-h-12 items-center bg-white px-5 font-semibold text-blue-700">← Volver a mi inicio</Link>
+          {demoCompartida && <p className="p-3 text-sm">Código ficticio {dataUser.identidad === "jefe" ? "9101" : "9103"}</p>}
           <RelojChecador
             idEmpresa={dataUser.id_empresa}
             modoEmpleado={true}

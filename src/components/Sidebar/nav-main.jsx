@@ -1,4 +1,5 @@
 "use client";
+import { demoCompartida, paginasDemo } from "@/lib/demo-compartida.mjs";
 import {
   SidebarGroup,
   SidebarGroupContent,
@@ -770,18 +771,27 @@ export function NavMain({ consulta = "" } = {}) {
   // Módulos por empresa: fuera lo que la empresa no tiene activo. Llega junto con la sesión (sin parpadeo).
   const { activos, opciones: opcionesModulo } = useModulosActivos();
   // (16/12/2026) Usuario con acceso: fuera lo que no tiene permiso de ver y lo que es solo del dueño.
-  const grupos = filtrarGruposPorPermisos(filtrarGrupos(menuGroups, activos, opcionesModulo), permisosSesion);
+  const gruposPermitidos = filtrarGruposPorPermisos(filtrarGrupos(menuGroups, activos, opcionesModulo), permisosSesion);
+  const grupos = demoCompartida
+    ? gruposPermitidos.map((grupo) => ({
+        ...grupo,
+        items: grupo.items.map((item) =>
+          item.url === "/seleccionar-reloj" ? { ...item, url: "/panel/reloj-demo" } : item,
+        ),
+      }))
+    : gruposPermitidos;
   // «Monitor de mi equipo» solo para jefes (lo decide el servidor con la sesión).
   const { esJefe } = useMonitorEquipo();
   // «Mis encuestas» de RH o dueño: solo con ficha de empleado (si no, el servidor responde SIN_FICHA y no se muestra).
-  const misEncuestas = useMisEncuestas(effectiveRole === "Recruiter");
+  const misEncuestas = useMisEncuestas(!demoCompartida && effectiveRole === "Recruiter");
   const contadorDe = (item) => (item.url === RUTA_MIS_ENCUESTAS ? misEncuestas.pendientes : 0);
   const itemsInicio = dashboardItems.filter((item) =>
-    rutaPermitida(item.url, activos, opcionesModulo) && rutaPermitidaAcceso(item.url, permisosSesion) && (!item.soloJefe || esJefe) && (!item.soloConFicha || misEncuestas.conFicha));
-  const vistasEvaluacion = useMenuEvaluaciones(dataUser, effectiveRole === "Recruiter" && rutaPermitida("/panel/evaluaciones", activos, opcionesModulo));
+    (!demoCompartida || paginasDemo.has(item.url)) && rutaPermitida(item.url, activos, opcionesModulo) && rutaPermitidaAcceso(item.url, permisosSesion) && (!item.soloJefe || esJefe) && (!item.soloConFicha || misEncuestas.conFicha));
+  const vistasEvaluacion = useMenuEvaluaciones(dataUser, !demoCompartida && effectiveRole === "Recruiter" && rutaPermitida("/panel/evaluaciones", activos, opcionesModulo));
   // Rol, app nativa (sin «Mi suscripción») y, en Evaluaciones, los permisos del servidor. Mientras no se
   // saben se muestran por rol, salvo «Por responder», que solo aparece si hay evaluaciones asignadas.
   const itemVisible = (item) => {
+    if (demoCompartida && item.url && !paginasDemo.has(item.url)) return false;
     if (item.rol && item.rol !== effectiveRole) return false;
     if (isNative && item.url === "/panel/mi-suscripcion") return false;
     const v = item.vistaEvaluacion;

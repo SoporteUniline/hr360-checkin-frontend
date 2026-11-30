@@ -36,14 +36,20 @@ export function parametrosPeriodo(f = {}) {
 
 // Pide el total y luego todos los registros. Devuelve { registros, total, completo }.
 // `completo` es false si el backend devolvió menos registros de los que reportó.
-export async function cargarPeriodoCompleto(fetcher, filtros) {
+export async function cargarPeriodoCompleto(fetcher, filtros, limite = Infinity) {
   if (!filtros?.idEmpresa) return { registros: [], total: 0, completo: true };
   const params = parametrosPeriodo(filtros);
   const conteo = await fetcher(`/checador/asistencias?${params.toString()}`);
   const total = Number(conteo?.total || 0);
   if (total === 0) return { registros: [], total: 0, completo: true };
-  params.set("limit", String(total));
-  const datos = await fetcher(`/checador/asistencias?${params.toString()}`);
-  const registros = Array.isArray(datos?.registros) ? datos.registros : [];
+  const porPagina = Math.min(total, limite);
+  params.set("limit", String(porPagina));
+  const registros = [];
+  for (let pagina = 1; pagina <= Math.ceil(total / porPagina); pagina++) {
+    params.set("page", String(pagina));
+    const datos = await fetcher(`/checador/asistencias?${params.toString()}`);
+    if (!Array.isArray(datos?.registros) || !datos.registros.length) break;
+    registros.push(...datos.registros);
+  }
   return { registros, total, completo: registros.length >= total };
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { cargarListadoEmpleados } from "@/lib/fetcher";
 import React, { useEffect, useMemo, useState } from "react";
 import dayjs from "dayjs";
 import {
@@ -101,14 +102,10 @@ export default function ContratoDialog({
     if (!open || !empresaSeleccionada) return;
     (async () => {
       try {
-        const token = Cookies.get("token");
-        const res = await axios.get(
+        const data = await cargarListadoEmpleados(
           `/checador/empleados/activos?empresa=${empresaSeleccionada}&page=1&limit=1000`,
-          {
-            headers: { Authorization: `Bearer ${token}` },
-          },
         );
-        const list = Array.isArray(res.data?.data) ? res.data.data : [];
+        const list = Array.isArray(data?.data) ? data.data : [];
         const mapped = list.map((e) => ({
           id: String(e.id_empleado),
           nombre: [e.nombre, e.apellido_paterno, e.apellido_materno]

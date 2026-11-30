@@ -1,5 +1,6 @@
 "use client";
 
+import { demoCompartida } from "@/lib/demo-compartida.mjs";
 import { LogOutIcon, MoreVerticalIcon, ShieldCheckIcon, UserCircleIcon } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -27,6 +28,10 @@ import useSWR from "swr";
 import { fetcherWithToken, swr_config } from "@/lib/fetcher";
 
 export function NavUser() {
+  return demoCompartida ? null : <NavUsuarioNormal />;
+}
+
+function NavUsuarioNormal() {
   const { dataUser, logout } = useAuth();
 
   const { data, isLoading, error } = useSWR(

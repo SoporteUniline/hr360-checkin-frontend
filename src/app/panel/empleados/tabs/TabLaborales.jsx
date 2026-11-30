@@ -1,7 +1,8 @@
+import { demoCompartida } from "@/lib/demo-compartida.mjs";
 import { Fragment } from "react";
 import { ScanFace } from "lucide-react";
 import useSWR from "swr";
-import { fetcherWithToken, swr_config } from "@/lib/fetcher";
+import { cargarListadoEmpleados, swr_config } from "@/lib/fetcher";
 import {
   FormField,
   FormItem,
@@ -99,7 +100,7 @@ export default function TabLaborales({ renderCampos = () => null, form, soloLect
   };
 
   useEffect(() => {
-    if (!checarGPS || !idEmpresa) return;
+    if (demoCompartida || !checarGPS || !idEmpresa) return;
 
     const fetchAreas = async () => {
       try {
@@ -123,7 +124,7 @@ export default function TabLaborales({ renderCampos = () => null, form, soloLect
   }, [checarGPS, idEmpresa]);
 
   useEffect(() => {
-    if (!checarGPS || !empleadoId) return;
+    if (demoCompartida || !checarGPS || !empleadoId) return;
 
     const fetchAsignadas = async () => {
       try {
@@ -150,7 +151,7 @@ export default function TabLaborales({ renderCampos = () => null, form, soloLect
     idEmpresa
       ? `/checador/empleados?empresa=${idEmpresa}&page=1&limit=10000&estado=Activo`
       : null,
-    fetcherWithToken,
+    cargarListadoEmpleados,
     swr_config,
   );
 

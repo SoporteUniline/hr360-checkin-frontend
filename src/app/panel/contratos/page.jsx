@@ -1,5 +1,6 @@
 "use client";
 
+import { demoCompartida } from "@/lib/demo-compartida.mjs";
 import React, { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import dayjs from "dayjs";
@@ -118,7 +119,7 @@ export default function ContratosPage() {
       }
 
       try {
-        const pageSize = 500;
+        const pageSize = demoCompartida ? 100 : 500;
         const firstResp = await contratosApi.listar({
           empresa: empresaQuery,
           page: 1,

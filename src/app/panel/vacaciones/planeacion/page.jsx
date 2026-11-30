@@ -14,6 +14,7 @@
  * el KPI por consistencia visual y quedará en 0 hasta que se soporte.
  */
 
+import { demoCompartida } from "@/lib/demo-compartida.mjs";
 import { useMemo, useState } from "react";
 import dayjs from "dayjs";
 import { useAuth } from "@/context/AuthContext";
@@ -86,7 +87,7 @@ export default function PlaneacionVacacionesPage() {
   const idEmpresa = empresaActiva && empresaActiva !== "all" ? empresaActiva : null;
 
   const { departamentos } = useDepartamentosData(idEmpresa);
-  const { data: empleadosResp } = useEmpleadosActivos(idEmpresa, 1, 1000);
+  const { data: empleadosResp } = useEmpleadosActivos(idEmpresa, 1, demoCompartida ? 100 : 1000);
   const empleados = empleadosResp?.data || empleadosResp || [];
   const { data: tipos } = useTiposPermisoData();
   const tipoVacacionesId = useMemo(() => {
@@ -114,7 +115,7 @@ export default function PlaneacionVacacionesPage() {
   const { data: permisosResp, isLoading } = usePermisosData({
     idEmpresa,
     page: 1,
-    limit: 1000,
+    limit: demoCompartida ? 100 : 1000,
     empleado: "",
     idEmpleado: "",
     idTipoPermiso: tipoVacacionesId || "",

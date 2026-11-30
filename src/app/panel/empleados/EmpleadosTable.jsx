@@ -1,5 +1,6 @@
 "use client";
 
+import { demoCompartida } from "@/lib/demo-compartida.mjs";
 import { ordenarColumnasVisibles } from "@/lib/columnasTabla.mjs";
 import { claveColumnaCampo, columnasCampos, parseCampos, opcionesCampo, coincideCampos } from "@/lib/camposPersonalizados.mjs";
 import {
@@ -749,7 +750,7 @@ export default function EmpleadosTable({
                         >
                           <Pencil className="h-4 w-4 text-[#2563EB]" />
                         </button>
-                        <CambiarContrasenaEmpleado empleado={emp} />
+                        {!demoCompartida && <CambiarContrasenaEmpleado empleado={emp} />}
                         <div onClick={(e) => e.stopPropagation()}>
                           <EstadoEmpleadoDialog
                             item={emp}

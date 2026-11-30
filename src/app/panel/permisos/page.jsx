@@ -1,5 +1,6 @@
 "use client";
 
+import { demoCompartida } from "@/lib/demo-compartida.mjs";
 import React, { useMemo, useState, useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import dayjs from "dayjs";
@@ -461,7 +462,7 @@ export default function PermisosPage() {
   } = usePermisosData({
     idEmpresa,
     page: 1,
-    limit: 1000,
+    limit: demoCompartida ? 100 : 1000,
     // Usar los mismos filtros que la tabla para mostrar exactamente lo mismo
     empleado: "",
     idEmpleado: "",

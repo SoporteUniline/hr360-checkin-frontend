@@ -5,6 +5,7 @@
 // (useHorasExtraDia) se guardan con el mismo botón Guardar, antes que la asistencia; la guardia de cambios sin guardar
 // pregunta al cerrar si hay algo pendiente.
 
+import { demoCompartida } from "@/lib/demo-compartida.mjs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -70,7 +71,7 @@ export default function PanelEditarAsistencia({
   handleRestoreOriginal,
   mutateAsistencia,
 }) {
-  const extra = useHorasExtraDia({ registro, activo: abierto && Boolean(registro), zona, aBaseDeDatos: horas?.aBaseDeDatos });
+  const extra = useHorasExtraDia({ registro, activo: !demoCompartida && abierto && Boolean(registro), zona, aBaseDeDatos: horas?.aBaseDeDatos });
   const asistenciaCambiada = Boolean(registro) && EDITABLES.some((c) => Object.hasOwn(datos ?? {}, c) && !igual(datos[c], registro[c]));
   const hayCambios = Boolean(abierto && registro) && (extra.sucio || asistenciaCambiada);
   const guardarTodo = async () => {
@@ -242,9 +243,9 @@ export default function PanelEditarAsistencia({
           </div>
           {/* Ancho completo: filas por día con desde, hasta, horas y motivo (Dia.dc.html). */}
           <div className="mt-6 border-t border-slate-100 pt-5">
-            <Seccion titulo="Horas extra">
+            {!demoCompartida && <Seccion titulo="Horas extra">
               <HorasExtraDia extra={extra} empleados={empleados} />
-            </Seccion>
+            </Seccion>}
           </div>
         </div>
 

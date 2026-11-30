@@ -1,12 +1,13 @@
 "use client";
 
+import { demoCompartida } from "@/lib/demo-compartida.mjs";
 import useEmpleadosData from "@/hooks/useEmpleadosData";
 import EmpleadosTable from "./EmpleadosTable";
 import TablePagination from "@/components/TablePagination";
 import LoadingTable from "@/components/LoadingTable";
 import ErrorPage from "@/components/ErrorPage";
 import { useEffect, useState } from "react";
-import { fetcherWithToken } from "@/lib/fetcher";
+import { cargarListadoEmpleados, fetcherWithToken } from "@/lib/fetcher";
 
 const EMPTY_FILTERS = {};
 
@@ -72,6 +73,12 @@ export default function EmpleadosDataContainer({
         if (fechaDesde) countParams.append("fechaDesde", fechaDesde);
 
         if (Object.keys(camposFiltros).length) countParams.append("campos", JSON.stringify(camposFiltros));
+
+        if (demoCompartida) {
+          const { data: filas } = await cargarListadoEmpleados(`/checador/empleados?${countParams}`);
+          if (!isCancelled) setFilterOptionsRows(filas);
+          return;
+        }
 
         const countData = await fetcherWithToken(
           `/checador/empleados?${countParams.toString()}`,

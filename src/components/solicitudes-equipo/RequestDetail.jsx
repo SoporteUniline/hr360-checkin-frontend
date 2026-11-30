@@ -1,5 +1,6 @@
 "use client";
 
+import { demoCompartida } from "@/lib/demo-compartida.mjs";
 import { useState } from "react";
 import useSWR from "swr";
 import {
@@ -39,6 +40,8 @@ import {
   teamFetcher,
 } from "./shared";
 
+const solicitudesApi = demoCompartida ? "/api/solicitudes-equipo" : "/internal/solicitudes-equipo";
+
 export default function RequestDetail({
   selected,
   identity,
@@ -49,7 +52,7 @@ export default function RequestDetail({
   onHistory,
 }) {
   const { data, error, isLoading, mutate } = useSWR(
-    [`/internal/solicitudes-equipo/${selected.id}`, identity],
+    [`${solicitudesApi}/${selected.id}`, identity],
     teamFetcher,
     { shouldRetryOnError: false },
   );
@@ -77,7 +80,7 @@ export default function RequestDetail({
     setBusy(true);
     setActionError("");
     try {
-      await teamFetcher(`/internal/solicitudes-equipo/${row.id}`, {
+      await teamFetcher(`${solicitudesApi}/${row.id}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ estado: confirmation }),

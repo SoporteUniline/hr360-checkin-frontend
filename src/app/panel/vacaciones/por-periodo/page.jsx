@@ -13,6 +13,7 @@
  * - DELETE /api/checador/vacaciones-periodo/:id
  */
 
+import { cargarListadoEmpleados } from "@/lib/fetcher";
 import { useEffect, useMemo, useState } from "react";
 import dayjs from "dayjs";
 import { useAuth } from "@/context/AuthContext";
@@ -285,14 +286,10 @@ export default function VacacionesPorPeriodoPage() {
     if (!dialogOpen || !empresaEnModal) return;
     (async () => {
       try {
-        const token = Cookies.get("token");
-        const res = await axiosWithBase.get(
+        const data = await cargarListadoEmpleados(
           `/checador/empleados/activos?empresa=${empresaEnModal}&page=1&limit=1000`,
-          {
-            headers: token ? { Authorization: `Bearer ${token}` } : {},
-          },
         );
-        const list = Array.isArray(res.data?.data) ? res.data.data : [];
+        const list = Array.isArray(data?.data) ? data.data : [];
         const mapped = list.map((e) => ({
           id: String(e.id_empleado),
           nombre: [e.nombre, e.apellido_paterno, e.apellido_materno]

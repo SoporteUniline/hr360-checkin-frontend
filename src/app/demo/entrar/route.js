@@ -1,3 +1,5 @@
+import { demoCompartida, demoCookie, visitaTerminada } from "@/lib/demo-compartida.mjs";
+import { cookieVisita, datosVisita, mismoOrigen, solicitudDemo } from "@/lib/demo-servidor.mjs";
 import { NextResponse } from "next/server";
 import { jwtVerify } from "jose";
 import { demoBasePath, nombreCookieSesion, rutaDeInstancia } from "@/lib/demo-base-path.mjs";
@@ -61,6 +63,34 @@ async function entrarEnInstancia(request) {
 }
 
 export async function GET(request) {
-  if (process.env.ADAMIA_DEMO_INSTANCE !== "true") return new NextResponse(null, { status: 404 });
+  if (demoCompartida || process.env.ADAMIA_DEMO_INSTANCE !== "true") return new NextResponse(null, { status: 404 });
   return entrarEnInstancia(request);
+}
+
+export async function POST(request) {
+  if (!demoCompartida) return new NextResponse(null, { status: 404, headers });
+  if (!mismoOrigen(request)) return new NextResponse(null, { status: 403, headers });
+  try {
+    const previa = datosVisita(request.cookies.get(demoCookie)?.value);
+    if (previa) {
+      const existente = await solicitudDemo("demo/empleados", { token: previa.token });
+      if (existente.ok) return NextResponse.json({ venceEn: new Date(previa.vence) }, { headers });
+      if (!visitaTerminada(existente.status)) return demoNoDisponible();
+    }
+    const visita = await solicitudDemo("demo", { metodo: "POST", timeout: 60000 });
+    if (!visita.ok) {
+      const retryAfter = visita.headers.get("retry-after");
+      return NextResponse.json(
+        { message: visita.status === 429 ? "La demo está ocupada. Intenta de nuevo en unos momentos." : "La demo no está disponible temporalmente." },
+        { status: visita.status === 429 ? 429 : 503, headers: { ...headers, ...(retryAfter ? { "Retry-After": retryAfter } : {}) } },
+      );
+    }
+    const { token, venceEn } = await visita.json();
+    const valor = `${token}|${venceEn}`;
+    const sesion = datosVisita(valor);
+    if (!sesion) return demoNoDisponible();
+    return cookieVisita(NextResponse.json({ venceEn }, { status: 201, headers }), request, valor, sesion.vence);
+  } catch {
+    return demoNoDisponible();
+  }
 }

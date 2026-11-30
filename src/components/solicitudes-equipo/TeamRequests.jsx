@@ -1,5 +1,6 @@
 "use client";
 
+import { demoCompartida } from "@/lib/demo-compartida.mjs";
 import { useEffect, useMemo, useRef, useState } from "react";
 import useSWR from "swr";
 import {
@@ -43,6 +44,8 @@ import {
   teamFetcher,
 } from "./shared";
 
+const solicitudesApi = demoCompartida ? "/api/solicitudes-equipo" : "/internal/solicitudes-equipo";
+
 export default function TeamRequests() {
   const { dataUser, isAuthChecked, isLoggedIn } = useAuth();
   if (!isAuthChecked) return <Loading />;
@@ -58,7 +61,7 @@ export default function TeamRequests() {
 
 function TeamRequestsContent({ identity }) {
   const { data, error, isLoading, isValidating, mutate } = useSWR(
-    ["/internal/solicitudes-equipo", identity],
+    [solicitudesApi, identity],
     teamFetcher,
     { shouldRetryOnError: false, refreshInterval: 60000 },
   );

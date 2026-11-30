@@ -1,6 +1,7 @@
 "use client";
 
 import Link from 'next/link';
+import { demoCompartida } from '@/lib/demo-compartida.mjs';
 import { usePathname } from 'next/navigation';
 import useSWR from 'swr';
 import { Clock4, ClipboardCheck, ArrowLeftRight } from 'lucide-react';
@@ -41,9 +42,10 @@ export default function ClockNavigation({ companyId = null, companySlug = null }
         <NavigationLink href="/empleado/reloj-checador" label="Reloj" icon={Clock4} />
         <NavigationLink href="/empleado/panel/asistencias" label="Mis asistencias" icon={ClipboardCheck} />
       </> : <>
-        {companies.map(company => <CompanyClockLink key={company.id_empresa} company={company} slug={Number(company.id_empresa) === selected ? companySlug : null} multiple={companies.length > 1} />)}
+        {demoCompartida && <NavigationLink href="/panel/reloj-demo" label="Reloj" icon={Clock4} />}
+        {!demoCompartida && companies.map(company => <CompanyClockLink key={company.id_empresa} company={company} slug={Number(company.id_empresa) === selected ? companySlug : null} multiple={companies.length > 1} />)}
         <NavigationLink href="/panel/registro-asistencia" label="Asistencias" icon={ClipboardCheck} />
-        <NavigationLink href="/panel/registro-de-entradas-y-salidas" label="Entradas/salidas" icon={ArrowLeftRight} />
+        {!demoCompartida && <NavigationLink href="/panel/registro-de-entradas-y-salidas" label="Entradas/salidas" icon={ArrowLeftRight} />}
       </>}
     </div>
   </nav>;

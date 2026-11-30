@@ -1,5 +1,7 @@
 "use client";
 
+import { SWRConfig, mutate } from "swr";
+import { salirDemo } from "@/app/demo/VisitaDemo";
 import React, { createContext, useContext, useEffect, useState } from "react";
 import Cookies from "js-cookie";
 import axios, { setAuthToken, ensureOfflineCache } from "@/lib/axios"; // ← USAR TU INSTANCE
@@ -120,6 +122,29 @@ export function AuthProvider({ children }) {
       >
         {children}
       </SnackbarProvider>
+    </AuthContext.Provider>
+  );
+}
+
+export function AuthVisita({ perfil, id, children }) {
+  const [activa, setActiva] = useState(true);
+  useEffect(() => {
+    const terminar = () => {
+      void mutate(() => true, undefined, { revalidate: false });
+      setActiva(false);
+    };
+    window.addEventListener("adamia:demo-cerrando", terminar);
+    return () => window.removeEventListener("adamia:demo-cerrando", terminar);
+  }, []);
+  if (!activa) return null;
+  return (
+    <AuthContext.Provider value={{ dataUser: perfil, isLoggedIn: true, isAuthChecked: true,
+      modulosSesion: null, permisosSesion: null, logout: () => void salirDemo().catch(() => {}) }}>
+      <SWRConfig value={{ shouldRetryOnError: false }}>
+        <SnackbarProvider maxSnack={3} autoHideDuration={3000}>
+          <div className="contents" data-visita-demo={id}>{children}</div>
+        </SnackbarProvider>
+      </SWRConfig>
     </AuthContext.Provider>
   );
 }

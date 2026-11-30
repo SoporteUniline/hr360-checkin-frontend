@@ -1,3 +1,5 @@
+import { demoCompartida, demoCookie, inicioDemo, paginasDemo, visitaTerminada } from "@/lib/demo-compartida.mjs";
+import { cookieVisita, datosVisita, privado, solicitudDemo } from "@/lib/demo-servidor.mjs";
 import { NextResponse } from "next/server";
 import { jwtVerify } from "jose";
 import { destinoSeguro, urlLogin } from "@/lib/destinoLogin.mjs";
@@ -28,7 +30,57 @@ const nativeOnlyPublicRoutes = [
   "/capacitacion", "/politicas", "/terminos-condiciones", "/aviso-privacidad",
 ];
 
+// Las rutas normales conservan el alcance del matcher anterior.
+const rutasNormales = /^\/(?:dashboard|panel|home|empleado|register|contratar-plan|cotiza|alta-empresas|signup|funcionalidades|quienes-somos|contacto|blog-y-noticias|bolsa-de-trabajo|calculadora-aguinaldos|capacitacion|politicas|terminos-condiciones|aviso-privacidad)(?:\/|$)/;
+
+async function middlewareDemo(request) {
+  const ruta = request.nextUrl.pathname;
+  const redirigir = (destino) => {
+    const url = new URL(destino, request.url);
+    const host = request.headers.get("host");
+    if (host && /^[a-z0-9.\-]+(?::\d+)?$/i.test(host)) url.host = host;
+    return NextResponse.redirect(url, { headers: privado });
+  };
+  if ((process.env.NODE_ENV === "development" && ruta === "/_next/webpack-hmr") || ruta.startsWith("/_next/static/") || /^\/(?:assets|images|img)\/[\w/.-]+\.(?:png|jpg|jpeg|webp|svg|gif|ico)$/i.test(ruta) || ruta === "/favicon.ico") return NextResponse.next();
+  if (ruta === "/" || ruta === "/panel") return redirigir(ruta === "/" ? "/demo" : inicioDemo);
+  if (ruta.startsWith("/demo/api/") || ruta === "/demo/entrar" || ruta === "/demo/salir" || ruta === "/demo/identidad" || /^\/api\/solicitudes-equipo(?:\/\d+)?$/.test(ruta)) return NextResponse.next();
+
+  const respuesta = NextResponse.next();
+  respuesta.headers.set("Content-Security-Policy", [
+    "default-src 'self'", "script-src 'self' 'unsafe-inline'" + (process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""),
+    "style-src 'self' 'unsafe-inline'", "connect-src 'self'", "img-src 'self' data: blob:",
+    "font-src 'self' data:", "object-src 'none'", "frame-src 'none'", "frame-ancestors 'none'",
+    "form-action 'self'", "base-uri 'none'",
+  ].join("; "));
+  respuesta.headers.set("Referrer-Policy", "no-referrer");
+  respuesta.headers.set("Cache-Control", privado["Cache-Control"]);
+  respuesta.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+  if (ruta === "/demo") return respuesta;
+  if (!paginasDemo.has(ruta)) return new NextResponse("Función no disponible en la demo.", { status: 404, headers: privado });
+
+  const visita = datosVisita(request.cookies.get(demoCookie)?.value);
+  if (!visita) return redirigir("/demo?motivo=fin");
+  try {
+    const verificacion = await solicitudDemo("demo/empleados", { token: visita.token });
+    await verificacion.body?.cancel();
+    if (verificacion.ok) {
+      const empleado = visita.datos.tipo_usuario === "Empleado";
+      if (empleado !== ruta.startsWith("/empleado/")) return redirigir(empleado ? "/empleado/panel/inicio" : inicioDemo);
+      return respuesta;
+    }
+    if (visitaTerminada(verificacion.status)) return cookieVisita(redirigir("/demo?motivo=fin"), request, "", 0);
+  } catch {
+    // Una interrupción del servicio no invalida por sí sola la visita.
+  }
+  return redirigir("/demo?motivo=servicio");
+}
+
 export async function middleware(request) {
+  if (demoCompartida) return middlewareDemo(request);
+  const ruta = request.nextUrl.pathname;
+  if (ruta !== "/" && ruta !== "/login" && ruta !== "/mis-encuestas" && !rutasNormales.test(ruta)) {
+    return NextResponse.next();
+  }
   const token = request.cookies.get(nombreCookieSesion)?.value;
   const pathname = request.nextUrl.pathname;
   const redirigir = (ruta) => NextResponse.redirect(new URL(rutaDeInstancia(ruta), request.url));
@@ -118,29 +170,4 @@ export async function middleware(request) {
   }
 }
 
-export const config = {
-  matcher: [
-    "/",
-    "/dashboard/:path*",
-    "/panel/:path*",
-    "/home/:path*",
-    "/empleado/:path*",
-    "/login",
-    "/mis-encuestas",
-    "/register/:path*",
-    "/contratar-plan/:path*",
-    "/cotiza/:path*",
-    "/alta-empresas/:path*",
-    "/signup/:path*",
-    "/funcionalidades/:path*",
-    "/quienes-somos/:path*",
-    "/contacto/:path*",
-    "/blog-y-noticias/:path*",
-    "/bolsa-de-trabajo/:path*",
-    "/calculadora-aguinaldos/:path*",
-    "/capacitacion/:path*",
-    "/politicas/:path*",
-    "/terminos-condiciones/:path*",
-    "/aviso-privacidad/:path*",
-  ],
-};
+export const config = { matcher: ["/:path*"] };

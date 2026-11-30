@@ -3,6 +3,7 @@
 // Cuánto debe cada empleado de su cuenta de horas (permisos por horas que se reponen), para sugerir
 // «Repone» en el control de horas extra. Una sola consulta por pantalla. Se vuelve a pedir cuando cambia
 // una reposición en los registros (así baja lo que debe en cuanto RH marca «Repone»).
+import { demoCompartida } from "@/lib/demo-compartida.mjs";
 import { createContext, useContext, useMemo } from "react";
 import useSWR from "swr";
 import { fetcherWithToken } from "@/lib/fetcher";
@@ -19,7 +20,7 @@ export function CuentaHorasProvider({ registros, children }) {
     };
   }, [registros]);
   const { data } = useSWR(
-    ids ? [`/checador/cuenta-horas?empleados=${ids}`, firma] : null,
+    !demoCompartida && ids ? [`/checador/cuenta-horas?empleados=${ids}`, firma] : null,
     ([url]) => fetcherWithToken(url),
     { revalidateOnFocus: false, shouldRetryOnError: false, keepPreviousData: true },
   );

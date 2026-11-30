@@ -1,3 +1,5 @@
+import { demoCompartida, demoCookie } from "@/lib/demo-compartida.mjs";
+import { datosVisita, solicitudDemo } from "@/lib/demo-servidor.mjs";
 import { cookies } from "next/headers";
 import { nombreCookieSesion } from "@/lib/demo-base-path.mjs";
 import {
@@ -24,19 +26,23 @@ const pick = (object, keys) =>
       .map((key) => [key, object[key]]),
   );
 export async function session() {
-  const token = (await cookies()).get(nombreCookieSesion)?.value;
+  const store = await cookies();
+  const visita = demoCompartida ? datosVisita(store.get(demoCookie)?.value) : null;
+  const token = demoCompartida ? visita?.token : store.get(nombreCookieSesion)?.value;
   if (!token)
     throw new TeamError(
       "Inicia sesión para consultar las solicitudes de tu equipo.",
       401,
     );
   const base = process.env.ADAMIA_DEMO_INTERNAL_API || process.env.NEXT_PUBLIC_RUTA_BACKEND;
-  if (!base)
+  if (!base && !demoCompartida)
     throw new TeamError("El servicio de solicitudes no está configurado.", 503);
   const api = async (path, options = {}) => {
     let response;
     try {
-      response = await fetch(`${base.replace(/\/$/, "")}${path}`, {
+      response = demoCompartida ? await solicitudDemo(path.slice(1), {
+        token, metodo: options.method, cuerpo: options.body, tipo: "application/json",
+      }) : await fetch(`${base.replace(/\/$/, "")}${path}`, {
         ...options,
         cache: "no-store",
         signal: AbortSignal.timeout(20000),
@@ -84,7 +90,8 @@ export async function session() {
     return response.json();
   };
   // Verificación en el backend: identidad y empresa nunca se aceptan del navegador.
-  const verified = await api("/users/verify/token");
+  if (visita) await api("/demo/empleados");
+  const verified = visita ? { user: visita.datos } : await api("/users/verify/token");
   const user = verified.user;
   if (!user || !["Empleado", "Recruiter", "User"].includes(user.tipo_usuario))
     throw new TeamError(
@@ -118,7 +125,7 @@ export async function allPages(api, path, key) {
     seen = new Set();
   for (let page = 1; page <= 100; page++) {
     const data = await api(
-      `${path}${path.includes("?") ? "&" : "?"}page=${page}&limit=200`,
+      `${path}${path.includes("?") ? "&" : "?"}page=${page}&limit=${demoCompartida ? 100 : 200}`,
     );
     const rows = arrayResponse(data, key);
     let added = 0;
@@ -146,7 +153,7 @@ export async function scope() {
   const current = await session();
   const staff = await allPages(
     current.api,
-    `/checador/empleados?empresa=${current.company}`,
+    demoCompartida ? "/checador/mi-equipo/personas" : `/checador/empleados?empresa=${current.company}`,
     "data",
   );
   // El endpoint de empresa ya está acotado; se comprueba además el dato si viene en la fila.
@@ -318,7 +325,7 @@ export async function vacationDetails(current, row) {
 export async function holidays(current) {
   try {
     const data = await current.api(
-      `/checador/holidays/${current.company}?page=1&limit=5000&filter=`,
+      `/checador/holidays/${current.company}?page=1&limit=${demoCompartida ? 100 : 5000}&filter=`,
     );
     if (
       !Array.isArray(data.festivos) ||

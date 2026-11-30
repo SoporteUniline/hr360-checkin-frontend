@@ -1,5 +1,6 @@
 "use client";
 
+import { demoCompartida } from "@/lib/demo-compartida.mjs";
 import { useEffect, useState } from "react";
 import Script from "next/script";
 import { usePathname } from "next/navigation";
@@ -14,14 +15,14 @@ export default function GlobalThirdPartyScripts() {
   useEffect(() => {
     // En iOS/Android nativo se omite Meta Pixel para cumplir App Tracking Transparency (ATT).
     // En web, solo con el consentimiento de cookies de publicidad.
-    if (demoBasePath || isNativeClient()) return undefined;
+    if (demoCompartida || demoBasePath || isNativeClient()) return undefined;
     const revisar = () => setAllowMetaPixel(leerConsentimiento() === "aceptadas");
     revisar();
     window.addEventListener(EVENTO_COOKIES, revisar);
     return () => window.removeEventListener(EVENTO_COOKIES, revisar);
   }, []);
 
-  if (demoBasePath || pathname?.startsWith("/firmar/") || pathname?.startsWith("/reclutamiento-demo/")) {
+  if (demoCompartida || demoBasePath || pathname?.startsWith("/firmar/") || pathname?.startsWith("/reclutamiento-demo/")) {
     return null;
   }
 

@@ -126,7 +126,7 @@ export default function VacacionesPage() {
       setLoading(true);
       try {
         const res = await axios.get(
-          `${process.env.NEXT_PUBLIC_RUTA_BACKEND}/checador/vacaciones/reporte`,
+          `/checador/vacaciones/reporte`,
           {
             params: { empresa: empresaActiva }, // Enviamos el estado dinámico
           },
@@ -254,7 +254,7 @@ export default function VacacionesPage() {
     if (cache) return;
     setRowLoading(true);
     try {
-      const url = `${process.env.NEXT_PUBLIC_RUTA_BACKEND}/checador/vacaciones/${tipo}/${idEmpleado}`;
+      const url = `/checador/vacaciones/${tipo}/${idEmpleado}`;
       const res = await axios.get(url, {
         params: empresaDetalleParam
           ? { empresa: empresaDetalleParam, id_empresa: empresaDetalleParam }
@@ -419,7 +419,7 @@ export default function VacacionesPage() {
     setDetalleLoading(true);
     setDetalleData(null);
     try {
-      const url = `${process.env.NEXT_PUBLIC_RUTA_BACKEND}/checador/vacaciones/${tipo}/${idEmpleado}`;
+      const url = `/checador/vacaciones/${tipo}/${idEmpleado}`;
       const res = await axios.get(url, {
         params: empresaDetalleParam
           ? { empresa: empresaDetalleParam, id_empresa: empresaDetalleParam }
@@ -471,14 +471,14 @@ export default function VacacionesPage() {
 
     try {
       const { data: resultado } = await axios.patch(
-        `${process.env.NEXT_PUBLIC_RUTA_BACKEND}/checador/vacaciones/masivas`,
+        `/checador/vacaciones/masivas`,
         {
           cambios: cambiosPendientes,
         },
       );
 
       const res = await axios.get(
-        `${process.env.NEXT_PUBLIC_RUTA_BACKEND}/checador/vacaciones/reporte`,
+        `/checador/vacaciones/reporte`,
         {
           params: { empresa: empresaActiva },
         },

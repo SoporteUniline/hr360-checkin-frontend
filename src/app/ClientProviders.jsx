@@ -1,5 +1,6 @@
 "use client";
 
+import { demoCompartida } from "@/lib/demo-compartida.mjs";
 import { AuthProvider } from "@/context/AuthContext";
 import { CommandPalette } from "@/components/CommandPalette";
 import FaceApiPreloader from "@/components/FaceApiPreloader";
@@ -12,6 +13,8 @@ import OfertaPasskey from '@/components/seguridad/OfertaPasskey';
 
 export function ClientProviders({ children }) {
   useNativeBackButton();
+
+  if (demoCompartida) return <CambiosPendientesProvider>{children}</CambiosPendientesProvider>;
 
   return (
     <AuthProvider>

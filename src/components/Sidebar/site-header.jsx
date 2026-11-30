@@ -1,4 +1,5 @@
 "use client";
+import { demoCompartida } from "@/lib/demo-compartida.mjs";
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Search } from "lucide-react";
@@ -6,7 +7,7 @@ import AdamiaAI from "@/components/ia/AdamiaAI";
 import BotonRelojChecador from "@/components/Clock/BotonRelojChecador";
 import CampanaAvisos from "@/components/avisos/CampanaAvisos";
 
-export function SiteHeader() {
+export function SiteHeader({ children }) {
   const openPalette = () =>
     window.dispatchEvent(new CustomEvent("open-command-palette"));
 
@@ -18,6 +19,7 @@ export function SiteHeader() {
           orientation="vertical"
           className="mx-2 data-[orientation=vertical]:h-4"
         />
+        {demoCompartida ? children : <>
         <button
           onClick={openPalette}
           className="flex items-center gap-2 px-3 py-1.5 rounded-md border border-border bg-muted/50 hover:bg-muted text-muted-foreground text-xs transition-colors"
@@ -35,6 +37,7 @@ export function SiteHeader() {
           <BotonRelojChecador />
           <AdamiaAI />
         </div>
+        </>}
       </div>
     </header>
   );

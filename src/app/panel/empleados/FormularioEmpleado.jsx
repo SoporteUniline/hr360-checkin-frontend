@@ -1,5 +1,6 @@
 "use client";
 
+import { demoCompartida } from "@/lib/demo-compartida.mjs";
 import useCamposPersonalizados from "@/hooks/useCamposPersonalizados";
 import Link from "next/link";
 import { CamposEmpleado } from "@/components/CamposEmpleado";
@@ -452,6 +453,16 @@ export default function FormularioEmpleado({
   };
 
   const onValidSubmit = async ({ confirm_pass, ...data }) => {
+    if (demoCompartida && !editar) {
+      const requeridos = { fecha_nacimiento: "Fecha de nacimiento", sexo: "Sexo", estado_civil: "Estado civil",
+        curp: "CURP", rfc: "RFC", nss: "NSS" };
+      const faltantes = Object.keys(requeridos).filter((campo) => !data[campo]?.trim());
+      if (faltantes.length) {
+        setTab("personal");
+        enqueueSnackbar(`Completa: ${faltantes.map((campo) => requeridos[campo]).join(", ")}.`, { variant: "warning" });
+        return false;
+      }
+    }
     const tipoHorario = form.getValues("tipo_horario") || "personalizado";
     const idTurno = form.getValues("id_turno");
 
@@ -540,6 +551,12 @@ export default function FormularioEmpleado({
       const formData = new FormData();
 
       delete data.nombre_empresa;
+      if (demoCompartida) {
+        for (const campo of ["descriptor_facial", "descriptores", "url_imagen", "new_pass", "areasAsignadas", "checarGPS", "metodo_chequeo", "enviar_asistencia_automatica", "foto_perfil", "hrs_por_dia", "hrs_de_comida", "cc_vacaciones", "cc_permisos", "solicitar_gps", "lugar_checkin", "lugar_checkout", "checar_gps"]) {
+          delete data[campo];
+        }
+        if (!editar && tipoHorario === "turno") data.id_turno = Number(idTurno);
+      }
       if (editar && !rostroNuevo) delete data.descriptor_facial;
 
       [
@@ -576,29 +593,23 @@ export default function FormularioEmpleado({
         formData.append("descriptores", JSON.stringify(descriptoresRef.current));
       }
 
+      const cuerpo = demoCompartida ? data : formData;
+      const tipo = demoCompartida ? "application/json" : "multipart/form-data";
       let idEmpleadoFinal = editar ? values.id_empleado : null;
 
       if (editar) {
         await axios.put(
           `${process.env.NEXT_PUBLIC_RUTA_BACKEND}/checador/empleados/${values.id_empleado}`,
-          formData,
-          {
-            headers: {
-              "Content-Type": "multipart/form-data",
-            },
-          },
+          cuerpo,
+          { headers: { "Content-Type": tipo } },
         );
 
         idEmpleadoFinal = values.id_empleado;
       } else {
         const responseCrear = await axios.post(
           `${process.env.NEXT_PUBLIC_RUTA_BACKEND}/checador/empleados`,
-          formData,
-          {
-            headers: {
-              "Content-Type": "multipart/form-data",
-            },
-          },
+          cuerpo,
+          { headers: { "Content-Type": tipo } },
         );
 
         idEmpleadoFinal = responseCrear.data?.id;
@@ -611,7 +622,7 @@ export default function FormularioEmpleado({
       // CONTACTOS_EMERGENCIA_POST_CREACION
       // El empleado ya existe: un error aquí no debe provocar
       // que el usuario intente crearlo nuevamente.
-      if (!editar && contactosEmergencia.length > 0) {
+      if (!demoCompartida && !editar && contactosEmergencia.length > 0) {
         const urlContactos =
           `${process.env.NEXT_PUBLIC_RUTA_BACKEND}/checador/empleados/${idEmpleadoFinal}/contactos-emergencia`;
 
@@ -766,7 +777,7 @@ export default function FormularioEmpleado({
   const botonGuardarActivo = !editar || hayCambios;
 
   const { data, isLoading, error } = useSWR(
-    dataUser?.id_usuario ? `/users/${dataUser.id_usuario}` : null,
+    !demoCompartida && dataUser?.id_usuario ? `/users/${dataUser.id_usuario}` : null,
     fetcherWithToken,
     swr_config,
   );
@@ -812,7 +823,7 @@ export default function FormularioEmpleado({
         <EncabezadoFicha
           textoRegresar={textoRegresar}
           onRegresar={regresar}
-          foto={(
+          foto={demoCompartida ? null : (
             <ImageUpload
               imagePreview={imagePreview}
               setImagePreview={setImagePreview}
@@ -829,7 +840,7 @@ export default function FormularioEmpleado({
             numero: numeroEmpleado(valoresActuales),
             fechaIngreso: valoresActuales.fecha_ingreso,
           })}
-          credencial={(soloLectura || editar) && values ? (
+          credencial={!demoCompartida && (soloLectura || editar) && values ? (
             <BotonCredencial
               empleado={{ ...values, ...valoresActuales }}
               empresa={values.nombre_empresa || nombreEmpresa}
@@ -873,15 +884,15 @@ export default function FormularioEmpleado({
                       <BriefcaseBusiness className="h-4 w-4 sm:mr-2" />
                       <span className="ml-1.5 whitespace-nowrap text-[13px] sm:ml-0 sm:text-sm">Trabajo</span>
                     </TabsTrigger>
-                    <TabsTrigger value="checador" className="data-[state=active]:bg-white data-[state=active]:text-[#2563EB] data-[state=active]:border-b-2 data-[state=active]:border-[#2563EB] rounded-none min-h-11 py-2.5 px-3 sm:py-4 sm:px-5 font-medium">
+                    {!demoCompartida && <TabsTrigger value="checador" className="data-[state=active]:bg-white data-[state=active]:text-[#2563EB] data-[state=active]:border-b-2 data-[state=active]:border-[#2563EB] rounded-none min-h-11 py-2.5 px-3 sm:py-4 sm:px-5 font-medium">
                       <ScanFace className="h-4 w-4 sm:mr-2" />
                       <span className="ml-1.5 whitespace-nowrap text-[13px] sm:ml-0 sm:text-sm">Checador y acceso</span>
-                    </TabsTrigger>
+                    </TabsTrigger>}
                     <TabsTrigger value="pago" className="data-[state=active]:bg-white data-[state=active]:text-[#2563EB] data-[state=active]:border-b-2 data-[state=active]:border-[#2563EB] rounded-none min-h-11 py-2.5 px-3 sm:py-4 sm:px-5 font-medium">
                       <Wallet className="h-4 w-4 sm:mr-2" />
                       <span className="ml-1.5 whitespace-nowrap text-[13px] sm:ml-0 sm:text-sm">Pago</span>
                     </TabsTrigger>
-                    {(values?.id_empleado || camposConfigurados.some(c => c.activo && c.formulario && c.pestana === "documentos")) && (
+                    {!demoCompartida && (values?.id_empleado || camposConfigurados.some(c => c.activo && c.formulario && c.pestana === "documentos")) && (
                       <TabsTrigger
                         value="documentos"
                         className="data-[state=active]:bg-white data-[state=active]:text-[#2563EB] data-[state=active]:border-b-2 data-[state=active]:border-[#2563EB] rounded-none min-h-11 py-2.5 px-3 sm:py-4 sm:px-6 font-medium"
@@ -908,13 +919,13 @@ export default function FormularioEmpleado({
                       {tab === "personal" && (
                         <div className="space-y-6">
                           <TabPersonales renderCampos={renderCamposDe("personales")} form={form} soloLectura={soloLectura} />
-                          <TabContactosEmergencia
+                          {!demoCompartida && <TabContactosEmergencia
                             renderCampos={renderCamposDe("emergencia")}
                             empleadoId={values?.id_empleado}
                             soloLectura={soloLectura}
                             borradores={contactosEmergencia}
                             setBorradores={setContactosEmergencia}
-                          />
+                          />}
                         </div>
                       )}
                       {tab === "trabajo" && (
@@ -924,7 +935,7 @@ export default function FormularioEmpleado({
                           <TabJornada renderCampos={renderCamposDe("jornada")} form={form} soloLectura={soloLectura} empleadoId={values?.id_empleado} sincronizarCampo={sincronizarCampo} />
                         </div>
                       )}
-                      {tab === "checador" && (
+                      {!demoCompartida && tab === "checador" && (
                         <div className="space-y-6">
                           <TabLaborales seccion="checador" renderCampos={renderCamposDe("laborales")} form={form} soloLectura={soloLectura} dataUser={dataUser} sincronizarCampo={sincronizarCampo}
                             cambiarContrasena={values?.id_empleado && !soloLectura ? <CambiarContrasenaEmpleado empleado={values} conTexto /> : null} />

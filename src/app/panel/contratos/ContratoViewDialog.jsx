@@ -1,5 +1,6 @@
 "use client";
 
+import { demoCompartida } from "@/lib/demo-compartida.mjs";
 import React, { useEffect, useState } from "react";
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
@@ -44,7 +45,7 @@ export default function ContratoViewDialog({ open, setOpen, item }) {
   const [isPreparingPrint, setIsPreparingPrint] = useState(false);
 
   const { data: empresaData } = useSWR(
-    idEmpresa ? `/empresas/${idEmpresa}` : null,
+    !demoCompartida && idEmpresa ? `/empresas/${idEmpresa}` : null,
     fetcherWithToken,
     swr_config,
   );

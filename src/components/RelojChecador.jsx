@@ -24,6 +24,7 @@ import { useRouter } from "next/navigation";
 import { validadaHoy, guardarValidada, olvidarValidada } from "@/lib/reloj/suscripcionDia.mjs";
 import useSWR from "swr";
 import { fetcher } from "@/lib/fetcher";
+import { demoCompartida } from "@/lib/demo-compartida.mjs";
 import axiosInstance from "@/lib/axios";
 import ErrorPage from "@/components/ErrorPage";
 import { useSnackbar } from "notistack";
@@ -71,7 +72,7 @@ export default function RelojChecador({
   nombreEmpresa = "",
 }) {
   const [ubicacionGPS, setUbicacionGPS] = useState(null);
-  const [metodo, setMetodo] = useState("facial");
+  const [metodo, setMetodo] = useState(demoCompartida ? "codigo" : "facial");
   // Celular: la cámara ocupa el alto que queda entre la franja de arriba y la barra de abajo. Se mide porque
   // arriba puede haber navegación (reloj del empleado).
   const areaRef = useRef(null);
@@ -81,7 +82,7 @@ export default function RelojChecador({
   // Cámara siempre encendida: útil en un reloj fijo (fila de personas). En el celular de cada
   // empleado conviene apagarla al checar. Se recuerda por dispositivo.
   const claveCamara = `adamia-reloj-camara-fija:${modoEmpleado ? "empleado" : "empresa"}`;
-  const [camaraFija, setCamaraFija] = useState(!modoEmpleado);
+  const [camaraFija, setCamaraFija] = useState(!modoEmpleado && !demoCompartida);
   useEffect(() => {
     try {
       const guardado = localStorage.getItem(claveCamara);
@@ -160,7 +161,7 @@ export default function RelojChecador({
   // Reloj de la empresa (/<slug>): kiosco a pantalla completa, sin desplazar. El del empleado conserva su diseño.
   const kiosco = !modoEmpleado;
   // Kiosco: qué panel se ve a la izquierda (Rostro, Código o QR). La cámara sigue reconociendo con cualquiera.
-  const [metodoKiosco, setMetodoKiosco] = useState("rostro");
+  const [metodoKiosco, setMetodoKiosco] = useState(demoCompartida ? "codigo" : "rostro");
   // Kiosco: los avisos (código inválido, cara que no coincide…) van en grande arriba; en la app, como siempre.
   const [avisoKiosco, setAvisoKiosco] = useState(null);
   const temporizadorAviso = useRef(null);
@@ -213,6 +214,7 @@ export default function RelojChecador({
   // Camera and GPS permissions are requested only by the visible facial panel.
   // (INC-007) Retenido solo mientras el reloj está abierto: al salir al panel, la preparación pesada se detiene.
   useEffect(() => {
+    if (demoCompartida) return;
     const soltar = retenerFaceApi();
     loadBrowserFaceApi().catch(() => {});
     return soltar;
@@ -258,7 +260,7 @@ export default function RelojChecador({
       ? endpoint
       : null,
     fetcher,
-    { refreshInterval: 30000 }, // fallback cada 30 s; SSE lo actualiza al instante
+    { refreshInterval: demoCompartida ? 5000 : 30000 }, // fallback cada 30 s; SSE lo actualiza al instante
   );
 
   const movimientos = registrosData?.registrosHoy || [];
@@ -268,6 +270,7 @@ export default function RelojChecador({
 
   // ── SSE: actualización en tiempo real cuando llega una checada ──────────────
   useEffect(() => {
+    if (demoCompartida) return;
     const sseParam =
       modoEmpleado && idEmpleado
         ? `id_empleado=${idEmpleado}`
@@ -540,6 +543,11 @@ export default function RelojChecador({
   useEffect(() => {
     const validarSuscripcion = async () => {
       if (!idEmpresa) return;
+      if (demoCompartida) {
+        setSubscriptionActive(true);
+        setSubscriptionLoading(false);
+        return;
+      }
       // Una vez al día: si hoy ya se validó en este dispositivo, entra directo sin preguntar al servidor.
       if (validadaHoy(`empresa:${idEmpresa}`)) {
         setSubscriptionActive(true);
@@ -655,7 +663,7 @@ export default function RelojChecador({
       </button>
     </>
   ) : null;
-  const panelRostro = (
+  const panelRostro = !demoCompartida && (
     <FacialRecognitionPanel
       isOpen={mostrarCamara}
       onOpen={() => setMostrarCamara(true)}
@@ -690,7 +698,7 @@ export default function RelojChecador({
             conexion={conexion}
             menu={dataUser ? <ClockNavigation companyId={idEmpresa} companySlug={companySlug} /> : null}
             metodo={metodoKiosco}
-            onCambiarMetodo={cambiarMetodoKiosco}
+            onCambiarMetodo={demoCompartida ? undefined : cambiarMetodoKiosco}
             codigo={codigoEmpleado}
             setCodigo={setCodigoEmpleado}
             onRegistrar={registrarMovimiento}
@@ -699,7 +707,7 @@ export default function RelojChecador({
             avisar={avisar}
             onNoReconoce={() => setTecladoCara({ motivo: "boton" })}
             avisoUbicacion={ubicacionGPS ? `Última lectura: precisión ±${Math.ceil(ubicacionGPS.accuracy)} m. Usa ubicación precisa para checar.` : null}
-            camara={!offline ? panelRostro : (
+            camara={demoCompartida ? <p className="p-6 text-white">Checadas de demostración por código</p> : !offline ? panelRostro : (
               <div className="flex h-full flex-col items-center justify-center gap-3 bg-slate-100 p-6 text-center">
                 <span className="grid size-16 place-items-center rounded-2xl bg-white text-slate-400 shadow-sm"><Camera className="size-8" aria-hidden="true" /></span>
                 <p className="text-lg font-semibold text-slate-800">Rostro no disponible sin conexión</p>
@@ -792,7 +800,7 @@ export default function RelojChecador({
                   { id: "facial", icon: ScanEye, label: "Rostro" },
                   { id: "codigo", icon: Keyboard, label: "Código" },
                   { id: "qr", icon: QrCode, label: "QR" },
-                ].map((tab) => (
+                ].filter((tab) => !demoCompartida || tab.id === "codigo").map((tab) => (
                   <button
                     key={tab.id}
                     disabled={offline && tab.id === 'facial'}

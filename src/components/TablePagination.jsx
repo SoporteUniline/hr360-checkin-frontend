@@ -1,5 +1,6 @@
 "use client";
 
+import { demoCompartida } from "@/lib/demo-compartida.mjs";
 import {
   Pagination,
   PaginationContent,
@@ -37,7 +38,7 @@ export default function TablePagination({
     if (page < totalPages) onPageChange(page + 1);
   };
 
-  const limitOptions = [10, 25, 50, 100, 200, 500];
+  const limitOptions = demoCompartida ? [10, 25, 50, 100] : [10, 25, 50, 100, 200, 500];
 
   const handleLimitChange = (newLimit) => {
     if (onLimitChange) {
@@ -85,12 +86,12 @@ export default function TablePagination({
                     {option} por página
                   </DropdownMenuItem>
                 ))}
-                <DropdownMenuItem
+                {!demoCompartida && <DropdownMenuItem
                   onClick={() => handleLimitChange(1000000)}
                   className={limit === 1000000 ? "bg-accent" : ""}
                 >
                   Todos los registros
-                </DropdownMenuItem>
+                </DropdownMenuItem>}
               </DropdownMenuContent>
             </DropdownMenu>
           </div>

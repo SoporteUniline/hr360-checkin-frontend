@@ -1,5 +1,6 @@
 "use client";
 
+import { demoCompartida } from "@/lib/demo-compartida.mjs";
 import {
   Table,
   TableBody,
@@ -56,7 +57,7 @@ export default function TiposRegistroTable({
   const key = `${swrKey}&captura=1&page=${page}&limit=${limit}&nombre=${filter}`;
   const { data, error, isLoading } = useSWR(key, fetcherWithToken, swr_config);
   // Tipos anteriores (solo historial): todos los del catálogo con `captura` 0.
-  const { data: dataTodos } = useSWR(`${swrKey}&page=1&limit=200&nombre=${filter}`, fetcherWithToken, swr_config);
+  const { data: dataTodos } = useSWR(`${swrKey}&page=1&limit=${demoCompartida ? 100 : 200}&nombre=${filter}`, fetcherWithToken, swr_config);
   const anteriores = (dataTodos?.tiposPermiso ?? []).filter((t) => !capturaDe(t) && rolDe(t) !== "sistema");
   const esPropio = (regi) => Boolean(dataUser?.empresas?.includes(Number(regi.id_empresa)));
 

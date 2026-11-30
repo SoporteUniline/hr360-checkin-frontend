@@ -1,4 +1,5 @@
 "use client";
+import { demoCompartida } from "@/lib/demo-compartida.mjs";
 import { CuentaHorasProvider } from "./CuentaHorasContext";
 import useLocalClockEvents from '@/hooks/useLocalClockEvents';
 import LocalClockCaptures from '@/components/Clock/LocalClockCaptures';
@@ -124,7 +125,7 @@ export default function AsistenciaDataContainer({
     diasFestivos,
     requiereAutorizacion,
   };
-  const cargarPeriodoParaExportar = () => cargarPeriodoCompleto(fetcherWithToken, filtrosPeriodo);
+  const cargarPeriodoParaExportar = () => cargarPeriodoCompleto(fetcherWithToken, filtrosPeriodo, demoCompartida ? 100 : undefined);
 
   // Con "Todos los registros" la tabla ya trae el periodo completo: no se descarga dos veces.
   const mostrarTodos = Number(limit) >= LIMITE_TODOS;
@@ -134,7 +135,7 @@ export default function AsistenciaDataContainer({
   const clavePeriodo = idEmpresa && !mostrarTodos
     ? ["/checador/asistencias#periodo", parametrosPeriodo(filtrosPeriodo).toString()]
     : null;
-  const { data: periodo, error: errorPeriodo } = useSWR(clavePeriodo, () => cargarPeriodoCompleto(fetcherWithToken, filtrosPeriodo), {
+  const { data: periodo, error: errorPeriodo } = useSWR(clavePeriodo, () => cargarPeriodoCompleto(fetcherWithToken, filtrosPeriodo, demoCompartida ? 100 : undefined), {
     revalidateOnFocus: false,
     shouldRetryOnError: false,
     keepPreviousData: true,
@@ -147,7 +148,7 @@ export default function AsistenciaDataContainer({
   const { data: empleados } = useEmpleadosData(idEmpresa);
   // Catálogo de Festivos: marca y valida "Festivo" en cada registro.
   const { data: festivosData } = useSWR(
-    idEmpresa ? `/checador/holidays/${idEmpresa}` : null,
+    !demoCompartida && idEmpresa ? `/checador/holidays/${idEmpresa}` : null,
     fetcherWithToken,
     { revalidateOnFocus: false },
   );

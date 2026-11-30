@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { demoCompartida, paginasDemo } from "@/lib/demo-compartida.mjs";
 import { SWRConfig } from "swr";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
@@ -26,7 +27,7 @@ export default function EmployeeShell({ children }) {
   const { dataUser, isAuthChecked, isLoggedIn } = useAuth();
   // Módulos por empresa: la barra solo trae lo que su empresa tiene activo (Tareas, Solicitudes).
   const { activos, opciones } = useModulosActivos();
-  const visibles = items.filter(([, href]) => rutaPermitida(href, activos, opciones));
+  const visibles = items.filter(([, href]) => (!demoCompartida || paginasDemo.has(href)) && rutaPermitida(href, activos, opciones));
   // Sin sesión: al login recordando a dónde iba (p. ej. una encuesta), para volver ahí al entrar.
   useEffect(() => {
     if (isAuthChecked && !isLoggedIn) router.replace(urlLogin(`${window.location.pathname}${window.location.search}`));
@@ -50,8 +51,9 @@ function BarraEmpleado({ pathname, visibles, dataUser, children }) {
           <Link href={`${root}/inicio`} aria-label="ADAMIA, inicio"><img src="/assets/logo.png" alt="ADAMIA" className="h-8 w-auto" /></Link>
           {/* Campana de avisos: solo si es jefe (cumpleaños y aniversarios de su equipo). */}
           <div className="flex items-center gap-2">
-            <CampanaAvisos variante="empleado" />
-            <Link href={`${root}/mi-espacio`} aria-label="Mi perfil" className="grid size-11 place-items-center rounded-full bg-blue-50 font-semibold text-blue-700">{(dataUser?.nombre || "Mi").slice(0, 2).toUpperCase()}</Link>
+            {!demoCompartida && <CampanaAvisos variante="empleado" />}
+            {demoCompartida && dataUser.identidad === "jefe" && <div className="flex gap-3 text-sm"><Link href="/empleado/panel/solicitudes-equipo">Solicitudes de mi equipo</Link><Link href="/empleado/panel/monitor-equipo">Monitor de mi equipo</Link></div>}
+            {!demoCompartida && <Link href={`${root}/mi-espacio`} aria-label="Mi perfil" className="grid size-11 place-items-center rounded-full bg-blue-50 font-semibold text-blue-700">{(dataUser?.nombre || "Mi").slice(0, 2).toUpperCase()}</Link>}
           </div>
         </div>
       </header>

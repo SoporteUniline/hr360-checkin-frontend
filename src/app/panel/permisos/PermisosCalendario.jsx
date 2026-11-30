@@ -7,6 +7,7 @@
 // - Color por tipo real (leyenda dinámica desde los datos) y distinción de
 //   estado: Aprobado (sólido), Pendiente (punteado), Rechazado (tachado).
 
+import { demoCompartida } from "@/lib/demo-compartida.mjs";
 import { useMemo } from "react";
 import dayjs from "dayjs";
 import usePermisosData from "@/hooks/usePermisosData";
@@ -49,7 +50,7 @@ export default function PermisosCalendario({
   const { data, isLoading: cargando } = usePermisosData({
     idEmpresa: debeCargar ? idEmpresa : null,
     page: 1,
-    limit: 1000,
+    limit: demoCompartida ? 100 : 1000,
     empleado: "",
     idEmpleado: "",
     idTipoPermiso: "",

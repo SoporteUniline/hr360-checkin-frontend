@@ -1,3 +1,5 @@
+import { cabeceraVisita, demoApi, demoCompartida, permiteDemo, visitaTerminada } from "./demo-compartida.mjs";
+import { salirDemo } from "@/app/demo/VisitaDemo";
 import axios from "axios";
 import Cookies from "js-cookie";
 import { fetchSeguro } from "./fetchSeguro.mjs";
@@ -8,7 +10,7 @@ import { debeAvisarSinCreditos, EVENTO_SIN_CREDITOS, MENSAJE_SIN_CREDITOS } from
 
 let offlineReady;
 export function ensureOfflineCache() {
-  if (typeof window === 'undefined' || demoBasePath) return Promise.resolve();
+  if (typeof window === 'undefined' || demoBasePath || demoCompartida) return Promise.resolve();
   if (!offlineReady) offlineReady = import(/* webpackIgnore: true */ '/offline-clock/app-cache.mjs?v=5')
     .catch(() => { offlineReady = null; });
   return offlineReady;
@@ -16,7 +18,25 @@ export function ensureOfflineCache() {
 // El backend ya pide sesión en catálogos (festivos, departamentos, unidades de negocio…)
 // y en la ficha del empleado. Las pantallas que usan `axios` directo (no la instancia de abajo) también
 // mandan el token, pero solo cuando la petición va a nuestro backend y no trae ya su Authorization.
+function configurarDemo(config) {
+  const original = config.url || "";
+  const backend = process.env.NEXT_PUBLIC_RUTA_BACKEND?.replace(/\/$/, "");
+  const url = backend && original.startsWith(backend + "/") ? original.slice(backend.length) : original;
+  const ruta = url.startsWith(demoApi + "/") ? url.slice(demoApi.length + 1) : url.slice(1);
+  if (!url.startsWith("/") || !permiteDemo((config.method || "GET").toUpperCase(), ruta.split("?")[0])) {
+    return Promise.reject(new Error("Función no disponible durante la demo."));
+  }
+  config.url = `${demoApi}/${ruta}`;
+  config.baseURL = "";
+  config.headers.delete("Authorization");
+  if (typeof document !== "undefined") {
+    config.headers.set(cabeceraVisita, document.querySelector("[data-visita-demo]")?.dataset.visitaDemo || "");
+  }
+  return config;
+}
+
 function agregarTokenAlBackend(config) {
+  if (demoCompartida) return configurarDemo(config);
   const backend = process.env.NEXT_PUBLIC_RUTA_BACKEND;
   const url = `${config.baseURL ?? ""}${config.url ?? ""}`;
   const token = Cookies.get("token");
@@ -40,6 +60,14 @@ function avisarSinCreditos(error) {
   } catch { /* el aviso nunca rompe la respuesta */ }
 }
 function alCerrarseLaSesion(error) {
+  if (demoCompartida) {
+    const status = error?.response?.status;
+    if (typeof window !== "undefined" && visitaTerminada(status)) void salirDemo("fin").catch(() => {});
+    const mensaje = { 403: "Operación no autorizada en la demo.", 409: "La operación tiene un conflicto o bloqueo de edición.",
+      429: "Demasiadas solicitudes. Intenta de nuevo en unos momentos.", 503: "La demo no está disponible temporalmente." }[status];
+    if (mensaje) error.message = mensaje;
+    return Promise.reject(error);
+  }
   avisarSinCreditos(error);
   const r = error?.response;
   if (typeof window !== "undefined" && !saliendo && esSesionCerrada(r?.status, r?.data)) {
@@ -85,6 +113,7 @@ export const setAuthToken = (token) => {
 };
 
 instance.interceptors.request.use((config) => {
+  if (demoCompartida) return configurarDemo(config);
   const token = Cookies.get("token");
 
   if (token) {

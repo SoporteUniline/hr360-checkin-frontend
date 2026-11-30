@@ -1,5 +1,6 @@
 "use client";
 
+import { demoCompartida } from "@/lib/demo-compartida.mjs";
 import useCamposPersonalizados from "@/hooks/useCamposPersonalizados";
 import { FiltrosCamposEmpleado } from "@/components/CamposEmpleado";
 import { camposVisibles, registroColumnasCampos } from "@/lib/camposPersonalizados.mjs";
@@ -419,7 +420,7 @@ export default function RegistroEmpleados() {
               />
             </div>
 
-            <div className="mb-4 flex justify-end gap-2">
+            {!demoCompartida && <div className="mb-4 flex justify-end gap-2">
               <Button
                 type="button"
                 variant="outline"
@@ -460,7 +461,7 @@ export default function RegistroEmpleados() {
                   ? "Sincronizando..."
                   : "Sincronizar con reloj"}
               </Button>
-            </div>
+            </div>}
 
             {/* Toolbar homologada: búsqueda, unidad, columnas y limpiar */}
             <div className="mb-6 rounded-xl border border-gray-100 bg-white p-4 shadow-sm">

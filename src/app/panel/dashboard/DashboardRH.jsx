@@ -1,5 +1,6 @@
 "use client";
 
+import { demoCompartida, paginasDemo } from "@/lib/demo-compartida.mjs";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -202,6 +203,7 @@ function Section({
 }
 
 function SectionLink({ href, children }) {
+  if (demoCompartida && !paginasDemo.has(href)) return null;
   return (
     <Link
       href={href}
@@ -1025,7 +1027,7 @@ function QuickActions() {
   const { activos, opciones } = useModulosActivos();
   return (
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-      {QUICK_ACTIONS.filter(({ href }) => rutaPermitida(href, activos, opciones)).map(({ href, label, icon: Icon }) => (
+      {QUICK_ACTIONS.filter(({ href }) => (!demoCompartida || paginasDemo.has(href)) && rutaPermitida(href, activos, opciones)).map(({ href, label, icon: Icon }) => (
         <Link
           key={href}
           href={href}
@@ -1671,7 +1673,7 @@ export default function DashboardRH() {
             description="Una sola lista con estado, horario y fecha de regreso. Usa los indicadores superiores para filtrar."
             icon={UsersRound}
             action={
-              <SectionLink href={showingToday ? "/panel/monitor" : "/panel/registro-asistencia"}>
+              <SectionLink href={showingToday && !demoCompartida ? "/panel/monitor" : "/panel/registro-asistencia"}>
                 Ver detalle
               </SectionLink>
             }

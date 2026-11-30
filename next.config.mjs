@@ -1,6 +1,11 @@
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
+const compartida = process.env.ADAMIA_DEMO_SHARED === "true";
+if (compartida && process.env.ADAMIA_DEMO_INSTANCE === "true") {
+  throw new Error("Selecciona un solo modo de demo.");
+}
+
 const require = createRequire(import.meta.url);
 const demoBasePath = process.env.ADAMIA_DEMO_INSTANCE === "true"
   ? process.env.ADAMIA_DEMO_BASE_PATH || ""
@@ -12,6 +17,18 @@ if (demoBasePath && !/^\/demo\/[a-z0-9-]+$/.test(demoBasePath)) {
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: "standalone",
+  ...(compartida ? {
+    skipMiddlewareUrlNormalize: true,
+    env: {
+      NEXT_PUBLIC_ADAMIA_DEMO_SHARED: "true",
+      NEXT_PUBLIC_RUTA_BACKEND: "/demo/api",
+    },
+    webpack(config) {
+      config.resolve.alias["js-cookie$"] = fileURLToPath(new URL("./src/lib/demo-cookies.js", import.meta.url));
+      config.resolve.alias["js-cookie-original$"] = require.resolve("js-cookie");
+      return config;
+    },
+  } : {}),
   ...(demoBasePath ? {
     basePath: demoBasePath,
     env: { NEXT_PUBLIC_ADAMIA_DEMO_BASE_PATH: demoBasePath },
@@ -27,6 +44,7 @@ const nextConfig = {
   // El proxy de dev reserva /api/* para el backend anterior. Este alias llega
   // a Next y conserva los handlers y su autenticación en src/app/api.
   async rewrites() {
+    if (compartida) return [];
     const internas = [
       {
         source: "/internal/offline-clock/sync",
@@ -55,6 +73,7 @@ const nextConfig = {
     };
   },
   images: {
+    unoptimized: compartida,
     remotePatterns: [
       {
         protocol: "https",
@@ -70,6 +89,7 @@ const nextConfig = {
   // Activos y uniformes es un solo módulo en /panel/activos. Las rutas viejas de los dos
   // módulos redirigen a su equivalente (la consulta, p. ej. ?empresa=, se conserva sola).
   async redirects() {
+    if (compartida) return [];
     const viejo = "/panel/:modulo(control-activos|control-uniformes)";
     const a = (source, destination) => ({ source, destination, permanent: false });
     return [
