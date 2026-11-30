@@ -30,7 +30,7 @@ import TablePagination from "@/components/TablePagination";
 import AccesosRapidos from "@/components/AccesosRapidos";
 import usePermisosData from "@/hooks/usePermisosData";
 import { fetcherWithToken } from "@/lib/fetcher";
-import { permisosApi } from "@/lib/permisosApi";
+import { permisosApi, rutaFestivosPermisos } from "@/lib/permisosApi";
 import { cn } from "@/lib/utils";
 import { rutaDetallePermiso, rutaEditarPermiso, rutaNuevoPermiso } from "@/lib/permisos/paginaPermiso.mjs";
 import { TARJETAS_ESTADO, contarEstados, hayFiltros, opcionesTipoMotivo, pasaFiltros } from "@/lib/permisos/detallePermiso.mjs";
@@ -137,7 +137,7 @@ export default function PermisosPage() {
   const opcionesTipo = useMemo(() => opcionesTipoMotivo(todos ?? registros), [todos, registros]);
 
   // Festivos de la empresa para el conteo de días hábiles (domingos y festivos no cuentan).
-  const { data: festivosResp } = useSWR(`/checador/holidays/${ID_EMPRESA}?page=1&limit=5000&filter=`, fetcherWithToken);
+  const { data: festivosResp } = useSWR(rutaFestivosPermisos(ID_EMPRESA), fetcherWithToken);
   const festivosSet = useMemo(() => new Set((festivosResp?.festivos || []).filter((f) => f?.fecha).map((f) => String(f.fecha).slice(0, 10))), [festivosResp]);
   const festivosMap = useMemo(() => new Map((festivosResp?.festivos || []).filter((f) => f?.fecha).map((f) => [String(f.fecha).slice(0, 10), f.descripcion || "Festivo"])), [festivosResp]);
 

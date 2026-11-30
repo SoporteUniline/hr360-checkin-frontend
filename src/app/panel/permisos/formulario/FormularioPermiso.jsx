@@ -27,6 +27,7 @@ import {
 } from "@/components/formulario";
 import { DatoDestacado } from "@/components/detalle/SeccionDetalle";
 import { useAuth } from "@/context/AuthContext";
+import { rutaFestivosPermisos } from "@/lib/permisosApi";
 import { fetcherWithToken } from "@/lib/fetcher";
 import { cn } from "@/lib/utils";
 import { prepararFocoCampo } from "@/lib/formulario/focoCampo.mjs";
@@ -60,7 +61,7 @@ export default function FormularioPermiso({ editItem = null, idEmpresa = "all", 
   const [intento, setIntento] = useState(false);
 
   // Festivos de la empresa elegida: los días hábiles del dato destacado (la misma cuenta que la tabla y el PDF).
-  const { data: festivosEmpresa } = useSWR(f.idEmpresaSeleccionada ? `/checador/holidays/${f.idEmpresaSeleccionada}?page=1&limit=5000&filter=` : null, fetcherWithToken);
+  const { data: festivosEmpresa } = useSWR(f.idEmpresaSeleccionada ? rutaFestivosPermisos(f.idEmpresaSeleccionada) : null, fetcherWithToken);
   const festivos = useMemo(() => {
     const lista = festivosEmpresa?.festivos;
     return Array.isArray(lista) ? new Set(lista.filter((x) => x?.fecha).map((x) => String(x.fecha).slice(0, 10))) : festivosSet;

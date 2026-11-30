@@ -9,6 +9,7 @@ import { useSearchParams } from "next/navigation";
 import useSWR from "swr";
 import { Loader2 } from "lucide-react";
 import useTiposPermisoData from "@/hooks/useTiposPermisoData";
+import { rutaFestivosPermisos } from "@/lib/permisosApi";
 import { fetcherWithToken } from "@/lib/fetcher";
 import { rutaDeRegreso } from "@/lib/formulario/rutaRegreso.mjs";
 import { RUTA_PERMISOS } from "@/lib/permisos/paginaPermiso.mjs";
@@ -25,7 +26,7 @@ export default function PaginaPermiso({ id = null }) {
   // Adaptar a la respuesta real del endpoint: { total, tiposPermiso: [...] }
   const tiposPermiso = Array.isArray(tiposPermisoResp) ? tiposPermisoResp : tiposPermisoResp?.tiposPermiso || [];
   // Festivos de la empresa (mismo endpoint y misma empresa que usaba la lista para la ventana).
-  const { data: festivosResp } = useSWR(idEmpresa ? `/checador/holidays/${idEmpresa}?page=1&limit=5000&filter=` : null, fetcherWithToken);
+  const { data: festivosResp } = useSWR(idEmpresa ? rutaFestivosPermisos(idEmpresa) : null, fetcherWithToken);
   const festivosSet = useMemo(() => new Set((festivosResp?.festivos || []).filter((x) => x?.fecha).map((x) => String(x.fecha).slice(0, 10))), [festivosResp]);
   const { cargando, permiso, error } = usePermisoAEditar(id);
 
