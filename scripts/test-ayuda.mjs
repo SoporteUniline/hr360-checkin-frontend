@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { separarFrontmatter, validarDatos } from "../src/lib/ayuda/frontmatter.mjs";
 import { parsearMarkdown, preguntasFrecuentes, recorrer, tablaDeContenido, tareas, textoPlano } from "../src/lib/ayuda/markdown.mjs";
 import { audienciasDeSesion, coincide, guiaDisponible, guiasDePantalla, prefijo, rutaDeArchivo, rutaRepresentativa } from "../src/lib/ayuda/pantallas.mjs";
@@ -23,6 +24,7 @@ import { jsonSeguro, datosGuia } from "../src/lib/ayuda/seo.mjs";
 export const COBERTURA_ESTRICTA = true;
 // Pantallas que NO necesitan guía (no son pantallas de trabajo). Cada una con su motivo.
 const EXCLUIDAS = new Map([
+  ["/panel/reloj-demo", "solo existe en la instancia aislada con datos ficticios"],
   ["/panel", "solo redirige a la primera pantalla (Muro o Monitor)"],
   ["/empleado", "solo redirige a Mi espacio › Inicio"],
   ["/panel/comunicados", "redirige al Muro (/panel/muro)"],
@@ -51,7 +53,7 @@ const PROHIBIDO = [
 const API_PUBLICA = { guia: "integraciones/llaves-de-api", re: /https:\/\/adamia\.com\.mx\/api\/integracion\/v1(?![\w/?#-]|\.\w)/g };
 // ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const RAIZ = path.resolve(new URL("..", import.meta.url).pathname);
+const RAIZ = fileURLToPath(new URL("..", import.meta.url));
 const avisos = [];
 const avisar = (m) => avisos.push(m);
 process.on("exit", () => { if (avisos.length) console.warn(`\n⚠ test-ayuda: ${avisos.length} advertencias\n${avisos.map((a) => `  - ${a}`).join("\n")}`); });
