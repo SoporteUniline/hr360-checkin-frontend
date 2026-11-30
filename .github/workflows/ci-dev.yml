@@ -431,6 +431,7 @@ jobs:
       # respuesta vieja no pisa a la nueva), tarjetas, resumen por persona con buscador, filtros rápidos y TOTAL, día por
       # día en acordeón, LFT en <details>, y el Excel (byte a byte) y el PDF (texto, todas y una persona) IGUALES a los de
       # la pantalla anterior (scripts/fixtures/reporte-horas-*-antes.*). Reusa la compilación anterior.
+      # (30/11/2026) Y tocar un día abre el reloj de esa persona y fecha; guardar pide el reporte una vez sin cerrar la hoja.
       - name: Reporte de horas — filtros sin botón, resumen por persona y exportaciones iguales (Playwright)
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api

@@ -6,8 +6,8 @@ audiencia: [rh, dueno]
 pantallas: [/panel/reporte-horas]
 palabras: [reporte de horas, horas trabajadas, LFT, ley federal del trabajo, horas extra, dobles, triples, firma, PDF, Excel, periodo de pago, quincena, alertas de ley]
 orden: 10
-actualizado: 2026-11-29
-fuentes: [src/app/panel/reporte-horas/page.jsx, src/app/panel/reporte-horas/FiltrosReporte.jsx, src/app/panel/reporte-horas/TablaResumen.jsx, src/app/panel/reporte-horas/HojaDiaPorDia.jsx, src/app/panel/reporte-horas/ResumenLey.jsx]
+actualizado: 2026-11-30
+fuentes: [src/app/panel/reporte-horas/page.jsx, src/app/panel/reporte-horas/FiltrosReporte.jsx, src/app/panel/reporte-horas/TablaResumen.jsx, src/app/panel/reporte-horas/HojaDiaPorDia.jsx, src/app/panel/reporte-horas/ResumenLey.jsx, src/app/panel/registro-asistencia/EditarDiaAsistencia.jsx]
 ---
 
 ## Para qué sirve
@@ -56,6 +56,15 @@ Una fila por persona con **Trabajadas**, **Programadas**, **Diferencia** (trabaj
 
 Toca **Ver día por día** en su fila: se abre su hoja debajo con **Día**, **Entrada**, **Salida**, **Horas**, **Comida** (su horario y, si se pasó, «+10 min» en ámbar), **Estado** y **Extra / ley**, y el subtotal de cada semana. Solo se abre una a la vez; **Cerrar día por día** la cierra.
 
+## Cómo corregir un día desde el reporte
+
+1. Abre el **día por día** de la persona.
+2. Toca el día que quieras revisar (cualquier parte del renglón, o el día en azul con el lápiz).
+3. Se abre **el reloj de ese día**, la misma ventana que usas en Asistencias: corrige las checadas, elige el motivo y toca **Guardar**.
+4. La ventana se cierra y el reporte **se actualiza al instante**: la hoja de la persona sigue abierta y las tarjetas y el resumen ya traen el cambio.
+
+Con el teclado: pasa con **Tab** a «Corregir Lun 18 ene de …» y oprime **Enter**.
+
 **Cómo se calculan** (abajo) explica las reglas de la Ley Federal del Trabajo: ordinaria máxima por semana, extra máximo 4 h al día en 4 días, horas dobles y triples y jornada máxima de 12 h. Recuerda que **solo cuentan las horas extra autorizadas** en Asistencias.
 
 ## Cómo exportar o imprimir
@@ -86,6 +95,8 @@ Porque no hay registro del horario que esa persona tenía esos días; se usó su
 
 - **…no hay datos en el periodo:** verás «Sin datos en el periodo».
 - **…ninguna persona cumple los filtros:** verás «No hay horas para mostrar · Ninguna persona cumple estos filtros…».
+- **…el día no tiene registro en Asistencias** (no checó y no se le capturó nada): la ventana te lo dice y no hay horas que corregir ahí.
+- **…ese día ya está en una nómina autorizada:** el reloj no deja guardar y te dice que el dueño debe cancelar esa nómina para corregirlo.
 - **…falla la exportación:** verás «No se pudo exportar a Excel» o «No se pudo generar el PDF».
 
 ## Relacionado

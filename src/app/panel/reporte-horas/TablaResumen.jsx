@@ -70,8 +70,9 @@ function DatoTarjeta({ etiqueta, children, className = "" }) {
  *                              «Ver solo ellas» lo cambia).
  *   alPdfPersona (reporte) => void   PDF de la hoja de una persona.
  *   exportando                deshabilita los botones de PDF.
+ *   alCorregirDia (reporte, fecha) => void   (30/11/2026) abre el reloj de ese día; sin él, los días no se tocan.
  */
-export default function TablaResumen({ reportes, rapido, alCambiarRapido, alPdfPersona, exportando = false }) {
+export default function TablaResumen({ reportes, rapido, alCambiarRapido, alPdfPersona, alCorregirDia = null, exportando = false }) {
   const escritorio = useEscritorio();
   const [texto, setTexto] = useState("");
   const [abierta, setAbierta] = useState(null);
@@ -84,7 +85,8 @@ export default function TablaResumen({ reportes, rapido, alCambiarRapido, alPdfP
   const alternar = (id) => setAbierta((a) => (a === id ? null : id));
   const idHoja = (id) => `hoja-persona-${id}`;
   const hoja = (f) => (
-    <HojaDiaPorDia id={idHoja(f.id)} reporte={porId.get(f.id)} exportando={exportando} alPdf={() => alPdfPersona?.(porId.get(f.id))} />
+    <HojaDiaPorDia id={idHoja(f.id)} reporte={porId.get(f.id)} exportando={exportando} alPdf={() => alPdfPersona?.(porId.get(f.id))}
+      alCorregirDia={alCorregirDia ? (fecha) => alCorregirDia(porId.get(f.id), fecha) : null} />
   );
 
   const vacio = !visibles.length ? (

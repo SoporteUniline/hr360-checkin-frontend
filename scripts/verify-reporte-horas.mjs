@@ -4,6 +4,10 @@
 // filtro (300 ms, una sola petición, la respuesta vieja no pisa a la nueva), seis tarjetas, resumen por persona con
 // buscador, filtros rápidos y TOTAL, hoja día por día en acordeón, «PDF de su hoja», reglas de la LFT en un <details>,
 // y el Excel y el PDF IGUALES a los de la pantalla anterior (scripts/fixtures/reporte-horas-*-antes.*). 1920, 1366 y 390.
+// (30/11/2026) Tocar un día de la hoja abre el reloj del día de esa persona y fecha (EditarDiaAsistencia, la ventana de
+// Asistencias y Nómina); al guardar sale UNA petición nueva de /horas-ley, cambian los números y la hoja sigue abierta;
+// botón «Corregir <día> de <persona>» con teclado; día sin registro → aviso; nómina autorizada → el mensaje del servidor
+// y no se recarga. 1920 y 390.
 import { createHmac, randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
@@ -13,6 +17,7 @@ import assert from "node:assert/strict";
 import * as D from "./fixtures/reporte-horas-datos.mjs";
 import { textoPdf } from "./lib/textoPdf.mjs";
 import { revisarDiseno } from "./lib/reglasDiseno.mjs";
+import { elegir } from "./lib/desplegable.mjs";
 
 const REPO = process.cwd();
 const OUT = process.env.CAPTURAS || null;
@@ -35,6 +40,42 @@ const token = `${head}.${payload}.${createHmac("sha256", secret).update(`${head}
 
 const pedidos = []; // peticiones a /checador/reportes/*
 let demora = () => 0; // ms de espera de la respuesta de /horas-ley según sus parámetros
+// (30/11/2026) Reloj del día simulado: asistencias que existen (persona|fecha → id), lo que pidió la ventana y lo que
+// guardó. `corregido` hace que /horas-ley ya traiga el día corregido; `bloqueada` responde como el candado de nómina.
+const reloj = { corregido: false, bloqueada: false, listas: [], relojes: [], puts: [] };
+const ASISTENCIAS = { "201|2027-01-19": 901, "200|2027-01-18": 900 };
+const NOMINA_AUTORIZADA = "Esa fecha pertenece a la nómina del 2027-01-18 al 2027-01-24, que ya está autorizada. Para corregirla, el dueño debe cancelar esa nómina.";
+const registroDe = (id) => {
+  const [idEmp, fecha] = Object.entries(ASISTENCIAS).find(([, v]) => v === id)[0].split("|");
+  const e = D.empleados.find((x) => x.id_empleado === Number(idEmp));
+  const [entrada, salida] = id === 901 ? ["08:00", "19:00"] : ["08:00", "17:00"];
+  return { id, id_empleado: e.id_empleado, id_empresa: 10, nombre: e.nombre, apellido_paterno: e.apellido_paterno, apellido_materno: e.apellido_materno,
+    departamento: e.departamento, fecha, entrada: `${fecha} ${entrada}:00`, salida: `${fecha} ${salida}:00`, asistencia: 1,
+    hora_entrada_programada: "08:00:00", hora_salida_programada: "17:00:00", zona_horaria: "America/Mexico_City", tipo_registro_nombre: "Asistencia" };
+};
+const relojDe = (id) => {
+  const r = registroDe(id);
+  return { ok: true, migracion: true, asistencia: { id, id_empleado: r.id_empleado, nombre: `${r.nombre} ${r.apellido_paterno} ${r.apellido_materno}`, departamento: r.departamento, fecha: r.fecha },
+    horario: { entrada: "08:00", salida: "17:00", salida_comida: null, regreso_comida: null }, dia: { tipo: "normal", nombre: "Día normal", pago: "" },
+    registros: [{ id: id * 10, entrada: r.entrada, salida: r.salida, entrada_reloj: r.entrada, salida_reloj: r.salida, concepto: "jornada", motivo: null,
+      origen: "reloj", anulado: false, id_autoriza: null, autoriza_no: false }],
+    motivos: { permisos: [], correccion: [{ clave: "olvido", nombre: "Olvidó checar" }, { clave: "reloj", nombre: "Falla del reloj" }] }, autorizadores: [] };
+};
+// Lo que contesta /horas-ley después de corregir: Persona Dos entró a las 9:00 el martes 19 (10 h y ya sin la hora por
+// autorizar). Los datos de antes (fixtures) no se tocan: las exportaciones se comparan contra ellos.
+function horasLeyDe(search) {
+  const respuesta = D.respuestaHorasLey(search);
+  if (!reloj.corregido) return respuesta;
+  const copia = structuredClone(respuesta);
+  for (const r of copia.data.reportes.filter((x) => x.empleado.id_empleado === 201)) {
+    const d = r.dias.find((x) => x.fecha === "2027-01-19");
+    Object.assign(d, { entrada: "2027-01-19 09:00:00", minutosDia: 600, horasHM: "10:00", ley: { ...d.ley, extraMin: 0, estadoExtra: "sin" } });
+    Object.assign(r.ley, { trabajado: 2400, porAutorizar: 0 });
+    r.ley.semanas = r.ley.semanas.map((s) => ({ ...s, trabajado: 2400, porAutorizar: 0 }));
+    r.resumen.totalHoras = "40:00";
+  }
+  return copia;
+}
 const browser = await chromium.launch();
 let exito = false;
 
@@ -48,7 +89,7 @@ async function abrir(viewport) {
   await page.route("**/*", async (route) => {
     const req = route.request(); const url = new URL(req.url());
     if (url.origin === base && !url.pathname.startsWith("/api/")) return route.continue();
-    const json = (data) => route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": base, "Access-Control-Allow-Credentials": "true", "Access-Control-Allow-Headers": "authorization,content-type" }, body: JSON.stringify(data) });
+    const json = (data, status = 200) => route.fulfill({ status, contentType: "application/json", headers: { "Access-Control-Allow-Origin": base, "Access-Control-Allow-Credentials": "true", "Access-Control-Allow-Headers": "authorization,content-type" }, body: JSON.stringify(data) });
     if (req.method() === "OPTIONS") return json({});
     const p = url.pathname;
     if (p.includes("/checador/reportes/")) pedidos.push({ ruta: p, params: Object.fromEntries(url.searchParams), token: req.headers().authorization || "" });
@@ -60,9 +101,25 @@ async function abrir(viewport) {
       const ms = demora(Object.fromEntries(url.searchParams));
       if (ms) await dormir(ms);
       // Si la página ya canceló la petición (llegó otra), el fulfill falla: no importa.
-      try { await json(D.respuestaHorasLey(url.search)); } catch { /* cancelada */ }
+      try { await json(horasLeyDe(url.search)); } catch { /* cancelada */ }
       return;
     }
+    // (30/11/2026) La ventana del reloj del día (EditarDiaAsistencia → RelojDiaDialog).
+    if (p.endsWith("/checador/asistencias") && req.method() === "GET") {
+      const q = Object.fromEntries(url.searchParams);
+      reloj.listas.push(q);
+      const id = q.fechaInicio === q.fechaFin ? ASISTENCIAS[`${q.filtroEmpleado}|${q.fechaInicio}`] : null;
+      return json({ registros: id ? [registroDe(id)] : [], total: id ? 1 : 0, page: 1 });
+    }
+    const enReloj = /\/checador\/asistencias\/(\d+)\/reloj$/.exec(p);
+    if (enReloj && req.method() === "GET") { reloj.relojes.push(Number(enReloj[1])); return json(relojDe(Number(enReloj[1]))); }
+    if (enReloj && req.method() === "PUT") {
+      if (reloj.bloqueada) return json({ error: NOMINA_AUTORIZADA, codigo: "NOMINA_AUTORIZADA" }, 409);
+      reloj.puts.push({ id: Number(enReloj[1]), cuerpo: req.postDataJSON() });
+      reloj.corregido = true;
+      return json({ ok: true, asistencia: {} });
+    }
+    if (p.endsWith("/checador/tiposPermiso")) return json({ tiposPermiso: [{ id: 1, nombre: "Asistencia" }] });
     if (p.includes("eventos-checada")) return route.abort();
     return json({});
   });
@@ -281,6 +338,107 @@ try {
   assert.ok(excelUno.bytes.equals(readFileSync(FIX("reporte-horas-excel-uno-antes.xls"))), "Excel de una persona igual al de antes");
   assert.deepEqual(page.errores, [], "sin errores de JavaScript (1920)");
 
+  // ── (30/11/2026) Tocar un día abre el reloj de esa persona y fecha; guardar recarga el reporte UNA vez ────────────
+  {
+    const pg = await abrir({ width: 1920, height: 1080 });
+    await quieto(pg);
+    const filaDos = pg.locator('tr[data-persona="201"]');
+    await filaDos.locator('[data-accion="dia-por-dia"]').click();
+    const hojaDos = pg.locator('[data-hoja-persona="201"]');
+    await hojaDos.waitFor();
+    const martes = hojaDos.locator('tr[data-dia="2027-01-19"]');
+    assert.equal(await martes.getAttribute("data-corregible"), "true");
+    assert.match(await martes.innerText(), /Mar 19 ene[\s\S]*11:00[\s\S]*\+1 h por autorizar/);
+    await martes.scrollIntoViewIfNeeded();
+    await martes.locator("td").nth(3).hover();
+    await dormir(300); // la transición del color
+    assert.deepEqual(await martes.evaluate((tr) => [getComputedStyle(tr).cursor, getComputedStyle(tr).backgroundColor]), ["pointer", "rgb(245, 248, 255)"], "mano y fondo azul claro al pasar");
+    const yAntes = await pg.evaluate(() => window.scrollY);
+    const n = horasLey().length;
+    // Clic en cualquier parte del renglón (aquí en «Horas»), no solo en el día.
+    await martes.locator("td").nth(3).click();
+    const ventana = pg.getByRole("dialog", { name: /Persona Dos Demo/ });
+    await ventana.getByLabel("Entrada").waitFor({ timeout: 10000 });
+    assert.deepEqual(reloj.listas.at(-1), { empresa: "10", page: "1", limit: "50", fechaInicio: "2027-01-19", fechaFin: "2027-01-19", filtroEmpleado: "201" }, "busca la asistencia de esa persona y ese día");
+    assert.deepEqual(reloj.relojes, [901], "abre el reloj de esa asistencia");
+    assert.equal(await ventana.getByLabel("Entrada").inputValue(), "08:00");
+    assert.ok(pg.url().endsWith("/panel/reporte-horas"), "no salió del reporte");
+    if (OUT) { await dormir(400); await pg.screenshot({ path: OUT + "/reporte-1920-reloj.png" }); }
+    // Nómina autorizada: el servidor no deja guardar (409) y la ventana muestra su mensaje; el reporte no se recarga.
+    reloj.bloqueada = true;
+    await ventana.getByLabel("Entrada").fill("09:00");
+    await elegir(ventana.getByLabel("Motivo"), "reloj");
+    await ventana.getByRole("button", { name: "Guardar" }).click();
+    await ventana.getByText(NOMINA_AUTORIZADA).waitFor({ timeout: 10000 });
+    assert.equal(reloj.puts.length, 0);
+    if (OUT) await pg.screenshot({ path: OUT + "/reporte-1920-nomina-autorizada.png" });
+    // Ya sin el candado, el mismo cambio se guarda: se cierra, sale UNA petición del reporte y cambian los números.
+    reloj.bloqueada = false;
+    await ventana.getByRole("button", { name: "Guardar" }).click();
+    await ventana.waitFor({ state: "detached", timeout: 10000 });
+    assert.equal(reloj.puts.length, 1);
+    assert.equal(reloj.puts[0].id, 901);
+    assert.equal(reloj.puts[0].cuerpo.registros[0].entrada, "2027-01-19 09:00:00");
+    await pg.waitForFunction(() => document.querySelector('tr[data-persona="201"]')?.innerText.includes("40 h") && !document.querySelector("[data-cargando]"), null, { timeout: 10000 });
+    await dormir(1200); // por si saliera otra
+    assert.equal(horasLey().length, n + 1, `exactamente una petición nueva del reporte: ${horasLey().length - n}`);
+    assert.deepEqual(horasLey().at(-1).params, { fechaInicio: "2027-01-01", fechaFin: "2027-01-25", empleados: "200,201,202" }, "los mismos filtros");
+    assert.match(await filaDos.innerText(), /Persona Dos Demo\s*Vendedora · Ventas\s*40 h\s*40 h\s*0\s*0\s*0\s*0\s*10 min\s*Sin alertas/);
+    assert.match(await pg.locator('[data-tarjeta-total="trabajadas"]').innerText(), /Horas trabajadas\s*109 h\s*de 104 h programadas/);
+    assert.match(await pg.locator('[data-tarjeta-total="autorizar"]').innerText(), /Por autorizar\s*0 min\s*nada pendiente/);
+    assert.match(await pg.locator("tr[data-total]").innerText(), /Total\s*109 h\s*104 h\s*\+5 h/);
+    assert.equal(await hojaDos.count(), 1, "la hoja de la persona sigue abierta");
+    assert.equal(await filaDos.locator('[data-accion="dia-por-dia"]').getAttribute("aria-expanded"), "true");
+    assert.match(await martes.innerText(), /Mar 19 ene\s*09:00 a\.m\.[\s\S]*10:00/);
+    assert.doesNotMatch(await martes.innerText(), /por autorizar/);
+    const yDespues = await pg.evaluate(() => window.scrollY);
+    assert.ok(Math.abs(yDespues - yAntes) <= 2, `la posición se conserva (${yAntes} → ${yDespues})`);
+    if (OUT) await pg.screenshot({ path: OUT + "/reporte-1920-corregido.png" });
+
+    // Teclado: del «PDF de su hoja» un Tab llega al primer día («Corregir Lun 18 ene de Persona Dos Demo»), Enter abre.
+    // Ese día no tiene asistencia: la ventana lo dice y al cerrarla no se recarga nada.
+    await hojaDos.locator('[data-accion="pdf-persona"]').focus();
+    await pg.keyboard.press("Tab");
+    assert.equal(await pg.evaluate(() => document.activeElement?.getAttribute("aria-label")), "Corregir Lun 18 ene de Persona Dos Demo");
+    assert.equal(await hojaDos.getByRole("button", { name: "Corregir Mar 19 ene de Persona Dos Demo" }).count(), 1);
+    const m = horasLey().length;
+    reloj.relojes.length = 0;
+    await pg.keyboard.press("Enter");
+    const aviso = pg.getByRole("dialog", { name: /Persona Dos Demo/ });
+    await aviso.locator('[data-sin-registro="true"]').waitFor({ timeout: 10000 });
+    assert.match(await aviso.innerText(), /18\/01\/2027[\s\S]*Ese día no tiene registro en Asistencias para esta persona: no checó y no se le capturó nada, así que no hay horas que corregir\./);
+    assert.deepEqual(reloj.relojes, [], "sin asistencia no se pide ningún reloj");
+    if (OUT) { await dormir(400); await pg.screenshot({ path: OUT + "/reporte-1920-sin-registro.png" }); }
+    await pg.keyboard.press("Escape");
+    await aviso.waitFor({ state: "detached" });
+    await dormir(600);
+    assert.equal(horasLey().length, m, "cerrar sin guardar no vuelve a pedir el reporte");
+    assert.deepEqual(pg.errores, [], "sin errores de JavaScript (corregir 1920)");
+    await pg.context().close();
+
+    // 390: en la tarjeta de la persona, tocar el día abre el reloj a pantalla completa.
+    reloj.corregido = false;
+    const cel = await abrir({ width: 390, height: 844 });
+    await quieto(cel);
+    await cel.locator('[data-persona="200"] [data-accion="dia-por-dia"]').click();
+    const lunes = cel.locator('[data-hoja-persona="200"] tr[data-dia="2027-01-18"]');
+    await lunes.waitFor();
+    await lunes.locator('[data-corregir-dia]').click();
+    const ventanaCel = cel.getByRole("dialog", { name: /Persona Uno Demo/ });
+    await ventanaCel.getByLabel("Entrada").waitFor({ timeout: 10000 });
+    assert.equal(reloj.listas.at(-1).filtroEmpleado, "200");
+    await dormir(400); // la animación de entrada de la ventana
+    const caja = await ventanaCel.evaluate((el) => { const b = el.getBoundingClientRect(); return [Math.round(b.width), Math.round(b.left)]; });
+    assert.deepEqual(caja, [390, 0], "390: el reloj a pantalla completa");
+    assert.ok((await cel.evaluate(() => document.documentElement.scrollWidth)) <= 391, "390: sin desborde");
+    if (OUT) { await cel.screenshot({ path: OUT + "/reporte-390-reloj.png" }); }
+    await ventanaCel.getByRole("button", { name: "Cerrar el reloj" }).click();
+    await ventanaCel.waitFor({ state: "detached" });
+    assert.equal(await cel.locator('[data-hoja-persona="200"]').count(), 1, "390: la hoja sigue abierta al cerrar");
+    assert.deepEqual(cel.errores, [], "sin errores de JavaScript (corregir 390)");
+    await cel.context().close();
+  }
+
   // ── 1920, 1366 y 390: reglas del sistema de diseño, sin desborde, capturas ─────────────────────────────────────
   for (const [ancho, alto] of [[1920, 1080], [1366, 768], [390, 844]]) {
     const movil = ancho < 1024;
@@ -321,5 +479,5 @@ try {
     await pg.context().close();
   }
   exito = true;
-  console.log("OK reporte de horas · una sola llamada /horas-ley con sesión · se actualiza solo al cambiar un filtro (sin «Generar reporte», 300 ms, una petición) · la respuesta vieja no pisa a la nueva · encabezado con rango y alcance · 6 tarjetas (triple rojo, por autorizar ámbar con «Ir a autorizar», comida de más, alertas «1 de 3» con «Ver solo ellas») · resumen por persona con TOTAL, buscador y filtros rápidos · día por día en acordeón con comida, extra/ley, semana y aviso sin historial · LFT en <details> cerrado · Excel byte a byte y PDF (todas y una persona) iguales a los de antes · 1920/1366/390 sin desbordes");
+  console.log("OK reporte de horas · una sola llamada /horas-ley con sesión · se actualiza solo al cambiar un filtro (sin «Generar reporte», 300 ms, una petición) · la respuesta vieja no pisa a la nueva · encabezado con rango y alcance · 6 tarjetas (triple rojo, por autorizar ámbar con «Ir a autorizar», comida de más, alertas «1 de 3» con «Ver solo ellas») · resumen por persona con TOTAL, buscador y filtros rápidos · día por día en acordeón con comida, extra/ley, semana y aviso sin historial · LFT en <details> cerrado · Excel byte a byte y PDF (todas y una persona) iguales a los de antes · 1920/1366/390 sin desbordes · tocar un día abre el reloj de esa persona y fecha (renglón y botón con teclado), guardar → una petición nueva, números al día y la hoja abierta, sin registro → aviso, nómina autorizada → mensaje y sin recargar, 390 a pantalla completa");
 } finally { await browser.close(); next.kill(); if (!exito) process.exitCode = 1; }
