@@ -438,7 +438,7 @@ test("tabla: «Qué pasa» es una frase y, a lo más, un chip que aporte", () =>
   assert.deepEqual(q(reg(conTramos([], "09:00")), "18:30"), ["Sin checar salida · debía salir hace 30 min", "rojo", null]);
   assert.deepEqual(q(reg(conTramos([], "09:00")), "18:10"), ["En hora extra desde 6:00 p.m.", "violeta", null]);
   assert.deepEqual(q(reg({ ...conTramos([], "08:51"), horas_extra_autorizadas_dia: { hasta: "20:00", minutos: 120, motivo: "inventario" } }), "10:42"), [
-    "Saldrá 8:00 p.m. · 2 h extra · inventario",
+    "Saldrá 8:00 p.m. · 2 h extra",
     "azul",
     null,
   ]);
@@ -451,8 +451,14 @@ test("tabla: «Qué pasa» es una frase y, a lo más, un chip que aporte", () =>
       }),
       "10:42"
     ),
-    ["Permiso 10:00 a.m.–12:00 p.m. · cita médica · salió 10:00 a.m.", "violeta", null]
+    ["Salida entre jornada · 10:00 a.m.–12:00 p.m. · salió 10:00 a.m.", "violeta", null]
   );
+  // (30/11/2026) La tabla solo dice qué es y su horario; el motivo va aparte (ojo de la fila).
+  assert.equal(
+    quePasaTabla(conAhora(reg({ ...conTramos([["07:58", "10:00"]]), permisos_horas_dia: [{ tipo_horas: "sale_regresa", hora_inicio: "10:00", hora_fin: "12:00", motivo: "cita médica" }] }), "10:42")).motivo,
+    "cita médica"
+  );
+  assert.equal(quePasaTabla(conAhora(reg(conTramos([], "08:55")), "10:42")).motivo, null, "sin permiso ni extra no hay ojo");
   assert.deepEqual(
     q(
       reg({
@@ -462,12 +468,12 @@ test("tabla: «Qué pasa» es una frase y, a lo más, un chip que aporte", () =>
       }),
       "16:30"
     ),
-    ["Permiso para salir a las 4:00 p.m. · salió 4:00 p.m.", "violeta", "Llegó tarde +25 min (naranja)"]
+    ["Sale antes · 4:00 p.m. · salió 4:00 p.m.", "violeta", "Llegó tarde +25 min (naranja)"]
   );
   // Un permiso por horas fuera del grupo de permisos (lo urgente gana) va como chip.
   assert.deepEqual(
     q(reg({ ...conTramos([["09:00", "12:00"]]), ...sinComida, permisos_horas_dia: [{ tipo_horas: "sale_antes", hora_inicio: "16:00" }] }), "13:30"),
-    ["Salió antes · 12:00 p.m. · faltaron 6 h", "rosa", "Permiso para salir a las 4:00 p.m. (violeta)"]
+    ["Salió antes · 12:00 p.m. · faltaron 6 h", "rosa", "Sale antes · 4:00 p.m. (violeta)"]
   );
   // Solo un chip: el retardo gana a «Debe».
   assert.deepEqual(q(reg(conTramos([["09:30", "18:05"]])), "18:30", 60), ["Salió 6:05 p.m.", "gris", "Llegó tarde +30 min (naranja)"]);
