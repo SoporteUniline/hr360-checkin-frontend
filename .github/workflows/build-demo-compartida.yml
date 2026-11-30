@@ -1,6 +1,13 @@
 name: Build isolated demo frontend
 
 on:
+  push:
+    branches: [dev]
+    paths:
+      - '.github/workflows/build-demo-compartida.yml'
+      - 'src/app/demo/**'
+      - 'src/lib/demo-*.mjs'
+      - 'next.config.mjs'
   workflow_dispatch:
 
 permissions:
