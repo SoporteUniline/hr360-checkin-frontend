@@ -67,13 +67,14 @@ const filas = () => [
   fila(513, "Tomás", "Ruiz", "Ventas", { tipo_registro_nombre: "Vacaciones", id_tipo_permiso: 6, asistencia: 0,
     estado_calculado: { clave: "vacaciones", texto: "Vacaciones", atencion: false } }),
 ];
+// (30/11/2026) Con «Agrupar por niveles» el encabezado dice «· N registros».
 const ESPERADO = [
-  ["Requieren atención · 3", ["Alondra Munguía", "Armando González", "Juan Pérez"]],
-  ["En comida · 1", ["Carla Vega"]],
-  ["Trabajando · 1", ["Diego León"]],
-  ["Por entrar · 1", ["Pablo Ortiz"]],
-  ["Ya salieron · 1", ["Rosa Díaz"]],
-  ["No laboran hoy · 2", ["Sofía Ramos", "Tomás Ruiz"]],
+  ["Requieren atención · 3 registros", ["Alondra Munguía", "Armando González", "Juan Pérez"]],
+  ["En comida · 1 registro", ["Carla Vega"]],
+  ["Trabajando · 1 registro", ["Diego León"]],
+  ["Por entrar · 1 registro", ["Pablo Ortiz"]],
+  ["Ya salieron · 1 registro", ["Rosa Díaz"]],
+  ["No laboran hoy · 2 registros", ["Sofía Ramos", "Tomás Ruiz"]],
 ];
 const tiposPermiso = [
   { id: 1, nombre: "Asistencia", cuenta_como_asistencia: 1, rol: "asistencia", captura: 1 }, { id: 2, nombre: "Inasistencia", cuenta_como_asistencia: 0, rol: "inasistencia", captura: 1 },
@@ -159,10 +160,19 @@ const leerGrupos = (page) => page.locator("tbody").first().evaluate((tb, nombres
   }
   return salida;
 }, ESPERADO.flatMap(([, ns]) => ns));
-const agruparCombo = (page) => page.getByRole("combobox").filter({ has: page.locator("svg.lucide-layers") });
+// (30/11/2026) «Agrupar» ahora es un menú de niveles (AgruparNiveles.jsx): «Sin agrupar» limpia; un campo se agrega
+// con su chip.
+const agruparCombo = (page) => page.locator("[data-agrupar-boton]");
+const CLAVES = { Departamento: "departamento", "Situación de hoy": "situacion" };
 async function elegirAgrupar(page, texto) {
   await agruparCombo(page).click();
-  await page.getByRole("option", { name: texto, exact: true }).click();
+  const menu = page.locator("[data-selector-niveles]");
+  await menu.waitFor();
+  const limpiar = menu.getByRole("button", { name: "Sin agrupar", exact: true });
+  if (await limpiar.count()) await limpiar.click();
+  if (texto !== "Sin agrupar") await menu.locator(`[data-agregar-nivel="${CLAVES[texto]}"]`).click();
+  await page.keyboard.press("Escape");
+  await menu.waitFor({ state: "detached" });
 }
 async function elegirPeriodo(page, preset) {
   await page.locator("button:has(> svg.lucide-calendar-days):has(> svg.lucide-chevron-down.ml-1)").click(); // el botón del periodo
@@ -242,7 +252,7 @@ try {
   await elegirAgrupar(page, "Sin agrupar");
   await page.locator("tr[data-grupo]").first().waitFor({ state: "detached", timeout: 10000 });
   assert.equal(await filaDe("Tomás Ruiz").isVisible(), true);
-  assert.match(await agruparCombo(page).innerText(), /Sin agrupar/);
+  assert.match(await agruparCombo(page).innerText(), /^Agrupar$/);
   await dormir(1200);
   assert.equal(await page.locator("tr[data-grupo]").count(), 0, "«Sin agrupar» se respeta en Hoy");
   if (capturas) await page.screenshot({ path: `${capturas}/1440-hoy-sin-agrupar.png` });
@@ -253,7 +263,8 @@ try {
   await dormir(500);
   assert.equal(await page.locator("tr[data-grupo]").count(), 0, "15 días sin grupos de situación");
   await agruparCombo(page).click();
-  const opciones = await page.getByRole("option").allInnerTexts();
+  await page.locator("[data-selector-niveles]").waitFor();
+  const opciones = await page.locator("[data-agregar-nivel]").allInnerTexts();
   assert.ok(!opciones.some((o) => /Situación de hoy/.test(o)), `opciones en 15 días: ${opciones.join(" | ")}`);
   await page.keyboard.press("Escape");
   if (capturas) await page.screenshot({ path: `${capturas}/1440-otro-periodo.png` });
@@ -263,7 +274,7 @@ try {
   // Una agrupación normal en otro periodo sigue igual (por departamento, con «empleados»).
   await elegirAgrupar(page, "Departamento");
   await page.locator('tr[data-grupo="Ventas"]').waitFor({ timeout: 10000 });
-  assert.match(await page.locator('tr[data-grupo="Ventas"]').innerText(), /4 empleados/);
+  assert.match(await page.locator('tr[data-grupo="Ventas"]').innerText(), /4 registros/);
   await elegirAgrupar(page, "Sin agrupar");
 
   // 6) De vuelta a Hoy: vuelve el valor por defecto.

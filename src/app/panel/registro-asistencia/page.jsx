@@ -19,20 +19,12 @@ import {
   ChevronDown,
   ClipboardCheck,
   Grid3x3,
-  Layers,
   List,
   RotateCcw,
   Search,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { esMovilAhora, useIsMobile } from "@/hooks/use-mobile";
 import useDepartamentosData from "@/hooks/useDepartamentosData";
 import ResumenAsistencia from "./ResumenAsistencia";
@@ -46,7 +38,30 @@ import { COLUMNAS_ASISTENCIA, COLUMNAS_RELOJ_NUEVAS } from "./AsistenciaTable";
 import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
 import { LIMITE_TODOS } from "@/lib/asistencia/consultaPeriodo.mjs";
 import { esVistaEnVivo, RUTA_MONITOR } from "@/lib/asistencia/vistasAsistencia.mjs";
-import { AGRUPAR_SITUACION, agruparEfectivo, eleccionAlCambiarPeriodo, esPeriodoHoy } from "@/lib/asistencia/situacionHoy.mjs";
+import { AGRUPAR_SITUACION, esPeriodoHoy } from "@/lib/asistencia/situacionHoy.mjs";
+import {
+  CLAVE_GUARDADA, eleccionNivelesAlCambiarPeriodo, nivelesEfectivos, nivelesParaRecordar, normalizarNiveles,
+} from "@/lib/asistencia/agruparNiveles.mjs";
+import { BotonAgruparNiveles } from "./AgruparNiveles";
+
+// (30/11/2026) Últimos niveles de «Agrupar» elegidos en este navegador (sin «Situación de hoy», que depende del día).
+// Comodidad por persona: si el almacenamiento no está disponible, simplemente no se recuerda.
+function recordarNiveles(niveles) {
+  try {
+    const n = nivelesParaRecordar(niveles ?? []);
+    if (n.length) window.localStorage.setItem(CLAVE_GUARDADA, JSON.stringify(n));
+    else window.localStorage.removeItem(CLAVE_GUARDADA);
+  } catch {
+    // sin almacenamiento local
+  }
+}
+function nivelesRecordados() {
+  try {
+    return nivelesParaRecordar(JSON.parse(window.localStorage.getItem(CLAVE_GUARDADA) || "[]"));
+  } catch {
+    return [];
+  }
+}
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -181,7 +196,8 @@ export default function ControlAsistencia() {
   const [formatoRegistros, setFormatoRegistros] = useState("lista");
   const [rangoEtiqueta, setRangoEtiqueta] = useState(desdeParam && hastaParam
     ? `${desdeParam.split("-").reverse().join("/")} – ${hastaParam.split("-").reverse().join("/")}` : "Hoy");
-  // Lo elegido en «Agrupar» (undefined = no ha elegido: con Hoy se divide por «Situación de hoy»; null = «Sin agrupar»).
+  // Lo elegido en «Agrupar» (undefined = no ha elegido: con Hoy se divide por «Situación de hoy»; null = «Sin agrupar»;
+  // arreglo = niveles, p. ej. ["anio", "empleado", "tipo"]; 30/11/2026).
   const [agrupar, setAgrupar] = useState(undefined);
   const [visibleColumns, setVisibleColumns] = useState(null);
 
@@ -256,11 +272,21 @@ export default function ControlAsistencia() {
 
   const today = dayjs().tz("America/Mexico_City").format("YYYY-MM-DD");
   const esHoy = esPeriodoHoy(fechaInicio, fechaFin, today);
-  const agruparAplicado = agruparEfectivo(agrupar, esHoy);
+  const agruparAplicado = nivelesEfectivos(agrupar, esHoy);
   // Al entrar o salir de Hoy, «Sin agrupar» / «Situación de hoy» vuelven al valor por defecto del periodo.
   useEffect(() => {
-    setAgrupar(eleccionAlCambiarPeriodo);
+    setAgrupar(eleccionNivelesAlCambiarPeriodo);
   }, [esHoy]);
+  // Al entrar se recuperan los niveles que eligió la última vez en este navegador (va después del efecto de arriba).
+  useEffect(() => {
+    const recordados = nivelesRecordados();
+    if (recordados.length) setAgrupar(recordados);
+  }, []);
+  const elegirNiveles = (niveles) => {
+    const n = normalizarNiveles(niveles);
+    setAgrupar(n.length ? n : null);
+    recordarNiveles(n);
+  };
 
   const handleResetFilters = () => {
     setEmpresaActiva("all");
@@ -281,6 +307,7 @@ export default function ControlAsistencia() {
     setFiltroRapido("hoy");
     setSortConfig(DEFAULT_SORT_CONFIG);
     setAgrupar(undefined);
+    recordarNiveles([]);
     setRangoEtiqueta("Hoy");
   };
 
@@ -296,7 +323,7 @@ export default function ControlAsistencia() {
     filtroEstadoAsistencia ||
     (filtroDepartamento || []).length ||
     filtroTipoRegistro ||
-    agrupar ||
+    (Array.isArray(agrupar) ? agrupar.length > 0 : agrupar) ||
     rangoEtiqueta !== "Hoy",
   );
 
@@ -335,7 +362,10 @@ export default function ControlAsistencia() {
     setSinGoceDeSueldo(Boolean(v.sinGoceDeSueldo));
     setDiasFestivos(Boolean(v.diasFestivos));
     setRequiereAutorizacion(Boolean(v.requiereAutorizacion));
-    setAgrupar(v.agrupar || undefined);
+    // Vistas guardadas antes del 30/11/2026 traen un texto («departamento»): vale como un nivel.
+    const nivelesVista = normalizarNiveles(v.agrupar);
+    setAgrupar(nivelesVista.length ? nivelesVista : undefined);
+    recordarNiveles(nivelesVista);
     if (Array.isArray(v.visibleColumns) && v.visibleColumns.length >= 2) {
       setVisibleColumns(v.visibleColumns);
       try {
@@ -350,7 +380,7 @@ export default function ControlAsistencia() {
     setPage(1);
   };
 
-  const { ui, data, mutate, localEvents, resumenHorasExtra, totalSinComida, cargando } = AsistenciaDataContainer({
+  const { ui, data, mutate, localEvents, resumenHorasExtra, totalSinComida, cargando, filasPeriodo, periodoEstado } = AsistenciaDataContainer({
     sinComida,
     idEmpresa,
     empresaActiva,
@@ -492,6 +522,10 @@ export default function ControlAsistencia() {
             onResetFilters={handleResetFilters}
             filtroRapido={filtroRapido}
             setFiltroRapido={setFiltroRapido}
+            niveles={agruparAplicado.filter((c) => c !== AGRUPAR_SITUACION)}
+            onNiveles={elegirNiveles}
+            filasPeriodo={filasPeriodo}
+            periodoEstado={periodoEstado}
           />
           </CuentaHorasProvider>
           </div>
@@ -570,25 +604,7 @@ export default function ControlAsistencia() {
         {(vista === "lista" || vista === "matriz") && <FormatoRegistros vista={vista} onElegir={elegirFormato} />}
 
         {vista === "lista" && (
-          <Select
-            value={agruparAplicado || "none"}
-            onValueChange={(v) => {
-              setAgrupar(v === "none" ? null : v);
-            }}
-          >
-            <SelectTrigger className="h-9 w-auto min-w-[190px] whitespace-nowrap rounded-xl border-gray-200 font-semibold text-gray-700 [&>span]:flex [&>span]:items-center [&>span]:gap-1.5">
-              <Layers className="h-4 w-4 shrink-0 text-gray-500" />
-              <SelectValue placeholder="Agrupar" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="none">Sin agrupar</SelectItem>
-              {esHoy && <SelectItem value={AGRUPAR_SITUACION}>Situación de hoy</SelectItem>}
-              <SelectItem value="unidad">Unidad de negocio</SelectItem>
-              <SelectItem value="departamento">Departamento</SelectItem>
-              <SelectItem value="tipo">Tipo de registro</SelectItem>
-              <SelectItem value="estado">Estado</SelectItem>
-            </SelectContent>
-          </Select>
+          <BotonAgruparNiveles niveles={agruparAplicado} onChange={elegirNiveles} esHoy={esHoy} />
         )}
 
         {(vista === "lista" || vista === "matriz") && (

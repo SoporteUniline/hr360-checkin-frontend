@@ -167,6 +167,9 @@ export default function AsistenciaDataContainer({
     : [];
   // Filas del periodo completo para los filtros por columna y la matriz.
   const filasPeriodo = mostrarTodos ? registros : filterOptionsRows;
+  // (30/11/2026) «Agrupar por niveles» agrupa TODO el periodo: con «Todos los registros» ya está en la tabla; si la tabla
+  // pagina (páginas de 10…500), espera la consulta del periodo de arriba (la misma de tarjetas y filtros, sin pedir de más).
+  const periodoEstado = mostrarTodos ? "completo" : errorPeriodo || periodo?.completo === false ? "error" : periodo ? "completo" : "cargando";
   const currentPage = effectiveData?.page || page || 1;
   const zonaEmpresa = useEmpresaTimezone(empresaActiva);
   const resumenHorasExtra = useMemo(
@@ -233,7 +236,7 @@ export default function AsistenciaDataContainer({
   // Devuelve { ui, ... } con un solo esqueleto hasta tener datos (y empresa): así la tabla no desaparece al
   // recargar, el error se ve y no se pinta «No hay registros» antes de saber la empresa.
   const sinDatosAun = !effectiveData && !localEvents.length && (isLoading || !idEmpresa);
-  const base = { data: effectiveData, resumenHorasExtra, totalSinComida, control, cargando: true, localEvents, mutate };
+  const base = { data: effectiveData, resumenHorasExtra, totalSinComida, control, cargando: true, localEvents, mutate, filasPeriodo, periodoEstado };
   if (sinDatosAun) return { ...base, ui: <LoadingTable cols={9} rows={10} /> };
   if (error && (!localEvents.length || [401, 403].includes(error.response?.status))) {
     console.error(error);
@@ -292,6 +295,7 @@ export default function AsistenciaDataContainer({
           setSortConfig={setSortConfig}
           setPage={setPage}
           agrupar={agrupar}
+          periodoEstado={periodoEstado}
           visibleColumns={visibleColumns}
           soloHorasExtra={horasExtra}
           soloSinComida={sinComida}
@@ -346,5 +350,7 @@ export default function AsistenciaDataContainer({
     cargando: isLoading && !effectiveData,
     localEvents,
     mutate,
+    filasPeriodo,
+    periodoEstado,
   };
 }
