@@ -1,10 +1,11 @@
-import { demoCompartida, demoCookie, inicioDemo, paginasDemo, visitaTerminada } from "@/lib/demo-compartida.mjs";
+import { demoCompartida, demoCookie, inicioDemo, paginaPermitidaDemo, visitaTerminada } from "@/lib/demo-compartida.mjs";
 import { cookieVisita, datosVisita, privado, solicitudDemo } from "@/lib/demo-servidor.mjs";
 import { NextResponse } from "next/server";
 import { jwtVerify } from "jose";
 import { destinoSeguro, urlLogin } from "@/lib/destinoLogin.mjs";
 import { RUTA_NEUTRA, rutaMisEncuestas } from "@/lib/clima/pendientes.mjs";
 import { demoBasePath, nombreCookieSesion, rutaDeInstancia } from "@/lib/demo-base-path.mjs";
+import { LIGA_CORREO, destinoLiga } from "@/lib/comunicados/comunicados.mjs";
 
 //Prueba CI/CD
 
@@ -31,12 +32,12 @@ const nativeOnlyPublicRoutes = [
 ];
 
 // Las rutas normales conservan el alcance del matcher anterior.
-const rutasNormales = /^\/(?:dashboard|panel|home|empleado|register|contratar-plan|cotiza|alta-empresas|signup|funcionalidades|quienes-somos|contacto|blog-y-noticias|bolsa-de-trabajo|calculadora-aguinaldos|capacitacion|politicas|terminos-condiciones|aviso-privacidad)(?:\/|$)/;
+const rutasNormales = /^\/(?:dashboard|panel|home|empleado|mi-espacio|register|contratar-plan|cotiza|alta-empresas|signup|funcionalidades|quienes-somos|contacto|blog-y-noticias|bolsa-de-trabajo|calculadora-aguinaldos|capacitacion|politicas|terminos-condiciones|aviso-privacidad)(?:\/|$)/;
 
 async function middlewareDemo(request) {
   const ruta = request.nextUrl.pathname;
   const redirigir = (destino) => {
-    const url = new URL(destino, request.url);
+    const url = new URL(rutaDeInstancia(destino), request.url);
     const host = request.headers.get("host");
     if (host && /^[a-z0-9.\-]+(?::\d+)?$/i.test(host)) url.host = host;
     return NextResponse.redirect(url, { headers: privado });
@@ -56,7 +57,7 @@ async function middlewareDemo(request) {
   respuesta.headers.set("Cache-Control", privado["Cache-Control"]);
   respuesta.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
   if (ruta === "/demo") return respuesta;
-  if (!paginasDemo.has(ruta)) return new NextResponse("Función no disponible en la demo.", { status: 404, headers: privado });
+  if (!paginaPermitidaDemo(ruta)) return new NextResponse("Función no disponible en la demo.", { status: 404, headers: privado });
 
   const visita = datosVisita(request.cookies.get(demoCookie)?.value);
   if (!visita) return redirigir("/demo?motivo=fin");
@@ -119,7 +120,7 @@ export async function middleware(request) {
   // Sin sesión, a una ruta protegida (o a «Mis encuestas», la liga del correo): al login recordando a dónde iba.
   const rutaActual = `${pathname}${request.nextUrl.search}`;
   if (!token) {
-    const protectedRoutes = ["/dashboard", "/panel", "/home", "/empleado", RUTA_NEUTRA].some(
+    const protectedRoutes = ["/dashboard", "/panel", "/home", "/empleado", RUTA_NEUTRA, LIGA_CORREO].some(
       (path) => pathname.startsWith(path),
     );
     if (protectedRoutes) {
@@ -146,6 +147,11 @@ export async function middleware(request) {
     if (pathname === RUTA_NEUTRA || pathname === `${RUTA_NEUTRA}/`) {
       const destino = rutaMisEncuestas(tipoUsuario) || defaultRedirects[tipoUsuario] || "/";
       return redirigir(destino);
+    }
+
+    // (27/11/2026) Liga de correos y push del Centro de comunicados: /mi-espacio/comunicados/<id>.
+    if (pathname.startsWith(LIGA_CORREO)) {
+      return redirigir(destinoLiga(pathname, tipoUsuario) || defaultRedirects[tipoUsuario] || "/");
     }
 
     const allowedPaths = accessRules[tipoUsuario] || [];

@@ -162,7 +162,7 @@ function estadoInicial() {
   const vac55 = { id_vacante: 55, titulo: "Operador de montacargas" };
   const citas = [
     { id: 71, inicio: `${hoy} 10:00`, fin: `${hoy} 10:30`, estado: "confirmada", origen: "agente", modalidad: "presencial", lugar: "Av. Industrial 120, Apodaca", vacante: vac55, candidato: { nombre: "Ana Ruiz", telefono: "5215512345678" }, id_conversacion: 1 },
-    { id: 72, inicio: `${hoy} 10:00`, fin: `${hoy} 10:30`, estado: "agendada", origen: "agente", modalidad: "presencial", lugar: "Av. Industrial 120, Apodaca", vacante: vac55, candidato: { nombre: "Luis Pérez", telefono: "5215511112222" }, id_conversacion: 1002 },
+    { id: 72, inicio: `${hoy} 10:00`, fin: `${hoy} 10:30`, estado: "agendada", origen: "agente", modalidad: "presencial", lugar: "Av. Industrial 120, Apodaca", vacante: vac55, candidato: { nombre: "Raúl Pérez", telefono: "5215511112222" }, id_conversacion: 1002 },
     { id: 73, inicio: `${hoy} 16:00`, fin: `${hoy} 16:30`, estado: "cancelada", origen: "manual", modalidad: "video", lugar: "https://meet.google.com/abc-defg-hij", vacante: { id_vacante: 56, titulo: "Auxiliar de almacén turno nocturno" }, candidato: { nombre: "Marta Díaz", telefono: "5215533334444" }, id_conversacion: 1003 },
     { id: 74, inicio: `${otroDia} 12:00`, fin: `${otroDia} 12:30`, estado: "agendada", origen: "agente", modalidad: "presencial", lugar: "Av. Industrial 120, Apodaca", vacante: vac55, candidato: { nombre: "Jorge Salas", telefono: "5215555556666" }, id_conversacion: 1004 },
   ];
@@ -696,7 +696,7 @@ try {
   assert.ok(await tamano(hoja.getByRole("switch", { name: "Publicar mis vacantes en la bolsa de trabajo de ADAMIA" })) >= 44);
   assert.ok(await sinScrollHorizontal(tel), "hoja de enlaces sin scroll horizontal");
   if (OUT) await tel.screenshot({ path: OUT + "/11-movil-enlaces-vacantes.png" });
-  await hoja.getByRole("button", { name: "Close" }).tap();
+  await hoja.getByRole("button", { name: "Cerrar" }).tap();
   await hoja.waitFor({ state: "detached" });
   await tel.getByRole("button", { name: "Ana Ruiz" }).tap();
   await tel.waitForURL(/\?c=1$/);
@@ -746,7 +746,7 @@ try {
   assert.equal(await tel.evaluate(() => navigator.clipboard.readText()), "https://dev.adamia.com.mx/vacante/chofer-repartidor");
   assert.ok(await sinScrollHorizontal(tel), "hoja con WhatsApp apagado sin scroll horizontal");
   if (OUT) await tel.screenshot({ path: OUT + "/12-movil-apagado-enlaces.png" });
-  await hojaApagada.getByRole("button", { name: "Close" }).tap();
+  await hojaApagada.getByRole("button", { name: "Cerrar" }).tap();
   S.modo = "compartido";
   await movil.close();
 
@@ -1066,7 +1066,7 @@ try {
   const cajaAg = await agT.boundingBox();
   assert.ok(cajaAg.x === 0 && cajaAg.width === 390 && cajaAg.height >= 840, `agente a pantalla completa: ${JSON.stringify(cajaAg)}`);
   for (const sw of ["Agente encendido", "Siempre disponible", "Lunes", "Domingo"]) assert.ok(await tamano(agT.getByRole("switch", { name: sw })) >= 44, `switch ${sw} ≥44 px`);
-  assert.ok(await tamano(agT.getByRole("button", { name: "Guardar" })) >= 44 && await tamano(agT.getByRole("button", { name: "Close" })) >= 44);
+  assert.ok(await tamano(agT.getByRole("button", { name: "Guardar" })) >= 44 && await tamano(agT.getByRole("button", { name: "Cerrar" })) >= 44);
   assert.ok(await tamano(agT.getByRole("button", { name: "Quitar «humano»" })) >= 44);
   assert.ok(await sinScrollHorizontal(t2) && await agT.evaluate((el) => [...el.querySelectorAll("*")].every((n) => n.getBoundingClientRect().right <= 391)), "agente sin desborde horizontal");
   if (OUT) await t2.screenshot({ path: OUT + "/r2-05-movil-agente.png" });
@@ -1087,7 +1087,7 @@ try {
   if (OUT) await t2.screenshot({ path: OUT + "/r2-06-movil-editor.png" });
   await edT.getByRole("button", { name: "Cancelar" }).tap();
   await edT.waitFor({ state: "detached" });
-  await t2.getByRole("dialog", { name: "Enlaces de vacantes" }).getByRole("button", { name: "Close" }).tap();
+  await t2.getByRole("dialog", { name: "Enlaces de vacantes" }).getByRole("button", { name: "Cerrar" }).tap();
   // Chat y evaluación en hoja.
   await t2.getByRole("button", { name: /^Carlos Méndez/ }).tap();
   const hiloT = t2.getByRole("region", { name: "Conversación" });
@@ -1121,24 +1121,25 @@ try {
   if (OUT) await pq.screenshot({ path: OUT + "/13-paquete-extras.png" });
   await pq.close();
 
-  // Bolsa pública: /vacantes/filter igual que siempre; la tira de empresas pide ?bolsa=1 (nunca la lista global).
+  // Bolsa pública: /vacantes/filter con los parámetros de siempre; el chip «Empresa» (bolsa v2, 27/11/2026) pide
+  // ?bolsa=1 (nunca la lista global) y sin empresas publicadas no aparece.
   const pub = await ctxP.newPage();
   pub.on("pageerror", (e) => errores.push(e.message));
   await pub.goto(base + "/bolsa-de-trabajo", { waitUntil: "domcontentloaded" });
-  await pub.getByRole("heading", { name: /Empresas que están contratando/ }).waitFor({ timeout: 30000 });
+  const chipEmpresa = pub.getByRole("group", { name: "Filtros", exact: true }).getByRole("button", { name: "Empresa" });
+  await chipEmpresa.waitFor({ timeout: 30000 });
   await pub.getByText("Operador de montacargas").first().waitFor();
   assert.ok(publicos.some((x) => x.ruta === "/vacantes/filter" && /page=1&limit=10/.test(x.params)), "GET /vacantes/filter sin cambios");
-  assert.ok(publicos.some((x) => x.ruta === "/empresas/activas" && x.params === "?bolsa=1&limit=4&page=1"), "la tira pide ?bolsa=1");
+  assert.ok(publicos.some((x) => x.ruta === "/empresas/activas" && x.params === "?bolsa=1&limit=50&page=1"), "el chip de empresas pide ?bolsa=1");
   assert.equal(publicos.filter((x) => x.ruta === "/empresas/activas" && !/bolsa=1/.test(x.params)).length, 0, "la bolsa no pide la lista global");
   if (OUT) await pub.screenshot({ path: OUT + "/14-bolsa-publica.png" });
-  // Sin empresas publicadas no se muestra una tira vacía.
   S.publico.empresas = [];
   const tirasAntes = publicos.filter((x) => x.ruta === "/empresas/activas").length;
   await pub.reload({ waitUntil: "domcontentloaded" });
   for (let i = 0; i < 100 && publicos.filter((x) => x.ruta === "/empresas/activas").length === tirasAntes; i++) await dormir(100);
   await pub.getByText("Operador de montacargas").first().waitFor();
   await dormir(500);
-  assert.equal(await pub.getByRole("heading", { name: /Empresas que están contratando/ }).count(), 0, "sin empresas, sin tira");
+  assert.equal(await chipEmpresa.count(), 0, "sin empresas publicadas, sin chip «Empresa»");
   await ctxP.close();
 
   // ═══════════ R3 · Agenda de entrevistas y recordatorios ═══════════
@@ -1287,7 +1288,7 @@ try {
   assert.equal(await dlgAv.evaluate((el) => el.scrollTop), 0, "el encabezado del diálogo no se recorta al enfocar campos con error (radios sr-only contenidos en la zona con scroll)");
   await dlgAv.getByRole("button", { name: "Cerrar" }).click();
   await dlgAv.waitFor({ state: "detached" });
-  await r3.getByRole("dialog", { name: "Enlaces de vacantes" }).getByRole("button", { name: "Close" }).click();
+  await r3.getByRole("dialog", { name: "Enlaces de vacantes" }).getByRole("button", { name: "Cerrar" }).click();
 
   // ——— 19. Entrevistas: calendario, filtros, lista y acciones ———
   await linkEntrevistas(r3).click();
@@ -1477,7 +1478,7 @@ try {
   await avT.getByRole("button", { name: "Cerrar" }).tap();
   await avT.waitFor({ state: "detached" });
   // Chat con la ventana cerrada en teléfono: «Enviar seguimiento» ≥44 px.
-  await t3.getByRole("dialog", { name: "Enlaces de vacantes" }).getByRole("button", { name: "Close" }).tap();
+  await t3.getByRole("dialog", { name: "Enlaces de vacantes" }).getByRole("button", { name: "Cerrar" }).tap();
   await t3.getByRole("button", { name: "+52 442 123 4567" }).tap();
   const segT = t3.locator("[data-seguimiento]");
   await segT.waitFor();
@@ -1493,7 +1494,7 @@ try {
 
   assert.deepEqual(errores, [], "sin errores de JavaScript");
   exito = true;
-  console.log("OK whatsapp · agenda tipo Google Calendar: menú «Entrevistas» a la vista real (sin maqueta, redirección del enlace viejo), semana/día, minicalendario, línea de ahora, horarios libres de la vacante, agendar aquí (POST /citas), arrastrar a un horario (confirmar, POST reagendar), 409 regresa la cita, selector del chat con la misma rejilla, teléfono con tira de días · chat todo-en-uno: imagen con visor (zoom, teclado, Bearer sin token en URL), nota de voz (transcripción, reproducir, velocidad), documento (descargar ?descargar=1, abrir), ubicación (Google Maps), estados descargando/fallido, subida PNG con comentario y PDF arrastrado (multipart archivo/texto, avance), pegar imagen, rechazo 16 MB+ y .exe, 413, cancelar envío, grabadora (webm/opus, cancelar, nota_voz=1, micrófono negado), cita fija (confirmar, no asistió, agendar, mover, cancelar con líneas de sistema), ofrecer horarios (tarjeta y «+», 409 WA_SIN_HORARIOS), selector sin horarios (migración, días vacíos, agenda sin configurar → Configurar agenda), teléfono ≥44 px sin desborde · lista con no leídos y control · abrir chat lo marca leído (GET) · sondeo 3 s · tomar control habilita y envía {texto} con «Enviando…» · Shift+Enter · 403/409 con texto conservado · envío rechazado (200 «fallido») y reintentos · archivos como «[Archivo: tipo]» · invitado con mismo id y otro correo no controla · devolver a IA · ventana 24 h y control ajeno · enlace de vacante copiado y 409 apagado · paginación real (pagina=2, sondeo solo página 1, sin duplicados) · enlaces de vacantes (lista, búsqueda, copiar, 409/503, vacío, hoja en teléfono) · búsqueda q · móvil a pantalla completa con volver · apagado · admin valida, muestra 409 y manda PUT · R2: agente (validación, horario, copiar lunes, palabras, 400, PUT, nombre en burbujas, cambios sin guardar) · entrevista por vacante (conteo perezoso, validación, rango número, opciones descarta/alerta excluyentes, reordenar con foco, máx. 8, 400, PUT) · filtros atencion=1 / calificacion · evaluación (puntajes, respuestas con severidad, sin respuesta) · marcar atendido · hoja <1280 · teléfono ≥44 px sin desborde · 27/11: interruptor de la bolsa (GET, PUT {publicar_bolsa}, falla y regresa, también con WhatsApp apagado) · copiar enlace de la vacante (/vacante/<slug>) · WhatsApp apagado avisa · chip de entrevistas con y sin paquete y aviso de extras · admin: paquete, extras, importe y PUT con entrevistas_incluidas · bolsa pública: /vacantes/filter y tira con ?bolsa=1 (vacía se oculta) · R3: agenda de la empresa (quién agenda, anticipación, días, horarios, recordatorios en minutos, plantillas, mensajes con marcadores en el cursor, vista previa, marcador desconocido, restaurar, 400, PUT) · agenda de la vacante (cupo, varios rangos con empalme, copiar a todos, bloqueo, override null vs valor, vista previa /horarios antes y después de guardar) · Entrevistas (calendario semanal con empalmes, filtros estado/vacante, lista, asistió, reagendar con 409 WA_SIN_CUPO, cancelar con motivo, confirmar, abrir chat) · agendar a mano y cita en el panel · aprobar para agendar · seguimiento con confirmación y 409 WA_SIN_PLANTILLA / WA_VENTANA_ABIERTA · plantillas del mes · teléfono: lista, hojas a pantalla completa, ≥44 px, sin desborde");
+  console.log("OK whatsapp · agenda tipo Google Calendar: menú «Entrevistas» a la vista real (sin maqueta, redirección del enlace viejo), semana/día, minicalendario, línea de ahora, horarios libres de la vacante, agendar aquí (POST /citas), arrastrar a un horario (confirmar, POST reagendar), 409 regresa la cita, selector del chat con la misma rejilla, teléfono con tira de días · chat todo-en-uno: imagen con visor (zoom, teclado, Bearer sin token en URL), nota de voz (transcripción, reproducir, velocidad), documento (descargar ?descargar=1, abrir), ubicación (Google Maps), estados descargando/fallido, subida PNG con comentario y PDF arrastrado (multipart archivo/texto, avance), pegar imagen, rechazo 16 MB+ y .exe, 413, cancelar envío, grabadora (webm/opus, cancelar, nota_voz=1, micrófono negado), cita fija (confirmar, no asistió, agendar, mover, cancelar con líneas de sistema), ofrecer horarios (tarjeta y «+», 409 WA_SIN_HORARIOS), selector sin horarios (migración, días vacíos, agenda sin configurar → Configurar agenda), teléfono ≥44 px sin desborde · lista con no leídos y control · abrir chat lo marca leído (GET) · sondeo 3 s · tomar control habilita y envía {texto} con «Enviando…» · Shift+Enter · 403/409 con texto conservado · envío rechazado (200 «fallido») y reintentos · archivos como «[Archivo: tipo]» · invitado con mismo id y otro correo no controla · devolver a IA · ventana 24 h y control ajeno · enlace de vacante copiado y 409 apagado · paginación real (pagina=2, sondeo solo página 1, sin duplicados) · enlaces de vacantes (lista, búsqueda, copiar, 409/503, vacío, hoja en teléfono) · búsqueda q · móvil a pantalla completa con volver · apagado · admin valida, muestra 409 y manda PUT · R2: agente (validación, horario, copiar lunes, palabras, 400, PUT, nombre en burbujas, cambios sin guardar) · entrevista por vacante (conteo perezoso, validación, rango número, opciones descarta/alerta excluyentes, reordenar con foco, máx. 8, 400, PUT) · filtros atencion=1 / calificacion · evaluación (puntajes, respuestas con severidad, sin respuesta) · marcar atendido · hoja <1280 · teléfono ≥44 px sin desborde · 27/11: interruptor de la bolsa (GET, PUT {publicar_bolsa}, falla y regresa, también con WhatsApp apagado) · copiar enlace de la vacante (/vacante/<slug>) · WhatsApp apagado avisa · chip de entrevistas con y sin paquete y aviso de extras · admin: paquete, extras, importe y PUT con entrevistas_incluidas · bolsa pública: /vacantes/filter y chip «Empresa» con ?bolsa=1 (sin empresas se oculta) · R3: agenda de la empresa (quién agenda, anticipación, días, horarios, recordatorios en minutos, plantillas, mensajes con marcadores en el cursor, vista previa, marcador desconocido, restaurar, 400, PUT) · agenda de la vacante (cupo, varios rangos con empalme, copiar a todos, bloqueo, override null vs valor, vista previa /horarios antes y después de guardar) · Entrevistas (calendario semanal con empalmes, filtros estado/vacante, lista, asistió, reagendar con 409 WA_SIN_CUPO, cancelar con motivo, confirmar, abrir chat) · agendar a mano y cita en el panel · aprobar para agendar · seguimiento con confirmación y 409 WA_SIN_PLANTILLA / WA_VENTANA_ABIERTA · plantillas del mes · teléfono: lista, hojas a pantalla completa, ≥44 px, sin desborde");
 } catch (e) { if (e?.message !== "__solo__") throw e; } finally { await browser.close(); next.kill(); if (!exito) process.exitCode = 1; }
 
 // ——— 24. Bandeja estilo WhatsApp Web (maqueta aprobada 25/11/2026): pantalla completa, menú «Acciones», ficha y teléfono ———

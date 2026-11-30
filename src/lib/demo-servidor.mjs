@@ -1,3 +1,4 @@
+import { demoBasePath } from "./demo-base-path.mjs";
 import { decodeJwt } from "jose";
 import { demoCookie, venceDemo } from "./demo-compartida.mjs";
 
@@ -37,7 +38,7 @@ export function datosVisita(valor) {
 export function cookieVisita(respuesta, request, valor, expires) {
   respuesta.cookies.set(demoCookie, valor, {
     httpOnly: true, sameSite: "strict", secure: request.nextUrl.protocol === "https:",
-    path: "/", expires: new Date(expires),
+    path: demoBasePath || "/", expires: new Date(expires),
   });
   return respuesta;
 }

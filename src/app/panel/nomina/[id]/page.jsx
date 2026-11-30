@@ -3,9 +3,9 @@
 // Detalle de una nómina (R1): totales, recibos por persona, edición en borrador y flujo
 // borrador → por autorizar → autorizada (solo el dueño) | cancelada (con motivo). Backend: /checador/nomina.
 import { NombreEmpleado } from "@/components/empleado/FichaEmpleado";
-import { Fragment, useState } from "react";
-import { useParams } from "next/navigation";
-import useSWR from "swr";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { useParams, useSearchParams } from "next/navigation";
+import useSWR, { useSWRConfig } from "swr";
 import { useSnackbar } from "notistack";
 import { Wallet } from "lucide-react";
 import axios from "@/lib/axios";
@@ -15,18 +15,26 @@ import { Chip, Kpi, descargar, mensajeError } from "@/components/nomina/comun";
 import EditorRecibo from "@/components/nomina/EditorRecibo";
 import { EncabezadoDetalle } from "@/components/nomina/ModuloNomina";
 import AsistenciaRecibo from "@/components/nomina/AsistenciaRecibo";
+import AvisoSueldosPorRevisar from "@/components/nomina/AvisoSueldosPorRevisar";
 import EditarDiaAsistencia from "@/app/panel/registro-asistencia/EditarDiaAsistencia";
 import { ENVIOS, ESTADOS, acciones, dinero, fechaCorta, horas } from "@/lib/nomina/nomina.mjs";
+import { tarjetasFormal } from "@/lib/nomina/formal.mjs";
+import Link from "next/link";
+import SelectorSuave from "@/components/lista/SelectorSuave";
+import Prenomina from "@/components/nomina/Prenomina";
 
 const get = (url) => axios.get(url).then((r) => r.data);
 
 export default function DetalleNomina() {
   const { id } = useParams();
   const { enqueueSnackbar } = useSnackbar();
-  const { data, error, isLoading, mutate } = useSWR(`/checador/nomina/periodos/${id}`, get, {
+  const { mutate: mutarClave } = useSWRConfig();
+  const { data, error, isLoading, mutate: mutarDetalle } = useSWR(`/checador/nomina/periodos/${id}`, get, {
     // Mientras se envían los recibos, se actualiza solo para ver el avance.
     refreshInterval: (d) => (d?.recibos?.some((r) => r.envio_estado === "pendiente") ? 3000 : 0),
   });
+  // Al cambiar algo (recalcular, editar un recibo, enviar…) se refrescan el detalle y la prenómina.
+  const mutate = () => { mutarClave(`/checador/nomina/periodos/${id}/prenomina`); return mutarDetalle(); };
   const [abierto, setAbierto] = useState(null);
   const [desplegado, setDesplegado] = useState(null); // fila con su asistencia abierta
   const [confirmar, setConfirmar] = useState(null); // "autorizar" | "cancelar" | "enviar"
@@ -34,6 +42,20 @@ export default function DetalleNomina() {
   const [ocupado, setOcupado] = useState(false);
   // «Corregir» abre aquí mismo la ventana de edición de Asistencias de ese día; al guardar se recalcula sola.
   const [editarDia, setEditarDia] = useState(null); // { idEmpleado, nombre, fecha }
+  // (29/11/2026) Prenómina (docs/nomina/dashboard.md): vista principal; la tabla de asistencia y pago sigue en su pestaña.
+  // ?filtro= llega desde «Antes de autorizar» del dashboard; ?paso=autorizar (botón «Autorizar y timbrar») abre la
+  // confirmación de siempre si la acción se puede (enviar o autorizar): no se duplica la lógica.
+  const params = useSearchParams();
+  const [vistaDetalle, setVistaDetalle] = useState("prenomina");
+  const pasoHecho = useRef(false);
+  useEffect(() => {
+    if (pasoHecho.current || params.get("paso") !== "autorizar" || !data?.periodo) return;
+    pasoHecho.current = true;
+    const ac = acciones(data.periodo.estado, data.puede_autorizar);
+    const sinNegativos = !(data.recibos ?? []).some((r) => Number(r.neto) < 0);
+    if (ac.autorizar && !(data.sueldos_por_revisar ?? []).length) setConfirmar("autorizar");
+    else if (ac.enviar && sinNegativos) setConfirmar("enviar");
+  }, [data, params]);
 
   if (error) return <p role="alert" className="m-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{mensajeError(error, "No se pudo cargar la nómina.")}</p>;
   if (isLoading || !data) return <p className="m-4 text-sm text-gray-500">Cargando…</p>;
@@ -67,7 +89,7 @@ export default function DetalleNomina() {
   return (
     <div className="space-y-5 p-1">
       <EncabezadoDetalle
-        regreso="/panel/nomina"
+        regreso="/panel/nomina/nominas"
         textoRegreso="Nóminas"
         icono={Wallet}
         titulo={`Nómina del ${fechaCorta(periodo.fecha_inicio)} al ${fechaCorta(periodo.fecha_fin)}`}
@@ -78,41 +100,74 @@ export default function DetalleNomina() {
       {periodo.estado === "cancelado" && periodo.motivo_cancelacion ? (
         <p className="rounded-xl bg-red-50 p-3 text-sm text-red-800">Cancelada por {periodo.cancelado_por_nombre ?? "—"}: {periodo.motivo_cancelacion}</p>
       ) : null}
+      {/* (27/11/2026) Ver la nómina se puede; autorizarla no, mientras haya sueldos por revisar. */}
+      <AvisoSueldosPorRevisar personas={data.sueldos_por_revisar ?? []} accion="autorizar" />
+      {/* (27/11/2026) Nómina formal: totales de ISR e IMSS, quién quedó sin calcular y si el interruptor cambió. */}
+      {Number(periodo.formal) === 1 ? (
+        <section aria-label="Nómina formal" className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 text-base" data-nomina-formal>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-bold text-[#0B1033]">Nómina formal: lleva ISR e IMSS</h2>
+            <span className="rounded-full bg-[#F1F5F9] px-3 py-1 text-base font-bold text-[#374151]">Pre-nómina, no timbrada</span>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-3">{tarjetasFormal(data.fiscal).map((t) => <Kpi key={t.titulo} titulo={t.titulo} valor={t.valor} nota={t.nota} />)}</div>
+          {(data.fiscal?.sin_calcular ?? []).length ? (
+            <div role="alert" className="grid gap-1 rounded-lg border border-red-300 bg-red-50 p-3 text-red-900">
+              <p className="font-bold">Sin ISR ni IMSS (no se puede enviar ni autorizar): {data.fiscal.sin_calcular.map((x) => x.nombre).join(", ")}.</p>
+              <Link href="/panel/nomina/configuracion" className="w-fit font-bold underline">Completar en Nómina › Configuración</Link>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+      {["borrador", "por_autorizar"].includes(periodo.estado) && data.formal_empresa != null && Boolean(data.formal_empresa) !== (Number(periodo.formal) === 1) ? (
+        <p role="alert" className="rounded-xl bg-amber-50 p-3 text-base text-amber-950">
+          {data.formal_empresa ? "La empresa encendió la nómina formal después de calcular esta nómina: recalcúlala para que lleve ISR e IMSS." : "La empresa apagó la nómina formal después de calcular esta nómina: recalcúlala."}
+        </p>
+      ) : null}
       {periodo.estado === "por_autorizar" && !puedeAutorizar ? (
         <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Enviada al dueño de la cuenta para su autorización.</p>
       ) : null}
-
-      <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-        <Kpi titulo="Personas" valor={recibos.length} nota={conAvisos ? `${conAvisos} con avisos por revisar` : "sin avisos"} />
-        <Kpi titulo="Neto a pagar" valor={dinero(periodo.total_neto)} clase="text-[#2c56e8]" />
-        <Kpi titulo="Por transferencia" valor={dinero(periodo.total_transferencia)} />
-        <Kpi titulo="En efectivo" valor={dinero(periodo.total_efectivo)} />
-      </div>
-
-      {(() => {
-        const suma = (k) => recibos.reduce((t, r) => t + (Number(r.datos?.resumen?.[k]) || 0), 0);
-        const extra = suma("minDobles") + suma("minTriples");
-        return (
-          <div className="grid grid-cols-3 gap-2 text-sm md:max-w-xl">
-            <Kpi titulo="Faltas" valor={suma("faltas")} clase={suma("faltas") ? "text-red-700" : "text-gray-900"} />
-            <Kpi titulo="Retardos" valor={suma("retardos")} nota="no descuentan sueldo" clase={suma("retardos") ? "text-amber-700" : "text-gray-900"} />
-            <Kpi titulo="Horas extra" valor={horas(extra)} nota={suma("minTriples") ? `${horas(suma("minTriples"))} al triple` : null} />
-          </div>
-        );
-      })()}
 
       <div className="flex flex-wrap gap-2">
         {a.recalcular ? <Button variant="outline" size="sm" disabled={ocupado} onClick={() => accion("calcular", {}, "Nómina recalculada con la asistencia actual.")}>Recalcular</Button> : null}
         {a.enviar ? <Button size="sm" disabled={ocupado || negativos > 0} onClick={() => setConfirmar("enviar")}>Enviar a autorizar</Button> : null}
         {a.regresar ? <Button variant="outline" size="sm" disabled={ocupado} onClick={() => accion("regresar", {}, "Regresó a borrador.")}>Regresar a borrador</Button> : null}
-        {a.autorizar ? <Button size="sm" disabled={ocupado} onClick={() => setConfirmar("autorizar")}>Autorizar y enviar recibos</Button> : null}
+        {a.autorizar ? <Button size="sm" disabled={ocupado || (data.sueldos_por_revisar ?? []).length > 0} onClick={() => setConfirmar("autorizar")}>Autorizar y enviar recibos</Button> : null}
         {a.reenviar && recibos.some((r) => ["error", null].includes(r.envio_estado)) ? <Button variant="outline" size="sm" onClick={() => accion("reenviar", {}, "Reintentando los envíos.")}>Reintentar envíos</Button> : null}
+        {/* (28/11/2026) Timbrado CFDI (docs/timbrado-nomina.md del backend): su página dice si se puede y por qué no. */}
+        {periodo.estado === "autorizado" ? <Button asChild variant="outline" size="sm"><Link href={`/panel/nomina/${id}/timbrado`} data-ir-timbrado>Timbrar recibos (CFDI)</Link></Button> : null}
         <Button variant="outline" size="sm" onClick={() => descargar(axios, `/checador/nomina/periodos/${id}/excel`, `nomina-${periodo.fecha_inicio}.xlsx`).catch(() => enqueueSnackbar("No se pudo descargar el Excel.", { variant: "error" }))}>Excel de pagos</Button>
         {a.cancelar ? <Button variant="outline" size="sm" className="border-red-200 text-red-700 hover:bg-red-50" onClick={() => setConfirmar("cancelar")}>Cancelar nómina</Button> : null}
       </div>
       {negativos ? <p className="text-sm text-red-700">Hay {negativos} recibo(s) con neto negativo: corrígelos antes de enviar.</p> : null}
 
-      {recibos.length === 0 ? (
+      <SelectorSuave etiqueta="Vista de la nómina" valor={vistaDetalle} alCambiar={setVistaDetalle}
+        opciones={[{ valor: "prenomina", texto: "Prenómina" }, { valor: "asistencia", texto: "Asistencia y pago" }]} />
+      {/* (29/11/2026) Las tarjetas de asistencia y pago van solo en su pestaña: en «Prenómina» repetían personas y neto. */}
+      {vistaDetalle === "asistencia" ? (
+        <>
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+          <Kpi titulo="Personas" valor={recibos.length} nota={conAvisos ? `${conAvisos} con avisos por revisar` : "sin avisos"} />
+          <Kpi titulo="Neto a pagar" valor={dinero(periodo.total_neto)} clase="text-[#2c56e8]" />
+          <Kpi titulo="Por transferencia" valor={dinero(periodo.total_transferencia)} />
+          <Kpi titulo="En efectivo" valor={dinero(periodo.total_efectivo)} />
+        </div>
+
+        {(() => {
+          const suma = (k) => recibos.reduce((t, r) => t + (Number(r.datos?.resumen?.[k]) || 0), 0);
+          const extra = suma("minDobles") + suma("minTriples");
+          return (
+            <div className="grid grid-cols-3 gap-2 text-sm md:max-w-xl">
+              <Kpi titulo="Faltas" valor={suma("faltas")} clase={suma("faltas") ? "text-red-700" : "text-gray-900"} />
+              <Kpi titulo="Retardos" valor={suma("retardos")} nota="no descuentan sueldo" clase={suma("retardos") ? "text-amber-700" : "text-gray-900"} />
+              <Kpi titulo="Horas extra" valor={horas(extra)} nota={suma("minTriples") ? `${horas(suma("minTriples"))} al triple` : null} />
+            </div>
+          );
+        })()}
+        </>
+      ) : null}
+      {vistaDetalle === "prenomina" ? (
+        <Prenomina idPeriodo={id} filtroInicial={params.get("filtro") ?? ""} fechaInicio={periodo.fecha_inicio} alAbrir={(idRecibo) => setAbierto(idRecibo)} />
+      ) : recibos.length === 0 ? (
         <p className="rounded-xl border border-dashed border-gray-300 p-6 text-center text-sm text-gray-500">Nadie entra en esta nómina. Revisa que tus empleados tengan «{periodo.periodicidad}» como periodo de pago y que no estén ya en otra nómina de esas fechas.</p>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">

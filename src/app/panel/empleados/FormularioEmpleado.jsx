@@ -1,6 +1,21 @@
 "use client";
 
 import { demoCompartida } from "@/lib/demo-compartida.mjs";
+// Ficha del empleado: alta, edición y la ficha flotante desde otras pantallas (components/empleado/FichaEmpleado.jsx).
+// (29/11/2026, ESTILO ADAMIA aprobado por el dueño, el mismo molde que Contratos y Permisos; docs/sistema-diseno.md)
+// Con `pagina` (las rutas /panel/empleados/nuevo y /panel/empleados/[id]/editar) va en PÁGINA COMPLETA a todo lo ancho
+// (antes: dentro de la lista o en ventana flotante): encabezado sin franja con título Outfit, pestañas ADAMIA (el dueño
+// pidió que SIGA EN PESTAÑAS), secciones #F5F6FB con ícono, campos «en línea» y la barra fija abajo con Cancelar y
+// «Guardar y ver empleado», que lleva al DETALLE (/panel/empleados/[id]). Reglas de las pestañas:
+//   - un solo formulario react-hook-form; cada pestaña se monta la primera vez que se abre y SE QUEDA montada (oculta),
+//     así no se pierde lo capturado al cambiar (tampoco el contacto a medio escribir ni el horario común);
+//   - al guardar con errores se marcan en rojo, cada pestaña con errores lleva un círculo rojo con cuántos, salta a la
+//     PRIMERA pestaña con error (src/lib/empleado/pestanasFicha.mjs) y el foco va a su campo con prepararFocoCampo
+//     (INC-012: si la persona ya está en otro campo, no se le mueve);
+//   - el botón de guardar está siempre a la vista (barra fija), en cualquier pestaña.
+// Los catálogos (unidad de negocio, puesto, departamento, estado civil, turno, responsables, banco) son listas con
+// buscador y, los que se pueden, con «+ Crear» en ventana chica. Lo que se manda al servidor NO cambió (mismo
+// onValidSubmit; lo revisa scripts/verify-empleado-adamia.mjs contra scripts/fixtures/empleado-payload-antes.json).
 import useCamposPersonalizados from "@/hooks/useCamposPersonalizados";
 import Link from "next/link";
 import { CamposEmpleado } from "@/components/CamposEmpleado";
@@ -27,7 +42,6 @@ import { fetcherWithToken, swr_config } from "@/lib/fetcher";
 import { Icon } from "@iconify/react";
 import ErrorPage from "@/components/ErrorPage";
 import { isNativeClient } from "@/lib/native-app";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import CambiarContrasenaEmpleado from "./CambiarContrasenaEmpleado";
 import {
   Select,
@@ -38,7 +52,6 @@ import {
 } from "@/components/ui/select";
 import { BriefcaseBusiness, User, FolderOpen, ScanFace, Wallet } from "lucide-react";
 import { esRostroParecido, mensajeRegistro } from "@/lib/rostro/intentos.mjs";
-import { AnimatePresence, motion } from "framer-motion";
 import { ComboboxSucursal } from "@/components/ComboboxSucursal";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { schemaEmpleado } from "@/schemas/schemaEmpleado";
@@ -50,7 +63,6 @@ import TabJornada from "./tabs/TabJornada";
 import TabNomina from "./tabs/TabNomina";
 import TabCuentasBancarias from "./tabs/TabCuentasBancarias";
 import TabReconocimiento from "./tabs/TabReconocimiento";
-import TabGPS from "./tabs/TabGPS";
 import PanelEmpleadoDocumentos from "@/app/panel/panel-empleado/components/PanelEmpleadoDocumentos";
 import BotonCredencial from "@/components/BotonCredencial";
 import EncabezadoFicha from "./EncabezadoFicha";
@@ -59,7 +71,22 @@ import { camposCambiados, copiarValores, hayCambiosPendientes, valoresIguales } 
 import { useGuardiaSalida } from "@/components/cambios/CambiosPendientes";
 import EstadoCambios from "@/components/cambios/EstadoCambios";
 import { fechaParaInput } from "@/lib/fechaInput.mjs";
+import { useRouter } from "next/navigation";
+import { useSWRConfig } from "swr";
+import { BarraAccionesFormulario, EncabezadoPagina, EtiquetaEstado, PaginaFormulario } from "@/components/formulario";
+import { VarianteControl } from "@/components/ui/variante-control";
+import { prepararFocoCampo } from "@/lib/formulario/focoCampo.mjs";
+import { tonoEstadoEmpleado } from "@/lib/empleado/detalleEmpleado.mjs";
+import { PESTANAS_FICHA, erroresPorPestana, pestanaValida, primerCampoConError, primeraPestanaConError } from "@/lib/empleado/pestanasFicha.mjs";
+import PestanasFicha from "./formulario/PestanasFicha";
+import BarraFijaFicha from "./formulario/BarraFijaFicha";
+import VentanaAltaCatalogoEmpleado from "./formulario/VentanaAltaCatalogoEmpleado";
+import { AltaCatalogoContexto } from "./formulario/catalogosEmpleado";
 
+const ICONOS_PESTANA = { personal: User, trabajo: BriefcaseBusiness, checador: ScanFace, pago: Wallet, documentos: FolderOpen };
+// Lo que el panel vuelve a pedir después de guardar (la lista, la asistencia, la nómina…), como la ficha flotante.
+const REFRESCAR = /\/checador\/(empleados|asistencias|nomina|horas|incidencias|reportes|permisos|vacaciones)/;
+const datos = (n) => (n === 1 ? "1 dato" : `${n} datos`);
 // Campos que no cuentan como «cambios sin guardar»: las horas por día y de comida se recalculan solas a
 // partir de los horarios (que sí cuentan) y el rostro se revisa aparte (solo cuenta si RH capturó uno nuevo).
 const NO_CUENTAN_COMO_CAMBIO = ["hrs_por_dia", "hrs_de_comida", "descriptor_facial"];
@@ -79,6 +106,11 @@ export default function FormularioEmpleado({
   // Ficha flotante desde otras pantallas (components/empleado/FichaEmpleado.jsx).
   textoRegresar = "Regresar a la tabla",
   enVentana = false,
+  // (29/11/2026) Página completa (alta y edición en su ruta). pestanaInicial: ?pestana= (p. ej. desde el detalle).
+  pagina = false,
+  pestanaInicial = "personal",
+  // Alta desde la lista con una empresa elegida (?empresa=): queda puesta (se puede cambiar en Trabajo).
+  empresaInicial = null,
 }) {
   const DIAS_SEMANA = React.useMemo(
     () => [
@@ -106,8 +138,20 @@ export default function FormularioEmpleado({
   );
 
   const [contactosEmergencia, setContactosEmergencia] = useState([]);
-  // 5 pestañas: personal · trabajo · checador · pago · documentos.
-  const [tab, setTab] = useState("personal");
+  // 5 pestañas: personal · trabajo · checador · pago · documentos. Cada una se monta la primera vez que se abre y se
+  // queda montada (oculta) para no perder lo capturado.
+  const [tab, setTabEstado] = useState(() => pestanaValida(pestanaInicial));
+  const [visitadas, setVisitadas] = useState(() => new Set([pestanaValida(pestanaInicial)]));
+  const setTab = useCallback((clave) => {
+    setTabEstado(clave);
+    setVisitadas((v) => (v.has(clave) ? v : new Set([...v, clave])));
+  }, []);
+  const router = useRouter();
+  const { mutate: mutarGlobal } = useSWRConfig();
+  // Alta en un catálogo desde la ficha: { tipo, texto, campo } o null.
+  const [altaCatalogo, setAltaCatalogo] = useState(null);
+  // El foco al primer campo con error se prepara al oprimir Guardar (INC-012).
+  const enfocarRef = useRef(null);
   // Al editar, el rostro solo se envía si RH capturó uno nuevo: así guardar la ficha no pisa el rostro que la
   // persona haya actualizado desde su app mientras la ficha estaba abierta. También cuenta como cambio sin
   // guardar.
@@ -232,8 +276,10 @@ export default function FormularioEmpleado({
   useEffect(() => {
     if (!editar && dataUser?.empresas?.length === 1) {
       sincronizarCampo("id_empresa", dataUser.empresas[0]);
+    } else if (!editar && empresaInicial && (dataUser?.empresas ?? []).map(String).includes(String(empresaInicial))) {
+      sincronizarCampo("id_empresa", Number(empresaInicial));
     }
-  }, [dataUser, editar, sincronizarCampo]);
+  }, [dataUser, editar, sincronizarCampo, empresaInicial]);
 
   useEffect(() => {
     if ((editar || soloLectura) && values) {
@@ -324,7 +370,7 @@ export default function FormularioEmpleado({
         id_turno: null,
       });
       fijarBase();
-      setTab("personal");
+      setTab(pestanaValida(pestanaInicial));
     }
   }, [editar, values, soloLectura]);
 
@@ -342,50 +388,10 @@ export default function FormularioEmpleado({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [formaCalculo]);
 
-  // const onInvalidSubmit = (errors) => {
-  //   console.log("ERRORES DE VALIDACIÓN:", errors);
-  //   console.log("VALORES ACTUALES DEL FORM:", form.getValues());
-  //   enqueueSnackbar(
-  //     "Tienes campos obligatorios vacíos, por favor llena los campos requeridos",
-  //     { variant: "warning" },
-  //   );
-
-  //   const errorKeys = Object.keys(errors);
-
-  //   const tabsConErrores = {
-  //     personales: [
-  //       "apellido_paterno",
-  //       "apellido_materno",
-  //       "nombre",
-  //       "correo",
-  //       "correo_notificaciones",
-  //       "curp",
-  //       "telefono",
-  //       "rfc",
-  //     ],
-  //     laborales: ["puesto", "sucursal"],
-  //     jornada: ["hrs_por_dia", "hrs_de_comida", "horarios"],
-  //     nomina: [
-  //       "periodo_pago",
-  //       "forma_pago",
-  //       "forma_calculo",
-  //       "sueldo",
-  //       "porcentaje",
-  //     ],
-  //     cuentas: ["banco", "numero_cuenta", "tipo_cuenta"],
-  //   };
-
-  //   const tabConError = Object.entries(tabsConErrores).find(([tab, campos]) =>
-  //     errorKeys.some((errorKey) => campos.includes(errorKey)),
-  //   );
-
-  //   if (tabConError) {
-  //     setTab(tabConError[0]);
-  //   }
-  // };
-
+  // (29/11/2026) Con errores: salta a la PRIMERA pestaña con error (en el orden de la pantalla) y lleva el foco a su
+  // primer campo con error, solo si la persona no se movió a otro campo (INC-012). Las pestañas con errores llevan el
+  // círculo rojo (PestanasFicha) y arriba aparece el aviso con un botón por pestaña.
   const onInvalidSubmit = (errors) => {
-    console.log("ERRORES DE VALIDACIÓN:", errors);
     const obtenerPrimerMensajeError = (errorObj) => {
       if (!errorObj) return null;
 
@@ -409,47 +415,23 @@ export default function FormularioEmpleado({
       return null;
     };
 
-    const firstErrorKey = Object.keys(errors)[0];
+    const pestana = primeraPestanaConError(errors, camposConfigurados);
+    const campo = (pestana && primerCampoConError(errors, pestana)) || Object.keys(errors)[0];
     const mensaje =
-      obtenerPrimerMensajeError(errors[firstErrorKey]) ||
+      obtenerPrimerMensajeError(errors[campo]) ||
       "Faltan campos obligatorios por llenar";
 
-    enqueueSnackbar(`⚠️ ${mensaje}`, { variant: "warning" });
+    enqueueSnackbar(`Revisa lo marcado en rojo: ${mensaje}`, { variant: "warning" });
 
-    const tabsConErrores = {
-      personal: [
-        "nombre",
-        "apellido_paterno",
-        "apellido_materno",
-        "correo",
-        "correo_notificaciones",
-        "curp",
-        "telefono",
-        "rfc",
-      ],
-      trabajo: ["id_empresa", "puesto", "sucursal", "hrs_por_dia", "hrs_de_comida", "horarios"],
-      checador: ["new_pass", "confirm_pass", "nip"],
-      pago: [
-        "periodo_pago",
-        "forma_pago",
-        "forma_calculo",
-        "sueldo",
-        "porcentaje",
-        "medio_pago",
-        "monto_transferencia",
-        "banco", "otro_banco", "numero_cuenta", "tipo_cuenta",
-      ],
-    };
+    if (pestana) setTab(pestana);
 
-    const tabConError = Object.entries(tabsConErrores).find(([_, campos]) =>
-      campos.includes(firstErrorKey),
-    );
-
-    if (tabConError) {
-      setTab(tabConError[0]);
-    }
-
-    form.setFocus(firstErrorKey);
+    // El campo se busca por su nombre cuando la pestaña ya se pintó (puede que se acabe de montar).
+    const enfocar = enfocarRef.current ?? prepararFocoCampo();
+    enfocarRef.current = null;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const el = document.querySelector(`#formulario-empleado [name="${campo}"]`);
+      if (el?.id) enfocar(el.id);
+    }));
   };
 
   const onValidSubmit = async ({ confirm_pass, ...data }) => {
@@ -685,23 +667,33 @@ export default function FormularioEmpleado({
         });
 
         // Lo guardado es la nueva base: ya no hay cambios pendientes. Se queda en la pestaña donde estaba.
-        setSelectedFile(null);
-        setRostroNuevo(false);
-        // Lo guardado pasa a ser el «valor original» (base y valores por omisión del formulario).
-        form.reset(form.getValues());
-        fijarBase();
+        // (29/11/2026) En página no: «Guardar y ver empleado» navega al detalle y, si aquí se marcara «sin cambios»
+        // antes de navegar, la guardia de salida haría back() a la vez y los dos recorridos se pisan (igual que el
+        // contrato, FormularioContrato.jsx).
+        if (!pagina) {
+          setSelectedFile(null);
+          setRostroNuevo(false);
+          // Lo guardado pasa a ser el «valor original» (base y valores por omisión del formulario).
+          form.reset(form.getValues());
+          fijarBase();
+        }
       } else {
         enqueueSnackbar("Empleado registrado", {
           variant: "success",
         });
 
-        setTab("personal");
-        onClose?.();
-        setModoFormulario(false);
+        // En página, «Guardar y ver empleado» lleva al detalle (alGuardar); en la lista o la ventana, se cierra.
+        if (!pagina) {
+          setTab("personal");
+          onClose?.();
+          setModoFormulario?.(false);
+        }
       }
 
-      mutate();
-      return true;
+      mutate?.();
+      if (pagina) mutarGlobal((clave) => typeof clave === "string" && REFRESCAR.test(clave));
+      // El id del empleado guardado (verdadero): «Guardar y ver empleado» lo usa para ir a su detalle.
+      return idEmpleadoFinal;
     } catch (error) {
       console.log(error);
       const status = error.response?.status;
@@ -771,10 +763,30 @@ export default function FormularioEmpleado({
   });
   const confirmarSalida = useGuardiaSalida({ hayCambios, guardar });
   const regresar = () => confirmarSalida(() => {
-    setModoFormulario(false);
+    setModoFormulario?.(false);
     setTab("personal");
   });
   const botonGuardarActivo = !editar || hayCambios;
+
+  // ——— En página (29/11/2026): «Guardar y ver empleado» y Cancelar ———
+  const idEmpleado = values?.id_empleado ?? null;
+  const volverA = editar && idEmpleado ? `/panel/empleados/${idEmpleado}` : "/panel/empleados";
+  // Mientras hay cambios, la guardia de salida deja una entrada extra en el historial: se REEMPLAZA en lugar de agregar
+  // otra encima (lo mismo que el contrato, FormularioContrato.jsx).
+  const irTrasGuardar = (ruta) => (window.history.state?.__cambiosPendientes ? router.replace(ruta) : router.push(ruta));
+  const alGuardar = async () => {
+    if (isSubmitting) return;
+    // El foco al primer dato con error se prepara AL INICIO (INC-012).
+    enfocarRef.current = prepararFocoCampo();
+    if (editar && !hayCambios) {
+      enqueueSnackbar("No cambiaste ningún dato.", { variant: "info" });
+      irTrasGuardar(volverA);
+      return;
+    }
+    const id = await guardar();
+    if (id) irTrasGuardar(`/panel/empleados/${id}`);
+  };
+  const cancelar = () => confirmarSalida(({ reemplazar }) => (reemplazar ? router.replace(volverA) : router.push(volverA)), { navega: true });
 
   const { data, isLoading, error } = useSWR(
     !demoCompartida && dataUser?.id_usuario ? `/users/${dataUser.id_usuario}` : null,
@@ -804,34 +816,199 @@ export default function FormularioEmpleado({
   const renderCamposDe = (pestana) => function camposDePestana(despuesDe, agrupar = false) {
     return <CamposEmpleado form={form} campos={camposConfigurados} soloLectura={soloLectura} pestana={pestana} despuesDe={despuesDe} agrupar={agrupar} />;
   };
-  const renderCampos = (despuesDe, agrupar = false) => (
-    <CamposEmpleado
-      form={form}
-      campos={camposConfigurados}
+  // La pestaña Documentos se queda montada aunque se vea otra: sus campos van siempre con la clave «documentos».
+  const renderCampos = renderCamposDe("documentos");
+
+  const conDocumentos = !demoCompartida && Boolean(values?.id_empleado || camposConfigurados.some((c) => c.activo && c.formulario && c.pestana === "documentos"));
+  const pestanas = PESTANAS_FICHA.filter((p) => (p.clave !== "documentos" || conDocumentos) && (!demoCompartida || p.clave !== "checador")).map((p) => ({ ...p, icono: ICONOS_PESTANA[p.clave] }));
+  const { errors } = form.formState;
+  const erroresPestana = erroresPorPestana(errors, camposConfigurados);
+  const totalErrores = Object.values(erroresPestana).reduce((a, n) => a + n, 0);
+
+  const foto = (
+    <ImageUpload
+      imagePreview={imagePreview}
+      setImagePreview={setImagePreview}
+      setSelectedFile={setSelectedFile}
       soloLectura={soloLectura}
-      pestana={tab}
-      despuesDe={despuesDe}
-      agrupar={agrupar}
+      iniciales={iniciales(valoresActuales)}
     />
   );
 
+  // Cada pestaña se monta la primera vez que se abre y luego solo se oculta (hidden): lo capturado no se pierde.
+  const panel = (clave, contenido) => (visitadas.has(clave) ? (
+    <div key={clave} id={`panel-ficha-${clave}`} role="tabpanel" aria-labelledby={`pestana-ficha-${clave}`} hidden={tab !== clave}
+      data-panel-ficha={clave} className="flex min-w-0 flex-col gap-4 lg:gap-5">
+      {contenido}
+    </div>
+  ) : null);
+  const paneles = (
+    <>
+      {panel("personal", (
+        <>
+          <TabPersonales renderCampos={renderCamposDe("personales")} form={form} soloLectura={soloLectura} foto={pagina && !demoCompartida ? foto : null} />
+          {!demoCompartida && <TabContactosEmergencia
+            renderCampos={renderCamposDe("emergencia")}
+            empleadoId={values?.id_empleado}
+            soloLectura={soloLectura}
+            borradores={contactosEmergencia}
+            setBorradores={setContactosEmergencia}
+          />}
+        </>
+      ))}
+      {panel("trabajo", (
+        <>
+          <BajaEmpleadoInfo empleado={values} />
+          <TabLaborales seccion="trabajo" renderCampos={renderCamposDe("laborales")} form={form} soloLectura={soloLectura} dataUser={dataUser} sincronizarCampo={sincronizarCampo} />
+          <TabJornada renderCampos={renderCamposDe("jornada")} form={form} soloLectura={soloLectura} empleadoId={values?.id_empleado} sincronizarCampo={sincronizarCampo} />
+        </>
+      ))}
+      {!demoCompartida && panel("checador", (
+        <>
+          <TabLaborales seccion="checador" renderCampos={renderCamposDe("laborales")} form={form} soloLectura={soloLectura} dataUser={dataUser} sincronizarCampo={sincronizarCampo}
+            cambiarContrasena={values?.id_empleado && !soloLectura ? <CambiarContrasenaEmpleado empleado={values} conTexto /> : null} />
+          <TabReconocimiento
+            renderCampos={renderCamposDe("reconocimiento")}
+            form={form}
+            soloLectura={soloLectura}
+            active={tab === "checador"}
+            setDescriptor={(descriptor, descriptores = null) => {
+              setRostroNuevo(true);
+              descriptoresRef.current = descriptores;
+              form.setValue("descriptor_facial", descriptor);
+            }}
+          />
+        </>
+      ))}
+      {panel("pago", (
+        <>
+          <TabNomina renderCampos={renderCamposDe("nomina")} form={form} soloLectura={soloLectura} empleadoId={values?.id_empleado} />
+          <TabCuentasBancarias renderCampos={renderCamposDe("cuentas")} form={form} soloLectura={soloLectura} />
+        </>
+      ))}
+      {conDocumentos ? panel("documentos", values?.id_empleado ? (
+        <PanelEmpleadoDocumentos
+          renderCampos={renderCampos}
+          idEmpleado={values.id_empleado}
+          idEmpresa={values.id_empresa}
+        />
+      ) : ["inicio", "encabezado", "filtros", "documentos", "fin"].map((posicion) => <Fragment key={posicion}>{renderCampos(posicion, true)}</Fragment>)) : null}
+      {errorCampos && <p role="alert" className="text-cuerpo text-peligro-texto">No se pudieron cargar los campos personalizados.</p>}
+      {cargandoCampos && <p className="text-cuerpo text-texto-secundario">Cargando campos personalizados…</p>}
+    </>
+  );
+
+  // Aviso de lo que falta, con un botón a cada pestaña con errores (como el contrato con sus secciones).
+  const avisoErrores = totalErrores ? (
+    <div role="alert" data-errores-ficha
+      className="flex flex-col gap-2 rounded-seccion border border-peligro-borde bg-peligro-suave px-4 py-3 text-estado-error-texto lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-4">
+      <p className="m-0 font-bold">Faltan o hay que corregir {datos(totalErrores)}:</p>
+      <div className="flex flex-wrap gap-2">
+        {pestanas.filter((p) => erroresPestana[p.clave]).map((p) => (
+          <Button key={p.clave} type="button" variant="destructive-outline" data-ir-pestana={p.clave} onClick={() => setTab(p.clave)}>
+            {p.texto} ({erroresPestana[p.clave]})
+          </Button>
+        ))}
+      </div>
+    </div>
+  ) : null;
+
+  const alta = (
+    <VentanaAltaCatalogoEmpleado
+      alta={altaCatalogo}
+      contexto={{ idEmpresa: valoresActuales.id_empresa, idSucursal: valoresActuales.sucursal }}
+      empresa={nombreEmpresa}
+      alCerrar={() => setAltaCatalogo(null)}
+      alCreado={(tipo, nombre) => {
+        mutarGlobal((clave) => Array.isArray(clave) && clave[0] === "ficha-catalogo" && clave[1] === tipo);
+        if (altaCatalogo?.campo) form.setValue(altaCatalogo.campo, nombre, { shouldDirty: true, shouldValidate: form.formState.isSubmitted });
+      }}
+    />
+  );
+  const formulario = (
+    <form
+      id="formulario-empleado"
+      onSubmit={pagina ? (e) => { e.preventDefault(); alGuardar(); } : form.handleSubmit(onValidSubmit, onInvalidSubmit)}
+      className="flex min-w-0 flex-col gap-4 lg:gap-5"
+    >
+      {paneles}
+    </form>
+  );
+
+  if (pagina) {
+    const estadoBarra = soloLectura ? null : totalErrores ? (
+      <span className="font-semibold text-peligro-texto" data-estado-barra="errores">Faltan o hay que corregir {datos(totalErrores)}</span>
+    ) : hayCambios ? (
+      <span className="font-semibold text-estado-aviso-texto" data-sin-guardar data-estado-barra="sin-guardar">Tienes cambios sin guardar</span>
+    ) : (
+      <span data-estado-barra="listo" className="max-sm:hidden">{editar ? "Sin cambios" : "Llena los datos y guarda"}</span>
+    );
+    return (
+      <Form {...form}>
+        <VarianteControl.Provider value="linea">
+          <AltaCatalogoContexto.Provider value={soloLectura ? null : setAltaCatalogo}>
+            <PaginaFormulario
+              data-vista="formulario-empleado"
+              data-modo={editar ? "editar" : "nuevo"}
+              data-formulario-grande
+              ancho="completo"
+              encabezado={(
+                <EncabezadoPagina
+                  completo
+                  volver={{ href: volverA, texto: editar ? nombreFicha : "Empleados" }}
+                  titulo={editar ? nombreFicha : "Empleado nuevo"}
+                  junto={editar && values?.estado ? <EtiquetaEstado tono={tonoEstadoEmpleado(values.estado)} data-estado-empleado>{values.estado}</EtiquetaEstado> : null}
+                  descripcion={editar
+                    ? lineaSubtitulo({ puesto: valoresActuales.puesto, area: valoresActuales.departamento, numero: numeroEmpleado(valoresActuales), fechaIngreso: valoresActuales.fecha_ingreso })
+                    : "Llena cada pestaña y guarda: al guardar te lleva a su ficha. Lo que falte se marca en rojo."}
+                  acciones={editar && values ? (
+                    <div className="flex flex-wrap items-center gap-3">
+                      {/* «Sin cambios / Tienes cambios sin guardar» va en la barra de abajo, junto a Guardar. */}
+                      <BotonCredencial empleado={{ ...values, ...valoresActuales }} empresa={values.nombre_empresa || nombreEmpresa} foto={imagePreview} hayCambios={hayCambios} />
+                    </div>
+                  ) : null}
+                />
+              )}
+              barra={(
+                <BarraFijaFicha>
+                <BarraAccionesFormulario
+                  etiqueta="Guardar o cancelar"
+                  enRenglon
+                  aviso={estadoBarra}
+                  principal={soloLectura
+                    ? { clave: "volver", texto: "Volver al empleado", onClick: () => router.push(volverA) }
+                    : { clave: "guardar", etiqueta: "Guardar y ver empleado", texto: <span>Guardar<span className="max-sm:hidden"> y ver empleado</span></span>, onClick: alGuardar, cargando: isSubmitting }}
+                  cancelar={soloLectura ? null : { onClick: cancelar, deshabilitado: isSubmitting }}
+                  className="lg:px-10 lg:py-3.5"
+                />
+                </BarraFijaFicha>
+              )}
+            >
+              {avisoErrores}
+              <PestanasFicha pestanas={pestanas} actual={tab} errores={erroresPestana} alElegir={setTab} />
+              {formulario}
+            </PaginaFormulario>
+            {alta}
+          </AltaCatalogoContexto.Provider>
+        </VarianteControl.Provider>
+      </Form>
+    );
+  }
+
   return (
     <Form {...form}>
-      {/* Contenedor principal: columna fija en mobile, flujo normal en desktop */}
-      <div className={`flex flex-col sm:block sm:h-auto ${enVentana ? "h-full" : "h-[calc(100dvh-3.5rem)]"}`}>
+      <VarianteControl.Provider value="linea">
+      <AltaCatalogoContexto.Provider value={soloLectura ? null : setAltaCatalogo}>
+      {/* Contenedor principal: columna fija en mobile, flujo normal en desktop.
+          data-formulario-grande (28/11/2026, docs/sistema-diseno.md): los campos toman el tamaño del sistema de diseño
+          desde globals.css, sin cambiar la lógica de las pestañas. (29/11/2026) Campos «en línea» y pestañas ADAMIA,
+          igual que en la página. */}
+      <div data-vista="ficha-empleado" data-formulario-grande className={`flex flex-col text-cuerpo text-texto sm:block sm:h-auto ${enVentana ? "h-full" : "h-[calc(100dvh-3.5rem)]"}`}>
         {/* ── Encabezado compacto (una sola franja): regresar, foto, nombre y estado, datos clave, credencial, guardar ── */}
         <EncabezadoFicha
           textoRegresar={textoRegresar}
           onRegresar={regresar}
-          foto={demoCompartida ? null : (
-            <ImageUpload
-              imagePreview={imagePreview}
-              setImagePreview={setImagePreview}
-              setSelectedFile={setSelectedFile}
-              soloLectura={soloLectura}
-              iniciales={iniciales(valoresActuales)}
-            />
-          )}
+          foto={demoCompartida ? null : foto}
           nombre={nombreFicha}
           estado={(editar || soloLectura) ? values?.estado : null}
           subtitulo={lineaSubtitulo({
@@ -855,9 +1032,6 @@ export default function FormularioEmpleado({
               form="formulario-empleado"
               data-boton-guardar
               disabled={!botonGuardarActivo || isSubmitting}
-              className={`min-h-10 rounded-[10px] px-[18px] text-sm font-bold ${botonGuardarActivo
-                ? "bg-brand hover:bg-blue-700 text-white shadow-sm"
-                : "bg-slate-200 text-slate-500 shadow-none disabled:opacity-100"}`}
             >
               {isSubmitting ? "Guardando…" : editar ? "Guardar" : "Registrar"}
             </Button>
@@ -866,138 +1040,36 @@ export default function FormularioEmpleado({
 
         {/* ── Área scrolleable ── */}
         <div className="flex-1 overflow-y-auto sm:overflow-visible">
-          <form
-            id="formulario-empleado"
-            onSubmit={form.handleSubmit(onValidSubmit, onInvalidSubmit)}
-            className="space-y-0"
-          >
-            {/* TABS */}
-            <Tabs value={tab} onValueChange={setTab} className="w-full">
-              <div className="bg-white sm:rounded-xl sm:shadow-sm sm:border sm:border-gray-100 overflow-hidden sm:mb-6">
-                <div className="overflow-x-auto">
-                  <TabsList className="flex-nowrap w-max min-w-full bg-gray-50 rounded-none border-b border-gray-200 p-0 h-auto">
-                    <TabsTrigger value="personal" className="data-[state=active]:bg-white data-[state=active]:text-[#2563EB] data-[state=active]:border-b-2 data-[state=active]:border-[#2563EB] rounded-none min-h-11 py-2.5 px-3 sm:py-4 sm:px-5 font-medium">
-                      <User className="h-4 w-4 sm:mr-2" />
-                      <span className="ml-1.5 whitespace-nowrap text-[13px] sm:ml-0 sm:text-sm">Personal</span>
-                    </TabsTrigger>
-                    <TabsTrigger value="trabajo" className="data-[state=active]:bg-white data-[state=active]:text-[#2563EB] data-[state=active]:border-b-2 data-[state=active]:border-[#2563EB] rounded-none min-h-11 py-2.5 px-3 sm:py-4 sm:px-5 font-medium">
-                      <BriefcaseBusiness className="h-4 w-4 sm:mr-2" />
-                      <span className="ml-1.5 whitespace-nowrap text-[13px] sm:ml-0 sm:text-sm">Trabajo</span>
-                    </TabsTrigger>
-                    {!demoCompartida && <TabsTrigger value="checador" className="data-[state=active]:bg-white data-[state=active]:text-[#2563EB] data-[state=active]:border-b-2 data-[state=active]:border-[#2563EB] rounded-none min-h-11 py-2.5 px-3 sm:py-4 sm:px-5 font-medium">
-                      <ScanFace className="h-4 w-4 sm:mr-2" />
-                      <span className="ml-1.5 whitespace-nowrap text-[13px] sm:ml-0 sm:text-sm">Checador y acceso</span>
-                    </TabsTrigger>}
-                    <TabsTrigger value="pago" className="data-[state=active]:bg-white data-[state=active]:text-[#2563EB] data-[state=active]:border-b-2 data-[state=active]:border-[#2563EB] rounded-none min-h-11 py-2.5 px-3 sm:py-4 sm:px-5 font-medium">
-                      <Wallet className="h-4 w-4 sm:mr-2" />
-                      <span className="ml-1.5 whitespace-nowrap text-[13px] sm:ml-0 sm:text-sm">Pago</span>
-                    </TabsTrigger>
-                    {!demoCompartida && (values?.id_empleado || camposConfigurados.some(c => c.activo && c.formulario && c.pestana === "documentos")) && (
-                      <TabsTrigger
-                        value="documentos"
-                        className="data-[state=active]:bg-white data-[state=active]:text-[#2563EB] data-[state=active]:border-b-2 data-[state=active]:border-[#2563EB] rounded-none min-h-11 py-2.5 px-3 sm:py-4 sm:px-6 font-medium"
-                      >
-                        <FolderOpen className="h-4 w-4 sm:mr-2" />
-                        <span className="ml-1.5 whitespace-nowrap text-[13px] sm:ml-0 sm:text-sm">Documentos</span>
-                      </TabsTrigger>
-                    )}
-                  </TabsList>
-                </div>
-
-                {/* Contenido de Tabs con Framer Motion */}
-                <motion.div layout className="w-full p-3 sm:p-6">
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key={tab}
-                      layout
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      transition={{ duration: 0.3 }}
-                      className="relative w-full overflow-hidden"
-                    >
-                      {tab === "personal" && (
-                        <div className="space-y-6">
-                          <TabPersonales renderCampos={renderCamposDe("personales")} form={form} soloLectura={soloLectura} />
-                          {!demoCompartida && <TabContactosEmergencia
-                            renderCampos={renderCamposDe("emergencia")}
-                            empleadoId={values?.id_empleado}
-                            soloLectura={soloLectura}
-                            borradores={contactosEmergencia}
-                            setBorradores={setContactosEmergencia}
-                          />}
-                        </div>
-                      )}
-                      {tab === "trabajo" && (
-                        <div className="space-y-6">
-                          <BajaEmpleadoInfo empleado={values} />
-                          <TabLaborales seccion="trabajo" renderCampos={renderCamposDe("laborales")} form={form} soloLectura={soloLectura} dataUser={dataUser} sincronizarCampo={sincronizarCampo} />
-                          <TabJornada renderCampos={renderCamposDe("jornada")} form={form} soloLectura={soloLectura} empleadoId={values?.id_empleado} sincronizarCampo={sincronizarCampo} />
-                        </div>
-                      )}
-                      {!demoCompartida && tab === "checador" && (
-                        <div className="space-y-6">
-                          <TabLaborales seccion="checador" renderCampos={renderCamposDe("laborales")} form={form} soloLectura={soloLectura} dataUser={dataUser} sincronizarCampo={sincronizarCampo}
-                            cambiarContrasena={values?.id_empleado && !soloLectura ? <CambiarContrasenaEmpleado empleado={values} conTexto /> : null} />
-                          <TabReconocimiento
-                            renderCampos={renderCamposDe("reconocimiento")}
-                            form={form}
-                            soloLectura={soloLectura}
-                            active={tab === "checador"}
-                            setDescriptor={(descriptor, descriptores = null) => {
-                              setRostroNuevo(true);
-                              descriptoresRef.current = descriptores;
-                              form.setValue("descriptor_facial", descriptor);
-                            }}
-                          />
-                        </div>
-                      )}
-                      {tab === "pago" && (
-                        <div className="space-y-6">
-                          <TabNomina renderCampos={renderCamposDe("nomina")} form={form} soloLectura={soloLectura} />
-                          <TabCuentasBancarias renderCampos={renderCamposDe("cuentas")} form={form} soloLectura={soloLectura} />
-                        </div>
-                      )}
-
-                      {tab === "documentos" && values?.id_empleado && (
-                        <PanelEmpleadoDocumentos
-                          renderCampos={renderCampos}
-                          idEmpleado={values.id_empleado}
-                          idEmpresa={values.id_empresa}
-                        />
-                      )}
-                      {errorCampos && <p role="alert" className="mt-4 text-sm text-red-600">No se pudieron cargar los campos personalizados.</p>}
-                      {cargandoCampos && <p className="mt-4 text-sm">Cargando campos personalizados…</p>}
-                      {tab === "documentos" && !values?.id_empleado && ["inicio", "encabezado", "filtros", "documentos", "fin"].map(posicion => <Fragment key={posicion}>{renderCampos(posicion, true)}</Fragment>)}
-                    </motion.div>
-                  </AnimatePresence>
-                </motion.div>
-              </div>
-            </Tabs>
-          </form>
+          <div className="flex min-w-0 flex-col gap-4 p-3 sm:p-0">
+            {avisoErrores}
+            <PestanasFicha pestanas={pestanas} actual={tab} errores={erroresPestana} alElegir={setTab} className="bg-white" />
+            {formulario}
+          </div>
         </div>
 
-        {/* ── Barra de acción mobile (fija abajo) ── */}
-        <div className="sm:hidden shrink-0 bg-white border-t border-gray-100 px-4 py-3">
+        {/* ── Barra de acción mobile (fija abajo): el principal a todo lo ancho, 56 px (sistema de diseño) ── */}
+        <div className="sm:hidden shrink-0 bg-white border-t border-borde px-4 pt-3 pb-5">
           {soloLectura ? (
-            <p className="text-center text-xs text-gray-400 py-1">
+            <p className="text-center text-cuerpo text-texto-secundario py-1">
               Vista de solo lectura
             </p>
           ) : (
-            <button
+            <Button
               type="submit"
+              size="lg"
               form="formulario-empleado"
               data-boton-guardar
               disabled={!botonGuardarActivo || isSubmitting}
-              className={`w-full min-h-[44px] text-sm font-bold py-3 rounded-xl ${botonGuardarActivo
-                ? "bg-brand active:bg-blue-800 text-white"
-                : "bg-gray-100 text-gray-400"}`}
+              className="w-full"
             >
               {isSubmitting ? "Guardando…" : editar ? "Guardar" : "Registrar empleado"}
-            </button>
+            </Button>
           )}
         </div>
       </div>
+      {alta}
+      </AltaCatalogoContexto.Provider>
+      </VarianteControl.Provider>
     </Form>
   );
 }

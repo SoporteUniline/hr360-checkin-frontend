@@ -35,6 +35,7 @@ import {
   Store,
   BellRing,
   ShieldCheck,
+  Plug,
   CreditCard,
   Landmark,
   Monitor,
@@ -365,6 +366,13 @@ const ALL_NAV_ITEMS = [
     icon: ShieldCheck,
   },
   {
+    title: "Integraciones (API)",
+    url: "/panel/integraciones",
+    rol: "Recruiter",
+    section: "Ajustes",
+    icon: Plug,
+  },
+  {
     title: "Mi suscripción",
     url: "/panel/mi-suscripcion",
     rol: "Recruiter",
@@ -413,7 +421,7 @@ const GROUPS = [
     key: "contratos",
     label: "CONTRATOS",
     icon: FileText,
-    route: (item) => `/panel/contratos?id=${item.id}`,
+    route: (item) => `/panel/contratos/${item.id}`,
     hint: (item) => item.subtitulo || "",
   },
   {

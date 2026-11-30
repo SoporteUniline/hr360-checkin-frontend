@@ -2,7 +2,8 @@
 
 import { demoCompartida } from "@/lib/demo-compartida.mjs";
 import React, { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import dayjs from "dayjs";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -44,7 +45,8 @@ import AccesosRapidos from "@/components/AccesosRapidos";
  * - Relación:
  *   - Hook: `useContratosData`
  *   - API: `src/lib/contratosApi.js`
- *   - Componentes: `ContratosTable`, `ContratoDialog`, `ContratoViewDialog`
+ *   - Componentes: `ContratosTable`; el detalle vive en `[id]/DetalleContrato.jsx`; alta, duplicar y editar, en sus páginas
+ *     (`nuevo/`, `[id]/editar/`, con `formulario/FormularioContrato.jsx`)
  */
 export default function ContratosPage() {
   const [empresaFiltro, setEmpresaFiltro] = useState("all");
@@ -65,26 +67,28 @@ export default function ContratosPage() {
   const [limit, setLimit] = useState(10);
 
   // Modales
-  const [openDialog, setOpenDialog] = useState(false);
-  const [editItem, setEditItem] = useState(null);
-  const [seedItem, setSeedItem] = useState(null); // para duplicación
-  const [openView, setOpenView] = useState(false);
-  const [viewItem, setViewItem] = useState(null);
+  const [dialogoDemo, setDialogoDemo] = useState(null);
+  const [contratoDemo, setContratoDemo] = useState(null);
   const [openEstatus, setOpenEstatus] = useState(false);
   const [estatusRow, setEstatusRow] = useState(null);
+  const router = useRouter();
 
+  // (27/11/2026) Enlaces de antes (?id=, campana de avisos, búsqueda): ahora abren la vista de detalle.
+  // ?nuevo=<empleado>&empresa=&sueldo=&periodicidad= (enlaces de antes desde la ficha): ahora el alta es una página.
   useEffect(() => {
+    if (demoCompartida) return;
     const id = searchParams.get("id");
-    if (!id) return;
-    contratosApi
-      .getById(id)
-      .then((contrato) => {
-        if (!contrato) return;
-        setViewItem(contrato);
-        setOpenView(true);
-      })
-      .catch(() => {});
-  }, [searchParams]);
+    if (id) {
+      router.replace(`/panel/contratos/${encodeURIComponent(id)}`);
+      return;
+    }
+    const nuevo = searchParams.get("nuevo");
+    if (nuevo) {
+      const q = new URLSearchParams({ empleado: nuevo });
+      for (const k of ["empresa", "sueldo", "periodicidad"]) if (searchParams.get(k)) q.set(k, searchParams.get(k));
+      router.replace(`/panel/contratos/nuevo?${q}`);
+    }
+  }, [searchParams, router]);
   const [deleteRow, setDeleteRow] = useState(null);
   const [filterOptionsRows, setFilterOptionsRows] = useState([]);
   const [headerFilterMeta, setHeaderFilterMeta] = useState({
@@ -270,11 +274,8 @@ export default function ContratosPage() {
     URL.revokeObjectURL(url);
   };
 
-  const handleDuplicate = (row) => {
-    setSeedItem(row);
-    setEditItem(null);
-    setOpenDialog(true);
-  };
+  // (27/11/2026) Duplicar, nuevo y editar ya no son ventanas: van a su página con pestañas.
+  const handleDuplicate = (row) => demoCompartida ? setDialogoDemo({ seedItem: row }) : router.push(`/panel/contratos/nuevo?duplicar=${encodeURIComponent(row.id || row.id_contrato)}`);
 
   const handleDelete = (row) => {
     setDeleteRow(row);
@@ -323,6 +324,9 @@ export default function ContratosPage() {
                 />
               </div>
             )}
+            {!demoCompartida && <Button asChild variant="outline" className="font-semibold">
+              <Link href="/panel/contratos/revisar-sueldos">Revisar sueldos</Link>
+            </Button>}
             <Button
               variant="outline"
               className="font-semibold"
@@ -333,11 +337,7 @@ export default function ContratosPage() {
             </Button>
             <Button
               className="bg-brand font-semibold text-white shadow-sm hover:opacity-95"
-              onClick={() => {
-                setSeedItem(null);
-                setEditItem(null);
-                setOpenDialog(true);
-              }}
+              onClick={() => demoCompartida ? setDialogoDemo({}) : router.push("/panel/contratos/nuevo")}
             >
               <Plus className="w-4 h-4 mr-2" />
               Nuevo contrato
@@ -382,17 +382,10 @@ export default function ContratosPage() {
         page={page}
         limit={limit}
         onHeaderFilteringMetaChange={setHeaderFilterMeta}
-        onEdit={(row) => {
-          setEditItem(row);
-          setSeedItem(null);
-          setOpenDialog(true);
-        }}
+        onView={demoCompartida ? setContratoDemo : undefined}
+        onEdit={(row) => demoCompartida ? setDialogoDemo({ editItem: row }) : router.push(`/panel/contratos/${encodeURIComponent(row.id || row.id_contrato)}/editar`)}
         onDuplicate={handleDuplicate}
         onDelete={handleDelete}
-        onView={(row) => {
-          setViewItem(row);
-          setOpenView(true);
-        }}
         onCambiarEstatus={(row) => {
           setEstatusRow(row);
           setOpenEstatus(true);
@@ -408,28 +401,22 @@ export default function ContratosPage() {
         onLimitChange={setLimit}
       />
 
-      {/* Modal crear/editar/duplicar */}
-      <ContratoDialog
-        open={openDialog}
-        setOpen={setOpenDialog}
-        editItem={editItem}
-        seedItem={seedItem}
-        onSaved={() => {
-          setEditItem(null);
-          setSeedItem(null);
-          mutate();
-        }}
-        empresas={dataUser?.empresas_detalle || []}
-      />
 
-      {/* Ver detalles (no usado actualmente) */}
-      <ContratoViewDialog
-        open={openView}
-        setOpen={setOpenView}
-        item={viewItem}
-      />
 
       {/* Cambiar estatus (Activo / Suspendido / Terminado / Cancelado) */}
+      {demoCompartida && dialogoDemo && <ContratoDialog
+        {...dialogoDemo}
+        open
+        setOpen={(abierto) => { if (!abierto) setDialogoDemo(null); }}
+        idEmpresa={idEmpresa || dataUser?.id_empresa}
+        empresas={empresas}
+        onSaved={mutate}
+      />}
+      {demoCompartida && contratoDemo && <ContratoViewDialog
+        open
+        setOpen={(abierto) => { if (!abierto) setContratoDemo(null); }}
+        item={contratoDemo}
+      />}
       <CambiarEstatusContrato
         open={openEstatus}
         setOpen={setOpenEstatus}

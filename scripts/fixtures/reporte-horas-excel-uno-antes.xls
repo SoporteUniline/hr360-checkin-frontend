@@ -1,0 +1,135 @@
+<!DOCTYPE html><html><head><meta charset="UTF-8"><style>
+        *{box-sizing:border-box}
+        body{font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Helvetica Neue;color:#111827;font-size:14px;margin:0;background:#ffffff}
+        .card{border:1px solid #e5e7eb;border-radius:10px;margin:18px 0;overflow:hidden}
+        .topbar{display:block;padding:14px 18px;text-align:right}
+        .topbar .title{font-weight:700;font-size:16px;color:#0f172a}
+        .topbar .subtitle{font-size:12px;color:#64748b;margin-top:2px}
+        .sep{height:2px;background:#1f2937;margin:8px 0 14px 0}
+        .meta-card{border:1px solid #e5e7eb;border-radius:8px;background:#f8fafc;margin:0 14px 14px 14px;overflow:hidden}
+        .meta-card .head{background:#eef2f7;color:#111827;font-weight:700;font-size:12px;padding:10px 12px;border-bottom:1px solid #e5e7eb}
+        .meta-table{width:100%;border-collapse:collapse}
+        .meta-table td{padding:10px 12px;vertical-align:top}
+        .meta-table .k{font-size:12px;color:#6b7280;font-weight:600;padding-right:6px;white-space:nowrap}
+        .meta-table .v{font-size:14px;font-weight:600}
+        table{width:100%;border-collapse:collapse}
+        thead th{background:#1f2937;color:#ffffff;font-weight:700;border:1px solid #1f2937;padding:10px;text-align:center}
+        tbody td{border:1px solid #e5e7eb;padding:10px;font-size:13px}
+        tbody tr:nth-child(odd){background:#fafafa}
+        .details{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,monospace;color:#4b5563;font-size:12px;white-space:pre-wrap}
+        .summary-card{border:1px solid #e5e7eb;border-radius:8px;background:#f8fafc;margin:12px 14px 0 14px}
+        .summary-table{width:100%;border-collapse:collapse}
+        .summary-table td{text-align:center;padding:14px}
+        .summary-table .h{font-size:12px;color:#6b7280}
+        .summary-table .v{font-size:22px;font-weight:700;color:#0f172a}
+        .summary-table .s{font-size:12px;color:#6b7280}
+        .badge{display:inline-block;padding:3px 10px;border-radius:9999px;font-weight:700;font-size:11px;border:1px solid transparent}
+        .badge-success{background:#DCFCE7;color:#166534;border-color:#86EFAC}
+        .badge-danger{background:#FEE2E2;color:#991B1B;border-color:#FCA5A5}
+        .badge-warning{background:#FEF9C3;color:#92400E;border-color:#FDE68A}
+        .badge-info{background:#DBEAFE;color:#1E3A8A;border-color:#93C5FD}
+        .pb{page-break-after:always}
+      </style></head><body>
+          <div class="card">
+            <div class="topbar">
+              <div class="title">Reporte de Horas Trabajadas</div>
+              <div class="subtitle">Generado el 25 de enero de 2027</div>
+            </div>
+            <div class="sep"></div>
+            <div class="meta-card">
+              <div class="head">Información del Empleado</div>
+              <table class="meta-table">
+                <tr>
+                  <td><span class="k">Empleado:</span> <span class="v">Persona Uno Demo</span></td>
+                  <td><span class="k">Empresa:</span> <span class="v">Uniline</span></td>
+                  <td><span class="k">Periodo:</span> <span class="v">18/01/2027 al 24/01/2027</span></td>
+                  <td><span class="k">Días trabajados:</span> <span class="v">6</span></td>
+                </tr>
+              </table>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Entrada</th>
+                  <th>Salida</th>
+                  <th>Horas</th>
+                  <th>Comida</th>
+                  <th>Estado</th>
+                  <th>Motivo</th>
+                  <th>Notas</th>
+                </tr>
+              </thead>
+              <tbody>
+            <tr>
+              <td>18/01/2027</td>
+              <td style="text-align:center">08:00 a.m.</td>
+              <td style="text-align:center">05:00 p.m.</td>
+              <td style="text-align:center">10:00</td>
+              <td style="text-align:center;color:#dc2626">2:00 p.m.–3:10 p.m. · 70 de 60 min · +10 min</td>
+              <td style="text-align:center"><span class="badge badge-success">Presente</span></td>
+              <td></td>
+              <td></td>
+            </tr>
+            
+            
+          
+            <tr>
+              <td>19/01/2027</td>
+              <td style="text-align:center">08:00 a.m.</td>
+              <td style="text-align:center">05:00 p.m.</td>
+              <td style="text-align:center">11:00</td>
+              <td style="text-align:center"></td>
+              <td style="text-align:center"><span class="badge badge-success">Presente</span></td>
+              <td></td>
+              <td></td>
+            </tr>
+            
+            
+          
+            <tr>
+              <td>20/01/2027</td>
+              <td style="text-align:center">08:00 a.m.</td>
+              <td style="text-align:center">06:00 p.m.</td>
+              <td style="text-align:center">10:00</td>
+              <td style="text-align:center"></td>
+              <td style="text-align:center"><span class="badge badge-warning">Tarde</span></td>
+              <td>Retardo 🚗</td>
+              <td>Llegó tarde por tráfico</td>
+            </tr>
+            
+              <tr>
+                <td colspan="8" class="details">
+                  Entrada: 08:00 a.m.  |  Salida: 12:00 p.m.  |  Horas: 4:00
+Entrada: 01:00 p.m.  |  Salida: 06:00 p.m.  |  Horas: 5:00
+                </td>
+              </tr>
+            
+            <tr><td colspan="8" class="details">Horas extra 6:00 p.m.–7:00 p.m. · 1 h · Inventario · Pago de horas extras · capturadas por RH</td></tr>
+          
+            <tr>
+              <td>21/01/2027</td>
+              <td style="text-align:center">-</td>
+              <td style="text-align:center">-</td>
+              <td style="text-align:center">0:00</td>
+              <td style="text-align:center"></td>
+              <td style="text-align:center"><span class="badge badge-danger">Ausente</span></td>
+              <td>Falta injustificada</td>
+              <td></td>
+            </tr>
+            
+            
+          </tbody>
+            </table>
+            <div class="summary-card">
+              <table class="summary-table">
+                <tr>
+                  <td><div class="h">Total Horas</div><div class="v">53:00</div><div class="s">en el periodo</div></td>
+                  <td><div class="h">Días Trabajados</div><div class="v">6</div><div class="s">días únicos</div></td>
+                  <td><div class="h">Promedio Diario</div><div class="v">8:50</div><div class="s">horas/día</div></td>
+                  <td><div class="h">Horas Extra</div><div class="v">11:00</div><div class="s">autorizadas</div></td>
+                  <td><div class="h">Comida</div><div class="v">1:10 h</div><div class="s">se pasó 1 vez (+10 min)</div></td>
+                </tr>
+              </table>
+            </div>
+          </div></body></html>

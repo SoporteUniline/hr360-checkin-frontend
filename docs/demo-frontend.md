@@ -58,3 +58,9 @@ También quedan fuera facturación, Stripe, Adamia AI, analítica externa, almac
 La demo debe reproducir la experiencia que tendrá el visitante al contratar Adamia. Conserva la interfaz, los nombres originales de los módulos y la estructura y jerarquía del menú lateral. Reutiliza los accesos, pantallas, componentes, formularios y flujos originales siempre que exista un equivalente. Mantén las adaptaciones de aislamiento principalmente en las capas internas e identifica claramente las operaciones externas simuladas.
 
 En Control de tiempo, RH y Dueño abren el reloj aislado desde la opción original «Reloj Checador». La checada por código usa datos ficticios de la misma visita.
+
+## Lightsail
+
+El frontend desplegado usa el modo compartido con el prefijo `/demo/visita`. Nginx reenv?a ese prefijo al servidor standalone, incluidas las llamadas al proxy y los archivos de Next.js. La entrada p?blica est? en `/demo/visita/demo` y la cookie de visita se limita a `/demo/visita`. El servidor standalone comparte la red del host para acceder al backend de demo en `127.0.0.1:4100`, y escucha en el puerto 3100 de la interfaz del puente de Nginx.
+
+El workflow `build-demo-compartida.yml` compila el frontend, ejecuta las pruebas del proxy y empaqueta el servidor standalone. El despliegue usa ese artefacto para que Next.js se compile en GitHub.

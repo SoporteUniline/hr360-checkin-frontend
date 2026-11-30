@@ -27,13 +27,14 @@ export function Kpi({ titulo, valor, nota, clase = "text-gray-900" }) {
 }
 
 // Empresa sobre la que se trabaja: la primera de la sesión, o la que elija el usuario si tiene varias.
-export function useEmpresaNomina() {
+// preferida: la empresa con la que se llega (p. ej. ?empresa= desde la lista), si el usuario la tiene.
+export function useEmpresaNomina(preferida = null) {
   const { dataUser } = useAuth();
   const empresas = useMemo(() => (dataUser?.empresas_detalle ?? []).map((e) => ({ id: Number(e.id_empresa), nombre: e.nombre })), [dataUser]);
   const [idEmpresa, setIdEmpresa] = useState(null);
   useEffect(() => {
-    if (!idEmpresa && empresas.length) setIdEmpresa(empresas[0].id);
-  }, [empresas, idEmpresa]);
+    if (!idEmpresa && empresas.length) setIdEmpresa(empresas.find((e) => e.id === Number(preferida))?.id ?? empresas[0].id);
+  }, [empresas, idEmpresa, preferida]);
   return { empresas, idEmpresa, setIdEmpresa };
 }
 
@@ -42,7 +43,7 @@ export function SelectorEmpresa({ empresas, idEmpresa, setIdEmpresa }) {
   return (
     <label className="flex items-center gap-2 text-sm">
       <span className="text-gray-500">Empresa</span>
-      <select className="h-9 rounded-lg border border-gray-300 bg-white px-2" value={idEmpresa ?? ""} onChange={(e) => setIdEmpresa(Number(e.target.value))}>
+      <select className="h-11 rounded-lg border border-gray-300 bg-white px-2 sm:h-9" value={idEmpresa ?? ""} onChange={(e) => setIdEmpresa(Number(e.target.value))}>
         {empresas.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
       </select>
     </label>

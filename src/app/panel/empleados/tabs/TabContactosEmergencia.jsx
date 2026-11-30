@@ -1,5 +1,12 @@
 "use client";
 
+// (29/11/2026, estilo ADAMIA) Contactos de emergencia en una tarjeta #F5F6FB con ícono (SeccionFicha): campos «en línea»,
+// botones del sistema de diseño (contorno; el azul relleno es solo el Guardar de la página), etiqueta «Principal» redonda
+// y sin cuadros de colores. Se usa en el formulario (pestaña Personal) y en el detalle del empleado. La lógica no cambió:
+// en un empleado nuevo son borradores que se guardan al registrarlo; en uno guardado se guardan al momento.
+import { Button, buttonVariants } from "@/components/ui/button";
+import { EtiquetaEstado, claseControl } from "@/components/formulario";
+import SeccionFicha from "../formulario/SeccionFicha";
 import { useEffect, useState } from "react";
 import axios from "@/lib/axios";
 import { useSnackbar } from "notistack";
@@ -9,7 +16,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import {
   Plus, Pencil, Trash2, Phone, Mail, Star,
-  ChevronLeft, ChevronRight, X, Save, Loader2,
+  ChevronLeft, ChevronRight, X, Save, Loader2, Siren,
 } from "lucide-react";
 
 const VACIO = {
@@ -206,7 +213,19 @@ export default function TabContactosEmergencia({
     }
   }
 
+  const subtitulo = esNuevo
+    ? "Los contactos se guardarán al registrar al empleado."
+    : `${total} contacto${total === 1 ? "" : "s"} registrado${total === 1 ? "" : "s"}`;
+  const ETIQUETA = "text-etiqueta font-semibold text-texto-apagado";
+
   return (
+    <SeccionFicha titulo="Contactos de emergencia" subtitulo={subtitulo} icono={Siren} data-contactos-emergencia
+      accion={!soloLectura ? (
+        <Button type="button" variant="outline" onClick={() => abrir()} data-accion="agregar-contacto">
+          <Plus size={17} aria-hidden="true" />
+          Agregar contacto
+        </Button>
+      ) : null}>
     <div className="space-y-5">
       {renderCampos("inicio", true)}
       <AlertDialog
@@ -217,17 +236,17 @@ export default function TabContactosEmergencia({
       >
         <AlertDialogContent className="rounded-2xl bg-white sm:max-w-md">
           <AlertDialogHeader className="items-center text-center sm:text-center">
-            <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600">
+            <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-estado-error text-peligro-texto">
               <Trash2 size={24} aria-hidden="true" />
             </div>
             <AlertDialogTitle>¿Eliminar contacto de emergencia?</AlertDialogTitle>
-            <AlertDialogDescription className="break-words text-gray-500">
-              Vas a eliminar a <strong className="font-semibold text-gray-900">{contactoAEliminar?.contacto.nombre}</strong> de los contactos de emergencia.
+            <AlertDialogDescription className="break-words text-texto-secundario">
+              Vas a eliminar a <strong className="font-semibold text-texto">{contactoAEliminar?.contacto.nombre}</strong> de los contactos de emergencia.
               Esta acción no se puede deshacer.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="mt-2">
-            <AlertDialogCancel disabled={eliminando} className="rounded-xl">
+            <AlertDialogCancel disabled={eliminando} className={buttonVariants({ variant: "outline" })}>
               Cancelar
             </AlertDialogCancel>
             <AlertDialogAction
@@ -236,7 +255,7 @@ export default function TabContactosEmergencia({
                 event.preventDefault();
                 eliminar();
               }}
-              className="rounded-xl bg-red-600 text-white hover:bg-red-700"
+              className={buttonVariants({ variant: "destructive" })}
             >
               {eliminando && <Loader2 size={16} className="animate-spin" />}
               {eliminando ? "Eliminando..." : "Eliminar contacto"}
@@ -245,41 +264,17 @@ export default function TabContactosEmergencia({
         </AlertDialogContent>
       </AlertDialog>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 className="text-lg font-semibold text-gray-900">
-            Contactos de emergencia
-          </h3>
-          <p className="text-sm text-gray-500">
-            {esNuevo
-              ? "Los contactos se guardarán al registrar al empleado."
-              : `${total} contacto${total === 1 ? "" : "s"} registrado${total === 1 ? "" : "s"}`}
-          </p>
-        </div>
-
-        {!soloLectura && (
-          <button
-            type="button"
-            onClick={() => abrir()}
-            className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700"
-          >
-            <Plus size={17} />
-            Agregar contacto
-          </button>
-        )}
-      </div>
-
       {renderCampos("encabezado", true)}
 
       {formulario && !soloLectura && (
-        <div className="rounded-2xl border border-blue-200 bg-blue-50/50 p-4 sm:p-5 space-y-4">
+        <div className="space-y-4 rounded-seccion border border-borde p-4 sm:p-5" data-formulario-contacto>
           <div className="flex items-center justify-between">
-            <h4 className="font-semibold text-gray-900">
+            <h3 className="text-cuerpo font-bold text-navy">
               {editando !== null ? "Editar contacto" : "Nuevo contacto"}
-            </h4>
-            <button type="button" onClick={() => setFormulario(null)}>
-              <X size={20} />
-            </button>
+            </h3>
+            <Button type="button" variant="ghost" size="icon" aria-label="Cerrar el contacto sin guardar" onClick={() => setFormulario(null)}>
+              <X size={20} aria-hidden="true" />
+            </Button>
           </div>
 
           <div className="employee-fields">
@@ -288,12 +283,12 @@ export default function TabContactosEmergencia({
                 key={campo}
                 className={
                   campo === "direccion" || campo === "observaciones"
-                    ? "space-y-1 sm:col-span-2"
-                    : "space-y-1"
+                    ? "grid gap-1 sm:col-span-2"
+                    : "grid gap-1"
                 }
               >
-                <span className="text-sm font-medium text-gray-700">
-                  {etiqueta}{obligatorio ? " *" : ""}
+                <span className={ETIQUETA}>
+                  {etiqueta}{obligatorio ? <span className="text-peligro-texto" aria-hidden="true"> *</span> : null}
                 </span>
                 <input
                   type={campo === "correo" ? "email" : "text"}
@@ -305,52 +300,46 @@ export default function TabContactosEmergencia({
                     campo === "parentesco" ? 80 : 25
                   }
                   onChange={(e) => cambiar(campo, e.target.value)}
-                  className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500"
+                  name={`contacto-${campo}`}
+                  data-variante="linea"
+                  aria-required={obligatorio || undefined}
+                  className={claseControl(null, "", "linea")}
                 />
               </label>
             ))}
           </div>
 
-          <label className="flex items-center gap-2 text-sm text-gray-700">
+          <label className="flex min-h-12 items-center gap-3 text-cuerpo text-texto lg:min-h-0">
             <input
               type="checkbox"
               checked={formulario.es_principal}
               onChange={(e) => cambiar("es_principal", e.target.checked)}
-              className="h-4 w-4 accent-blue-600"
+              className="size-5 accent-brand"
             />
             Marcar como contacto principal
           </label>
 
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setFormulario(null)}
-              className="rounded-xl border px-4 py-2 text-sm"
-            >
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button type="button" variant="outline" onClick={() => setFormulario(null)}>
               Cancelar
-            </button>
-            <button
-              type="button"
-              disabled={guardando}
-              onClick={guardar}
-              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm text-white disabled:opacity-50"
-            >
-              {guardando ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
+            </Button>
+            <Button type="button" variant="outline" disabled={guardando} onClick={guardar} data-accion="guardar-contacto">
+              {guardando ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Save size={16} aria-hidden="true" />}
               Guardar contacto
-            </button>
+            </Button>
           </div>
         </div>
       )}
 
       {cargando ? (
-        <div className="py-12 text-center text-sm text-gray-500">
+        <p className="py-8 text-center text-cuerpo text-texto-secundario">
           Cargando contactos...
-        </div>
+        </p>
       ) : lista.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-gray-300 bg-gray-50 p-10 text-center">
-          <Phone className="mx-auto mb-3 text-gray-400" size={28} />
-          <p className="font-medium text-gray-700">Sin contactos registrados</p>
-          <p className="mt-1 text-sm text-gray-500">
+        <div className="py-6 text-center">
+          <Phone className="mx-auto mb-3 text-texto-secundario" size={28} aria-hidden="true" />
+          <p className="font-semibold text-texto">Sin contactos registrados</p>
+          <p className="mt-1 text-cuerpo text-texto-secundario">
             Agrega a las personas que deban ser notificadas en una emergencia.
           </p>
         </div>
@@ -359,68 +348,59 @@ export default function TabContactosEmergencia({
           {lista.map((contacto, indice) => (
             <div
               key={contacto.id_contacto || indice}
-              className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm"
+              className="rounded-seccion border border-borde bg-white p-4"
+              data-contacto
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h4 className="font-semibold text-gray-900 break-words">
+                    <h3 className="break-words text-cuerpo font-bold text-texto">
                       {contacto.nombre}
-                    </h4>
+                    </h3>
                     {Boolean(contacto.es_principal) && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-1 text-xs font-medium text-amber-700">
-                        <Star size={12} />
+                      <EtiquetaEstado tono="info">
+                        <Star size={13} aria-hidden="true" />
                         Principal
-                      </span>
+                      </EtiquetaEstado>
                     )}
                   </div>
-                  <p className="mt-1 text-sm text-gray-500">
+                  <p className="mt-1 text-cuerpo text-texto-secundario">
                     {contacto.parentesco}
                   </p>
                 </div>
 
                 {!soloLectura && (
                   <div className="flex shrink-0 gap-1">
-                    <button
-                      type="button"
-                      onClick={() => abrir(contacto, indice)}
-                      className="rounded-lg p-2 text-blue-600 hover:bg-blue-50"
-                      title="Editar"
-                    >
-                      <Pencil size={16} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setContactoAEliminar({ contacto, indice })}
-                      className="rounded-lg p-2 text-red-600 hover:bg-red-50"
-                      title="Eliminar"
-                    >
-                      <Trash2 size={16} />
-                    </button>
+                    <Button type="button" variant="ghost" size="icon" onClick={() => abrir(contacto, indice)} aria-label={`Editar a ${contacto.nombre}`} title="Editar">
+                      <Pencil size={16} aria-hidden="true" />
+                    </Button>
+                    <Button type="button" variant="ghost" size="icon" className="text-peligro-texto" onClick={() => setContactoAEliminar({ contacto, indice })} aria-label={`Eliminar a ${contacto.nombre}`} title="Eliminar">
+                      <Trash2 size={16} aria-hidden="true" />
+                    </Button>
                   </div>
                 )}
               </div>
 
-              <div className="mt-4 space-y-2 text-sm text-gray-600">
+              <div className="mt-3 space-y-1.5 text-cuerpo text-texto">
                 {contacto.telefono && (
                   <p className="flex items-center gap-2">
-                    <Phone size={15} /> Tel: {contacto.telefono}
+                    <Phone size={15} aria-hidden="true" /> Tel: {contacto.telefono}
                   </p>
                 )}
                 {contacto.celular && (
                   <p className="flex items-center gap-2">
-                    <Phone size={15} /> Cel: {contacto.celular}
+                    <Phone size={15} aria-hidden="true" /> Cel: {contacto.celular}
                   </p>
                 )}
                 {contacto.correo && (
                   <p className="flex items-center gap-2 break-all">
-                    <Mail size={15} className="shrink-0" />
+                    <Mail size={15} className="shrink-0" aria-hidden="true" />
                     {contacto.correo}
                   </p>
                 )}
                 {contacto.direccion && <p>{contacto.direccion}</p>}
                 {contacto.observaciones && (
-                  <p className="text-gray-500">{contacto.observaciones}</p>
+                  <p className="text-texto-secundario">{contacto.observaciones}</p>
                 )}
               </div>
             </div>
@@ -432,34 +412,39 @@ export default function TabContactosEmergencia({
 
       {!esNuevo && total > limite && (
         <div className="flex items-center justify-center gap-4">
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="icon"
+            aria-label="Página anterior"
             disabled={pagina === 1 || cargando}
             onClick={() => {
               setPagina(pagina - 1);
               cargar(pagina - 1);
             }}
-            className="rounded-lg border p-2 disabled:opacity-40"
           >
-            <ChevronLeft size={18} />
-          </button>
-          <span className="text-sm text-gray-600">
+            <ChevronLeft size={18} aria-hidden="true" />
+          </Button>
+          <span className="text-cuerpo text-texto-secundario">
             Página {pagina} de {Math.ceil(total / limite)}
           </span>
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="icon"
+            aria-label="Página siguiente"
             disabled={pagina >= Math.ceil(total / limite) || cargando}
             onClick={() => {
               setPagina(pagina + 1);
               cargar(pagina + 1);
             }}
-            className="rounded-lg border p-2 disabled:opacity-40"
           >
-            <ChevronRight size={18} />
-          </button>
+            <ChevronRight size={18} aria-hidden="true" />
+          </Button>
         </div>
       )}
       {renderCampos("fin", true)}
     </div>
+    </SeccionFicha>
   );
 }

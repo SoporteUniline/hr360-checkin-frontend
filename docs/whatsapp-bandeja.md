@@ -139,7 +139,7 @@ navegador no hay token (lo comprueba `scripts/test-whatsapp-lumo-b.mjs`).
 - **Ficha del candidato → Entrevista**: «Sucursal elegida» y «Dijo que vive en: …» (texto; nunca coordenadas).
 - **Aviso de privacidad**: `src/lib/legal/documentos.js` trae `AVISO_PRIVACIDAD_PROPUESTA` (versión `2026-12-18`) con Mapbox
   como encargado, los candidatos de reclutamiento y la IA de la entrevista. **No está publicada**: la página
-  `/aviso-privacidad` sigue con `AVISO_PRIVACIDAD` (2026-11-25). Para publicarla, el dueño (con su abogado) cambia
+  `/aviso-privacidad` sigue con `AVISO_PRIVACIDAD` (2026-11-28; la propuesta se arma desde él y ya trae el párrafo de noticias). Para publicarla, el dueño (con su abogado) cambia
   `AVISO_PRIVACIDAD` por la propuesta en `app/(public)/aviso-privacidad/page.jsx`.
 
 ## Lumo fase B2: entrevista estructurada y formulario por enlace (25/11/2026)
@@ -159,7 +159,7 @@ Sin un modelo aparte: los campos de la entrevista son las mismas preguntas de la
   formulario»), los opcionales marcados y el documento para descargar con la sesión (nunca un enlace público). «Enlace del
   formulario» crea uno nuevo (el anterior deja de servir), lo copia y muestra su vigencia y cuántas veces lo llenó.
   Sin campos (servidor sin la migración) se ve la lista de «Respuestas» de antes.
-- **Formulario público** `/postular/<token>` (`app/(public)/postular/[token]`): reutiliza `PreguntasVacante` de la página de la
+- **Formulario público** `/postular/<token>` (`app/(public)/postular/[token]`): reutiliza `PreguntasGrandes` (desde 27/11/2026; Sí/No como botones grandes) de la página de la
   vacante, prellenado con lo que contestó por WhatsApp; documentos (PDF, Word o foto, ≤ 10 MB) con un campo de archivo
   accesible; revisa obligatorios antes de mandar; muestra los errores por campo del servidor; avisos de enlace inválido,
   vencido, vacante cerrada o sin consentimiento. No manda la sesión (`credentials: "omit"`) y no se indexa.

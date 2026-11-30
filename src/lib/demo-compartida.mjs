@@ -1,5 +1,7 @@
 export const demoCompartida = process.env.NEXT_PUBLIC_ADAMIA_DEMO_SHARED === "true";
-export const demoApi = "/demo/api";
+import { rutaDeInstancia } from "./demo-base-path.mjs";
+
+export const demoApi = rutaDeInstancia("/demo/api");
 export const demoCookie = "adamia_visita";
 export const inicioDemo = "/panel/dashboard";
 
@@ -12,6 +14,11 @@ export const paginasDemo = new Set([
   "/panel/catalogos/tipos-registro", "/panel/vacaciones", "/panel/vacaciones/registro",
   "/panel/vacaciones/planeacion", "/panel/permisos", "/panel/festivos", "/panel/vacaciones/por-ley", "/panel/vacaciones/por-periodo",
 ]);
+
+export function paginaPermitidaDemo(ruta) {
+  return paginasDemo.has(ruta) ||
+    /^\/panel\/(?:empleados|permisos)\/(?:nuevo|\d+(?:\/editar)?)$/.test(ruta);
+}
 
 const catalogos = "(?:departamentos|puestos|estados-civiles|sucursales|tiposPermiso|turnos|contratos|vacaciones-ley|vacaciones-periodo)";
 const rutas = {

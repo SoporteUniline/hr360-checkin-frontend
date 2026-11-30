@@ -70,7 +70,8 @@ export default function BotonCredencial({ empleado, empresa, foto, hayCambios = 
         type="button"
         variant="outline"
         onClick={() => setAbierto(true)}
-        className={`min-h-11 rounded-[10px] border-slate-300 px-3.5 text-sm font-semibold text-slate-800 sm:min-h-10 ${className}`}
+        // (29/11/2026, estilo ADAMIA) El botón con contorno del sistema de diseño (38 px y 15 px en escritorio, 48 en celular).
+        className={className}
         data-boton-credencial
       >
         <QrCode className="size-[18px]" aria-hidden="true" />

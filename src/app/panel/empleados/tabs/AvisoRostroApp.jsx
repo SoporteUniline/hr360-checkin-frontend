@@ -17,10 +17,10 @@ export default function AvisoRostroApp({ idEmpleado }) {
   const [ultimo] = desdeApp;
   const nuevo = !Number(ultimo.visto_por_rh);
   return (
-    <div role="status" className={`w-full rounded-xl border p-4 text-sm ${nuevo ? "border-amber-200 bg-amber-50 text-amber-900" : "border-slate-200 bg-slate-50 text-slate-700"}`}>
-      <p className="flex items-center gap-2 font-semibold"><ScanFace className="size-4" />{nuevo ? "Nuevo: " : ""}la persona actualizó su rostro {ultimo.origen === "celular" ? "desde su celular (enlace de RH)" : "desde la app"}</p>
+    <div role="status" className={`w-full rounded-seccion p-4 text-cuerpo ${nuevo ? "bg-estado-aviso text-estado-aviso-texto" : "border border-borde bg-white text-texto"}`}>
+      <p className="flex items-center gap-2 font-semibold"><ScanFace className="size-4" aria-hidden="true" />{nuevo ? "Nuevo: " : ""}la persona actualizó su rostro {ultimo.origen === "celular" ? "desde su celular (enlace de RH)" : "desde la app"}</p>
       <p className="mt-1">El {cuando(ultimo.creado_en)}, aceptando el aviso de uso de su rostro{ultimo.consentimiento_version ? ` (versión ${ultimo.consentimiento_version})` : ""}. Ya lo usa para checar.</p>
-      {desdeApp.length > 1 ? <p className="mt-1 text-xs opacity-80">Lo ha actualizado {desdeApp.length} veces por su cuenta.</p> : null}
+      {desdeApp.length > 1 ? <p data-chico className="mt-1 text-ayuda">Lo ha actualizado {desdeApp.length} veces por su cuenta.</p> : null}
     </div>
   );
 }

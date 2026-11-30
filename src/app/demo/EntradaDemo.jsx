@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { rutaDeInstancia } from "@/lib/demo-base-path.mjs";
 import { inicioDemo } from "@/lib/demo-compartida.mjs";
 
 export default function EntradaDemo({ motivo }) {
@@ -18,10 +19,10 @@ export default function EntradaDemo({ motivo }) {
     setCargando(true);
     setAviso("");
     try {
-      const abrir = () => fetch("/demo/entrar", { method: "POST" });
+      const abrir = () => fetch(rutaDeInstancia("/demo/entrar"), { method: "POST" });
       const respuesta = navigator.locks ? await navigator.locks.request("adamia-demo-entrada", abrir) : await abrir();
       if (respuesta.ok) {
-        window.location.replace(inicioDemo);
+        window.location.replace(rutaDeInstancia(inicioDemo));
         return;
       }
       setAviso(respuesta.status === 429

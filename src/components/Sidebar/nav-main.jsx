@@ -31,7 +31,9 @@ import {
   HeartHandshake,
   Gift,
   Wallet,
+  Stamp,
   Megaphone,
+  Contact,
   HandCoins,
   MapPin,
   Route,
@@ -39,11 +41,13 @@ import {
   BarChart3,
   FileBarChart2,
   LayoutDashboard,
+  Newspaper,
   FileText,
   CalendarDays,
   CalendarCheck2,
   FolderClosed,
   ShieldCheck,
+  Plug,
   UserCog,
   Monitor,
   CreditCard,
@@ -68,6 +72,12 @@ import {
   Target,
   Grid3x3,
   MessageSquareHeart,
+  UserPlus,
+  FolderCheck,
+  ClipboardPen,
+  Sparkles,
+  ShieldAlert,
+  CircleHelp,
 } from "lucide-react";
 import {
   ChevronDown,
@@ -187,6 +197,13 @@ const dashboardItems = [
     rol: "Admin",
     icon: Megaphone,
   },
+  // (27/11/2026) Quienes dejaron sus datos en los pop-ups y en Contacto, con su permiso de noticias y CSV.
+  {
+    title: "Prospectos",
+    url: "/dashboard/prospectos",
+    rol: "Admin",
+    icon: Contact,
+  },
   {
     title: "Mensajes sistema",
     url: "/dashboard/mensajes-sistema",
@@ -225,6 +242,13 @@ const dashboardItems = [
     rol: "Admin",
     icon: Wallet,
   },
+  // (28/11/2026) Timbres de nómina por empresa y mes (CFDI con Facturama): dato para cobrar, sin cobro todavía.
+  {
+    title: "Timbres de nómina",
+    url: "/dashboard/timbres",
+    rol: "Admin",
+    icon: Stamp,
+  },
   // Módulos por empresa: qué incluye cada plan (los extras de una empresa, en su detalle).
   {
     title: "Módulos por plan",
@@ -233,7 +257,15 @@ const dashboardItems = [
     icon: LayoutGrid,
   },
   {
-    // «Resumen» y no «Inicio»: la primera pantalla de RH es el Monitor.
+    // (27/11/2026, pedido del dueño) El muro tipo Facebook del Centro de comunicados: primera entrada del menú y
+    // primera pantalla después de entrar (src/lib/inicioPanel.mjs). Se oculta sin el módulo o sin permiso de verlo.
+    title: "Muro",
+    url: "/panel/muro",
+    rol: "Recruiter",
+    icon: Newspaper,
+  },
+  {
+    // «Resumen» y no «Inicio»: sin el muro, la primera pantalla de RH es el Monitor.
     title: "Resumen",
     url: "/panel/dashboard",
     rol: "Recruiter",
@@ -316,6 +348,22 @@ const menuGroups = [
         url: "/panel/empleados",
         rol: "Recruiter",
         icon: UsersIcon,
+      },
+      // (27/12/2026) Inducción digital: tablero de quienes están por entrar y su checklist del primer día.
+      {
+        title: "Nuevos ingresos",
+        url: "/panel/nuevos-ingresos",
+        matchPrefix: true,
+        rol: "Recruiter",
+        icon: UserPlus,
+      },
+      // (28/11/2026) Expediente por etapas y cumplimiento de ley (lo que falta a cada persona, ZIP y paquete para juicio).
+      {
+        title: "Expediente y cumplimiento",
+        url: "/panel/expediente",
+        matchPrefix: true,
+        rol: "Recruiter",
+        icon: FolderCheck,
       },
       // {
       //   title: "Reclutamiento",
@@ -549,6 +597,17 @@ const menuGroups = [
     })),
   },
   {
+    // (27/11/2026) Centro de comunicados: muro de la empresa y avisos con confirmación de leído (src/components/comunicados).
+    group: "COMUNICADOS",
+    groupIcon: Megaphone,
+    items: [
+      // El muro es la entrada «Muro» de arriba del menú (y la primera pestaña de Comunicados).
+      { title: "Administrar", url: "/panel/comunicados/administrar", matchPrefix: true, rol: "Recruiter", icon: Megaphone },
+      { title: "Automáticos", url: "/panel/comunicados/automaticos", rol: "Recruiter", icon: Sparkles },
+      { title: "Moderar el muro", url: "/panel/comunicados/moderacion", rol: "Recruiter", icon: ShieldAlert },
+    ],
+  },
+  {
     // Clima organizacional y NOM-035 (src/components/clima/ModuloClima.jsx): una dirección por vista.
     group: "CLIMA Y NOM-035",
     groupIcon: HeartHandshake,
@@ -581,6 +640,13 @@ const menuGroups = [
     ],
   },
   {
+    // (27/11/2026) Centro de ayuda: las guías filtradas por rol y módulos (src/components/ayuda/CentroAyudaApp.jsx). El
+    // botón «?» del encabezado abre la guía de cada pantalla.
+    group: "AYUDA",
+    groupIcon: CircleHelp,
+    items: [{ title: "Centro de ayuda", url: "/panel/ayuda", rol: "Recruiter", icon: BookOpen }],
+  },
+  {
     group: "AJUSTES",
     groupIcon: SlidersHorizontal,
     items: [
@@ -596,6 +662,14 @@ const menuGroups = [
         url: "/panel/plantillas-felicitacion",
         rol: "Recruiter",
         icon: PartyPopper,
+      },
+      // (27/12/2026) Inducción digital: qué pide, qué se firma, la ruta de bienvenida y las tareas (por empresa).
+      {
+        title: "Plantillas de inducción",
+        url: "/panel/plantillas-induccion",
+        matchPrefix: true,
+        rol: "Recruiter",
+        icon: ClipboardPen,
       },
       {
         title: "Campos personalizados",
@@ -621,6 +695,13 @@ const menuGroups = [
         url: "/panel/usuarios-con-acceso",
         rol: "Recruiter",
         icon: ShieldCheck,
+      },
+      // (26/12/2026) Llaves de API de la empresa (solo el dueño): docs/api-integracion.md del backend.
+      {
+        title: "Integraciones",
+        url: "/panel/integraciones",
+        rol: "Recruiter",
+        icon: Plug,
       },
       {
         title: "Mi suscripción",

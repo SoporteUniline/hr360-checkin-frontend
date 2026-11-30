@@ -17,7 +17,7 @@ import { createHmac, randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { createRequire } from "node:module";
-import { elegir, textosOpciones, valorDe } from "./lib/desplegable.mjs";
+import { elegir, textosOpciones, valorDe, elegirEnLista } from "./lib/desplegable.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || "playwright");
@@ -373,9 +373,16 @@ try {
   await letraCampos(filaDe("Ana Ruiz"), "fila Ana");
   await selectsSinRecorte(filaDe("Ana Ruiz"), "fila Ana");
   await foto(page, "fila", page.locator("table").first());
+  // (27/11/2026) «Las checadas tienen que pedir motivo»: sin «Motivo de la corrección» no hay PUT (error junto al campo).
+  // Es aparte del «Motivo» del permiso: una inasistencia injustificada no tiene motivo de permiso, pero sí de corrección.
+  await pendA.getByRole("button", { name: "OK" }).click();
+  await pendA.locator("[data-error-motivo]").waitFor({ timeout: 5000 });
+  assert.equal(await pendA.locator("[data-error-motivo]").innerText(), "Escribe el motivo de la corrección.");
+  assert.equal(pet.estado.length, 0, "sin motivo no se manda");
+  await pendA.getByLabel(/Motivo de la corrección/).fill("No se presentó ni avisó");
   await pendA.getByRole("button", { name: "OK" }).click();
   await esperar(() => pet.estado.length === 1, "PUT inasistencia injustificada");
-  assert.deepEqual(pet.estado[0], { id: 602, cuerpo: { id_tipo_permiso: 2 } });
+  assert.deepEqual(pet.estado[0], { id: 602, cuerpo: { id_tipo_permiso: 2, motivo_correccion: "No se presentó ni avisó", pantalla: "estado_dia" } });
   await page.getByText("Se creó un acta administrativa en borrador por la inasistencia injustificada.").waitFor({ timeout: 5000 });
 
   // Ejemplo 2: Luis · Inasistencia · Permiso personal → goce del motivo (sin goce, se puede cambiar).
@@ -386,9 +393,10 @@ try {
   assert.equal(await pendL.locator("[data-aviso-acta]").count(), 0, "con motivo no hay acta");
   await letraCampos(filaDe("Luis Mora"), "fila Luis");
   await selectsSinRecorte(filaDe("Luis Mora"), "fila Luis");
+  await pendL.getByLabel(/Motivo de la corrección/).fill("Avisó un día antes");
   await pendL.getByRole("button", { name: "OK" }).click();
   await esperar(() => pet.estado.length === 2, "PUT inasistencia justificada");
-  assert.deepEqual(pet.estado[1], { id: 603, cuerpo: { id_tipo_permiso: 2, id_motivo: 2, goce: "sin" } });
+  assert.deepEqual(pet.estado[1], { id: 603, cuerpo: { id_tipo_permiso: 2, id_motivo: 2, goce: "sin", motivo_correccion: "Avisó un día antes", pantalla: "estado_dia" } });
 
   // 3) Reloj sin checadas: el mismo par; «Inasistencia · Permiso laboral» con goce 🔒 se guarda y cierra.
   await page.getByRole("button", { name: "Abrir el reloj de Armando González" }).click();
@@ -396,15 +404,17 @@ try {
   const qp = dlgA.locator("[data-reloj-que-paso]");
   await qp.waitFor({ timeout: 10000 });
   await elegir(qp.getByLabel("Qué pasó"), "2");
-  await elegir(qp.getByLabel("Motivo"), { label: "Permiso laboral" });
+  // (27/11/2026) «Motivo» del permiso, no «Motivo de la corrección» (los dos están en el reloj sin checadas).
+  await elegir(qp.getByRole("combobox", { name: /^Motivo/ }), { label: "Permiso laboral" });
   assert.equal(await qp.locator("[data-goce-fijo]").innerText(), "🔒 Con goce", "Permiso laboral no se cambia al aplicar");
   await parAlineado(qp, "reloj vacío");
   await letraCampos(qp, "reloj vacío");
   await selectsSinRecorte(dlgA, "reloj vacío");
   await foto(page, "reloj-vacio", dlgA);
+  await qp.getByRole("button", { name: "Olvidó checar" }).click();
   await qp.getByRole("button", { name: "OK" }).click();
   await esperar(() => pet.estado.length === 3, "PUT desde el reloj");
-  assert.deepEqual(pet.estado[2], { id: 608, cuerpo: { id_tipo_permiso: 2, id_motivo: 3 } });
+  assert.deepEqual(pet.estado[2], { id: 608, cuerpo: { id_tipo_permiso: 2, id_motivo: 3, motivo_correccion: "Olvidó checar", pantalla: "reloj_dia" } });
   await dlgA.waitFor({ state: "detached", timeout: 10000 });
 
   // 4) Reloj con permiso: fila «Entrada tarde» → reloj con el tipo puesto; entra 11:00 por «Visita al médico».
@@ -439,37 +449,48 @@ try {
   } });
 
   // 5) Permisos (RH): el mismo par.
+  // (28/11/2026) El permiso ya no es ventana: «Nuevo permiso» abre /panel/permisos/nuevo (FormularioPermiso.jsx).
   await page.goto(base + "/panel/permisos", { waitUntil: "domcontentloaded" });
+  await page.getByText("Sin permisos para mostrar").waitFor({ timeout: 30000 });
   await page.getByRole("button", { name: /Nuevo permiso/ }).first().click();
-  const dp = page.getByRole("dialog");
-  const empresaSel = dp.getByRole("combobox").first();
-  await empresaSel.waitFor({ timeout: 15000 });
-  if (!/Empresa prueba/.test(await empresaSel.innerText())) { await empresaSel.click(); await page.getByRole("option", { name: "Empresa prueba" }).click(); }
+  await page.waitForURL(/\/panel\/permisos\/nuevo/, { timeout: 30000 });
+  const dp = page.locator("[data-vista='formulario-permiso']");
+  // (28/11/2026, estilo ADAMIA) Con una sola empresa ya viene puesta (no hay lista); la persona es UNA, con buscador.
+  await page.waitForFunction(() => document.querySelector("#permiso-empleado") && !document.querySelector("#permiso-empleado").disabled, null, { timeout: 15000 });
   assert.deepEqual(await textos(dp.getByLabel("Qué pasó")), ["Elige qué pasó…", "Inasistencia", "Entrada tarde", "Salida temprano", "Salir en medio turno"]);
   await elegir(dp.getByLabel("Qué pasó"), "2");
-  await dp.getByText("Diego León").waitFor({ timeout: 10000 });
-  await dp.locator("li", { hasText: "Diego León" }).getByRole("checkbox").check();
+  await elegirEnLista(dp.locator("#permiso-empleado"), "Diego León", { buscar: "diego" });
   const [ini, fin] = proximaSemana();
   await dp.locator('input[type="date"]').nth(0).fill(ini);
   await dp.locator('input[type="date"]').nth(1).fill(fin);
-  await dp.getByRole("button", { name: "Guardar" }).click();
-  await dp.getByText("Elige el motivo del permiso.").waitFor({ timeout: 5000 });
+  await page.getByRole("button", { name: "Guardar y ver permiso" }).click();
+  await dp.locator("[data-errores-permiso]").getByText("Elige el motivo del permiso.").waitFor({ timeout: 5000 });
   await elegir(dp.getByLabel("Motivo"), { label: "Permiso personal" });
   assert.equal(await valorDe(dp.getByLabel("Goce del día")), "sin", "goce del motivo");
   await parAlineado(dp, "permisos");
-  await letraCampos(dp.locator("[data-que-paso-permiso]"), "permisos");
+  // En página, los campos llevan la letra del sistema de diseño (17 px en escritorio).
+  await letraCampos(dp.locator("[data-que-paso-permiso]"), "permisos", 16, 18);
   await foto(page, "permisos", dp);
-  await dp.getByRole("button", { name: "Guardar" }).click();
+  await page.getByRole("button", { name: "Guardar y ver permiso" }).click();
   await esperar(() => pet.permisos.length === 1, "POST permiso");
   assert.deepEqual(pet.permisos[0], { ids_empleados: [601], id_tipo_permiso: 2, fecha_inicio: ini, fecha_fin: fin, motivo: null, id_motivo_permiso: 2, goce: "sin" });
   // Salida temprano · Permiso laboral (no se cambia al aplicar): horas 🔒 y sin goce que elegir.
+  // Al guardar regresa a la lista con el aviso; de ahí, otro permiso nuevo.
+  await page.waitForURL(/\/panel\/permisos$/, { timeout: 15000 });
+  await page.getByText("Permiso creado correctamente.").first().waitFor({ timeout: 5000 });
+  await page.getByText("Sin permisos para mostrar").waitFor({ timeout: 30000 });
   await page.getByRole("button", { name: /Nuevo permiso/ }).first().click();
-  const dp2 = page.getByRole("dialog");
+  await page.waitForURL(/\/panel\/permisos\/nuevo/, { timeout: 30000 });
+  const dp2 = page.locator("[data-vista='formulario-permiso']");
+  await dp2.waitFor({ timeout: 30000 });
   await elegir(dp2.getByLabel("Qué pasó"), "5");
   await elegir(dp2.getByLabel("Motivo"), { label: "Permiso laboral" });
   assert.equal(await dp2.getByLabel("Horas no trabajadas").isDisabled(), true);
   assert.equal(await dp2.getByLabel("Goce del día").count(), 0, "parcial con motivo: día con goce");
-  await page.keyboard.press("Escape");
+  // Cancelar con cambios: pregunta; «Salir sin guardar» regresa a la lista sin mandar nada.
+  await page.getByRole("button", { name: "Cancelar" }).click();
+  await page.locator("[data-dialogo-cambios]").getByRole("button", { name: "Salir sin guardar" }).click();
+  await page.waitForURL(/\/panel\/permisos$/, { timeout: 15000 });
 
   // 6) Celular 390.
   await page.setViewportSize({ width: 390, height: 844 });
@@ -501,14 +522,16 @@ try {
   await selectsSinRecorte(estM, "fila móvil");
   await sinDesborde(estM, "detalle móvil");
   await foto(page, "movil", estM);
+  await estM.getByLabel(/Motivo de la corrección/).fill("Avisó por WhatsApp");
   await estM.getByRole("button", { name: "OK" }).click();
   await esperar(() => pet.estado.length === 4, "PUT desde el celular");
-  assert.deepEqual(pet.estado[3], { id: 603, cuerpo: { id_tipo_permiso: 2, id_motivo: 7 } }, "Escuela de los hijos ya no se cambia al aplicar");
+  assert.deepEqual(pet.estado[3], { id: 603, cuerpo: { id_tipo_permiso: 2, id_motivo: 7, motivo_correccion: "Avisó por WhatsApp", pantalla: "estado_dia" } },
+    "Escuela de los hijos ya no se cambia al aplicar");
 
   assert.deepEqual(errores, [], "sin errores de JavaScript");
   exito = true;
   console.log("OK · catálogo («Qué pasó» de captura, ley 🔒, «Tipos anteriores» plegado; motivos con goce/horas/se cambia editables → PUT/POST exactos, "
-    + "Personalizado, ocultar/mostrar) · fila con los dos selects alineados y sin cuadro · Inasistencia sin motivo → { id_tipo_permiso: 2 } + aviso de acta · "
+    + "Personalizado, ocultar/mostrar) · fila con los dos selects alineados y sin cuadro · Inasistencia sin motivo → { id_tipo_permiso: 2 } + aviso de acta (motivo de la corrección obligatorio: sin él no hay PUT) · "
     + "Inasistencia · Permiso personal → id_motivo + goce · tipo oculto guardado se ve tal cual · reloj vacío con el par (Permiso laboral 🔒) · "
     + "Entrada tarde · Visita al médico → 2 h se reponen → permiso_dia exacto · Permisos con el par → POST exacto · 1440 y 390 sin desbordes ni recortes · sin errores de JS");
 } finally {

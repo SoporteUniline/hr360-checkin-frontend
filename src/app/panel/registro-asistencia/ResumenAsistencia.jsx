@@ -43,12 +43,16 @@ export default function ResumenAsistencia({
   // de estados, se usa la suma; el porcentaje queda acotado a 0–100.
   const sumaEstados = total_presentes + total_tardanzas + total_ausencias;
   const totalBase = Math.max(num(totals?.total_empleados), sumaEstados);
-  const pct = totalBase
-    ? Math.min(
-        100,
-        Math.round(((total_presentes + total_tardanzas) / totalBase) * 100),
-      )
-    : 0;
+  // (29/11/2026) El % lo da el servidor: días trabajados ÷ días que tenía que venir (sin descanso ni festivos; las
+  // justificadas aparte y no lo bajan). Antes se sumaban dos veces las tardanzas y se dividía días entre personas.
+  const pctServidor = totals?.porcentaje_asistencia;
+  const pct = pctServidor !== undefined
+    ? pctServidor
+    : totalBase
+      ? Math.min(100, Math.round((total_presentes / totalBase) * 100))
+      : 0;
+  const total_descanso = num(totals?.total_descanso);
+  const total_justificadas = num(totals?.total_justificadas);
   const total_empleados = totalBase;
 
   const limpiarEstados = () => {
@@ -109,9 +113,9 @@ export default function ResumenAsistencia({
     <div className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl border border-gray-100 bg-white px-6 py-4 shadow-sm">
       <div className="flex items-baseline gap-3">
         <div className="text-[38px] font-extrabold leading-none tracking-tight tabular-nums text-brand ">
-          {cargando ? "—" : `${pct}%`}
+          {cargando || pct == null ? "—" : `${pct}%`}
         </div>
-        <div className="text-[10px] font-bold uppercase tracking-widest text-gray-500 leading-tight">
+        <div className="text-[13px] font-semibold text-gray-600 leading-tight" title="Días trabajados ÷ días que tenía que venir. No cuentan el descanso ni los festivos; vacaciones, incapacidades y permisos se ven aparte y no lo bajan.">
           Asistencia
           <br />
           del periodo
@@ -194,6 +198,13 @@ export default function ResumenAsistencia({
               </span>
             )}
           </button>
+
+          {!cargando && (total_descanso > 0 || total_justificadas > 0) ? (
+            <span data-dias-aparte className="inline-flex items-center gap-3 px-1 text-xs font-semibold text-gray-600" title="No bajan el % de asistencia">
+              {total_descanso > 0 ? <span>Descanso y festivos <b className="tabular-nums text-gray-900">{total_descanso}</b></span> : null}
+              {total_justificadas > 0 ? <span>Justificadas <b className="tabular-nums text-gray-900">{total_justificadas}</b></span> : null}
+            </span>
+          ) : null}
 
           {(totalSinComida > 0 || sinComida) && (
             <button

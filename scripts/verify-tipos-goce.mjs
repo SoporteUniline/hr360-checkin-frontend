@@ -18,7 +18,7 @@ import { createHmac, randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { createRequire } from "node:module";
-import { elegir, gruposOpciones, textosOpciones, valorDe } from "./lib/desplegable.mjs";
+import { elegir, gruposOpciones, textosOpciones, valorDe, elegirEnLista } from "./lib/desplegable.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || "playwright");
@@ -280,9 +280,11 @@ try {
 
   // Ejemplo 2: Falta injustificada (sin motivo) → OK, sin motivo ni goce.
   await elegir(page.getByLabel("Qué pasó de Ana Ruiz"), "2");
+  // (27/11/2026) Cambiar qué pasó pide «Motivo de la corrección».
+  await filaDe("Ana Ruiz").getByLabel(/Motivo de la corrección/).fill("No se presentó ni avisó");
   await filaDe("Ana Ruiz").getByRole("button", { name: "OK" }).click();
   await esperar(() => pet.estado.length === 1, "PUT estado-dia falta injustificada");
-  assert.deepEqual(pet.estado[0], { id: 602, cuerpo: { id_tipo_permiso: 2 } });
+  assert.deepEqual(pet.estado[0], { id: 602, cuerpo: { id_tipo_permiso: 2, motivo_correccion: "No se presentó ni avisó", pantalla: "estado_dia" } });
   await page.getByText("Se creó un acta administrativa en borrador por la falta injustificada.").waitFor({ timeout: 5000 });
 
   // Ejemplo 3: Falta justificada (tipo anterior, servidor viejo) · «Permiso personal» · goce del tipo (sin goce).
@@ -298,9 +300,10 @@ try {
   await selectsSinRecorte(filaDe("Luis Mora"), "fila con motivo");
   await letraCampos(filaDe("Luis Mora"), "fila con motivo");
   await foto(page, "1440-fila-motivo");
+  await pend.getByLabel(/Motivo de la corrección/).fill("Avisó un día antes");
   await pend.getByRole("button", { name: "OK" }).click();
   await esperar(() => pet.estado.length === 2, "PUT estado-dia falta justificada");
-  assert.deepEqual(pet.estado[1], { id: 603, cuerpo: { id_tipo_permiso: 3, id_motivo: 2, goce: "sin" } });
+  assert.deepEqual(pet.estado[1], { id: 603, cuerpo: { id_tipo_permiso: 3, id_motivo: 2, goce: "sin", motivo_correccion: "Avisó un día antes", pantalla: "estado_dia" } });
 
   // Ejemplo 1: Diego · «Sí vino → Entrada después de tiempo» → reloj con el permiso puesto; entra 11:00; visita al médico.
   await elegir(page.getByLabel("Qué pasó de Diego León"), "4");
@@ -380,37 +383,48 @@ try {
   assert.deepEqual(await page.locator("[data-estatus-acta]").allInnerTexts(), ["Borrador"], "filtro por borrador");
 
   // 4) Permisos a futuro: falta justificada por permiso personal, sin goce, 3 días de la próxima semana.
+  // (28/11/2026) El permiso ya no es ventana: «Nuevo permiso» abre /panel/permisos/nuevo (FormularioPermiso.jsx).
   await page.goto(base + "/panel/permisos", { waitUntil: "domcontentloaded" });
+  await page.getByText("Sin permisos para mostrar").waitFor({ timeout: 30000 });
   await page.getByRole("button", { name: /Nuevo permiso/ }).first().click();
-  const dp = page.getByRole("dialog");
-  const empresaSel = dp.getByRole("combobox").first();
-  await empresaSel.waitFor({ timeout: 15000 });
-  if (!/Empresa prueba/.test(await empresaSel.innerText())) { await empresaSel.click(); await page.getByRole("option", { name: "Empresa prueba" }).click(); }
+  await page.waitForURL(/\/panel\/permisos\/nuevo/, { timeout: 30000 });
+  const dp = page.locator("[data-vista='formulario-permiso']");
+  // (28/11/2026, estilo ADAMIA) Con una sola empresa ya viene puesta (no hay lista); la persona es UNA, con buscador.
+  await page.waitForFunction(() => document.querySelector("#permiso-empleado") && !document.querySelector("#permiso-empleado").disabled, null, { timeout: 15000 });
   const opcionesTipo = await textosOpciones(dp.getByLabel("Qué pasó"));
   assert.deepEqual(opcionesTipo, ["Elige qué pasó…", "Falta injustificada", "Entrada después de tiempo", "Salida antes de tiempo", "Salida entre jornada"]);
   await elegir(dp.getByLabel("Qué pasó"), "2");
-  await dp.getByText("Diego León").waitFor({ timeout: 10000 });
-  await dp.locator("li", { hasText: "Diego León" }).getByRole("checkbox").check();
+  await elegirEnLista(dp.locator("#permiso-empleado"), "Diego León", { buscar: "diego" });
   const [ini, fin] = proximaSemana();
   await dp.locator('input[type="date"]').nth(0).fill(ini);
   await dp.locator('input[type="date"]').nth(1).fill(fin);
   await elegir(dp.getByLabel("Motivo", { exact: true }), { label: "Permiso personal" });
   assert.equal(await valorDe(dp.getByLabel("Goce del día")), "sin", "goce preseleccionado");
-  await letraCampos(dp.locator("[data-que-paso-permiso]"), "permisos qué pasó y motivo");
+  // En página, los campos llevan la letra del sistema de diseño (campo en línea: 16 px en escritorio, 18 en celular).
+  await letraCampos(dp.locator("[data-que-paso-permiso]"), "permisos qué pasó y motivo", 16, 18);
   await foto(page, "1440-permisos");
-  await dp.getByRole("button", { name: "Guardar" }).click();
+  await page.getByRole("button", { name: "Guardar y ver permiso" }).click();
   await esperar(() => pet.permisos.length === 1, "POST permiso masivo");
   assert.deepEqual(pet.permisos[0], { ids_empleados: [601], id_tipo_permiso: 2, fecha_inicio: ini, fecha_fin: fin, motivo: null,
     id_motivo_permiso: 2, goce: "sin" });
   // Un parcial: por horas (lo dice el tipo), día con goce y las horas del motivo.
+  // Al guardar regresa a la lista con el aviso; de ahí, otro permiso nuevo.
+  await page.waitForURL(/\/panel\/permisos$/, { timeout: 15000 });
+  await page.getByText("Permiso creado correctamente.").first().waitFor({ timeout: 5000 });
+  await page.getByText("Sin permisos para mostrar").waitFor({ timeout: 30000 });
   await page.getByRole("button", { name: /Nuevo permiso/ }).first().click();
-  const dp2 = page.getByRole("dialog");
+  await page.waitForURL(/\/panel\/permisos\/nuevo/, { timeout: 30000 });
+  const dp2 = page.locator("[data-vista='formulario-permiso']");
+  await dp2.waitFor({ timeout: 30000 });
   await elegir(dp2.getByLabel("Qué pasó"), "5");
   await elegir(dp2.getByLabel("Motivo", { exact: true }), { label: "Visita al médico" });
   assert.equal(await dp2.getByLabel("Goce del día").count(), 0, "parcial con motivo: día con goce");
   assert.equal(await dp2.getByLabel("Horas no trabajadas").isDisabled(), false);
   assert.equal(await dp2.getByRole("radiogroup", { name: "Duración del permiso" }).count(), 0, "el tipo ya dice que es por horas");
-  await page.keyboard.press("Escape");
+  // Cancelar con cambios: pregunta; «Salir sin guardar» regresa a la lista sin mandar nada.
+  await page.getByRole("button", { name: "Cancelar" }).click();
+  await page.locator("[data-dialogo-cambios]").getByRole("button", { name: "Salir sin guardar" }).click();
+  await page.waitForURL(/\/panel\/permisos$/, { timeout: 15000 });
 
   // 5) Celular 390: catálogo, lista con permiso y acta, detalle y reloj sin desbordes.
   await page.setViewportSize({ width: 390, height: 844 });

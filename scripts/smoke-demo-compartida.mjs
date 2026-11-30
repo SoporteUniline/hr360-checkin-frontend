@@ -5,6 +5,7 @@ import { once } from "node:events";
 import { SignJWT } from "jose";
 
 const frontend = "http://127.0.0.1:3100";
+const basePath = process.env.ADAMIA_DEMO_BASE_PATH || "";
 const id = "visita-prueba";
 const exp = Math.floor(Date.now() / 1000) + 300;
 const token = await new SignJWT({
@@ -41,17 +42,21 @@ servicio.listen(4100, "127.0.0.1");
 await once(servicio, "listening");
 
 try {
-  const req = (ruta, opciones = {}) => fetch(frontend + ruta, { redirect: "manual", ...opciones });
+  const req = (ruta, opciones = {}) => fetch(frontend + basePath + ruta, { redirect: "manual", ...opciones });
   const inicio = await req("/demo");
   assert.equal(inicio.status, 200);
   assert.match(inicio.headers.get("content-security-policy"), /connect-src 'self'/);
-  assert.match(await inicio.text(), /Iniciar demo/);
+  const htmlEntrada = await inicio.text();
+  assert.match(htmlEntrada, /Iniciar demo/);
+  const js = htmlEntrada.match(new RegExp('src="' + basePath + '(/_next/static/[^"]+\\.js)"'));
+  assert(js, "La entrada debe servir JavaScript bajo el prefijo de la demo");
+  assert.equal((await req(js[1])).status, 200);
 
   const redireccion = await req("/panel/dashboard");
   assert.equal(redireccion.status, 307);
   const destino = new URL(redireccion.headers.get("location"), frontend);
   assert.equal(destino.origin, frontend);
-  assert.equal(destino.pathname, "/demo");
+  assert.equal(destino.pathname, basePath + "/demo");
   for (const ruta of ["/panel/monitor", "/panel/mi-suscripcion", "/api/image-proxy", "/demo/api/checador/reloj/eventos-checada"]) {
     assert.equal((await req(ruta)).status, 404);
   }
@@ -66,6 +71,7 @@ try {
   const setCookie = alta.headers.get("set-cookie");
   assert.match(setCookie, /^adamia_visita=/);
   assert.match(setCookie, /HttpOnly/i);
+  assert(setCookie.includes("Path=" + (basePath || "/")));
   assert.match(setCookie, /SameSite=strict/i);
   const cookie = setCookie.split(";")[0];
   assert(!Object.hasOwn(await alta.json(), "token"));
@@ -75,7 +81,7 @@ try {
   for (const ruta of ["/panel/dashboard", "/panel/empleados", "/panel/registro-asistencia", "/panel/turnos", "/panel/contratos",
     "/panel/catalogos/unidades-de-negocio", "/panel/catalogos/departamentos", "/panel/catalogos/puestos",
     "/panel/catalogos/estado-civil", "/panel/catalogos/tipos-registro", "/panel/vacaciones/por-ley", "/panel/vacaciones/por-periodo",
-    "/panel/dashboard"]) {
+    "/panel/empleados/nuevo", "/panel/permisos/nuevo", "/panel/dashboard"]) {
     const pagina = await req(ruta, { headers: { cookie } });
     assert.equal(pagina.status, 200, ruta);
     const html = await pagina.text();

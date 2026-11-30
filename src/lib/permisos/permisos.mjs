@@ -30,10 +30,10 @@ export const PLANTILLAS = Object.freeze([
   Object.freeze({ clave: "administrador", nombre: "Administrador", descripcion: "Ve y edita todos los módulos.", permisos: con("editar", {}) }),
   Object.freeze({
     clave: "recursos_humanos", nombre: "Recursos Humanos",
-    descripcion: "Personal, asistencias, incidencias, nómina, documentos, clima y evaluaciones. Ve reclutamiento.",
+    descripcion: "Personal, asistencias, incidencias, nómina, documentos, clima, evaluaciones, inducción y comunicados. Ve reclutamiento.",
     permisos: con("sin_acceso", {
       empleados: "editar", asistencias: "editar", vacaciones: "editar", permisos: "editar", turnos_extra: "editar",
-      nomina: "editar", documentos: "editar", clima: "editar", evaluaciones: "editar",
+      nomina: "editar", documentos: "editar", clima: "editar", evaluaciones: "editar", induccion: "editar", comunicados: "editar",
       reclutamiento: "ver", tareas: "ver", activos: "ver", configuracion: "ver",
     }),
   }),
@@ -72,9 +72,9 @@ export const DUENO = "dueno"; // solo el dueño de la cuenta
 // Clima, Ajustes y las del dueño. Gana el prefijo más largo.
 const RUTAS_PROPIAS = [
   ["/panel/dashboard", LIBRE], ["/panel/cuenta", LIBRE], ["/panel/seguridad", LIBRE], ["/panel/creditos-ia", LIBRE],
-  ["/panel/mis-encuestas", LIBRE],
+  ["/panel/mis-encuestas", LIBRE], ["/panel/ayuda", LIBRE], // (27/11/2026) Centro de ayuda: para cualquiera con sesión
   ["/panel/usuarios-con-acceso", DUENO], ["/panel/mi-suscripcion", DUENO], ["/panel/modulos", DUENO],
-  ["/panel/cotizaciones", DUENO], ["/panel/mensajes-sistema", DUENO],
+  ["/panel/cotizaciones", DUENO], ["/panel/mensajes-sistema", DUENO], ["/panel/integraciones", DUENO],
   ["/panel/monitor", "asistencias"], ["/panel/registro-asistencia", "asistencias"], ["/panel/horas-extra", "asistencias"],
   ["/panel/registro-de-entradas-y-salidas", "asistencias"], ["/seleccionar-reloj", "asistencias"], ["/panel/incidencias", "asistencias"],
   ["/panel/reporte-horas", "asistencias"], ["/panel/reportes-personalizados", "asistencias"], ["/panel/turnos", "asistencias"],
@@ -82,6 +82,7 @@ const RUTAS_PROPIAS = [
   ["/panel/reglas-aviso", "asistencias"], ["/panel/configuracion-checador", "asistencias"],
   ["/panel/empleados", "empleados"], ["/panel/panel-empleado", "empleados"], ["/panel/catalogos", "empleados"],
   ["/panel/contratos", "empleados"], ["/panel/actas-administrativas", "empleados"], ["/panel/mapa-de-rutas", "empleados"],
+  ["/panel/expediente", "empleados"], // (28/11/2026) expediente por etapas y cumplimiento de ley
   ["/panel/clima", "clima"],
   ["/panel/plantillas-felicitacion", "configuracion"], ["/panel/campos-personalizados", "configuracion"],
 ];

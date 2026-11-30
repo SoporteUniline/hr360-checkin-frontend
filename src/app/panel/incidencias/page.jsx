@@ -32,6 +32,8 @@ import useUnidadesNegocio from "@/hooks/useUnidadesNegocio";
 import { formatearMinutos } from "@/utils/asistenciaHoras";
 import { cambiosAutorizar, cambiosNoAutorizar, estadoHorasExtra } from "@/lib/asistencia/horasExtra.mjs";
 import useHorasExtra from "@/hooks/useHorasExtra";
+import CampoMotivo from "@/components/asistencia/CampoMotivo";
+import { camposMotivo, errorMotivo, errorMotivoServidor } from "@/lib/asistencia/motivoCorreccion.mjs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Combobox } from "@/components/Combobox";
@@ -257,6 +259,11 @@ export default function CentroIncidenciasPage() {
   const [guardandoId, setGuardandoId] = useState(null);
   const [autorizandoMasivo, setAutorizandoMasivo] = useState(false);
   const [drafts, setDrafts] = useState({});
+  // (27/11/2026) «Las checadas tienen que pedir motivo»: motivo de la corrección por fila y su error (junto al campo).
+  const [motivos, setMotivos] = useState({});
+  const [erroresMotivo, setErroresMotivo] = useState({});
+  // Filas donde el servidor pidió motivo (422) aunque aquí no se vieran horas cambiadas.
+  const [piden, setPiden] = useState({});
 
   const unidadSeleccionada =
     unidadActiva === "all" ? null : unidadById?.[unidadActiva] || null;
@@ -483,8 +490,33 @@ export default function CentroIncidenciasPage() {
     );
   };
 
+  // ¿Cambió la entrada o la salida? Entonces la corrección pide motivo (el servidor también lo exige: 422).
+  const cambioHoras = (registro, tz) => {
+    const d = drafts[String(registro.id)];
+    if (!d) return false;
+    const zona = tz || fallbackTimezone;
+    return d.entrada !== horaLocal(registro.entrada, zona) || d.salida !== horaLocal(registro.salida, zona);
+  };
+  const pideMotivo = (registro, tz) => cambioHoras(registro, tz) || Boolean(piden[String(registro.id)]);
+  const ponerMotivo = (registro, texto) => {
+    const id = String(registro.id);
+    setMotivos((prev) => ({ ...prev, [id]: texto }));
+    setErroresMotivo((prev) => (prev[id] ? { ...prev, [id]: errorMotivo(texto) } : prev));
+  };
+  const limpiarMotivoFila = (id) => {
+    for (const set of [setMotivos, setErroresMotivo, setPiden]) {
+      set((prev) => { const next = { ...prev }; delete next[id]; return next; });
+    }
+  };
+
   const guardarCorreccion = async (registro, tz, patch = {}) => {
     if (!registro?.id) return;
+    const idFila = String(registro.id);
+    const motivo = motivos[idFila] ?? "";
+    if (pideMotivo(registro, tz) && errorMotivo(motivo)) {
+      setErroresMotivo((prev) => ({ ...prev, [idFila]: errorMotivo(motivo) }));
+      return;
+    }
     setGuardandoId(registro.id);
     try {
       const draft = draftDe(registro, tz);
@@ -504,7 +536,7 @@ export default function CentroIncidenciasPage() {
         correccion: 1,
       });
 
-      await axios.put(`/checador/asistencias/${registro.id}`, payload);
+      await axios.put(`/checador/asistencias/${registro.id}`, { ...payload, ...(motivo.trim() ? camposMotivo(motivo, "incidencias") : { pantalla: "incidencias" }) });
       enqueueSnackbar("Registro actualizado correctamente.", {
         variant: "success",
       });
@@ -513,8 +545,16 @@ export default function CentroIncidenciasPage() {
         delete next[String(registro.id)];
         return next;
       });
+      limpiarMotivoFila(idFila);
       await cargar();
     } catch (e) {
+      // 422 «falta el motivo»: el error va junto al campo (se muestra aunque aquí no se vieran horas cambiadas).
+      const faltaMotivo = errorMotivoServidor(e);
+      if (faltaMotivo) {
+        setPiden((prev) => ({ ...prev, [idFila]: true }));
+        setErroresMotivo((prev) => ({ ...prev, [idFila]: faltaMotivo }));
+        return;
+      }
       console.error("Error guardando incidencia:", e);
       enqueueSnackbar(
         e?.response?.data?.message ||
@@ -706,7 +746,7 @@ export default function CentroIncidenciasPage() {
               <ChevronRight className="h-3.5 w-3.5" />
               <span className="text-blue-600">Centro de incidencias</span>
             </div>
-            <h1 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
               Centro de incidencias
             </h1>
             <p className="mt-1 text-sm text-slate-500">
@@ -798,7 +838,7 @@ export default function CentroIncidenciasPage() {
             </span>
             <div>
               <div className="text-xs font-semibold text-slate-500">Empleados</div>
-              <div className="text-2xl font-extrabold text-slate-950">
+              <div className="text-2xl font-bold text-slate-950">
                 {empleados.length}
               </div>
             </div>
@@ -814,7 +854,7 @@ export default function CentroIncidenciasPage() {
               <div className="text-xs font-semibold text-slate-500">
                 Incidencias totales
               </div>
-              <div className="text-2xl font-extrabold text-slate-950">
+              <div className="text-2xl font-bold text-slate-950">
                 {totalIncidencias}
               </div>
             </div>
@@ -828,7 +868,7 @@ export default function CentroIncidenciasPage() {
             </span>
             <div>
               <div className="text-xs font-semibold text-slate-500">Por revisar</div>
-              <div className="text-2xl font-extrabold text-orange-600">
+              <div className="text-2xl font-bold text-orange-600">
                 {porRevisar}
               </div>
             </div>
@@ -844,7 +884,7 @@ export default function CentroIncidenciasPage() {
               <div className="text-xs font-semibold text-slate-500">
                 Listos para prenómina
               </div>
-              <div className="text-2xl font-extrabold text-emerald-700">
+              <div className="text-2xl font-bold text-emerald-700">
                 {listos}
               </div>
             </div>
@@ -913,7 +953,7 @@ export default function CentroIncidenciasPage() {
         </div>
 
         {seleccionados.size > 0 && (
-          <div className="flex flex-col gap-3 border-b border-blue-100 bg-blue-50/80 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 border-b border-borde bg-franja px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="text-sm font-bold text-slate-800">
               {seleccionados.size} empleado
               {seleccionados.size === 1 ? "" : "s"} seleccionado
@@ -1025,7 +1065,7 @@ export default function CentroIncidenciasPage() {
                             onClick={() => setExpandido(open ? null : emp.key)}
                             className="flex min-h-10 w-full items-center gap-3 text-left"
                           >
-                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-50/60 text-xs font-extrabold text-blue-700">
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-50/60 text-xs font-bold text-blue-700">
                               {emp.nombre
                                 .split(" ")
                                 .map((x) => x[0])
@@ -1075,7 +1115,7 @@ export default function CentroIncidenciasPage() {
                           <button
                             type="button"
                             onClick={() => setExpandido(open ? null : emp.key)}
-                            className={`min-h-10 min-w-10 rounded-lg font-extrabold ${emp.incidencias.length ? "text-violet-700 hover:bg-violet-50" : "text-slate-400"}`}
+                            className={`min-h-10 min-w-10 rounded-lg font-bold ${emp.incidencias.length ? "text-violet-700 hover:bg-violet-50" : "text-slate-400"}`}
                           >
                             {emp.incidencias.length}
                           </button>
@@ -1086,10 +1126,10 @@ export default function CentroIncidenciasPage() {
                             onClick={() => setExpandido(open ? null : emp.key)}
                             className={
                               emp.estado === "ready"
-                                ? "min-h-9 rounded-full bg-emerald-50 px-3 text-xs font-extrabold text-emerald-700"
+                                ? "min-h-9 rounded-full bg-emerald-50 px-3 text-xs font-bold text-emerald-700"
                                 : emp.estado === "pending"
-                                  ? "min-h-9 rounded-full bg-rose-50 px-3 text-xs font-extrabold text-rose-700"
-                                  : "min-h-9 rounded-full bg-orange-50 px-3 text-xs font-extrabold text-orange-700"
+                                  ? "min-h-9 rounded-full bg-rose-50 px-3 text-xs font-bold text-rose-700"
+                                  : "min-h-9 rounded-full bg-orange-50 px-3 text-xs font-bold text-orange-700"
                             }
                           >
                             {emp.estado === "ready"
@@ -1110,7 +1150,7 @@ export default function CentroIncidenciasPage() {
                             <div className="border-l-4 border-blue-600 p-4">
                               <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                                 <div>
-                                  <div className="font-extrabold text-slate-900">
+                                  <div className="font-bold text-slate-900">
                                     Incidencias de <NombreEmpleado id={emp.idEmpleado}>{emp.nombre}</NombreEmpleado>
                                   </div>
                                   <div className="text-xs text-slate-500">
@@ -1147,10 +1187,11 @@ export default function CentroIncidenciasPage() {
                                     const fecha = inc.fecha
                                       ? dayjs(inc.fecha).format("DD MMM YYYY")
                                       : "-";
+                                    const conMotivo = inc.accion === "corregir" && pideMotivo(registro, inc.tz);
                                     return (
+                                      <Fragment key={inc.key}>
                                       <div
-                                        key={inc.key}
-                                        className="grid grid-cols-2 gap-3 border-b border-slate-100 p-3 last:border-0 sm:grid-cols-4 xl:items-center xl:grid-cols-[112px_96px_118px_132px_132px_minmax(0,1fr)_352px]"
+                                        className={`grid grid-cols-2 gap-3 p-3 sm:grid-cols-4 xl:items-center xl:grid-cols-[112px_96px_118px_132px_132px_minmax(0,1fr)_352px] ${conMotivo ? "" : "border-b border-slate-100 last:border-0"}`}
                                       >
                                         <div>
                                           <div className="text-[10px] font-bold uppercase tracking-wide text-slate-400 xl:hidden">
@@ -1163,7 +1204,7 @@ export default function CentroIncidenciasPage() {
 
                                         <div>
                                           <span
-                                            className={`inline-flex rounded-full border px-2.5 py-1 text-[11px] font-extrabold ${estiloIncidencia(inc.tipo)}`}
+                                            className={`inline-flex rounded-full border px-2.5 py-1 text-[11px] font-bold ${estiloIncidencia(inc.tipo)}`}
                                           >
                                             {inc.tipo}
                                           </span>
@@ -1281,6 +1322,20 @@ export default function CentroIncidenciasPage() {
                                           </Button>
                                         </div>
                                       </div>
+                                      {conMotivo ? (
+                                        // Fuera de la cuadrícula: las columnas de todas las filas siguen alineadas.
+                                        <div data-motivo-incidencia className="border-b border-slate-100 bg-amber-50/40 px-3 pb-3 pt-1 last:border-0">
+                                          <CampoMotivo
+                                            nombre={nombreCompleto(registro)}
+                                            valor={motivos[String(registro.id)] ?? ""}
+                                            onCambio={(t) => ponerMotivo(registro, t)}
+                                            error={erroresMotivo[String(registro.id)] ?? ""}
+                                            disabled={guardandoId === registro.id}
+                                            className="max-w-3xl"
+                                          />
+                                        </div>
+                                      ) : null}
+                                      </Fragment>
                                     );
                                   })}
                                 </div>

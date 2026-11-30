@@ -1,5 +1,6 @@
 "use client";
 
+import { rutaDeInstancia } from "@/lib/demo-base-path.mjs";
 import { demoCompartida } from "@/lib/demo-compartida.mjs";
 import { useEffect, useMemo, useRef, useState } from "react";
 import useSWR from "swr";
@@ -44,7 +45,7 @@ import {
   teamFetcher,
 } from "./shared";
 
-const solicitudesApi = demoCompartida ? "/api/solicitudes-equipo" : "/internal/solicitudes-equipo";
+const solicitudesApi = demoCompartida ? rutaDeInstancia("/api/solicitudes-equipo") : "/internal/solicitudes-equipo";
 
 export default function TeamRequests() {
   const { dataUser, isAuthChecked, isLoggedIn } = useAuth();

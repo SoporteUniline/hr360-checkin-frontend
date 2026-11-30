@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { rutaDeInstancia } from "@/lib/demo-base-path.mjs";
 import { Button } from "@/components/ui/button";
 import { cabeceraVisita, demoApi, visitaTerminada } from "@/lib/demo-compartida.mjs";
 
@@ -12,9 +13,9 @@ export async function salirDemo(motivo) {
   const id = document.querySelector("[data-visita-demo]")?.dataset.visitaDemo;
   window.dispatchEvent(new Event("adamia:demo-cerrando"));
   try {
-    await fetch("/demo/salir", { method: "POST", headers: { [cabeceraVisita]: id || "" }, signal: AbortSignal.timeout(5000) });
+    await fetch(rutaDeInstancia("/demo/salir"), { method: "POST", headers: { [cabeceraVisita]: id || "" }, signal: AbortSignal.timeout(5000) });
   } finally {
-    window.location.replace(motivo === "fin" ? "/demo?motivo=fin" : "/demo");
+    window.location.replace(rutaDeInstancia(motivo === "fin" ? "/demo?motivo=fin" : "/demo"));
   }
 }
 
@@ -25,13 +26,13 @@ export default function VisitaDemo({ vence, id, identidad = "rh" }) {
   async function cambiarIdentidad(identidad) {
     setCambiando(true);
     try {
-      const respuesta = await fetch("/demo/identidad", {
+      const respuesta = await fetch(rutaDeInstancia("/demo/identidad"), {
         method: "POST",
         headers: { [cabeceraVisita]: id, "Content-Type": "application/json" },
         body: JSON.stringify({ identidad }),
       });
       if (!respuesta.ok) throw new Error("Identidad no disponible");
-      window.location.replace((await respuesta.json()).destino);
+      window.location.replace(rutaDeInstancia((await respuesta.json()).destino));
     } catch {
       setAviso("No se pudo cambiar la identidad de demostración.");
       setCambiando(false);

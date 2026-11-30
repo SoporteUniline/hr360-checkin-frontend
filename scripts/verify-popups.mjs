@@ -121,7 +121,7 @@ try {
   await page.evaluate(() => document.fonts.ready);
   await dormir(500);
   assert.ok(await dialogo.getByText("BUENFIN26").isVisible());
-  assert.ok(await dialogo.getByText("Checador, nómina y firma en una sola app").isVisible(), "franja con la frase de valor");
+  assert.ok(await dialogo.getByText("Checador, contratos y firma en una sola app").isVisible(), "franja con la frase de valor");
   assert.ok(await page.locator(".pv-collage").isVisible(), "collage de marca sin imagen");
   assert.equal(await page.locator(".pv-collage img").count(), 0, "el collage no usa fotos");
   const caja1 = await dialogo.boundingBox();
@@ -154,6 +154,10 @@ try {
   }
   await page.evaluate(() => document.activeElement?.blur());
   await capturar(page, "escritorio-1440");
+  // Un clic afuera (en el fondo oscuro) ya no lo cierra: solo su botón «Cerrar» o Escape.
+  await page.mouse.click(5, 5);
+  await dormir(300);
+  assert.equal(await page.locator(".pv-dialogo").count(), 1, "un clic afuera no cierra el pop-up");
   await page.keyboard.press("Escape");
   await dialogo.waitFor({ state: "detached" });
   await dormir(300);
@@ -197,7 +201,7 @@ try {
   await wa.close();
   await p2.getByRole("dialog", { name: "¡Gracias, Ana!" }).waitFor({ timeout: 3000 });
   await dormir(400);
-  assert.deepEqual(aceptaciones.at(-1), { contexto: "contacto", documentos: [{ id: "aviso_privacidad", version: "2026-11-25" }], nombre: "Ana López", telefono: "+525512345678" });
+  assert.deepEqual(aceptaciones.at(-1), { contexto: "contacto", documentos: [{ id: "aviso_privacidad", version: "2026-11-28" }], nombre: "Ana López", telefono: "+525512345678" });
   assert.equal(eventos.at(-1).tipo, "clic");
   assert.equal(eventos.at(-1).id, 8);
   await capturar(p2, "escritorio-gracias");
@@ -224,7 +228,7 @@ try {
     els.filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && (r.right > 390.5 || r.left < -0.5); }).map((el) => el.className));
   assert.deepEqual(desbordes, [], "nada del pop-up se sale de los 390 px");
   assert.equal(await p3.locator(".pv-collage").isVisible(), false, "el collage se oculta en celular");
-  assert.ok(await d3.getByText("Checador, nómina y firma en una sola app").isVisible(), "queda la franja");
+  assert.ok(await d3.getByText("Checador, contratos y firma en una sola app").isVisible(), "queda la franja");
   const franja = await p3.locator(".pv-franja").boundingBox();
   const form = await p3.locator(".pv-form").boundingBox();
   assert.ok(franja.y < form.y, "la franja va arriba del formulario");

@@ -60,11 +60,16 @@ import {
   RefreshCw,
   History,
   TriangleAlert,
+  ChevronRight,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import dayjs from "dayjs";
+import Link from "next/link";
 import { categoriasApi, documentosApi } from "@/lib/expedienteApi";
+import { mensajeError, textoGuarda } from "@/lib/expediente/presentacion.mjs";
 import { docGeneradosApi } from "@/lib/gestionDocumentalApi";
+import { MENSAJE_ARCHIVO_PESADO } from "@/lib/errorSubida.mjs";
+import { TEXTO_PREPARANDO, usePrepararFoto } from "@/lib/imagenes/usePrepararFoto";
 
 // ─── Constantes ───────────────────────────────────────────────────────────────
 const TIPOS_ACEPTADOS = {
@@ -72,6 +77,9 @@ const TIPOS_ACEPTADOS = {
   "image/jpeg": [".jpg", ".jpeg"],
   "image/png": [".png"],
   "image/webp": [".webp"],
+  // (27/11/2026) HEIC/HEIF se aceptan para convertirlos a WebP al elegirlos (si el navegador no los abre, aviso claro).
+  "image/heic": [".heic"],
+  "image/heif": [".heif"],
   "application/msword": [".doc"],
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [
     ".docx",
@@ -233,17 +241,25 @@ export default function PanelEmpleadoDocumentos({
     (d) => d.estatus === "VENCIDO" || d.estatus === "POR_VENCER",
   ).length;
 
-  // ── Eliminar ──
+  // ── Eliminar = depurar (28/11/2026, INC-EXPEDIENTE-001) ──
+  // Dentro del plazo legal de guarda no se borra (el backend responde 409): solo se archiva. Fuera del plazo, borrar es
+  // la confirmación explícita de este aviso y queda en la bitácora.
+  const enPlazo = Boolean(docAEliminar?.guarda?.en_plazo);
   const handleEliminar = async () => {
     if (!docAEliminar) return;
     setEliminando(true);
     try {
-      await documentosApi.eliminar(docAEliminar.id);
-      mostrarNotif("success", "Documento eliminado");
+      if (enPlazo) {
+        await documentosApi.archivar(docAEliminar.id);
+        mostrarNotif("success", "Documento archivado. Se conserva por ley.");
+      } else {
+        await documentosApi.eliminar(docAEliminar.id, { confirmar: true });
+        mostrarNotif("success", "Documento depurado. Quedó en la bitácora.");
+      }
       setDocAEliminar(null);
       await cargarTodo();
-    } catch {
-      mostrarNotif("error", "Error al eliminar el documento");
+    } catch (err) {
+      mostrarNotif("error", mensajeError(err, "No se pudo completar la acción."));
     } finally {
       setEliminando(false);
     }
@@ -310,6 +326,15 @@ export default function PanelEmpleadoDocumentos({
   return (
     <div className="space-y-4">
       {renderCampos("inicio", true)}
+      {/* (28/11/2026) Expediente por etapas: Ingreso, Durante la relación y Salida, lista de ley y exportar. */}
+      <Link
+        href={`/panel/expediente/${idEmpleado}?empresa=${idEmpresa}`}
+        data-ir-expediente
+        className="flex min-h-12 items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-base font-bold text-[#1D4ED8] hover:bg-blue-100"
+      >
+        <span>Ver expediente por etapas: lista de ley, ingreso y salida, y exportar en ZIP</span>
+        <ChevronRight className="h-5 w-5 shrink-0" aria-hidden="true" />
+      </Link>
       {/* ── Notificación flotante ── */}
       {notif && (
         <div
@@ -929,11 +954,13 @@ export default function PanelEmpleadoDocumentos({
       >
         <AlertDialogContent className="w-[calc(100vw-2rem)] sm:w-auto max-w-md">
           <AlertDialogHeader>
-            <AlertDialogTitle>¿Eliminar documento?</AlertDialogTitle>
+            <AlertDialogTitle>{enPlazo ? "Este documento se conserva por ley" : "¿Borrar el documento definitivamente?"}</AlertDialogTitle>
             <AlertDialogDescription>
-              Se eliminará permanentemente{" "}
-              <strong>{docAEliminar?.nombre_documento}</strong>. Esta acción no
-              se puede deshacer.
+              <strong>{docAEliminar?.nombre_documento}</strong>.{" "}
+              {textoGuarda(docAEliminar?.guarda) ?? ""}{" "}
+              {enPlazo
+                ? "No se puede borrar; puedes archivarlo para que ya no aparezca entre los vigentes."
+                : "Se borra el archivo y el movimiento queda en la bitácora. No se puede deshacer."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="flex-col sm:flex-row gap-2">
@@ -951,7 +978,7 @@ export default function PanelEmpleadoDocumentos({
               {eliminando && (
                 <Loader2 className="w-4 h-4 animate-spin mr-1 inline" />
               )}
-              Eliminar
+              {enPlazo ? "Archivar" : "Borrar definitivamente"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -980,6 +1007,9 @@ function ModalSubirDocumento({
   const [progreso, setProgreso] = useState(0);
   // Error visible DENTRO del modal (no notificación flotante)
   const [errorModal, setErrorModal] = useState(null);
+  // (27/11/2026) Una FOTO (no PDF ni Word) se convierte a WebP de 2400 px (se lee la letra) y < 900 KB al elegirla.
+  // El servidor guarda el SHA-256 del archivo que recibe: es el de la foto convertida, la que queda en el expediente.
+  const { preparando, preparar } = usePrepararFoto("documento");
 
   const reset = () => {
     setArchivo(null);
@@ -1023,14 +1053,19 @@ function ModalSubirDocumento({
         }
         return;
       }
-      if (accepted[0]) {
-        setArchivo(accepted[0]);
-        if (!nombreDoc) setNombreDoc(accepted[0].name.replace(/\.[^.]+$/, ""));
-      }
+      const elegido = accepted[0];
+      if (!elegido) return;
+      if (!nombreDoc) setNombreDoc(elegido.name.replace(/\.[^.]+$/, ""));
+      if (!elegido.type.startsWith("image/")) { setArchivo(elegido); return; }
+      preparar(elegido).then((foto) => {
+        if (foto.error) mostrarError(foto.error);
+        else setArchivo(foto.archivo);
+      });
     },
     accept: TIPOS_ACEPTADOS,
     maxSize: MAX_BYTES,
     multiple: false,
+    disabled: preparando,
   });
 
   const handleSubir = async () => {
@@ -1063,9 +1098,7 @@ function ModalSubirDocumento({
     } catch (err) {
       const status = err?.response?.status;
       if (status === 413) {
-        mostrarError(
-          "El archivo es demasiado grande para el servidor. El límite configurado en el servidor es inferior al tamaño del archivo. Contacta al administrador o usa un archivo más pequeño.",
-        );
+        mostrarError(err?.response?.data?.error || MENSAJE_ARCHIVO_PESADO);
       } else if (status === 400) {
         mostrarError(
           err?.response?.data?.error ||
@@ -1142,13 +1175,15 @@ function ModalSubirDocumento({
             >
               <input {...getInputProps()} />
               <UploadCloud className="w-7 h-7 mx-auto mb-1.5 text-slate-400" />
-              <p className="text-sm text-slate-600 font-medium">
-                {isDragActive
+              <p className="text-sm text-slate-600 font-medium" role={preparando ? "status" : undefined}>
+                {preparando
+                  ? TEXTO_PREPARANDO
+                  : isDragActive
                   ? "Suelta el archivo aquí"
                   : "Toca para seleccionar archivo"}
               </p>
               <p className="text-xs text-slate-400 mt-1">
-                PDF, JPG, PNG, WEBP, DOC, DOCX · máx. 10 MB
+                PDF, foto (JPG, PNG, WEBP, HEIC), DOC, DOCX · máx. 10 MB
               </p>
             </div>
           ) : (
@@ -1297,7 +1332,7 @@ function ModalSubirDocumento({
           <Button
             type="button"
             onClick={handleSubir}
-            disabled={subiendo || !archivo}
+            disabled={subiendo || preparando || !archivo}
             className="bg-blue-600 hover:bg-blue-700 text-white w-full sm:w-auto"
           >
             {subiendo ? (
@@ -1346,9 +1381,11 @@ function ModalCategorias({ open, onClose, idEmpresa, onSuccess, onError }) {
       return onError("El nombre de la categoría es requerido");
     setCreando(true);
     try {
-      await categoriasApi.crear(idEmpresa, nueva);
+      const r = await categoriasApi.crear(idEmpresa, nueva);
       setNueva({ nombre: "", descripcion: "", color: "#2563EB" });
-      onSuccess("Categoría creada");
+      // (28/11/2026) Art. 133 LFT: si parece prueba de embarazo o de VIH, el backend avisa.
+      if (r?.aviso) onError(`Categoría creada. Atención: ${r.aviso}`);
+      else onSuccess("Categoría creada");
       cargar();
     } catch (err) {
       onError(err?.response?.data?.error || "Error al crear categoría");

@@ -1,6 +1,8 @@
 import { demoCompartida } from "@/lib/demo-compartida.mjs";
 import { Fragment } from "react";
-import { ScanFace } from "lucide-react";
+import { BriefcaseBusiness, ScanFace } from "lucide-react";
+import SeccionFicha from "../formulario/SeccionFicha";
+import CampoLista, { CampoCatalogo } from "../formulario/CampoLista";
 import useSWR from "swr";
 import { cargarListadoEmpleados, swr_config } from "@/lib/fetcher";
 import {
@@ -28,12 +30,12 @@ import { Checkbox } from "@/components/ui/checkbox";
 import ModalArea from "@/components/ModalArea";
 import { Button } from "@/components/ui/button";
 import { useSnackbar } from "notistack";
-import { Combobox } from "@/components/Combobox";
-import { useEmpresaDependencias } from "@/hooks/useEmpresaDependencias";
-import { CreatableCombobox } from "@/components/CreatableCombobox";
 
 // Ficha en 5 pestañas: este componente pinta «Puesto y organización» (seccion="trabajo", pestaña Trabajo) o
 // «Checador y acceso» (seccion="checador"). Los campos personalizados siguen en su clave «laborales».
+// (29/11/2026, estilo ADAMIA) Tarjeta #F5F6FB con ícono (SeccionFicha); empresa, unidad de negocio, puesto, departamento y
+// los tres responsables son LISTAS CON BUSCADOR, y los catálogos con «+ Crear» en ventana chica. Se guarda lo mismo que
+// antes: el nombre de la unidad, el puesto y el departamento; el id de la empresa y de cada responsable.
 export default function TabLaborales({ renderCampos = () => null, form, soloLectura, dataUser, editar, seccion = "todo", cambiarContrasena = null, sincronizarCampo }) {
   const ver = (s) => seccion === "todo" || seccion === s;
   const { enqueueSnackbar } = useSnackbar();
@@ -47,9 +49,6 @@ export default function TabLaborales({ renderCampos = () => null, form, soloLect
   const empleadoId = form.watch("id_empleado");
   const idEmpresa = form.watch("id_empresa");
   const idSucursal = form.watch("sucursal");
-
-  const { sucursales, departamentos, loadingSucursales, loadingDepartamentos } =
-    useEmpresaDependencias(form, idEmpresa, idSucursal);
 
   const crearArea = async (formData) => {
     if (!formData?.nombre_area?.trim()) {
@@ -179,214 +178,45 @@ export default function TabLaborales({ renderCampos = () => null, form, soloLect
   const opcionesEmpleados =
     empleados?.data?.map((emp) => ({
       value: emp.id_empleado,
-      label: `${emp.nombre} ${emp.apellido_paterno} ${emp.apellido_materno} (${emp.puesto})`,
+      label: [emp.nombre, emp.apellido_paterno, emp.apellido_materno].filter(Boolean).join(" "),
+      detalle: emp.puesto || null,
     })) || [];
+  // Los ids se guardan como número, igual que con la lista anterior (Combobox).
+  const comoId = (v) => (v === "" ? "" : Number(v));
 
   return (
     <section className="space-y-6">
-      {/* Información laboral */}
-      <div className="rounded-xl border border-slate-200 bg-white p-6">
-        <div className="flex items-center gap-3 mb-5">
-          <div className="rounded-lg bg-brand p-3 shadow-md">
-            {seccion === "checador" ? <ScanFace className="w-6 h-6 text-white" /> : <svg
-              className="w-6 h-6 text-white"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-              />
-            </svg>}
-          </div>
-          <h3 className="text-xl font-bold text-gray-900">
-            {seccion === "checador" ? "Checador y acceso" : seccion === "trabajo" ? "Puesto y organización" : "Información laboral"}
-          </h3>
-        </div>
+      <SeccionFicha
+        titulo={seccion === "checador" ? "Checador y acceso" : seccion === "trabajo" ? "Puesto y organización" : "Información laboral"}
+        subtitulo={seccion === "checador" ? "Cómo checa y cómo entra a su app" : "Dónde trabaja, qué hace y quién lo autoriza"}
+        icono={seccion === "checador" ? ScanFace : BriefcaseBusiness}>
         <div className="employee-fields">
           {ver("trabajo") && (<>
           {renderCampos("inicio")}
-          <FormField
-            name="id_empresa"
-            control={form.control}
-            render={({ field }) => (
-              <FormItem>
-                <FormLabelWithAsterisk required>Empresa</FormLabelWithAsterisk>
-                <FormControl>
-                  <Combobox
-                    options={empresasOptions}
-                    value={field.value ? String(field.value) : ""}
-                    placeholder="Seleccionar empresa"
-                    emptyText="No hay empresas"
-                    disabled={soloLectura || editar}
-                    onChange={(val) => {
-                      if (soloLectura || editar) return;
-
-                      const parsed = val ? Number(val) : "";
-                      field.onChange(parsed);
-
-                      form.setValue("sucursal", "", { shouldDirty: true });
-                      form.setValue("departamento", "", { shouldDirty: true });
-                      form.setValue("id_jefe_inmediato", null, { shouldDirty: true });
-                      form.setValue("id_autoriza_vacaciones", null, { shouldDirty: true });
-                      form.setValue("id_autoriza_permisos", null, { shouldDirty: true });
-                    }}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+          <CampoLista name="id_empresa" form={form} etiqueta="Empresa" obligatorio opciones={empresasOptions} vacio="Seleccionar empresa"
+            buscar="Buscar empresa…" sinResultados="No hay empresas" disabled={soloLectura || editar}
+            convertir={(val) => (val ? Number(val) : "")}
+            alCambiar={() => {
+              form.setValue("sucursal", "", { shouldDirty: true });
+              form.setValue("departamento", "", { shouldDirty: true });
+              form.setValue("id_jefe_inmediato", null, { shouldDirty: true });
+              form.setValue("id_autoriza_vacaciones", null, { shouldDirty: true });
+              form.setValue("id_autoriza_permisos", null, { shouldDirty: true });
+            }} />
           {renderCampos("id_empresa")}
 
-          <FormField
-            name="sucursal"
-            control={form.control}
-            render={({ field }) => (
-              <FormItem>
-                <FormLabelWithAsterisk required>
-                  Unidad de negocio
-                </FormLabelWithAsterisk>
-
-                <CreatableCombobox
-                  disabled={soloLectura || !idEmpresa}
-                  value={field.value ?? ""} // 🔥 STRING
-                  compareBy="label" // 🔥 LABEL
-                  placeholder="Seleccionar o crear sucursal"
-                  searchPlaceholder="Buscar sucursal..."
-                  fetchOptions={async (q) => {
-                    const { data } = await axios.get(
-                      `${process.env.NEXT_PUBLIC_RUTA_BACKEND}/checador/sucursales`,
-                      { params: { id_empresa: idEmpresa, nombre: q } },
-                    );
-                    return data.sucursales;
-                  }}
-                  createOption={async (nombre) => {
-                    const { data } = await axios.post(
-                      `${process.env.NEXT_PUBLIC_RUTA_BACKEND}/checador/sucursales`,
-                      { nombre, id_empresa: idEmpresa },
-                    );
-                    return data;
-                  }}
-                  getOptionLabel={(o) => o.nombre}
-                  getOptionValue={(o) => o.nombre} // 🔥 CLAVE
-                  onChange={(nombre) => {
-                    field.onChange(nombre);
-                    form.setValue("departamento", "", { shouldDirty: true });
-                  }}
-                  onCreated={(nuevo) => {
-                    field.onChange(nuevo.nombre);
-                  }}
-                />
-
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+          <CampoCatalogo tipo="sucursal" name="sucursal" form={form} etiqueta="Unidad de negocio" obligatorio contexto={{ idEmpresa }}
+            vacio={idEmpresa ? "Elige la unidad de negocio" : "Primero elige la empresa"} buscar="Buscar unidad de negocio…"
+            disabled={!idEmpresa} soloLectura={soloLectura}
+            alCambiar={() => form.setValue("departamento", "", { shouldDirty: true })} />
           {renderCampos("sucursal")}
 
-          <FormField
-            name="puesto"
-            control={form.control}
-            render={({ field }) => (
-              <FormItem className="sm:col-span-2">
-                <FormLabelWithAsterisk required>Puesto</FormLabelWithAsterisk>
-
-                <FormControl>
-                  <CreatableCombobox
-                    value={field.value ?? ""}
-                    compareBy="label"
-                    disabled={soloLectura || !idEmpresa}
-                    placeholder="Selecciona o crea un puesto..."
-                    searchPlaceholder="Buscar puesto..."
-                    fetchOptions={(q) =>
-                      axios
-                        .get(
-                          `${process.env.NEXT_PUBLIC_RUTA_BACKEND}/checador/puestos`,
-                          {
-                            params: { id_empresa: idEmpresa, nombre: q },
-                          },
-                        )
-                        .then((r) => r.data.puestos || [])
-                    }
-                    createOption={(nombre) =>
-                      axios
-                        .post(
-                          `${process.env.NEXT_PUBLIC_RUTA_BACKEND}/checador/puestos`,
-                          {
-                            nombre,
-                            id_empresa: idEmpresa,
-                          },
-                        )
-                        .then((r) => r.data)
-                    }
-                    getOptionLabel={(o) => o.nombre_puesto || o.nombre}
-                    getOptionValue={(o) => o.nombre_puesto || o.nombre}
-                    onChange={(nombre) => field.onChange(nombre)}
-                    onCreated={(nuevo) =>
-                      field.onChange(nuevo.nombre_puesto || nuevo.nombre)
-                    }
-                  />
-                </FormControl>
-
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+          <CampoCatalogo tipo="puesto" name="puesto" form={form} etiqueta="Puesto" obligatorio contexto={{ idEmpresa }} className="sm:col-span-2"
+            vacio={idEmpresa ? "Elige el puesto" : "Primero elige la empresa"} buscar="Buscar puesto…" disabled={!idEmpresa} soloLectura={soloLectura} />
           {renderCampos("puesto")}
 
-          <FormField
-            name="departamento"
-            control={form.control}
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Departamento</FormLabel>
-
-                <CreatableCombobox
-                  disabled={soloLectura || !idSucursal}
-                  value={field.value ?? ""}
-                  compareBy="label"
-                  placeholder="Seleccionar o crear departamento"
-                  searchPlaceholder="Buscar departamento..."
-                  fetchOptions={async (q) => {
-                    if (!idSucursal) return [];
-
-                    const { data } = await axios.get(
-                      `${process.env.NEXT_PUBLIC_RUTA_BACKEND}/checador/departamentos`,
-                      {
-                        params: {
-                          id_sucursal: idSucursal,
-                          id_empresa: idEmpresa,
-                          nombre: q,
-                        },
-                      },
-                    );
-                    return data.departamentos;
-                  }}
-                  createOption={async (nombre) => {
-                    const { data } = await axios.post(
-                      `${process.env.NEXT_PUBLIC_RUTA_BACKEND}/checador/departamentos`,
-                      {
-                        nombre,
-                        id_empresa: idEmpresa,
-                        id_sucursal: idSucursal,
-                      },
-                    );
-                    return data;
-                  }}
-                  getOptionLabel={(o) => o.nombre}
-                  getOptionValue={(o) => o.nombre} // 🔥 CLAVE
-                  onChange={(nombre) => field.onChange(nombre)}
-                  onCreated={(nuevo) => field.onChange(nuevo.nombre)}
-                />
-
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+          <CampoCatalogo tipo="departamento" name="departamento" form={form} etiqueta="Departamento" contexto={{ idEmpresa, idSucursal }}
+            vacio={idSucursal ? "Elige el departamento" : "Primero elige la unidad de negocio"} buscar="Buscar departamento…" disabled={!idSucursal} soloLectura={soloLectura} />
           {renderCampos("departamento")}
 
           {[
@@ -429,7 +259,7 @@ export default function TabLaborales({ renderCampos = () => null, form, soloLect
               render={({ field }) => (
                 <FormItem className="flex flex-col gap-1 rounded-lg border p-4">
                   <FormLabel className="text-base">Método de chequeo</FormLabel>
-                  <div className="text-sm text-muted-foreground mb-2">
+                  <div className="text-cuerpo text-texto-secundario mb-2">
                     Selecciona cómo el empleado registrará su entrada/salida
                   </div>
                   <Select
@@ -453,7 +283,7 @@ export default function TabLaborales({ renderCampos = () => null, form, soloLect
                     </SelectContent>
                   </Select>
                   {field.value === "codigo_cara" ? (
-                    <p className="text-sm text-muted-foreground" data-ayuda-codigo-cara>
+                    <p className="text-cuerpo text-texto-secundario" data-ayuda-codigo-cara>
                       En el reloj escribe su código y la cámara confirma que es él. La cara sola no basta: es más rápido y más seguro.
                     </p>
                   ) : null}
@@ -472,7 +302,7 @@ export default function TabLaborales({ renderCampos = () => null, form, soloLect
                 <FormItem className="flex flex-col gap-1 rounded-lg border p-4">
                   <FormLabel className="text-base">Cierre de turno</FormLabel>
 
-                  <div className="text-sm text-muted-foreground mb-2">
+                  <div className="text-cuerpo text-texto-secundario mb-2">
                     Define si el sistema cierra el turno automáticamente o si el
                     empleado debe hacerlo manualmente
                   </div>
@@ -505,8 +335,8 @@ export default function TabLaborales({ renderCampos = () => null, form, soloLect
           {cambiarContrasena ? (
             <div className="col-span-1 flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4 sm:col-span-2">
               <div>
-                <p className="text-base font-medium">Contraseña de la app</p>
-                <p className="text-sm text-muted-foreground">Entra a su app con su correo y esta contraseña.</p>
+                <p className="text-cuerpo font-semibold">Contraseña de la app</p>
+                <p className="text-cuerpo text-texto-secundario">Entra a su app con su correo y esta contraseña.</p>
               </div>
               {cambiarContrasena}
             </div>
@@ -595,28 +425,8 @@ export default function TabLaborales({ renderCampos = () => null, form, soloLect
 
           {ver("trabajo") && (<>
           {responsables.map(({ name, label }) => (
-            <Fragment key={name}><FormField
-              key={name}
-              name={name}
-              control={form.control}
-              render={({ field }) => (
-                <FormItem className="flex flex-col">
-                  <FormLabel>{label}</FormLabel>
-                  <FormControl>
-                    <Combobox
-                      name={name}
-                      options={opcionesEmpleados}
-                      value={field.value}
-                      onChange={(val) => field.onChange(val)}
-                      placeholder="Buscar empleado..."
-                      emptyText="No se encontraron empleados"
-                      disabled={soloLectura}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />{renderCampos(name)}</Fragment>
+            <Fragment key={name}><CampoLista name={name} form={form} etiqueta={label} opciones={opcionesEmpleados} vacio="Sin asignar"
+              opcionVacia="Sin asignar" buscar="Buscar por nombre o puesto…" sinResultados="Nadie con ese nombre." disabled={soloLectura} convertir={comoId} />{renderCampos(name)}</Fragment>
           ))}
 
           <FormField
@@ -669,7 +479,7 @@ export default function TabLaborales({ renderCampos = () => null, form, soloLect
               <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
                 <div className="space-y-0.5">
                   <FormLabel className="text-base">Checar GPS</FormLabel>
-                  <div className="text-sm text-muted-foreground">
+                  <div className="text-cuerpo text-texto-secundario">
                     Requerir ubicación GPS al checar entrada/salida
                   </div>
                 </div>
@@ -694,7 +504,7 @@ export default function TabLaborales({ renderCampos = () => null, form, soloLect
                   <FormLabel className="text-base">
                     Asistencia Automática
                   </FormLabel>
-                  <div className="text-sm text-muted-foreground">
+                  <div className="text-cuerpo text-texto-secundario">
                     El sistema generará los registros de entrada y salida
                     basados en su horario sin que el empleado tenga que checar
                     manualmente.
@@ -715,6 +525,7 @@ export default function TabLaborales({ renderCampos = () => null, form, soloLect
           {form.watch("checar_gps") && idEmpresa && (
             <Button
               size="sm"
+              variant="outline"
               onClick={() => setMostrarModalArea(true)}
               type="button"
               className="col-span-1 sm:col-span-2"
@@ -726,14 +537,14 @@ export default function TabLaborales({ renderCampos = () => null, form, soloLect
           {/* 🔹 Áreas permitidas (solo si usar_reloj_checador = true) */}
           {form.watch("checar_gps") && (
             <div className="col-span-1 sm:col-span-2">
-              <div className="border rounded-xl p-4 bg-slate-50 shadow-sm">
+              <div className="rounded-seccion border border-borde p-4">
                 <FormLabel className="text-base font-semibold block mb-3">
                   Áreas donde el empleado puede checar
                 </FormLabel>
 
                 {areas.length === 0 ? (
-                  <p className="text-gray-500 italic text-sm">
-                    ⚠️ No hay áreas registradas todavía. Crea una en el sistema.
+                  <p className="text-cuerpo text-texto-secundario">
+                    No hay áreas registradas todavía. Crea una con «+ Crear nueva área».
                   </p>
                 ) : (
                   <div className="employee-fields">
@@ -744,13 +555,13 @@ export default function TabLaborales({ renderCampos = () => null, form, soloLect
                           key={area.id_area ?? `area-temp-${index}`}
                           className={`border rounded-lg p-3 flex items-center justify-between ${
                             asignada
-                              ? "bg-blue-50 border-blue-300"
-                              : "bg-white border-gray-200"
+                              ? "bg-seleccion border-brand"
+                              : "bg-white border-borde"
                           }`}
                         >
                           <div>
                             <p className="font-medium">{area.nombre_area}</p>
-                            <p className="text-xs text-gray-500">
+                            <p data-chico className="text-[15px] text-texto-secundario">
                               {area.latitud}, {area.longitud}
                             </p>
                           </div>
@@ -771,6 +582,7 @@ export default function TabLaborales({ renderCampos = () => null, form, soloLect
           </>)}
         </div>
         {ver("trabajo") ? renderCampos("fin", true) : null}
+      </SeccionFicha>
         <ModalArea
           isOpen={mostrarModalArea}
           onClose={() => setMostrarModalArea(false)}
@@ -778,7 +590,6 @@ export default function TabLaborales({ renderCampos = () => null, form, soloLect
           initialData={null}
           loading={guardandoArea}
         />
-      </div>
     </section>
   );
 }

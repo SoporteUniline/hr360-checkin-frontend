@@ -1,0 +1,48 @@
+name: Build isolated demo frontend
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - run: npm ci
+      - run: node --test scripts/test-demo-compartida.mjs
+      - name: Build demo image
+        run: |
+          docker build -t adamia-demo-frontend \
+            --build-arg ADAMIA_DEMO_SHARED=true \
+            --build-arg ADAMIA_DEMO_BASE_PATH=/demo/visita \
+            --build-arg NEXT_PUBLIC_RUTA_DOMAIN=https://adamia.com.mx .
+      - name: Verify routes, cookies and proxy
+        env:
+          ADAMIA_DEMO_BASE_PATH: /demo/visita
+        run: |
+          container=$(docker run -d --network host -e HOSTNAME=127.0.0.1 -e PORT=3100 adamia-demo-frontend)
+          trap 'docker logs "$container"; docker stop "$container" >/dev/null' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS -o /dev/null http://127.0.0.1:3100/demo/visita/demo
+          node scripts/smoke-demo-compartida.mjs
+      - name: Package standalone release
+        run: |
+          container=$(docker create adamia-demo-frontend)
+          trap 'docker rm "$container" >/dev/null' EXIT
+          mkdir demo-standalone
+          docker cp "$container:/app/." demo-standalone/
+          test -f demo-standalone/server.js
+          test -d demo-standalone/.next/static
+          tar --exclude='./.env*' -czf adamia-demo-frontend.tar.gz -C demo-standalone .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: adamia-demo-frontend
+          path: adamia-demo-frontend.tar.gz
+          if-no-files-found: error

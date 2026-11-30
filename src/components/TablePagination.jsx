@@ -24,7 +24,11 @@ export default function TablePagination({
   total = 0,
   onPageChange,
   onLimitChange, // Opcional
+  // (28/11/2026, estilo ADAMIA) «adamia»: letra de 15 px (17 en celular) y botones del sistema de diseño (38/48 px),
+  // para las listas ya migradas (Permisos). Sin él, todo igual que antes.
+  tamano = null,
 }) {
+  const adamia = tamano === "adamia";
   const totalPages = Math.ceil(total / limit) || 1;
 
   // Detectar automáticamente si debe mostrar el selector
@@ -53,10 +57,10 @@ export default function TablePagination({
     // - sm:flex-row para mantener el layout horizontal en pantallas medianas+.
     // - gap para espaciar elementos cuando se apilan.
     <div className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-      <div className="text-center text-xs text-slate-500 sm:flex-1 sm:text-left">
+      <div data-chico={adamia ? "" : undefined} className={adamia ? "text-center text-[15px] text-texto-apagado sm:flex-1 sm:text-left" : "text-center text-xs text-slate-500 sm:flex-1 sm:text-left"}>
         Página <span className="font-semibold text-slate-700">{page}</span> de{" "}
         <span className="font-semibold text-slate-700">{totalPages}</span>
-        <span className="mx-1.5 text-slate-300">·</span>
+        <span className={adamia ? "mx-1.5" : "mx-1.5 text-slate-300"}>·</span>
         <span>{total} registros</span>
       </div>
 
@@ -64,13 +68,13 @@ export default function TablePagination({
         {/* Mostrar selector solo si onLimitChange fue proporcionado */}
         {showLimitSelector && (
           <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-400">Mostrar</span>
+            <span data-chico={adamia ? "" : undefined} className={adamia ? "text-[15px] text-texto-apagado" : "text-xs text-slate-400"}>Mostrar</span>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
                   variant="outline"
-                  size="sm"
-                  className="h-8 gap-1 rounded-lg border-slate-200 px-2.5 text-xs font-semibold text-slate-600 shadow-none"
+                  size={adamia ? "default" : "sm"}
+                  className={adamia ? "gap-1 px-3" : "h-8 gap-1 rounded-lg border-slate-200 px-2.5 text-xs font-semibold text-slate-600 shadow-none"}
                 >
                   {limit === 1000000 ? "Todos" : limit}
                   <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
@@ -102,9 +106,9 @@ export default function TablePagination({
           <PaginationContent>
             <PaginationItem>
               <Button
-                size="sm"
+                size={adamia ? "default" : "sm"}
                 variant="ghost"
-                className={`h-8 rounded-lg px-2 text-xs text-slate-500 hover:bg-slate-50 hover:text-slate-900 ${page === 1 ? "pointer-events-none opacity-40" : ""}`}
+                className={adamia ? `px-3 ${page === 1 ? "pointer-events-none opacity-60" : ""}` : `h-8 rounded-lg px-2 text-xs text-slate-500 hover:bg-slate-50 hover:text-slate-900 ${page === 1 ? "pointer-events-none opacity-40" : ""}`}
                 onClick={handlePrevious}
               >
                 <ChevronLeft className="mr-1 h-3.5 w-3.5" />
@@ -113,9 +117,9 @@ export default function TablePagination({
             </PaginationItem>
             <PaginationItem>
               <Button
-                size="sm"
+                size={adamia ? "default" : "sm"}
                 variant="ghost"
-                className={`h-8 rounded-lg px-2 text-xs text-slate-500 hover:bg-slate-50 hover:text-slate-900 ${page === totalPages ? "pointer-events-none opacity-40" : ""}`}
+                className={adamia ? `px-3 ${page === totalPages ? "pointer-events-none opacity-60" : ""}` : `h-8 rounded-lg px-2 text-xs text-slate-500 hover:bg-slate-50 hover:text-slate-900 ${page === totalPages ? "pointer-events-none opacity-40" : ""}`}
                 onClick={handleNext}
               >
                 Siguiente
