@@ -5,10 +5,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 // Rutas de src/app/api que el proxy sí entrega a Next (comprobado contra dev.adamia.com.mx el 23/11/2026).
 const LLEGAN_A_NEXT = new Set(["bot", "empresas", "image-proxy"]);
-const raiz = new URL("../", import.meta.url).pathname;
+const raiz = fileURLToPath(new URL("../", import.meta.url));
 
 async function archivos(dir) {
   const salida = [];
