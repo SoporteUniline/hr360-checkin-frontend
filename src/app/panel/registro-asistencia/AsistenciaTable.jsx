@@ -40,6 +40,7 @@ import {
   SIN_PORCENTAJE, aplanarArbol, armarArbol, normalizarNiveles, rutasDelNivel, textoPorcentaje, textoRegistros,
 } from "@/lib/asistencia/agruparNiveles.mjs";
 import { BarraPlegado } from "./AgruparNiveles";
+import { PUNTO_GRUPO } from "@/app/panel/monitor/comunes";
 
 // ExcelJS (~900 KB) se descarga y evalúa solo al exportar, no al entrar a Asistencias (27/11/2026, rendimiento en celular).
 const cargarExportador = () => import("@/utils/exportExcelJS").then((m) => m.exportToExcel);
@@ -644,8 +645,10 @@ export default function AsistenciaTable({
     return s;
   });
 
-  const renderAsistenciaRow = (reg) => (
+  // grupoMonitor: color del círculo de iniciales (el del Monitor si se agrupa por «Situación de hoy»; null = gris neutro).
+  const renderAsistenciaRow = (reg, grupoMonitor = null) => (
     <AsistenciaRow
+      grupoMonitor={grupoMonitor}
       indiceFestivos={indiceFestivos}
       key={reg.id}
       registro={reg}
@@ -1001,12 +1004,12 @@ export default function AsistenciaTable({
                   </TableCell>
                 </TableRow>
               )) : renglones ? (
-                renglones.map((r) => (r.tipo === "fila" ? renderAsistenciaRow(r.fila) : (
-                  <EncabezadoGrupo key={r.grupo.ruta} grupo={r.grupo} plegado={r.plegado} columnas={visibleColumnCount}
+                renglones.map((r) => (r.tipo === "fila" ? renderAsistenciaRow(r.fila, r.grupoMonitor) : (
+                  <EncabezadoGrupo key={r.grupo.ruta} grupo={r.grupo} plegado={r.plegado} grupoMonitor={r.grupoMonitor} columnas={visibleColumnCount}
                     onAlternar={() => toggleGroup(r.grupo.ruta)} />
                 )))
               ) : (
-                displayedRows.map(renderAsistenciaRow)
+                displayedRows.map((reg) => renderAsistenciaRow(reg))
               )}
             </TableBody>
           </Table>
@@ -1035,7 +1038,8 @@ export default function AsistenciaTable({
 // El texto queda fijo a la izquierda al desplazar la tabla a lo ancho.
 const SANGRIA = ["pl-0", "pl-6", "pl-12"];
 const FONDO_NIVEL = ["bg-slate-100/80", "bg-slate-50", "bg-white"];
-function EncabezadoGrupo({ grupo, plegado, columnas, onAlternar }) {
+// (30/11/2026) Agrupado por «Situación de hoy»: punto del color de su grupo en el Monitor (PUNTO_GRUPO).
+function EncabezadoGrupo({ grupo, plegado, grupoMonitor = null, columnas, onAlternar }) {
   const conPorcentaje = !SIN_PORCENTAJE.has(grupo.campo);
   return (
     <TableRow
@@ -1056,6 +1060,7 @@ function EncabezadoGrupo({ grupo, plegado, columnas, onAlternar }) {
           >
             <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${plegado ? "-rotate-90" : ""}`} aria-hidden="true" />
           </button>
+          {grupoMonitor ? <span aria-hidden="true" data-punto-grupo={grupoMonitor} className={`size-2.5 shrink-0 rounded-full ${PUNTO_GRUPO[grupoMonitor]}`} /> : null}
           <span className={`text-[15px] text-slate-900 ${grupo.nivel === 0 ? "font-bold" : "font-semibold"}`}>{grupo.etiqueta}</span>
           <span className="whitespace-nowrap text-[14px] text-slate-600" data-grupo-cuenta>· {textoRegistros(grupo.total)}</span>
           {conPorcentaje ? (

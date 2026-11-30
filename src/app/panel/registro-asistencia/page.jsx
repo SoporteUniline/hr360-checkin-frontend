@@ -38,7 +38,7 @@ import { COLUMNAS_ASISTENCIA, COLUMNAS_RELOJ_NUEVAS } from "./AsistenciaTable";
 import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
 import { LIMITE_TODOS } from "@/lib/asistencia/consultaPeriodo.mjs";
 import { esVistaEnVivo, RUTA_MONITOR } from "@/lib/asistencia/vistasAsistencia.mjs";
-import { AGRUPAR_SITUACION, esPeriodoHoy } from "@/lib/asistencia/situacionHoy.mjs";
+import { esPeriodoHoy } from "@/lib/asistencia/situacionHoy.mjs";
 import {
   CLAVE_GUARDADA, eleccionNivelesAlCambiarPeriodo, nivelesEfectivos, nivelesParaRecordar, normalizarNiveles,
 } from "@/lib/asistencia/agruparNiveles.mjs";
@@ -522,7 +522,9 @@ export default function ControlAsistencia() {
             onResetFilters={handleResetFilters}
             filtroRapido={filtroRapido}
             setFiltroRapido={setFiltroRapido}
-            niveles={agruparAplicado.filter((c) => c !== AGRUPAR_SITUACION)}
+            // El celular conserva su vista de siempre con Hoy (Presentes, Tardanzas…): «Situación de hoy» solo si se elige.
+            niveles={agrupar === undefined ? [] : agruparAplicado}
+            esHoy={esHoy}
             onNiveles={elegirNiveles}
             filasPeriodo={filasPeriodo}
             periodoEstado={periodoEstado}

@@ -133,7 +133,7 @@ export function BotonAgruparNiveles({ niveles, onChange, esHoy }) {
 }
 
 /** Celular: hoja inferior con el mismo selector (no se cierra al tocar afuera; sí con la X, Esc o «Ver resultados»). */
-export function HojaAgruparNiveles({ open, onOpenChange, niveles, onChange }) {
+export function HojaAgruparNiveles({ open, onOpenChange, niveles, onChange, esHoy = false }) {
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent className="flex max-h-[92vh] flex-col rounded-t-3xl bg-white" data-hoja-agrupar>
@@ -149,7 +149,7 @@ export function HojaAgruparNiveles({ open, onOpenChange, niveles, onChange }) {
           </button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-          <SelectorNiveles niveles={niveles ?? []} onChange={onChange} />
+          <SelectorNiveles niveles={niveles ?? []} onChange={onChange} esHoy={esHoy} />
         </div>
         <div className="shrink-0 border-t border-gray-100 px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
           <Button type="button" className="w-full" onClick={() => onOpenChange(false)}>Ver resultados</Button>

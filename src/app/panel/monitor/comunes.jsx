@@ -24,9 +24,22 @@ export const CHIP = {
   neutro: "bg-slate-100 text-slate-700",
 };
 
-export function Avatar({ registro, tono, className = "" }) {
+// Color de cada grupo del Monitor (GRUPOS_TABLA de vistasMonitor.mjs): el punto del encabezado y el tono del círculo de
+// iniciales. (30/11/2026) Movido aquí desde TablaHoy.jsx para que Asistencias use los mismos colores (el Monitor se ve igual).
+export const PUNTO_GRUPO = {
+  atencion: "bg-red-500",
+  permiso: "bg-violet-500",
+  saldran_tarde: "bg-blue-500",
+  jornada: "bg-green-500",
+  proximos: "bg-slate-400",
+  salieron: "bg-slate-300",
+};
+export const TONO_GRUPO = { atencion: "rojo", permiso: "violeta", saldran_tarde: "azul", jornada: "verde", proximos: "gris", salieron: "neutro" };
+
+export function Avatar({ registro, tono, className = "", ...resto }) {
   return (
     <span
+      {...resto}
       aria-hidden="true"
       className={cn("grid size-7 shrink-0 place-items-center rounded-full text-[11px] font-bold", CHIP[tono], className)}
     >

@@ -193,19 +193,33 @@ export function armarArbol(filas, niveles, opciones = {}) {
   return armar(filas ?? [], 0, "");
 }
 
-/** Árbol + rutas plegadas → renglones a pintar: { tipo: "grupo", grupo, plegado } y { tipo: "fila", fila, nivel }. */
+// (30/11/2026) Colores del Monitor: grupo de «Situación de hoy» → grupo de la Tabla del Monitor (GRUPOS_TABLA de
+// vistasMonitor.mjs, misma correspondencia que su DE_MONITOR: comida → En jornada, no laboran → Con permiso / descanso).
+// Con ese grupo se pinta el punto del encabezado y el círculo de iniciales (PUNTO_GRUPO / TONO_GRUPO de monitor/comunes.jsx).
+export const GRUPO_MONITOR_DE_SITUACION = {
+  atencion: "atencion", comida: "jornada", trabajando: "jornada", por_entrar: "proximos", salieron: "salieron", no_laboran: "permiso",
+};
+
+/**
+ * Árbol + rutas plegadas → renglones a pintar: { tipo: "grupo", grupo, plegado, grupoMonitor } y
+ * { tipo: "fila", fila, nivel, grupoMonitor }. `grupoMonitor` (clave del Monitor o null) sale del nivel «Situación de
+ * hoy» si está entre los niveles: el encabezado de ese nivel lleva su punto y las filas de adentro su color; con otros
+ * campos (Año, Empleado…) es null y el círculo va en gris neutro.
+ */
 export function aplanarArbol(arbol, plegados = new Set()) {
   const salida = [];
-  const recorrer = (grupos) => {
+  const recorrer = (grupos, deArriba) => {
     for (const g of grupos) {
+      const propio = g.campo === AGRUPAR_SITUACION ? GRUPO_MONITOR_DE_SITUACION[g.clave] ?? null : null;
+      const grupoMonitor = propio ?? deArriba;
       const plegado = plegados.has(g.ruta);
-      salida.push({ tipo: "grupo", grupo: g, plegado });
+      salida.push({ tipo: "grupo", grupo: g, plegado, grupoMonitor: propio });
       if (plegado) continue;
-      if (g.hijos) recorrer(g.hijos);
-      else for (const fila of g.filas) salida.push({ tipo: "fila", fila, nivel: g.nivel + 1 });
+      if (g.hijos) recorrer(g.hijos, grupoMonitor);
+      else for (const fila of g.filas) salida.push({ tipo: "fila", fila, nivel: g.nivel + 1, grupoMonitor });
     }
   };
-  recorrer(arbol ?? []);
+  recorrer(arbol ?? [], null);
   return salida;
 }
 

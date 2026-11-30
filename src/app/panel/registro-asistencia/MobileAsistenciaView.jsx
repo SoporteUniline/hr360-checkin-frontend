@@ -30,6 +30,7 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import { hora12 } from "@/lib/hora12.mjs";
 import { SIN_PORCENTAJE, aplanarArbol, armarArbol, rutasDelNivel, textoPorcentaje, textoRegistros } from "@/lib/asistencia/agruparNiveles.mjs";
 import { BarraPlegado, HojaAgruparNiveles, resumenNiveles } from "./AgruparNiveles";
+import { Avatar, PUNTO_GRUPO, TONO_GRUPO } from "@/app/panel/monitor/comunes";
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -103,7 +104,9 @@ const GRUPO_CONFIG = {
 
 // memo: con 200 personas, cada render del padre (llegada de datos, abrir filtros, escribir en el buscador) volvía a
 // pintar todas las tarjetas (cada una con dayjs.tz). Solo se repinta la tarjeta cuyo registro cambió.
-const EmpleadoCard = memo(function EmpleadoCard({ registro, index, totalCount, onClick }) {
+// grupoMonitor (30/11/2026): con «Agrupar por niveles» el círculo de iniciales va como en el Monitor (color de su grupo si
+// se agrupa por «Situación de hoy», gris neutro con otros campos); undefined = el cuadro azul de siempre.
+const EmpleadoCard = memo(function EmpleadoCard({ registro, index, totalCount, onClick, grupoMonitor = undefined }) {
   const nombreCompleto = [
     registro.nombre,
     registro.apellido_paterno,
@@ -139,9 +142,13 @@ const EmpleadoCard = memo(function EmpleadoCard({ registro, index, totalCount, o
       className="w-[calc(100%-1.5rem)] mx-3 my-1.5 min-h-[64px] flex items-center gap-3 px-3.5 py-3 bg-white rounded-2xl border border-gray-100 shadow-sm hover:bg-gray-50/60 active:bg-gray-50 text-left transition-colors"
     >
       {/* Avatar */}
-      <div className="w-10 h-10 rounded-xl bg-brand flex items-center justify-center text-sm font-bold text-white shrink-0">
-        {initials}
-      </div>
+      {grupoMonitor !== undefined ? (
+        <Avatar registro={registro} tono={TONO_GRUPO[grupoMonitor] ?? "neutro"} data-avatar-grupo={grupoMonitor ?? "neutro"} className="size-10 text-[13px]" />
+      ) : (
+        <div className="w-10 h-10 rounded-xl bg-brand flex items-center justify-center text-sm font-bold text-white shrink-0">
+          {initials}
+        </div>
+      )}
 
       {/* Info */}
       <div className="flex-1 min-w-0">
@@ -291,7 +298,7 @@ function GruposPorNiveles({ filas, niveles, onEmpleadoClick }) {
         onPlegarHasta={(nivel) => setPlegados(rutasDelNivel(arbol, nivel))} onDesplegar={() => setPlegados(new Set())} />
       {renglones.map((r, i) => (r.tipo === "fila" ? (
         <div key={`f-${r.fila.id ?? i}`} style={{ paddingLeft: `${(r.nivel - 1) * 12}px` }}>
-          <EmpleadoCard registro={r.fila} index={i} totalCount={filas.length} onClick={onEmpleadoClick} />
+          <EmpleadoCard registro={r.fila} index={i} totalCount={filas.length} onClick={onEmpleadoClick} grupoMonitor={r.grupoMonitor} />
         </div>
       ) : (
         <button key={r.grupo.ruta} type="button" data-grupo={r.grupo.etiqueta} data-nivel={r.grupo.nivel}
@@ -300,6 +307,7 @@ function GruposPorNiveles({ filas, niveles, onEmpleadoClick }) {
           className={cn("flex min-h-12 w-full items-center gap-2 border-b border-gray-100 py-2 pr-4 text-left",
             r.grupo.nivel === 0 ? "bg-slate-100" : "bg-gray-50")}>
           <ChevronDown aria-hidden="true" className={cn("size-4 shrink-0 text-gray-500 transition-transform", r.plegado && "-rotate-90")} />
+          {r.grupoMonitor ? <span aria-hidden="true" data-punto-grupo={r.grupoMonitor} className={cn("size-2.5 shrink-0 rounded-full", PUNTO_GRUPO[r.grupoMonitor])} /> : null}
           <span className="min-w-0 flex-1">
             <span className={cn("block break-words text-[15px] text-gray-900", r.grupo.nivel === 0 ? "font-bold" : "font-semibold")}>
               {r.grupo.etiqueta}
@@ -344,6 +352,7 @@ export default function MobileAsistenciaView({
   // (30/11/2026) Agrupar por niveles: la elección, cómo cambiarla y TODO el periodo (las páginas de 500 no bastan).
   niveles = [],
   onNiveles = null,
+  esHoy = false,
   filasPeriodo = null,
   periodoEstado = "completo",
 }) {
@@ -909,7 +918,7 @@ export default function MobileAsistenciaView({
       />
 
       {onNiveles ? (
-        <HojaAgruparNiveles open={showAgrupar} onOpenChange={setShowAgrupar} niveles={niveles} onChange={onNiveles} />
+        <HojaAgruparNiveles open={showAgrupar} onOpenChange={setShowAgrupar} niveles={niveles} onChange={onNiveles} esHoy={esHoy} />
       ) : null}
 
       <MobileEmpleadoDetalle

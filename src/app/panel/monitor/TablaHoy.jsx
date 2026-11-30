@@ -15,18 +15,10 @@ import CeldaEditado, { crearFormateadorCambios } from "@/app/panel/registro-asis
 import { NombreEmpleado } from "@/components/empleado/FichaEmpleado";
 import { entradaTabla, horarioVista, jornadaTabla, quePasaTabla } from "@/lib/asistencia/vistasMonitor.mjs";
 import { cn } from "@/lib/utils";
-import { areaDe, Avatar, CHIP, nombreDe } from "./comunes";
+import { areaDe, Avatar, CHIP, nombreDe, PUNTO_GRUPO } from "./comunes";
 
 const BARRA = { azul: "bg-brand", violeta: "bg-violet-600", gris: "bg-slate-400" };
-// Color del encabezado de cada grupo (un punto a la izquierda del título).
-const PUNTO = {
-  atencion: "bg-red-500",
-  permiso: "bg-violet-500",
-  saldran_tarde: "bg-blue-500",
-  jornada: "bg-green-500",
-  proximos: "bg-slate-400",
-  salieron: "bg-slate-300",
-};
+// Color del encabezado de cada grupo (un punto a la izquierda del título): PUNTO_GRUPO de comunes.jsx (también en Asistencias).
 const CHIP_BASE = "inline-flex max-w-full rounded-lg px-2.5 py-1 text-[13px] font-semibold leading-snug";
 const COLUMNAS = 7;
 // Igual que la columna «Editado» de Asistencias: «Sí» abre qué cambió, quién y cuándo.
@@ -210,7 +202,7 @@ export default function TablaHoy({ grupos, cuentas, onAbrirDia, zona }) {
               )}
             >
               <span className="inline-flex items-center gap-2">
-                <span aria-hidden="true" className={cn("size-2 rounded-full", PUNTO[g.clave])} />
+                <span aria-hidden="true" className={cn("size-2 rounded-full", PUNTO_GRUPO[g.clave])} />
                 {g.titulo}{" "}
                 <span aria-hidden="true" className="text-slate-400">
                   ·

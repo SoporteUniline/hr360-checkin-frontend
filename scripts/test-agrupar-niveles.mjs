@@ -3,11 +3,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  CAMPOS_AGRUPAR, MAX_NIVELES, agregarNivel, aplanarArbol, armarArbol, camposDisponibles, eleccionNivelesAlCambiarPeriodo,
+  CAMPOS_AGRUPAR, GRUPO_MONITOR_DE_SITUACION, MAX_NIVELES, agregarNivel, aplanarArbol, armarArbol, camposDisponibles, eleccionNivelesAlCambiarPeriodo,
   fechaDeFila, grupoDeFila, moverNivel, nivelesEfectivos, nivelesParaRecordar, normalizarNiveles, quitarNivel, rutasDelNivel,
   textoPorcentaje, textoRegistros,
 } from "../src/lib/asistencia/agruparNiveles.mjs";
-import { AGRUPAR_SITUACION } from "../src/lib/asistencia/situacionHoy.mjs";
+import { AGRUPAR_SITUACION, GRUPOS_SITUACION } from "../src/lib/asistencia/situacionHoy.mjs";
+import { GRUPOS_TABLA } from "../src/lib/asistencia/vistasMonitor.mjs";
 
 let n = 0;
 const fila = (nombre, apellido, fecha, tipo = "Asistencia", o = {}) => ({
@@ -152,6 +153,20 @@ test("«Situación de hoy» como nivel: orden fijo de situacionHoy", () => {
   ];
   const arbol = armarArbol(filas, [AGRUPAR_SITUACION, "empleado"], { ahoraMs: AHORA });
   assert.deepEqual(arbol.map((g) => g.etiqueta), ["Requieren atención", "No laboran hoy"]);
+  // Colores del Monitor: el encabezado de situación lleva su grupo del Monitor; el de Empleado no; las filas heredan.
+  const r = aplanarArbol(arbol);
+  assert.deepEqual(r.map((x) => [x.tipo, x.grupoMonitor]), [
+    ["grupo", "atencion"], ["grupo", null], ["fila", "atencion"], ["grupo", "permiso"], ["grupo", null], ["fila", "permiso"],
+  ]);
+  assert.ok(aplanarArbol(armarArbol(filas, ["empleado"])).every((x) => x.grupoMonitor === null), "sin situación: gris neutro");
+});
+
+test("situación → grupo del Monitor (misma correspondencia que vistasMonitor.DE_MONITOR)", () => {
+  assert.deepEqual(GRUPO_MONITOR_DE_SITUACION, {
+    atencion: "atencion", comida: "jornada", trabajando: "jornada", por_entrar: "proximos", salieron: "salieron", no_laboran: "permiso",
+  });
+  const claves = GRUPOS_TABLA.map((g) => g.clave);
+  for (const g of GRUPOS_SITUACION) assert.ok(claves.includes(GRUPO_MONITOR_DE_SITUACION[g.clave]), g.clave);
 });
 
 test("rendimiento: 200 personas × 60 días (12,000 filas) en 3 niveles", () => {

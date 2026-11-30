@@ -12,6 +12,44 @@
 // CAPTURAS=<carpeta> guarda capturas a 1440 y 390.
 import assert from "node:assert/strict";
 import { chromium, contexto, dormir, levantarNext } from "./capturas-ayuda/comun.mjs";
+import { aplanarArbol, armarArbol } from "../src/lib/asistencia/agruparNiveles.mjs";
+
+// (30/11/2026) Colores del Monitor (src/app/panel/monitor/comunes.jsx: PUNTO_GRUPO del encabezado y CHIP[TONO_GRUPO] del
+// círculo de iniciales). Asistencias agrupada por «Situación de hoy» debe pintar exactamente estos.
+const PUNTO_MONITOR = { atencion: "bg-red-500", permiso: "bg-violet-500", saldran_tarde: "bg-blue-500", jornada: "bg-green-500", proximos: "bg-slate-400", salieron: "bg-slate-300" };
+const AVATAR_MONITOR = { atencion: "bg-red-100 text-red-800", permiso: "bg-violet-100 text-violet-800", saldran_tarde: "bg-blue-100 text-blue-800",
+  jornada: "bg-green-100 text-green-800", proximos: "bg-slate-100 text-slate-700", salieron: "bg-slate-100 text-slate-700", neutro: "bg-slate-100 text-slate-700" };
+// Color calculado de una clase de Tailwind en esta página (un elemento de prueba con esa clase).
+const colorDe = (page, clase) => page.evaluate((c) => {
+  const el = document.createElement("span");
+  el.className = c;
+  document.body.appendChild(el);
+  const cs = getComputedStyle(el);
+  const r = { fondo: cs.backgroundColor, texto: cs.color };
+  el.remove();
+  return r;
+}, clase);
+// Revisa puntos y círculos contra los colores del Monitor y contra el grupo que calcula la regla pura.
+async function revisarColores(page, ambito, esperado) {
+  const puntos = await page.locator(`${ambito} [data-punto-grupo]`).evaluateAll((els) => els.map((e) => ({ g: e.dataset.puntoGrupo, fondo: getComputedStyle(e).backgroundColor })));
+  assert.ok(puntos.length > 0, "hay puntos de color en los encabezados");
+  assert.deepEqual(puntos.map((p) => p.g), esperado.grupos, "un punto por grupo de situación, en orden");
+  for (const p of puntos) assert.equal(p.fondo, (await colorDe(page, PUNTO_MONITOR[p.g])).fondo, `punto de ${p.g} igual al Monitor`);
+  const avatares = await page.locator(`${ambito} [data-avatar-grupo]`).evaluateAll((els) => els.map((e) => ({ g: e.dataset.avatarGrupo, fondo: getComputedStyle(e).backgroundColor, texto: getComputedStyle(e).color, ini: e.innerText.trim() })));
+  assert.deepEqual(avatares.map((a) => a.g), esperado.filas, "cada fila con el color de su grupo");
+  for (const a of avatares) {
+    const c = await colorDe(page, AVATAR_MONITOR[a.g]);
+    assert.equal(a.fondo, c.fondo, `círculo de ${a.g}: fondo igual al Monitor`);
+    assert.equal(a.texto, c.texto, `círculo de ${a.g}: texto igual al Monitor`);
+    assert.match(a.ini, /^P[UDT]$/, "iniciales");
+  }
+  return puntos.length;
+}
+// Lo que la regla pura dice (mismo reloj fijo): grupos de situación en orden y el grupo de cada fila.
+function esperadoSituacion(niveles) {
+  const r = aplanarArbol(armarArbol(FILAS, niveles, { ahoraMs: AHORA.getTime(), zona: ZONA }));
+  return { grupos: r.filter((x) => x.tipo === "grupo" && x.grupoMonitor).map((x) => x.grupoMonitor), filas: r.filter((x) => x.tipo === "fila").map((x) => x.grupoMonitor) };
+}
 
 const OUT = process.env.CAPTURAS || null;
 const ZONA = "America/Mexico_City";
@@ -212,6 +250,22 @@ try {
   assert.match(await page.locator("[data-agrupar-boton]").innerText(), /Agrupar: Año › Empleado$/);
   assert.deepEqual((await grupos(page)).map(([nv]) => nv), [0, 1, 1, 1, 0, 1, 1]);
 
+  // 6b) Colores del Monitor. Con Año → Empleado: círculos en gris neutro y encabezados sin punto.
+  assert.equal(await page.locator("tbody [data-punto-grupo]").count(), 0, "sin situación no hay puntos");
+  const neutros = await page.locator("tbody [data-avatar-grupo]").evaluateAll((els) => els.map((e) => e.dataset.avatarGrupo));
+  assert.equal(neutros.length, FILAS.length);
+  assert.ok(neutros.every((g) => g === "neutro"), "círculos en gris neutro");
+  // Situación de hoy → Empleado (con Hoy): punto del grupo y círculo del color de su grupo, iguales al Monitor.
+  await abrirAgrupar(page);
+  await page.getByRole("button", { name: "Sin agrupar", exact: true }).click();
+  for (const c of ["situacion", "empleado"]) await page.locator(`[data-agregar-nivel="${c}"]`).click();
+  await cerrarMenu(page);
+  await page.locator("tbody [data-punto-grupo]").first().waitFor({ timeout: 10000 });
+  const nPuntos = await revisarColores(page, "tbody", esperadoSituacion(["situacion", "empleado"]));
+  console.log(`  · colores del Monitor: ${nPuntos} encabezados con punto y ${FILAS.length} círculos con el color de su grupo`);
+  if (OUT) { await dormir(300); await page.screenshot({ path: `${OUT}/1440-situacion-colores.png`, fullPage: true }); }
+  await sinDesborde(page.locator("html"), "1440 situación con colores");
+
   // 7) Tabla paginada (10 por página): los grupos cuentan TODO el periodo, no la página.
   await abrirAgrupar(page);
   await page.getByRole("button", { name: "Sin agrupar" }).click();
@@ -265,6 +319,29 @@ try {
   await sinDesborde(pm.locator("html"), "página 390");
   await sinDesborde(pm.locator("body"), "body 390");
   if (OUT) await pm.screenshot({ path: `${OUT}/390-grupos.png` });
+  assert.ok((await pm.locator("[data-grupos-movil] [data-avatar-grupo]").evaluateAll((e) => e.map((x) => x.dataset.avatarGrupo))).every((g) => g === "neutro"),
+    "celular con Año → Empleado: círculos en gris neutro");
+  // Colores del Monitor en celular: Situación de hoy → Empleado.
+  await pm.getByRole("button", { name: /^Agrupar/ }).first().click();
+  await hoja.waitFor({ timeout: 15000 });
+  await dormir(400);
+  await hoja.getByRole("button", { name: "Sin agrupar", exact: true }).click();
+  for (const c of ["situacion", "empleado"]) await hoja.locator(`[data-agregar-nivel="${c}"]`).click();
+  await hoja.getByRole("button", { name: "Ver resultados" }).click();
+  await hoja.waitFor({ state: "detached", timeout: 10000 });
+  await pm.locator("[data-grupos-movil] [data-punto-grupo]").first().waitFor({ timeout: 10000 });
+  await revisarColores(pm, "[data-grupos-movil]", esperadoSituacion(["situacion", "empleado"]));
+  await sinDesborde(pm.locator("html"), "390 situación con colores");
+  if (OUT) await pm.screenshot({ path: `${OUT}/390-situacion-colores.png` });
+  // Vuelve a Año → Empleado para lo que sigue.
+  await pm.getByRole("button", { name: /^Agrupar/ }).first().click();
+  await hoja.waitFor({ timeout: 15000 });
+  await dormir(400);
+  await hoja.getByRole("button", { name: "Sin agrupar", exact: true }).click();
+  for (const c of ["anio", "empleado"]) await hoja.locator(`[data-agregar-nivel="${c}"]`).click();
+  await hoja.getByRole("button", { name: "Ver resultados" }).click();
+  await hoja.waitFor({ state: "detached", timeout: 10000 });
+  await pm.locator('[data-grupos-movil] [data-grupo="2026"]').waitFor({ timeout: 10000 });
   // Plegar en celular y quitar.
   await pm.locator('[data-grupos-movil] [data-grupo="2026"]').click();
   assert.equal(await pm.locator('[data-grupos-movil] [data-grupo="2026"]').getAttribute("aria-expanded"), "false");

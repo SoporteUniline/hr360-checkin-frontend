@@ -7,7 +7,7 @@ pantallas: [/panel/registro-asistencia]
 palabras: [asistencias, historial, registro de asistencia, exportar, excel, pdf, matriz, filtros, rango de fechas, agrupar, agrupar por niveles, por año, por mes, por empleado, columnas, vistas guardadas, presentes, ausencias, tardanzas]
 orden: 10
 actualizado: 2026-11-30
-fuentes: [src/app/panel/registro-asistencia/page.jsx, src/app/panel/registro-asistencia/ResumenAsistencia.jsx, src/app/panel/registro-asistencia/AsistenciaTable.jsx, src/app/panel/registro-asistencia/AsistenciaRow.jsx, src/app/panel/registro-asistencia/AsistenciaMatriz.jsx, src/app/panel/registro-asistencia/AsistenciaDataContainer.jsx, src/app/panel/registro-asistencia/MobileAsistenciaView.jsx, src/app/panel/registro-asistencia/AgruparNiveles.jsx, src/lib/asistencia/agruparNiveles.mjs, src/components/filtros/RangoFechasModal.jsx, src/components/tabla/VistasGuardadas.jsx, src/components/tabla/ColumnasSelector.jsx]
+fuentes: [src/app/panel/registro-asistencia/page.jsx, src/app/panel/registro-asistencia/ResumenAsistencia.jsx, src/app/panel/registro-asistencia/AsistenciaTable.jsx, src/app/panel/registro-asistencia/AsistenciaRow.jsx, src/app/panel/registro-asistencia/AsistenciaMatriz.jsx, src/app/panel/registro-asistencia/AsistenciaDataContainer.jsx, src/app/panel/registro-asistencia/MobileAsistenciaView.jsx, src/app/panel/registro-asistencia/AgruparNiveles.jsx, src/app/panel/monitor/comunes.jsx, src/lib/asistencia/agruparNiveles.mjs, src/components/filtros/RangoFechasModal.jsx, src/components/tabla/VistasGuardadas.jsx, src/components/tabla/ColumnasSelector.jsx]
 ---
 
 ## Para qué sirve
@@ -73,6 +73,7 @@ Puedes agrupar hasta en **tres niveles**, por ejemplo primero por **Año**, lueg
 
 Cada grupo muestra cuántos registros tiene y su **% de asistencia** (días que trabajó entre los días que tenía que venir; si nadie tenía que venir dice «Sin días laborables»). Las fechas van de la más reciente a la más antigua y los nombres en orden alfabético.
 
+- Con **Situación de hoy** se usan los colores del [Monitor](/ayuda/monitor/usar-el-monitor): un punto en cada grupo (rojo «Requieren atención», verde trabajando o en comida, gris azulado «Por entrar», gris claro «Ya salieron», violeta «No laboran hoy») y el círculo con las iniciales de cada persona del color de su grupo. Con otros campos el círculo va en gris.
 - La **flecha** de cada grupo lo pliega o despliega. Arriba de la tabla, **Plegar todo**, **Hasta …** (por ejemplo «Hasta Empleado») y **Desplegar todo** pliegan por nivel.
 - Se agrupa **todo el periodo**, aunque la tabla esté en páginas de 10: mientras se agrupa no hay páginas.
 - Tu elección se recuerda en ese navegador y también se guarda con **Guardar vista actual**.
