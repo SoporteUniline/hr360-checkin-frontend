@@ -106,6 +106,15 @@ export function textoPermisoHoras(p) {
   return conMotivo(p.inicio && p.fin ? `Permiso ${rangoHoras(p.inicio, p.fin)}` : "Permiso por horas", p.motivo);
 }
 
+// (30/11/2026) Monitor › Tabla: solo QUÉ ES y su horario; el motivo va aparte (ojo en la fila), pedido del dueño.
+const TIPO_CORTO = { llega_tarde: "Llega tarde", sale_antes: "Sale antes", sale_regresa: "Salida entre jornada" };
+export function textoPermisoCorto(p) {
+  const tipo = TIPO_CORTO[p.tipo] ?? "Permiso por horas";
+  if (p.tipo === "llega_tarde") return p.fin ? `${tipo} · ${hora12(p.fin)}` : tipo;
+  if (p.tipo === "sale_antes") return p.inicio ? `${tipo} · ${hora12(p.inicio)}` : tipo;
+  return p.inicio && p.fin ? `${tipo} · ${rangoHoras(p.inicio, p.fin)}` : tipo;
+}
+
 // La razón de la fila en una frase («Llegó 18 min tarde», «En comida 52 de 30 min»…) y su tono de color.
 export function razonMonitor(r) {
   const grupo = grupoMonitor(r);

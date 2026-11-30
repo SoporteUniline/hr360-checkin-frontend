@@ -10,7 +10,8 @@
 // Celular (< lg): la misma tabla se pinta como tarjetas (nombre arriba; qué pasa; horario y entrada abajo) bajo los
 // mismos encabezados de grupo, sin desplazamiento lateral. Entre lg y xl se oculta «Jornada» para que quepa.
 import { useMemo } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Eye } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import CeldaEditado, { crearFormateadorCambios } from "@/app/panel/registro-asistencia/CeldaEditado";
 import { NombreEmpleado } from "@/components/empleado/FichaEmpleado";
 import { entradaTabla, horarioVista, jornadaTabla, quePasaTabla } from "@/lib/asistencia/vistasMonitor.mjs";
@@ -113,6 +114,21 @@ function Renglon({ r, debe, onAbrirDia, formatear }) {
             <span data-chip-extra className={cn(CHIP_BASE, "font-medium", CHIP[q.extra.tono])}>
               {q.extra.texto}
             </span>
+          ) : null}
+          {/* (30/11/2026) El motivo no va en la frase: se lee en el ojo (al tocarlo no se abre el reloj del día). */}
+          {q.motivo ? (
+            <Popover>
+              <PopoverTrigger asChild>
+                <button type="button" data-ver-motivo aria-label={`Ver motivo de ${nombre}`}
+                  className="relative z-10 grid size-9 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600">
+                  <Eye className="size-[18px]" aria-hidden="true" />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent align="start" className="w-80 text-[15px]" onClick={(ev) => ev.stopPropagation()}>
+                <p className="text-[13px] font-semibold text-slate-500">Motivo</p>
+                <p data-motivo className="mt-1 leading-snug text-slate-900">{q.motivo}</p>
+              </PopoverContent>
+            </Popover>
           ) : null}
         </span>
       </td>

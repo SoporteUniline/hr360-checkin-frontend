@@ -318,7 +318,9 @@ try {
   // ——— Escritorio 1440 ———
   const { ctx, page } = await contexto({ width: 1440, height: 1100 });
   const vista = await abrirMonitor(page);
-  assert.match(await limpio(page.locator("h1").first().locator("..")), /^Monitor .* · 11:12 a\.m\. · se actualiza solo$/);
+  // (30/11/2026) Encabezado ADAMIA: título «Monitor» y debajo la fecha, la hora y «se actualiza solo».
+  assert.equal(await limpio(page.locator("h1").first()), "Monitor");
+  assert.match(await limpio(page.locator("main")), /Monitor .* · 11:12 a\.m\. · se actualiza solo/);
   assert.equal(await page.getByRole("link", { name: /Ver historial en Asistencias/ }).getAttribute("href"), "/panel/registro-asistencia");
 
   // Menú: «Monitor» arriba de «Asistencias» en Control de tiempo; el dashboard se llama «Resumen».
@@ -383,19 +385,26 @@ try {
     "Cristian Cano": "8:00 a.m.–5:00 p.m. | Entró 8:00 a.m. | En comida 67 de 60 min",
     "Nora Noche": "10:00 p.m.–6:00 a.m. | Entró 10:05 p.m. | Sin checar salida · debía salir hace 5 h 12 min",
     "Frida Serrano": "9:00 a.m.–6:00 p.m. | Entró 9:18 a.m. | Llegó 18 min tarde",
-    "Elena Mora": "9:00 a.m.–6:00 p.m. | Entró 10:40 a.m. | Permiso para llegar a las 10:30 a.m.",
-    "Bruno Ríos": "8:00 a.m.–5:00 p.m. | Checó 7:58 a.m. → 10:00 a.m. | Permiso 10:00 a.m.–12:00 p.m. · cita médica · salió 10:00 a.m.",
-    "Diego León": "12:00 a.m.–8:00 a.m. | Checó 12:16 a.m. → 7:23 a.m. | Permiso para salir a las 7:00 a.m. · salió 7:23 a.m. | Llegó tarde +16 min",
+    "Elena Mora": "9:00 a.m.–6:00 p.m. | Entró 10:40 a.m. | Llega tarde · 10:30 a.m.",
+    "Bruno Ríos": "8:00 a.m.–5:00 p.m. | Checó 7:58 a.m. → 10:00 a.m. | Salida entre jornada · 10:00 a.m.–12:00 p.m. · salió 10:00 a.m.",
+    "Diego León": "12:00 a.m.–8:00 a.m. | Checó 12:16 a.m. → 7:23 a.m. | Sale antes · 7:00 a.m. · salió 7:23 a.m. | Llegó tarde +16 min",
     "Lucía Torres": "Sin horario hoy | —Sin entrada | Vacaciones",
     "Gil Prueba": "Sin horario hoy | —Sin entrada | Día de Descanso",
     "Mónica Ruiz": "5:00 a.m.–11:00 a.m. | Entró 4:58 a.m. | En hora extra desde 11:00 a.m.",
-    "Mario Gómez": "8:00 a.m.–5:00 p.m. | Entró 7:51 a.m. | Saldrá 8:00 p.m. · 3 h extra · inventario",
+    "Mario Gómez": "8:00 a.m.–5:00 p.m. | Entró 7:51 a.m. | Saldrá 8:00 p.m. · 3 h extra",
     "Jesús Guzmán": "9:00 a.m.–6:00 p.m. | Entró 8:56 a.m. | A tiempo",
     "Ana López": "8:00 a.m.–5:00 p.m. | Entró 8:00 a.m. | En comida 12 de 60 min",
     "Beto Ruiz": "12:00 p.m.–8:00 p.m. | —Sin entrada | Entra 12:00 p.m. · en 48 min",
     "Sofía Méndez": "6:00 a.m.–11:00 a.m. | Checó 5:55 a.m. → 11:02 a.m. | Salió 11:02 a.m.",
   };
   for (const [nombre, texto] of Object.entries(esperados)) assert.equal(await textoRenglon(tabla, nombre), texto, nombre);
+  // (30/11/2026) El motivo no va en la frase: el ojo lo muestra y tocarlo NO abre el reloj del día.
+  const ojo = renglonDe(tabla, "Bruno Ríos").getByRole("button", { name: "Ver motivo de Bruno Ríos" });
+  await ojo.click();
+  await page.locator("[data-motivo]").filter({ hasText: "cita médica" }).waitFor();
+  assert.equal(await page.getByRole("dialog", { name: /Bruno Ríos/ }).count(), 0, "el ojo no abre el reloj del día");
+  await page.keyboard.press("Escape");
+  assert.equal(await renglonDe(tabla, "Jesús Guzmán").locator("[data-ver-motivo]").count(), 0, "sin motivo no hay ojo");
   // Nunca más de un chip secundario; la entrada tarde en naranja.
   assert.ok((await tabla.locator("[data-persona]").evaluateAll((ps) => ps.every((p) => p.querySelectorAll("[data-chip-extra]").length <= 1))));
   assert.equal(
