@@ -10,6 +10,10 @@
 // (≥ 44 px, sin desplazamiento lateral). Selector Tabla | Línea del día recordado al recargar; «tablero» o «lista»
 // guardados antes abren la Tabla. Línea del día: barra programada, tramos reales (trabajo, comida, se pasó, hora extra,
 // sin salida) y línea de «ahora» en su hora del eje; en celular el eje se desplaza dentro de su caja con el nombre fijo.
+// (30/11/2026) «Qué pasa» solo dice qué es y su horario; el motivo del permiso por horas o de la hora extra va en el ojo
+// (36 px en escritorio, 44 en celular, pegado a su chip, gris que se oscurece al pasar el mouse): no abre el reloj del
+// día (ni con un clic dentro), letra del motivo ≥ 15 px y la ventanita cabe en la pantalla (captura monitor-motivo-*).
+// En CI: paso «Monitor» de .github/workflows/ci-dev.yml.
 // Uso: npm run build && node scripts/verify-monitor.mjs   (CAPTURAS=carpeta para guardar capturas; ESCALA=2 para
 // capturas a doble densidad)
 import assert from "node:assert/strict";
@@ -87,6 +91,8 @@ const tramos = (lista, abierta = null, f = hoy) => ({
   asistencia: 1,
 });
 const enComida = (salida) => ({ salida: t(salida), regreso: null, minutos: null, minutos_programados: 60 });
+// El motivo largo del ejemplo del dueño (30/11/2026): va en el ojo, no en «Qué pasa».
+const MOTIVO_BRUNO = "Ingreso a laborar a las 8am y durante mi jornada laboral me ausentaré una hora aproximadamente";
 const RELLENO = ["Uno", "Dos", "Tres", "Cuatro", "Cinco", "Seis", "Siete"];
 function datos() {
   id = 0;
@@ -119,7 +125,7 @@ function datos() {
     reg("Lucía", "Torres", "Oficina", "09:00", "18:00", { tipo_registro_nombre: "Vacaciones" }),
     reg("Bruno", "Ríos", "Reparto", "08:00", "17:00", {
       ...tramos([["07:58", "10:00"]]),
-      permisos_horas_dia: [{ id: 2, tipo_horas: "sale_regresa", hora_inicio: "10:00", hora_fin: "12:00", motivo: "cita médica" }],
+      permisos_horas_dia: [{ id: 2, tipo_horas: "sale_regresa", hora_inicio: "10:00", hora_fin: "12:00", motivo: MOTIVO_BRUNO }],
     }),
     ...RELLENO.map((n) => reg("Paco", n, "Planta", "08:00", "17:00", tramos([], "07:55"))),
     reg("Mónica", "Ruiz", "Almacén", "05:00", "11:00", tramos([], "04:58")), // hora extra desde las 11:00
@@ -399,11 +405,54 @@ try {
   };
   for (const [nombre, texto] of Object.entries(esperados)) assert.equal(await textoRenglon(tabla, nombre), texto, nombre);
   // (30/11/2026) El motivo no va en la frase: el ojo lo muestra y tocarlo NO abre el reloj del día.
+  assert.ok(!Object.values(esperados).some((x) => x.includes("Ingreso a laborar")), "el motivo no va en «Qué pasa»");
   const ojo = renglonDe(tabla, "Bruno Ríos").getByRole("button", { name: "Ver motivo de Bruno Ríos" });
+  const revisarOjo = async (pg, boton, minimo) => {
+    const medidas = await boton.evaluate((b) => {
+      const r = b.getBoundingClientRect();
+      const chip = b.previousElementSibling.getBoundingClientRect();
+      return { w: r.width, h: r.height, centro: r.top + r.height / 2, centroChip: chip.top + chip.height / 2 };
+    });
+    assert.ok(medidas.w >= minimo && medidas.h >= minimo, `ojo ≥ ${minimo} px: ${JSON.stringify(medidas)}`);
+    // Pegado a su chip, en la misma línea (no cae solo en otra).
+    cerca(medidas.centro, medidas.centroChip, 3, "ojo en la línea de su chip");
+  };
+  await revisarOjo(page, ojo, 36);
+  // Ícono gris que se oscurece al pasar el mouse.
+  const colorOjo = () => ojo.evaluate((b) => getComputedStyle(b).color);
+  await page.mouse.move(0, 0);
+  const gris = await colorOjo();
+  await ojo.hover();
+  await dormir(250);
+  assert.notEqual(await colorOjo(), gris, "el ojo se oscurece al pasar el mouse");
   await ojo.click();
-  await page.locator("[data-motivo]").filter({ hasText: "cita médica" }).waitFor();
-  assert.equal(await page.getByRole("dialog", { name: /Bruno Ríos/ }).count(), 0, "el ojo no abre el reloj del día");
+  const motivo = page.locator("[data-motivo]");
+  await motivo.filter({ hasText: MOTIVO_BRUNO }).waitFor();
+  const revisarMotivo = async (pg) => {
+    const m = await motivo.evaluate((e) => {
+      const r = e.closest("[data-slot=popover-content]").getBoundingClientRect();
+      return { letra: parseFloat(getComputedStyle(e).fontSize), l: r.left, r: r.right, b: r.bottom, ancho: innerWidth, alto: innerHeight };
+    });
+    assert.ok(m.letra >= 15, `motivo ≥ 15 px: ${m.letra}`);
+    assert.ok(m.l >= 0 && m.r <= m.ancho && m.b <= m.alto, `la ventanita del motivo cabe en la pantalla: ${JSON.stringify(m)}`);
+    assert.equal(await pg.getByRole("dialog", { name: /Bruno Ríos/ }).count(), 0, "el ojo no abre el reloj del día");
+  };
+  await revisarMotivo(page);
+  if (capturas) {
+    await dormir(300);
+    await page.screenshot({ path: `${capturas}/monitor-motivo-1440.png` });
+  }
+  // Un clic dentro de la ventanita tampoco abre el reloj del día.
+  await motivo.click();
+  await dormir(300);
+  assert.equal(await page.getByRole("dialog", { name: /Bruno Ríos/ }).count(), 0, "clic en el motivo no abre el reloj del día");
   await page.keyboard.press("Escape");
+  await motivo.waitFor({ state: "detached" });
+  // Horas extra con motivo: también en el ojo.
+  await renglonDe(tabla, "Mario Gómez").getByRole("button", { name: "Ver motivo de Mario Gómez" }).click();
+  await motivo.filter({ hasText: /^inventario$/ }).waitFor();
+  await page.keyboard.press("Escape");
+  await motivo.waitFor({ state: "detached" });
   assert.equal(await renglonDe(tabla, "Jesús Guzmán").locator("[data-ver-motivo]").count(), 0, "sin motivo no hay ojo");
   // Nunca más de un chip secundario; la entrada tarde en naranja.
   assert.ok((await tabla.locator("[data-persona]").evaluateAll((ps) => ps.every((p) => p.querySelectorAll("[data-chip-extra]").length <= 1))));
@@ -437,11 +486,16 @@ try {
     await page.screenshot({ path: `${capturas}/monitor-tabla-1440.png`, fullPage: true });
   }
   // Renglones compactos (una o dos líneas) y nada fuera de su renglón.
-  const altos = await tabla.locator("[data-persona]").evaluateAll((ps) => ps.map((p) => Math.round(p.getBoundingClientRect().height)));
-  assert.ok(
-    // Hasta 3 líneas: la frase más larga (permiso + hora de salida) con su chip, ya con la columna «Editado».
-    altos.every((h) => h >= 44 && h <= 100),
-    `renglones compactos: ${altos.join(",")}`
+  const altos = await tabla
+    .locator("[data-persona]")
+    .evaluateAll((ps) => ps.map((p) => [p.dataset.persona, Math.round(p.getBoundingClientRect().height)]));
+  const fueraDeAlto = altos.filter(([, h]) => h < 44 || h > 100);
+  assert.deepEqual(
+    // Hasta 3 líneas: la frase más larga (permiso + hora de salida) con su chip, ya con la columna «Editado». (30/11/2026)
+    // Medía 107 px porque el ojo del motivo caía solo en una tercera línea; ahora va pegado a su chip (65 px).
+    fueraDeAlto,
+    [],
+    `renglones compactos: ${altos.map(([n, h]) => `${n} ${h}`).join(", ")}`
   );
   assert.deepEqual(await fueraDeFila(tabla), [], "renglones sin desborde a 1440");
   assert.ok(await sinDesborde(page), "Monitor 1440 sin desborde");
@@ -685,6 +739,28 @@ try {
   assert.equal(await limpio(renglonDe(tablaM, "Rosa Pérez").locator("[data-entrada]")), "Checó 7:00 a.m. → 10:30 a.m.");
   assert.equal(await renglonDe(tablaM, "Armando González").locator("[data-jornada]").isVisible(), false, "jornada solo en escritorio");
   if (capturas) await m.screenshot({ path: `${capturas}/monitor-tabla-390.png` });
+  // El ojo del motivo en celular: ≥ 44 px, se toca sin abrir el día y la ventanita no sale de la pantalla.
+  const ojoM = renglonDe(tablaM, "Bruno Ríos").getByRole("button", { name: "Ver motivo de Bruno Ríos" });
+  await ojoM.scrollIntoViewIfNeeded();
+  await revisarOjo(m, ojoM, 44);
+  await ojoM.tap();
+  const motivoM = m.locator("[data-motivo]");
+  await motivoM.filter({ hasText: MOTIVO_BRUNO }).waitFor();
+  {
+    const mm = await motivoM.evaluate((e) => {
+      const r = e.closest("[data-slot=popover-content]").getBoundingClientRect();
+      return { letra: parseFloat(getComputedStyle(e).fontSize), l: r.left, r: r.right, ancho: innerWidth };
+    });
+    assert.ok(mm.letra >= 15 && mm.l >= 8 && mm.r <= mm.ancho - 8, `motivo en celular dentro de la pantalla: ${JSON.stringify(mm)}`);
+  }
+  assert.equal(await m.getByRole("dialog", { name: /Bruno Ríos/ }).count(), 0, "el ojo no abre el día en celular");
+  if (capturas) {
+    await dormir(300);
+    await m.screenshot({ path: `${capturas}/monitor-motivo-390.png` });
+  }
+  await m.keyboard.press("Escape");
+  await motivoM.waitFor({ state: "detached" });
+  assert.ok(await sinDesborde(m), "sin desborde tras abrir el motivo");
   const verDia = tablaM.getByRole("button", { name: /^Ver día de Alondra Munguía/ });
   await verDia.tap();
   await m.getByRole("dialog", { name: /Alondra Munguía/ }).waitFor({ timeout: 15000 });
@@ -792,7 +868,7 @@ try {
   console.log(
     "OK Monitor: /panel/monitor, menú, 7 contadores con pie y alerta roja, contador = filtro (otra vez lo quita), " +
       "Tabla por defecto (encabezados de columna, 6 grupos con su número, horario, entrada → salida, una frase y a lo más un chip, " +
-      "jornada con barra, texto ≥ 13 px, renglón entero → reloj del día con clic y teclado), búsqueda y área, " +
+      "motivo en el ojo (36/44 px, no abre el día, cabe en pantalla), jornada con barra, texto ≥ 13 px, renglón entero → reloj del día con clic y teclado), búsqueda y área, " +
       "Reloj checador (escritorio y celular 44 px) → reloj de la empresa, Asistencias en Registros › Tabla sin «En vivo», ?vista=envivo → Monitor, " +
       "celular: tarjetas bajo los mismos grupos (≥ 44 px, sin desplazamiento lateral), Tabla | Matriz, " +
       "selector Tabla | Línea del día recordado al recargar, «tablero»/«lista» guardados → Tabla, Línea (programada, tramos y ahora " +

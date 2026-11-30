@@ -33,11 +33,56 @@ const COLUMNAS = 7;
 // Igual que la columna «Editado» de Asistencias: «Sí» abre qué cambió, quién y cuándo.
 const editadoDe = (reg) => Boolean(Number(reg?.correccion)) || (Number(reg?.checadas_corregidas) || 0) > 0;
 
+// (30/11/2026) El motivo del permiso por horas o de la hora extra no va en la frase (pedido del dueño): se lee en este
+// ojo. Botón de solo ícono del sistema de diseño (size-icono: 36 px en escritorio, 44 en celular), gris que se oscurece al
+// pasar el mouse; el motivo a 16 px y la ventanita nunca sale de la pantalla (16 px de margen). Tocarlo, o tocar dentro
+// de la ventanita, NO abre el reloj del día.
+function OjoMotivo({ nombre, motivo }) {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          data-ver-motivo
+          aria-label={`Ver motivo de ${nombre}`}
+          title="Ver motivo"
+          className="relative z-10 -my-1 grid size-icono shrink-0 place-items-center rounded-[10px] text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600"
+        >
+          <Eye className="size-5" aria-hidden="true" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        collisionPadding={16}
+        className="w-80 max-w-[calc(100vw-32px)] rounded-[12px] border border-slate-200 bg-white p-4 shadow-xl"
+        // El contenido vive en un portal, pero React propaga el clic al renglón: sin esto abriría el reloj del día.
+        onClick={(ev) => ev.stopPropagation()}
+      >
+        <p className="text-[14px] font-semibold text-slate-600">Motivo</p>
+        <p data-motivo className="mt-1 whitespace-pre-wrap break-words text-[16px] leading-relaxed text-slate-900">
+          {motivo}
+        </p>
+      </PopoverContent>
+    </Popover>
+  );
+}
+// El ojo va pegado a su chip (el último que se muestra) para que no caiga solo en otra línea.
+const conOjo = (chip, ojo) =>
+  ojo ? (
+    <span className="flex max-w-full items-center gap-1">
+      {chip}
+      {ojo}
+    </span>
+  ) : (
+    chip
+  );
+
 function Renglon({ r, debe, onAbrirDia, formatear }) {
   const reg = r.dia.registro;
   const nombre = nombreDe(reg);
   const area = areaDe(reg);
   const q = quePasaTabla(r, { debe });
+  const ojo = q.motivo ? <OjoMotivo nombre={nombre} motivo={q.motivo} /> : null;
   const e = entradaTabla(r);
   const j = jornadaTabla(r);
   const avance = j?.avance != null ? Math.round(j.avance * 100) : null;
@@ -107,29 +152,20 @@ function Renglon({ r, debe, onAbrirDia, formatear }) {
       </td>
       <td data-que-pasa className={cn("order-2 mt-1.5 block basis-full p-0 lg:mt-0", celda)}>
         <span className="flex flex-wrap items-center gap-1.5">
-          <span data-frase className={cn(CHIP_BASE, CHIP[q.tono])}>
-            {q.texto}
-          </span>
-          {q.extra ? (
-            <span data-chip-extra className={cn(CHIP_BASE, "font-medium", CHIP[q.extra.tono])}>
-              {q.extra.texto}
-            </span>
-          ) : null}
-          {/* (30/11/2026) El motivo no va en la frase: se lee en el ojo (al tocarlo no se abre el reloj del día). */}
-          {q.motivo ? (
-            <Popover>
-              <PopoverTrigger asChild>
-                <button type="button" data-ver-motivo aria-label={`Ver motivo de ${nombre}`}
-                  className="relative z-10 grid size-9 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600">
-                  <Eye className="size-[18px]" aria-hidden="true" />
-                </button>
-              </PopoverTrigger>
-              <PopoverContent align="start" className="w-80 text-[15px]" onClick={(ev) => ev.stopPropagation()}>
-                <p className="text-[13px] font-semibold text-slate-500">Motivo</p>
-                <p data-motivo className="mt-1 leading-snug text-slate-900">{q.motivo}</p>
-              </PopoverContent>
-            </Popover>
-          ) : null}
+          {conOjo(
+            <span data-frase className={cn(CHIP_BASE, CHIP[q.tono])}>
+              {q.texto}
+            </span>,
+            !q.extra && ojo
+          )}
+          {q.extra
+            ? conOjo(
+                <span data-chip-extra className={cn(CHIP_BASE, "font-medium", CHIP[q.extra.tono])}>
+                  {q.extra.texto}
+                </span>,
+                ojo
+              )
+            : null}
         </span>
       </td>
       <td data-jornada className={cn("hidden", celda, "lg:hidden xl:table-cell")}>

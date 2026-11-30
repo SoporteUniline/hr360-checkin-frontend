@@ -65,10 +65,17 @@ En «Requiere atención»: faltó → no ha llegado → salió antes → se pas�
   sin entrada (`entradaTabla`).
 - **Qué pasa:** UNA frase con su color (`quePasaTabla` sobre `razonMonitor`): «Llegó 18 min tarde», «No ha llegado ·
   debía entrar hace 2 h 12 min», «En comida 67 de 60 min», «Sin checar salida · debía salir hace 5 h 12 min», «En hora
-  extra desde 11:00 a.m.», «Saldrá 8:00 p.m. · 3 h extra · inventario», «Permiso 10:00 a.m.–12:00 p.m. · cita médica ·
-  salió 10:00 a.m.», «A tiempo», «Entra 12:00 p.m. · en 48 min», «Vacaciones»… Permisos en violeta (como su contador).
-  A lo más **un** chip secundario, el primero que aplique: «Llegó tarde +N» (si la frase no lo dice), el permiso por
-  horas (si la persona está en otro grupo) o «Debe N» (cuenta de horas).
+  extra desde 11:00 a.m.», «Saldrá 8:00 p.m. · 3 h extra», «Salida entre jornada · 10:00 a.m.–12:00 p.m. · salió 10:00
+  a.m.», «Llega tarde · 10:30 a.m.», «Sale antes · 4:00 p.m.», «A tiempo», «Entra 12:00 p.m. · en 48 min»,
+  «Vacaciones»… Permisos en violeta (como su contador). A lo más **un** chip secundario, el primero que aplique: «Llegó
+  tarde +N» (si la frase no lo dice), el permiso por horas (si la persona está en otro grupo, también corto) o «Debe N»
+  (cuenta de horas).
+- **Motivo en el ojo (30/11/2026, pedido del dueño: «solo quiero ver qué es… y un ojito para ver el motivo»):** el
+  motivo del permiso por horas o de las horas extra ya no va en la frase (`textoPermisoCorto`, campo `motivo` de
+  `quePasaTabla`). Si hay motivo, un ojo pegado al último chip (`size-icono`: 36 px en escritorio, 44 en celular; gris
+  que se oscurece al pasar el mouse) abre una ventanita «Motivo» con el texto a 16 px, a lo más 320 px de ancho y 16 px
+  de margen con la orilla de la pantalla. Tocar el ojo o la ventanita **no** abre el reloj del día. La Línea del día no
+  mostraba el motivo (su chip es el estado), así que no cambió.
 - **Jornada** (desde 1280 px): «3 h 21 de 8 h» y barra (azul en jornada, violeta en hora extra, gris si ya salió).
 - **›** y todo el renglón abren el reloj del día (`RelojDiaDialog`): clic en cualquier parte del renglón (salvo el
   nombre) y, con teclado o lector de pantalla, el botón «Ver día de <nombre> · <qué pasa>».
@@ -127,8 +134,10 @@ tolerancia de salida; lo trabajado del tramo abierto tras varios tramos no se cu
   (encabezados, 6 grupos con su número y personas, horario | entrada | frase | chip de cada renglón, jornada, texto ≥ 13
   px, renglón → reloj del día con clic y con teclado), búsqueda y área, celular en tarjetas (≥ 44 px, a todo el ancho,
   sin desplazamiento lateral), «tablero»/«lista» guardados abren la Tabla, Línea del día (orden, eje, tramos, ahora,
-  celular), sin desborde a 1440 y 390. Capturas con `CAPTURAS=carpeta` (y `ESCALA=2`): `monitor-tabla-*.png`,
-  `monitor-linea-*.png`.
+  celular), el ojo del motivo (36/44 px, pegado a su chip, no abre el día, ventanita dentro de la pantalla, letra ≥ 15
+  px, también en horas extra), sin desborde a 1440 y 390. En CI desde el 30/11/2026 (paso «Monitor» de
+  `ci-dev.yml`). Capturas con `CAPTURAS=carpeta` (y `ESCALA=2`): `monitor-tabla-*.png`, `monitor-linea-*.png`,
+  `monitor-motivo-1440.png` y `monitor-motivo-390.png` (ventanita abierta).
 
 ## Hidratación de la fecha y hora del encabezado (INC-006)
 Abrir `/panel/monitor` directo (recargar) daba React #418: el servidor pintaba su hora y el navegador otra. La fecha y
