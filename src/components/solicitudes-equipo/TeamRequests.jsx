@@ -45,7 +45,8 @@ import {
   teamFetcher,
 } from "./shared";
 
-const solicitudesApi = demoCompartida ? rutaDeInstancia("/api/solicitudes-equipo") : "/internal/solicitudes-equipo";
+const rutaSolicitudes = "/internal/solicitudes-equipo";
+const solicitudesApi = demoCompartida ? rutaDeInstancia(rutaSolicitudes) : rutaSolicitudes;
 
 export default function TeamRequests() {
   const { dataUser, isAuthChecked, isLoggedIn } = useAuth();

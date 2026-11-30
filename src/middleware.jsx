@@ -44,7 +44,7 @@ async function middlewareDemo(request) {
   };
   if ((process.env.NODE_ENV === "development" && ruta === "/_next/webpack-hmr") || ruta.startsWith("/_next/static/") || /^\/(?:assets|images|img)\/[\w/.-]+\.(?:png|jpg|jpeg|webp|svg|gif|ico)$/i.test(ruta) || ruta === "/favicon.ico") return NextResponse.next();
   if (ruta === "/" || ruta === "/panel") return redirigir(ruta === "/" ? "/demo" : inicioDemo);
-  if (ruta.startsWith("/demo/api/") || ruta === "/demo/entrar" || ruta === "/demo/salir" || ruta === "/demo/identidad" || /^\/api\/solicitudes-equipo(?:\/\d+)?$/.test(ruta)) return NextResponse.next();
+  if (ruta.startsWith("/demo/api/") || ruta === "/demo/entrar" || ruta === "/demo/salir" || ruta === "/demo/identidad" || /^\/internal\/solicitudes-equipo(?:\/\d+)?$/.test(ruta)) return NextResponse.next();
 
   const respuesta = NextResponse.next();
   respuesta.headers.set("Content-Security-Policy", [

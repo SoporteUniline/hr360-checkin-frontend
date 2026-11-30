@@ -46,7 +46,6 @@ const nextConfig = {
   // El proxy de dev reserva /api/* para el backend anterior. Este alias llega
   // a Next y conserva los handlers y su autenticación en src/app/api.
   async rewrites() {
-    if (compartida) return [];
     const internas = [
       {
         source: "/internal/offline-clock/sync",
@@ -67,6 +66,7 @@ const nextConfig = {
         destination: "/api/solicitudes-equipo/:path*",
       },
     ];
+    if (compartida) return internas.filter(({ source }) => source.startsWith("/internal/solicitudes-equipo/"));
     if (!demoBasePath) return internas;
     return {
       beforeFiles: [{ source: "/demo", destination: "/demo/entrar" }],
