@@ -381,9 +381,9 @@ export default function ContratosTable({
           <tbody>
             {displayedRows.map((c) => {
               const href = "/panel/contratos/" + (c.id || c.id_contrato);
-              const abrir = (texto, className) => onView
+              const abrir = (texto, className, marcaFolio = false) => onView
                 ? <button type="button" onClick={() => onView(c)} className={className}>{texto}</button>
-                : <Link href={href} className={className} data-abrir-contrato={c.id || c.id_contrato}>{texto}</Link>;
+                : <Link href={href} className={className} data-abrir-contrato={marcaFolio ? c.id || c.id_contrato : undefined}>{texto}</Link>;
               const vigenciaNodo =
                 c.tipo_contrato === "indefinido" || !c.fecha_fin ? (
                   <span className="text-xs text-muted-foreground">
@@ -402,7 +402,7 @@ export default function ContratosTable({
                 >
                   {/* (27/11/2026) La fila abre la vista de detalle (/panel/contratos/[id]); el resto de acciones, en el menú. */}
                   <td className="px-3 py-3 font-semibold">
-                    {abrir(c.folio || c.id, "inline-flex min-h-12 items-center text-[#1E40C4] underline-offset-2 hover:underline")}
+                    {abrir(c.folio || c.id, "inline-flex min-h-12 items-center text-[#1E40C4] underline-offset-2 hover:underline", true)}
                   </td>
                   <td className="px-3 py-3">
                     {abrir(c.nombre_empleado || c.empleado_nombre || c.nombreEmpleado, "font-semibold text-gray-900 hover:underline")}
