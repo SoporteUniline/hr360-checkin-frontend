@@ -24,7 +24,8 @@ jobs:
           node-version: "20"
           cache: npm
       - run: npm ci
-      - run: node --test scripts/test-demo-compartida.mjs
+      - run: node --test scripts/test-demo-compartida.mjs scripts/test-rutas-internas.mjs
+      - run: node scripts/candado-diseno.mjs
       - name: Build demo image
         run: |
           docker build -t adamia-demo-frontend \

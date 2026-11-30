@@ -942,7 +942,7 @@ export default function ContratoViewDialog({ open, setOpen, item }) {
               }
             }}
             disabled={isPreparingPrint}
-            className="bg-[#2563EB] hover:bg-[#1d4ed8] text-white gap-2"
+            className="gap-2"
           >
             {isPreparingPrint ? (
               <Loader2 className="h-4 w-4 animate-spin" />
