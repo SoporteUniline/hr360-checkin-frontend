@@ -27,7 +27,7 @@ import { EncabezadoPagina, EtiquetaEstado } from "@/components/formulario";
 import { NombreEmpleado } from "@/components/empleado/FichaEmpleado";
 import { fetcherWithToken } from "@/lib/fetcher";
 import { formatDateDMY, formatDateDMYTime } from "@/lib/formatDate";
-import { permisosApi } from "@/lib/permisosApi";
+import { permisosApi, rutaFestivosPermisos } from "@/lib/permisosApi";
 import { calcDiasTotalesYHabiles } from "@/lib/permisosDias";
 import { HORAS_TXT, goceDe } from "@/lib/asistencia/tiposGoce.mjs";
 import { horarioPermiso } from "@/lib/asistencia/permisoHoras.mjs";
@@ -63,7 +63,7 @@ export default function DetallePermiso({ id }) {
   const { empresaData, logoDataUrl } = useMarcaPermiso(p, dataUser);
 
   // Festivos de la empresa del permiso (los días hábiles, igual que la tabla y el PDF).
-  const { data: festivosResp } = useSWR(p?.id_empresa ? `/checador/holidays/${p.id_empresa}?page=1&limit=5000&filter=` : null, fetcherWithToken);
+  const { data: festivosResp } = useSWR(p?.id_empresa ? rutaFestivosPermisos(p.id_empresa) : null, fetcherWithToken);
   const festivosSet = useMemo(() => new Set((festivosResp?.festivos || []).filter((x) => x?.fecha).map((x) => String(x.fecha).slice(0, 10))), [festivosResp]);
   const esVacaciones = /vacacion/i.test(String(p?.tipo_permiso_nombre ?? ""));
   // Saldo de vacaciones (si el permiso es de vacaciones): el mismo endpoint que usa la app del jefe.

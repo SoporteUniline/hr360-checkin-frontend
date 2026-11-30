@@ -17,7 +17,7 @@ import useSWR from "swr";
 import Cookies from "js-cookie";
 import { useSnackbar } from "notistack";
 import axios from "@/lib/axios";
-import { fetcherWithToken } from "@/lib/fetcher";
+import { cargarListadoEmpleados, fetcherWithToken } from "@/lib/fetcher";
 import { permisosApi } from "@/lib/permisosApi";
 import { hhmm } from "@/lib/fechaHora.mjs";
 import { tipoHorasDe } from "@/lib/asistencia/tiposGoce.mjs";
@@ -109,12 +109,10 @@ export default function usePermisoFormulario({ editItem = null, idEmpresa = "all
 
     (async () => {
       try {
-        const token = Cookies.get("token");
-        const res = await axios.get(
+        const respuesta = await cargarListadoEmpleados(
           `/checador/empleados/activos?empresa=${idEmpresaSeleccionada}&page=1&limit=1000`,
-          { headers: { Authorization: `Bearer ${token}` } },
         );
-        const list = Array.isArray(res.data?.data) ? res.data.data : [];
+        const list = Array.isArray(respuesta?.data) ? respuesta.data : [];
         const mapped = list.map((e) => ({
           id: String(e.id_empleado),
           nombre: [e.nombre, e.apellido_paterno, e.apellido_materno]
