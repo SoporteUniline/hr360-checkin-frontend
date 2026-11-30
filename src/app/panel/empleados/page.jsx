@@ -95,7 +95,7 @@ export default function RegistroEmpleados() {
   // al nuevo límite.
   useEffect(() => {
     setPage(1);
-    setLimit(isMobile ? 500 : 10);
+    setLimit(isMobile ? (demoCompartida ? 100 : 500) : 10);
   }, [isMobile]);
 
   const { dataUser } = useAuth();
