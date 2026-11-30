@@ -7,6 +7,7 @@ import {
   nombreArchivoReporte, rangoCorto, sinEmojis, textoAlcance, textoRango, textoSeleccionPersonas, totalesReporte,
 } from "../src/lib/reporte-horas/reporte.mjs";
 import { reportes } from "./fixtures/reporte-horas-datos.mjs";
+import { diaParaCorregir, etiquetaCorregir } from "../src/lib/reporte-horas/corregirDia.mjs";
 
 test("rango en palabras para el encabezado y corto para el filtro de fechas", () => {
   assert.equal(textoRango("2027-01-18", "2027-01-24"), "Del 18 al 24 de enero de 2027");
@@ -100,4 +101,23 @@ test("nombres de archivo y fecha de siempre (movidos de la página)", () => {
   assert.equal(humanDate("2027-01-18"), "18/01/2027");
   assert.equal(nombreArchivoReporte(reportes, "2027-01-01", "2027-01-25", "xls"), "Reporte-horas-2027-01-01-al-2027-01-25.xls");
   assert.equal(nombreArchivoReporte([reportes[0]], "2027-01-01", "2027-01-25", "pdf"), "Reporte-horas-Emp-200-2027-01-01-al-2027-01-25.pdf");
+});
+
+// (30/11/2026) Corregir un día desde la hoja «día por día»: src/lib/reporte-horas/corregirDia.mjs.
+
+test("día para corregir: persona, empresa y fecha del reporte (o la empresa de la sesión)", () => {
+  assert.deepEqual(diaParaCorregir(reportes[0], "2027-01-18"), { idEmpresa: 10, idEmpleado: 200, nombre: "Persona Uno Demo", fecha: "2027-01-18" });
+  assert.deepEqual(diaParaCorregir(reportes[0], "2027-01-18 08:00:00", 3).fecha, "2027-01-18");
+  const sinEmpresa = { empleado: { id_empleado: "7", nombre_empleado: " Ana Torres " } };
+  assert.deepEqual(diaParaCorregir(sinEmpresa, "2027-01-20", "4"), { idEmpresa: 4, idEmpleado: 7, nombre: "Ana Torres", fecha: "2027-01-20" });
+  assert.equal(diaParaCorregir(sinEmpresa, "2027-01-20"), null, "sin empresa no se puede buscar la asistencia");
+  assert.equal(diaParaCorregir({ empleado: { id_empresa: 10 } }, "2027-01-20"), null, "sin persona");
+  assert.equal(diaParaCorregir(reportes[0], ""), null, "sin fecha");
+  assert.equal(diaParaCorregir(reportes[0], "ayer"), null, "fecha inválida");
+  assert.equal(diaParaCorregir(null, "2027-01-20"), null);
+});
+
+test("etiqueta del botón accesible: «Corregir <día> de <persona>»", () => {
+  assert.equal(etiquetaCorregir("2027-01-18", "Persona Uno Demo"), "Corregir Lun 18 ene de Persona Uno Demo");
+  assert.equal(etiquetaCorregir("2027-01-24", ""), "Corregir Dom 24 ene");
 });

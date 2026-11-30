@@ -9,7 +9,11 @@
 // Piezas: useReporteHoras.js (datos), FiltrosReporte, TarjetasTotales, TablaResumen + HojaDiaPorDia, SelectorPersonas,
 // ResumenLey (reglas de la ley y Chip), exportarExcel.js y exportarPdf.js (movidos tal cual), reglas puras en
 // src/lib/reporte-horas/reporte.mjs. Prueba en navegador: scripts/verify-reporte-horas.mjs.
-import { useEffect, useMemo, useState } from "react";
+// (30/11/2026) Tocar un día de la hoja «día por día» abre el reloj de ese día de esa persona (EditarDiaAsistencia, la
+// misma ventana de Asistencias, el Monitor y Nómina); al guardar, el reporte se vuelve a pedir de inmediato
+// (recargar()) sin cerrar la hoja abierta. Quién puede corregir y el candado de nómina autorizada los decide el servidor
+// al abrir y al guardar (permitirEdicion + bloqueoNomina), igual que en Asistencias; la ventana muestra su mensaje.
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { FileDown, FileSpreadsheet, Loader2 } from "lucide-react";
 import { useSnackbar } from "notistack";
 import { Button } from "@/components/ui/button";
@@ -18,6 +22,8 @@ import RangoFechasModal from "@/components/filtros/RangoFechasModal";
 import AccesosRapidos from "@/components/AccesosRapidos";
 import useUnidadesNegocio from "@/hooks/useUnidadesNegocio";
 import { useAuth } from "@/context/AuthContext";
+import EditarDiaAsistencia from "@/app/panel/registro-asistencia/EditarDiaAsistencia";
+import { diaParaCorregir } from "@/lib/reporte-horas/corregirDia.mjs";
 import { fmtDate, rangoCorto, textoAlcance, textoSeleccionPersonas, totalesReporte } from "@/lib/reporte-horas/reporte.mjs";
 import { usePersonasReporte, useReporteHoras } from "./useReporteHoras";
 import FiltrosReporte from "./FiltrosReporte";
@@ -81,12 +87,21 @@ export default function ReporteHorasPage() {
 
   // Reporte en tiempo real: las personas elegidas o, si no hay, todas las del filtro.
   const idsParaReporte = (empleadoIds.length ? empleadoIds : empleadosFiltrados.map((e) => String(e.id_empleado))).join(",");
-  const { reportes, cargando } = useReporteHoras({ ids: idsParaReporte, fechaInicio, fechaFin, enqueueSnackbar });
+  const { reportes, cargando, recargar } = useReporteHoras({ ids: idsParaReporte, fechaInicio, fechaFin, enqueueSnackbar });
   // Ya cargaron las personas y ninguna cumple el filtro: no se muestra un reporte viejo.
   const sinPersonas = !cargandoPersonas && empleados.length > 0 && !idsParaReporte;
   const lista = useMemo(() => (sinPersonas ? [] : reportes ?? []), [sinPersonas, reportes]);
   const hayDatos = lista.length > 0;
   const totales = useMemo(() => totalesReporte(lista), [lista]);
+
+  // El día que se está corrigiendo en el reloj: { idEmpresa, idEmpleado, nombre, fecha } o null.
+  const [diaACorregir, setDiaACorregir] = useState(null);
+  const idEmpresaSesion = dataUser?.id_empresa;
+  const abrirDia = useCallback((reporte, fecha) => {
+    const dia = diaParaCorregir(reporte, fecha, idEmpresaSesion);
+    if (dia) setDiaACorregir(dia);
+    else enqueueSnackbar("No se pudo abrir ese día: falta saber de qué persona o empresa es.", { variant: "error" });
+  }, [idEmpresaSesion, enqueueSnackbar]);
 
   const exportar = (fn, datos) => fn({ reportes: datos, fechaInicio, fechaFin, enqueueSnackbar, setExporting });
   // Asistencias › Registros con el periodo del reporte: ahí se autorizan las horas extra (reloj de cada fila).
@@ -157,7 +172,7 @@ export default function ReporteHorasPage() {
               </Nota>
             ) : null}
             <TablaResumen reportes={lista} rapido={rapido} alCambiarRapido={setRapido} exportando={exporting !== null}
-              alPdfPersona={(r) => exportar(exportarPdf, [r])} />
+              alPdfPersona={(r) => exportar(exportarPdf, [r])} alCorregirDia={abrirDia} />
           </>
         ) : (
           <div className="flex flex-col items-center gap-1 rounded-[20px] border border-borde px-6 py-14 text-center" data-reporte-vacio>
@@ -186,6 +201,16 @@ export default function ReporteHorasPage() {
           setFechaFin(fin);
         }}
       />
+
+      {diaACorregir ? (
+        <EditarDiaAsistencia
+          {...diaACorregir}
+          onCerrar={(huboCambios) => {
+            setDiaACorregir(null);
+            if (huboCambios) recargar();
+          }}
+        />
+      ) : null}
 
       {exporting ? (
         <div className="fixed inset-0 z-[100] grid place-items-center bg-black/40" role="alertdialog" aria-live="assertive" aria-label="Generando archivo">

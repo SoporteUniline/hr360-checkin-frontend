@@ -5,31 +5,48 @@
 // una tras otra: las firmas quedan solo en el PDF («PDF de su hoja para firmar» usa la misma exportación de siempre con
 // solo esta persona). Los días se agrupan por semana con su subtotal (texto de antes) y el aviso de días medidos con
 // el horario actual se conserva en ámbar arriba de la tabla.
+// (30/11/2026, pedido del dueño) Cada día se puede tocar (todo el renglón, cursor de mano y fondo azul claro al pasar) y
+// abre el reloj de ese día de esa persona para corregirlo. Para teclado y lector de pantalla, el día es un botón
+// «Corregir Lun 18 ene de <persona>». Sin `alCorregirDia` los días se ven como antes (no se tocan).
 import { Fragment } from "react";
-import { FileDown } from "lucide-react";
+import { FileDown, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Nota } from "@/components/formulario";
 import { formatearMinutos } from "@/lib/asistencia/jornada.mjs";
 import { lineasHorasExtra, totalDelDia } from "@/lib/asistencia/horasExtraReporte.mjs";
 import { textoComida } from "@/lib/reporte/comida.mjs";
 import { comidaDelDia, consolidarDia, diaCorto, estadoDia, humanDate, sinEmojis } from "@/lib/reporte-horas/reporte.mjs";
+import { etiquetaCorregir } from "@/lib/reporte-horas/corregirDia.mjs";
 import { Chip } from "./ResumenLey";
 
 const hora = (iso) => (iso ? new Date(iso).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" }) : "—");
 const TH = "px-3.5 py-3 text-left font-semibold whitespace-nowrap text-texto-apagado";
 const TD = "border-t border-[#EEF0F5] px-3.5 py-3 align-middle";
+// Renglón que se toca: mano y fondo azul claro (#F5F8FF) al pasar; el aro de foco lo pone el botón del día.
+const TOCABLE = "cursor-pointer transition-colors hover:bg-[#F5F8FF]";
 
-function Dia({ d, conLey, columnas }) {
+function Dia({ d, conLey, columnas, nombre, alCorregir }) {
   const { primeraEntrada, ultimaSalida, totalHorasTrabajadas } = consolidarDia(d);
   const comida = comidaDelDia(d.comida);
   const estado = estadoDia(d.estado);
   const motivo = sinEmojis(d.motivo);
   const checadas = Array.isArray(d.movimientos) && d.movimientos.length > 1 ? d.movimientos.filter((m) => m.entrada && m.salida) : [];
   const extra = lineasHorasExtra(d);
+  const tocable = alCorregir ? { onClick: () => alCorregir(d.fecha), className: TOCABLE } : {};
   return (
     <>
-      <tr data-dia={d.fecha}>
-        <td className={`${TD} whitespace-nowrap pl-[18px]`} title={humanDate(d.fecha)}>{diaCorto(d.fecha)}</td>
+      <tr data-dia={d.fecha} data-corregible={alCorregir ? "true" : undefined} {...tocable}>
+        <td className={`${TD} whitespace-nowrap pl-[18px]`} title={humanDate(d.fecha)}>
+          {alCorregir ? (
+            // El clic del botón no sube al renglón (abriría dos veces).
+            <button type="button" data-corregir-dia={d.fecha} aria-label={etiquetaCorregir(d.fecha, nombre)}
+              onClick={(e) => { e.stopPropagation(); alCorregir(d.fecha); }}
+              className="-mx-1.5 -my-1 inline-flex min-h-9 items-center gap-1.5 rounded-lg px-1.5 py-1 font-semibold text-brand underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40">
+              {diaCorto(d.fecha)}
+              <Pencil aria-hidden="true" className="size-4" />
+            </button>
+          ) : diaCorto(d.fecha)}
+        </td>
         <td className={`${TD} whitespace-nowrap tabular-nums`}>{hora(primeraEntrada)}</td>
         <td className={`${TD} whitespace-nowrap tabular-nums`}>{hora(ultimaSalida)}</td>
         <td className={`${TD} text-right font-bold tabular-nums`}>{totalDelDia(d, totalHorasTrabajadas) || "0:00"}</td>
@@ -63,7 +80,7 @@ function Dia({ d, conLey, columnas }) {
         ) : null}
       </tr>
       {checadas.length || extra.length ? (
-        <tr data-detalle-dia>
+        <tr data-detalle-dia {...tocable}>
           <td colSpan={columnas} className="px-[18px] pb-3 pt-0 text-[15px] text-texto-secundario" data-chico>
             {checadas.map((m, i) => (
               <p key={`mov-${i}`} className="m-0">Entrada {hora(m.entrada)} · Salida {hora(m.salida)} · {m.horasHM || "0:00"} h</p>
@@ -96,9 +113,10 @@ function Semana({ sem, columnas }) {
 }
 
 /**
- * Props: reporte (uno de /horas-ley), alPdf () => void (PDF de esta persona), exportando (deshabilita el botón).
+ * Props: reporte (uno de /horas-ley), alPdf () => void (PDF de esta persona), exportando (deshabilita el botón),
+ *        alCorregirDia (fecha) => void (30/11/2026: abre el reloj de ese día; null = los días no se tocan).
  */
-export default function HojaDiaPorDia({ reporte, alPdf, exportando = false, id }) {
+export default function HojaDiaPorDia({ reporte, alPdf, alCorregirDia = null, exportando = false, id }) {
   const conLey = Boolean(reporte.ley);
   const columnas = conLey ? 7 : 6;
   const semanas = conLey ? reporte.ley.semanas ?? [] : [];
@@ -137,11 +155,11 @@ export default function HojaDiaPorDia({ reporte, alPdf, exportando = false, id }
           <tbody>
             {semanas.map((sem) => (
               <Fragment key={sem.inicio}>
-                {deSemana(sem).map((d) => <Dia key={d.fecha} d={d} conLey={conLey} columnas={columnas} />)}
+                {deSemana(sem).map((d) => <Dia key={d.fecha} d={d} conLey={conLey} columnas={columnas} nombre={nombre} alCorregir={alCorregirDia} />)}
                 <Semana sem={sem} columnas={columnas} />
               </Fragment>
             ))}
-            {sueltos.map((d) => <Dia key={d.fecha} d={d} conLey={conLey} columnas={columnas} />)}
+            {sueltos.map((d) => <Dia key={d.fecha} d={d} conLey={conLey} columnas={columnas} nombre={nombre} alCorregir={alCorregirDia} />)}
           </tbody>
         </table>
       </div>
