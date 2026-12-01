@@ -19,7 +19,6 @@ import {
   Errors,
   Confirm,
   PILA,
-  REJILLA,
   OPCION,
   CHIPS,
   RENGLON,
@@ -27,6 +26,10 @@ import {
   SELECT_FILTRO,
   EDITOR,
   LATERAL,
+  REJILLA_3,
+  ANCHO_2,
+  ANCHO_3,
+  FormularioEv,
 } from "./ui";
 import { BarraAccionesFormulario } from "@/components/formulario";
 import {
@@ -269,24 +272,20 @@ export function CampaignWizard({ id }) {
         ))}
       </nav>
       <Errors errors={errors} />
-      <div className="flex min-w-0 flex-col gap-6">
+      {/* (01/12/2026, homologación, parte 3; docs/estandar-editar.md) Campos en línea y grillas de 3 sin renglones a
+          medias: Nombre a lo ancho ; Plantilla | Inicio | Fin ; Instrucciones a lo ancho. Pesos: Peso | Plantilla (2).
+          Confidencialidad: pares | ascendentes | mínimo. Fechas: Desde | Límite | Zona ; Recordatorios (2) | Repetir. */}
+      <FormularioEv>
         {step === 0 && (
           <Panel title="Define la campaña">
-            <div className={PILA}>
-              <Field label="Nombre de la campaña">
+            <div className={REJILLA_3}>
+              <Field label="Nombre de la campaña" className={ANCHO_3}>
                 <Input
                   label="Nombre de campaña"
                   value={campaign.name}
                   maxLength={capabilities.limits?.templateName || 160}
                   placeholder="Ej. Desempeño · Cuarto trimestre 2026"
                   onChange={(e) => change({ name: e.target.value })}
-                />
-              </Field>
-              <Field label="Instrucciones para los evaluadores">
-                <Textarea
-                  label="Instrucciones de campaña"
-                  value={campaign.description}
-                  onChange={(e) => change({ description: e.target.value })}
                 />
               </Field>
               <Field label="Plantilla principal">
@@ -313,28 +312,35 @@ export function CampaignWizard({ id }) {
                   ))}
                 </Select>
               </Field>
-              <div className={REJILLA}>
-                <Field label="Inicio del periodo evaluado">
-                  <Input
-                    type="date"
-                    label="Inicio del periodo"
-                    value={campaign.periodStart}
-                    onChange={(e) => change({ periodStart: e.target.value })}
-                  />
-                </Field>
-                <Field label="Fin del periodo evaluado">
-                  <Input
-                    type="date"
-                    label="Fin del periodo"
-                    value={campaign.periodEnd}
-                    onChange={(e) => change({ periodEnd: e.target.value })}
-                  />
-                </Field>
+              <Field label="Inicio del periodo evaluado">
+                <Input
+                  type="date"
+                  label="Inicio del periodo"
+                  value={campaign.periodStart}
+                  onChange={(e) => change({ periodStart: e.target.value })}
+                />
+              </Field>
+              <Field label="Fin del periodo evaluado">
+                <Input
+                  type="date"
+                  label="Fin del periodo"
+                  value={campaign.periodEnd}
+                  onChange={(e) => change({ periodEnd: e.target.value })}
+                />
+              </Field>
+              <Field label="Instrucciones para los evaluadores" className={ANCHO_3}>
+                <Textarea
+                  label="Instrucciones de campaña"
+                  value={campaign.description}
+                  onChange={(e) => change({ description: e.target.value })}
+                />
+              </Field>
+              <div className={ANCHO_3}>
+                <Notice>
+                  El periodo es el trabajo que se evalúa. Las fechas para
+                  responder se configuran en el último paso.
+                </Notice>
               </div>
-              <Notice>
-                El periodo es el trabajo que se evalúa. Las fechas para
-                responder se configuran en el último paso.
-              </Notice>
             </div>
           </Panel>
         )}
@@ -407,7 +413,7 @@ export function CampaignWizard({ id }) {
                   ))}
                 </div>
                 {campaign.groups.map((g) => (
-                  <div className={REJILLA} key={g.key}>
+                  <div className={REJILLA_3} key={g.key}>
                     <Field label={`${PERSPECTIVES[g.key]} · peso (%)`}>
                       <Input
                         type="number"
@@ -421,7 +427,7 @@ export function CampaignWizard({ id }) {
                         }
                       />
                     </Field>
-                    <Field label="Plantilla para esta perspectiva">
+                    <Field label="Plantilla para esta perspectiva" className={ANCHO_2}>
                       <Select
                         label={`Plantilla ${g.key}`}
                         value={g.templateId}
@@ -456,6 +462,7 @@ export function CampaignWizard({ id }) {
                 <Select
                   label="Filtrar área"
                   className={SELECT_FILTRO}
+                  variante="caja"
                   value={area}
                   onChange={(e) => setArea(e.target.value)}
                 >
@@ -467,6 +474,7 @@ export function CampaignWizard({ id }) {
                 <Select
                   label="Filtrar puesto"
                   className={SELECT_FILTRO}
+                  variante="caja"
                   value={position}
                   onChange={(e) => setPosition(e.target.value)}
                 >
@@ -557,6 +565,7 @@ export function CampaignWizard({ id }) {
                 <Select
                   label="Persona evaluada"
                   className={SELECT_FILTRO}
+                  variante="caja"
                   value={subjectFilter}
                   onChange={(e) => setSubjectFilter(e.target.value)}
                 >
@@ -619,8 +628,10 @@ export function CampaignWizard({ id }) {
               />
             </Panel>
             <Panel title="Confidencialidad de la campaña">
-              <div>
+              <div className={`${REJILLA_3} items-start`}>
                 <Toggle
+                  separado={false}
+                  className="py-1 md:self-end"
                   label="Agrupar resultados de pares"
                   hint="Oculta autores y resultados individuales de esta perspectiva."
                   checked={campaign.settings.anonymousPeers}
@@ -631,6 +642,8 @@ export function CampaignWizard({ id }) {
                   }
                 />
                 <Toggle
+                  separado={false}
+                  className="py-1 md:self-end"
                   label="Agrupar resultados ascendentes"
                   checked={campaign.settings.anonymousAscending}
                   onChange={(v) =>
@@ -639,7 +652,7 @@ export function CampaignWizard({ id }) {
                     })
                   }
                 />
-                <Field label="Mínimo de respuestas por grupo confidencial" className="mt-3 max-w-sm">
+                <Field label="Mínimo de respuestas por grupo confidencial">
                   <Input
                     type="number"
                     min={3}
@@ -664,8 +677,7 @@ export function CampaignWizard({ id }) {
           <div className={EDITOR}>
             <div className="flex min-w-0 flex-col gap-6">
               <Panel title="Fechas y recordatorios">
-                <div className={PILA}>
-                  <div className={REJILLA}>
+                <div className={REJILLA_3}>
                     <Field label="Disponible desde">
                       <Input
                         type="date"
@@ -682,7 +694,6 @@ export function CampaignWizard({ id }) {
                         onChange={(e) => change({ dueOn: e.target.value })}
                       />
                     </Field>
-                  </div>
                   <Field label="Zona horaria">
                     <Select
                       label="Zona horaria"
@@ -699,7 +710,7 @@ export function CampaignWizard({ id }) {
                       ))}
                     </Select>
                   </Field>
-                  <Field label="Recordatorios automáticos">
+                  <Field label="Recordatorios automáticos" className={ANCHO_2}>
                     <div className={CHIPS}>
                       {[7, 3, 1, 0].map((n) => (
                         <label className={OPCION} key={n}>
@@ -731,10 +742,12 @@ export function CampaignWizard({ id }) {
                       <option value="yearly">Cada año</option>
                     </Select>
                   </Field>
-                  <Notice>
-                    Los recordatorios y las campañas recurrentes se programan en
-                    el servidor.
-                  </Notice>
+                  <div className={ANCHO_3}>
+                    <Notice>
+                      Los recordatorios y las campañas recurrentes se programan en
+                      el servidor.
+                    </Notice>
+                  </div>
                 </div>
               </Panel>
               <Panel title="Publicación y acceso">
@@ -794,7 +807,7 @@ export function CampaignWizard({ id }) {
             </div>
           </div>
         )}
-      </div>
+      </FormularioEv>
       <BarraAccionesFormulario
         className="-mx-4 lg:-mx-8 print:hidden"
         aviso={dirty ? <span className="font-medium text-amber-700">Tienes cambios sin guardar.</span> : null}
@@ -841,8 +854,8 @@ function AssignmentAdder({ campaign, people, assignments, onAdd }) {
     );
   return (
     <div className={`${PILA} border-t border-slate-100 pt-4`}>
-      <h3 className="m-0 text-[14px] font-semibold text-slate-800">Agregar evaluador</h3>
-      <div className={REJILLA}>
+      <h3 className="m-0 text-[14px] font-semibold text-slate-900">Agregar evaluador</h3>
+      <div className={REJILLA_3}>
         <Field label="Colaborador evaluado">
           <Select
             value={subjectId}
@@ -888,7 +901,7 @@ function AssignmentAdder({ campaign, people, assignments, onAdd }) {
           </Select>
         </Field>
         {perspective === "hr" && (
-          <Field label="O usuario de RH (ID)">
+          <Field label="O usuario de RH (ID)" className={ANCHO_3}>
             <Input
               type="number"
               min={1}
@@ -923,7 +936,7 @@ function AssignmentAdder({ campaign, people, assignments, onAdd }) {
       >
         Agregar asignación
       </Button>
-      <small className="text-[12.5px] text-slate-500">El servidor validará la relación y el acceso del evaluador.</small>
+      <small className="text-[12.5px] text-slate-700">El servidor validará la relación y el acceso del evaluador.</small>
     </div>
   );
 }

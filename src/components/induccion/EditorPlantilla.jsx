@@ -13,7 +13,7 @@ import axios from "@/lib/axios";
 import { useEmpresaNomina } from "@/components/nomina/comun";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ALCANCES, API, OPCIONES_DIA, RUTA_PLANTILLAS, TIPOS_PASO, etiquetaDia } from "@/lib/induccion/induccion.mjs";
-import { BarraAccionesFormulario, CampoFormulario, CLASE_TEXTO_LARGO, EncabezadoFormulario, Nota, PaginaFormulario, SeccionFormulario, claseControl } from "@/components/formulario";
+import { BarraAccionesFormulario, CampoFormulario, CLASE_TEXTO_LARGO, Dato, EncabezadoFormulario, Nota, PaginaFormulario, SeccionFormulario, claseControl } from "@/components/formulario";
 import { BotonTexto } from "@/components/tabla/estandar/Acciones";
 import { AvisoError, Campo, botonPrimario, botonSecundario, entrada, errorDe, get, opcionesSwr } from "./comun";
 
@@ -98,7 +98,7 @@ function SelectResponsable({ id, valor, catalogo, alCambiar, error }) {
     alCambiar(!tipo ? null : tipo === "jefe" ? { tipo: "jefe" } : tipo === "rol" ? { tipo: "rol", id_rol: Number(n) } : { tipo: "persona", id_empleado: Number(n) });
   };
   return (
-    <select id={id} aria-label="Responsable" aria-invalid={Boolean(error)} className={claseControl(error)} value={v} onChange={cambiar}>
+    <select id={id} aria-label="Responsable" aria-invalid={Boolean(error)} data-variante="linea" className={claseControl(error, "", "linea")} value={v} onChange={cambiar}>
       <option value="">Elegir…</option>
       <option value="jefe">Su jefe directo</option>
       <optgroup label="Roles">{(catalogo?.roles ?? []).map((r) => <option key={r.id_rol} value={`rol:${r.id_rol}`}>{r.persona ? `${r.persona.split(" ")[0]} (${r.nombre})` : `${r.nombre} (sin persona)`}</option>)}</optgroup>
@@ -110,7 +110,9 @@ function SelectResponsable({ id, valor, catalogo, alCambiar, error }) {
 function EditorPaso({ paso, i, error, alCambiar }) {
   const set = (k) => (e) => alCambiar({ ...paso, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
   return (
-    <div className="grid gap-3 border-t border-slate-100 pt-3 sm:grid-cols-2">
+    // (01/12/2026, homologación, parte 3) En la columna angosta, 2 columnas sin renglones a medias: Tipo | Título ;
+    // descripción y texto a lo ancho ; Video | PDF ; (encuesta | Obligatorio) u Obligatorio a lo ancho.
+    <div className="grid gap-x-5 gap-y-4 border-t border-slate-100 pt-3 sm:grid-cols-2">
       <CampoFormulario id={`paso-${i}-tipo`} etiqueta="Tipo">{(p) => <select {...p} value={paso.tipo} onChange={set("tipo")}>{Object.entries(TIPOS_PASO).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select>}</CampoFormulario>
       <CampoFormulario id={`paso-${i}-titulo`} etiqueta="Título" error={error(`ruta.${i}.titulo`)}>{(p) => <input {...p} value={paso.titulo} maxLength={120} onChange={set("titulo")} />}</CampoFormulario>
       <CampoFormulario id={`paso-${i}-desc`} etiqueta="Descripción corta" className="sm:col-span-2">{(p) => <input {...p} value={paso.descripcion ?? ""} maxLength={160} onChange={set("descripcion")} />}</CampoFormulario>
@@ -126,7 +128,7 @@ function EditorPaso({ paso, i, error, alCambiar }) {
           {(p) => <select {...p} value={paso.ciclo ?? ""} onChange={set("ciclo")}><option value="">Elegir…</option><option value="ingreso30">A los 30 días</option><option value="ingreso90">A los 90 días</option></select>}
         </CampoFormulario>
       ) : null}
-      <label className="flex min-h-9 items-center gap-2 text-[13px] text-slate-800"><input type="checkbox" className="size-4 accent-[#2563EB]" checked={Boolean(paso.obligatorio)} onChange={set("obligatorio")} />Obligatorio</label>
+      <label className={`flex min-h-9 items-center gap-2 text-[13px] font-semibold text-slate-900 ${paso.tipo === "encuesta" ? "sm:self-start sm:pt-7" : "sm:col-span-2"}`}><input type="checkbox" className="size-4 accent-[#2563EB]" checked={Boolean(paso.obligatorio)} onChange={set("obligatorio")} />Obligatorio</label>
     </div>
   );
 }
@@ -181,8 +183,11 @@ export default function EditorPlantilla({ id }) {
   if (!f) return <p role="status" className="p-5 text-[13px] text-slate-500">Cargando plantilla…</p>;
   const k = f.contenido;
   const resumenErrores = Object.values(errores).filter(Boolean);
-  const renglon = "grid gap-2 rounded-xl border border-slate-200 p-3";
-  const etiquetaChica = "grid gap-1.5 text-[13px] text-slate-500";
+  // (01/12/2026, homologación, parte 3; docs/estandar-editar.md) Sin cajas: cada documento, formato, paso y tarea es un
+  // renglón plano separado por una línea fina; campos «en línea» con la etiqueta negra arriba.
+  const renglon = "grid gap-3 border-t border-slate-100 pt-3 first:border-t-0 first:pt-0";
+  const etiquetaChica = "grid gap-1.5 text-[13px] font-semibold text-slate-900";
+  const linea = (err = null, extra = "") => claseControl(err, extra, "linea");
   const errorRenglon = "text-[12.5px] font-medium text-red-600";
 
   // (01/12/2026) Estándar de editar ADAMIA (docs/estandar-editar.md): PaginaFormulario + EncabezadoFormulario, secciones
@@ -209,41 +214,42 @@ export default function EditorPlantilla({ id }) {
       )}>
       {resumenErrores.length ? <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-[13px] text-red-800"><b>Revisa:</b> {resumenErrores.slice(0, 4).join(" · ")}</div> : null}
 
-      <SeccionFormulario titulo="Datos de la plantilla" columnas={2}>
+      {/* (01/12/2026, homologación, parte 3) Nombre | Aplica a | ¿Cuál? (o «Toda la empresa» como dato). */}
+      <SeccionFormulario titulo="Datos de la plantilla" columnas={1} className="md:grid-cols-3">
         <CampoFormulario id="pl-nombre" etiqueta="Nombre" error={error("nombre")}>
           {(p) => <input {...p} value={f.nombre} maxLength={120} onChange={(e) => set("nombre", e.target.value)} />}
         </CampoFormulario>
-        <CampoFormulario id="pl-alcance" etiqueta="Aplica a" error={error("alcance_valor")}>
-          {(p) => (
-            <div className="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] gap-2">
-              <select {...p} aria-invalid={undefined} className={claseControl()} value={f.alcance} onChange={(e) => { set("alcance", e.target.value); set("alcance_valor", ""); }}>{ALCANCES.map((a) => <option key={a.valor} value={a.valor}>{a.valor === "general" ? "General" : a.texto}</option>)}</select>
-              {f.alcance !== "general" ? (
-                <select aria-label="¿Cuál?" className={claseControl(error("alcance_valor"))} value={f.alcance_valor} onChange={(e) => set("alcance_valor", e.target.value)} aria-invalid={Boolean(error("alcance_valor"))}>
-                  <option value="">Elegir…</option>{valores[f.alcance].map((x) => <option key={x}>{x}</option>)}
-                </select>
-              ) : <span className="flex min-h-9 items-center text-[13px] text-slate-500">Toda la empresa</span>}
-            </div>
-          )}
+        <CampoFormulario id="pl-alcance" etiqueta="Aplica a">
+          {(p) => <select {...p} value={f.alcance} onChange={(e) => { set("alcance", e.target.value); set("alcance_valor", ""); }}>{ALCANCES.map((a) => <option key={a.valor} value={a.valor}>{a.valor === "general" ? "General" : a.texto}</option>)}</select>}
         </CampoFormulario>
+        {f.alcance !== "general" ? (
+          <CampoFormulario id="pl-alcance-valor" etiqueta="¿Cuál?" error={error("alcance_valor")}>
+            {(p) => (
+              <select {...p} value={f.alcance_valor} onChange={(e) => set("alcance_valor", e.target.value)}>
+                <option value="">Elegir…</option>{valores[f.alcance].map((x) => <option key={x}>{x}</option>)}
+              </select>
+            )}
+          </CampoFormulario>
+        ) : <Dato etiqueta="Alcance">Toda la empresa</Dato>}
       </SeccionFormulario>
 
       <div className="grid gap-x-10 gap-y-6 border-t border-slate-100 pt-6 lg:grid-cols-3">
         <div className="min-w-0">
           <SeccionFormulario titulo="1 · Documentos que pides" descripcion="Elige del catálogo o agrega los tuyos." columnas={1}>
-            <ul className="m-0 grid list-none gap-2 p-0">
+            <ul className="m-0 grid list-none gap-3 p-0">
               {k.documentos.map((d, i) => (
                 <li key={d.clave} className={renglon} data-doc={d.clave}>
                   <div className="flex items-start justify-between gap-2">
-                    <span className="min-w-0"><b className="block text-[13px] text-slate-900">{d.nombre}</b><span className={`text-[13px] ${d.obligatorio ? "text-blue-800" : "text-slate-500"}`}>{chipDocumento(d)}</span></span>
+                    <span className="min-w-0"><b className="block text-[13px] text-slate-900">{d.nombre}</b><span className={`text-[13px] ${d.obligatorio ? "text-blue-800" : "text-slate-700"}`}>{chipDocumento(d)}</span></span>
                     <Botonera nombre={d.nombre} alSubir={() => setC("documentos", (l) => mover(l, i, -1))} alBajar={() => setC("documentos", (l) => mover(l, i, 1))} alQuitar={() => setC("documentos", (l) => l.filter((_, j) => j !== i))} />
                   </div>
-                  <label className="flex min-h-9 items-center gap-2 text-[13px] text-slate-800"><input type="checkbox" className="size-4 accent-[#2563EB]" checked={d.obligatorio} onChange={(e) => setC("documentos", (l) => l.map((x, j) => (j === i ? { ...x, obligatorio: e.target.checked } : x)))} />Obligatorio</label>
-                  <div className="grid grid-cols-2 gap-2">
+                  <label className="flex min-h-9 items-center gap-2 text-[13px] font-semibold text-slate-900"><input type="checkbox" className="size-4 accent-[#2563EB]" checked={d.obligatorio} onChange={(e) => setC("documentos", (l) => l.map((x, j) => (j === i ? { ...x, obligatorio: e.target.checked } : x)))} />Obligatorio</label>
+                  <div className="grid grid-cols-2 items-end gap-x-4">
                     <label className={etiquetaChica}>Antigüedad máx. (meses)
-                      <input type="number" min={1} max={24} inputMode="numeric" placeholder="Sin límite" className={claseControl()} value={d.antiguedad_meses ?? ""} onChange={(e) => setC("documentos", (l) => l.map((x, j) => (j === i ? { ...x, antiguedad_meses: e.target.value ? Number(e.target.value) : null } : x)))} />
+                      <input type="number" min={1} max={24} inputMode="numeric" placeholder="Sin límite" data-variante="linea" className={linea()} value={d.antiguedad_meses ?? ""} onChange={(e) => setC("documentos", (l) => l.map((x, j) => (j === i ? { ...x, antiguedad_meses: e.target.value ? Number(e.target.value) : null } : x)))} />
                     </label>
                     <label className={etiquetaChica}>Vence en (meses)
-                      <input type="number" min={1} max={120} inputMode="numeric" placeholder="No vence" className={claseControl()} value={d.vence_meses ?? ""} onChange={(e) => setC("documentos", (l) => l.map((x, j) => (j === i ? { ...x, vence_meses: e.target.value ? Number(e.target.value) : null } : x)))} />
+                      <input type="number" min={1} max={120} inputMode="numeric" placeholder="No vence" data-variante="linea" className={linea()} value={d.vence_meses ?? ""} onChange={(e) => setC("documentos", (l) => l.map((x, j) => (j === i ? { ...x, vence_meses: e.target.value ? Number(e.target.value) : null } : x)))} />
                     </label>
                   </div>
                   {error(`documentos.${i}.nombre`) || error(`documentos.${i}.vence_meses`) || error(`documentos.${i}.antiguedad_meses`) ? <span className={errorRenglon}>{error(`documentos.${i}.nombre`) || error(`documentos.${i}.vence_meses`) || error(`documentos.${i}.antiguedad_meses`)}</span> : null}
@@ -256,10 +262,10 @@ export default function EditorPlantilla({ id }) {
 
         <div className="min-w-0 border-slate-100 max-lg:border-t max-lg:pt-6">
           <SeccionFormulario titulo="2 · Lo que firma y su ruta" descripcion="Tus propios formatos, de Plantillas de documentos." columnas={1}>
-            <ul className="m-0 grid list-none gap-2 p-0">
+            <ul className="m-0 grid list-none gap-3 p-0">
               {k.firmas.map((fi, i) => (
-                <li key={fi.id_plantilla_doc} className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 p-3" data-firma={fi.id_plantilla_doc}>
-                  <span className="min-w-0 text-[13px] text-slate-900">{fi.nombre} <span className="block text-[13px] text-slate-500">tu formato «{c?.formatos?.find((x) => x.id === fi.id_plantilla_doc)?.nombre ?? fi.nombre}» · {fi.obligatorio !== false ? "obligatorio" : "opcional"}</span>{error(`firmas.${i}`) ? <span className={`block ${errorRenglon}`}>{error(`firmas.${i}`)}</span> : null}</span>
+                <li key={fi.id_plantilla_doc} className="flex items-center justify-between gap-2 border-t border-slate-100 pt-3 first:border-t-0 first:pt-0" data-firma={fi.id_plantilla_doc}>
+                  <span className="min-w-0 text-[13px] text-slate-900">{fi.nombre} <span className="block text-[13px] text-slate-700">tu formato «{c?.formatos?.find((x) => x.id === fi.id_plantilla_doc)?.nombre ?? fi.nombre}» · {fi.obligatorio !== false ? "obligatorio" : "opcional"}</span>{error(`firmas.${i}`) ? <span className={`block ${errorRenglon}`}>{error(`firmas.${i}`)}</span> : null}</span>
                   <Botonera nombre={fi.nombre} alSubir={() => setC("firmas", (l) => mover(l, i, -1))} alBajar={() => setC("firmas", (l) => mover(l, i, 1))} alQuitar={() => setC("firmas", (l) => l.filter((_, j) => j !== i))} />
                 </li>
               ))}
@@ -274,12 +280,12 @@ export default function EditorPlantilla({ id }) {
             </CampoFormulario>
 
             <h3 className="m-0 mt-2 text-[13px] font-bold text-slate-900">Ruta de bienvenida (tu contenido)</h3>
-            <ul className="m-0 grid list-none gap-2 p-0">
+            <ul className="m-0 grid list-none gap-3 p-0">
               {k.ruta.map((p, i) => (
                 <li key={p.id} className={renglon} data-paso={p.id}>
                   <div className="flex items-start justify-between gap-2">
                     <button type="button" onClick={() => setAbierto(abierto === p.id ? null : p.id)} aria-expanded={abierto === p.id} className="min-h-9 min-w-0 flex-1 text-left text-[13px] text-slate-900">
-                      <b>{p.titulo || "Paso sin título"}</b> <span className="block text-[13px] text-slate-500">{TIPOS_PASO[p.tipo]}{p.obligatorio ? " · obligatorio" : ""}{p.video_url ? " · video" : ""}{p.pdf_url ? " · PDF" : ""}</span>
+                      <b>{p.titulo || "Paso sin título"}</b> <span className="block text-[13px] text-slate-700">{TIPOS_PASO[p.tipo]}{p.obligatorio ? " · obligatorio" : ""}{p.video_url ? " · video" : ""}{p.pdf_url ? " · PDF" : ""}</span>
                     </button>
                     <Botonera nombre={p.titulo || "paso"} alSubir={() => setC("ruta", (l) => mover(l, i, -1))} alBajar={() => setC("ruta", (l) => mover(l, i, 1))} alQuitar={() => setC("ruta", (l) => l.filter((_, j) => j !== i))} />
                   </div>
@@ -293,25 +299,25 @@ export default function EditorPlantilla({ id }) {
 
         <div className="min-w-0 border-slate-100 max-lg:border-t max-lg:pt-6">
           <SeccionFormulario titulo="3 · Tareas y responsables" descripcion="Quién hace qué y cuándo, contado desde el día de ingreso." columnas={1}>
-            <ul className="m-0 grid list-none gap-2 p-0">
+            <ul className="m-0 grid list-none gap-3 p-0">
               {k.tareas.map((t, i) => (
                 <li key={t.id} className={renglon} data-tarea={t.id}>
                   <div className="flex items-start gap-1">
-                    <input aria-label="Tarea" className={claseControl(error(`tareas.${i}.titulo`), "min-w-0 flex-1")} value={t.titulo} maxLength={200} onChange={(e) => setC("tareas", (l) => l.map((x, j) => (j === i ? { ...x, titulo: e.target.value } : x)))} aria-invalid={Boolean(error(`tareas.${i}.titulo`))} />
+                    <input aria-label="Tarea" data-variante="linea" className={linea(error(`tareas.${i}.titulo`), "min-w-0 flex-1")} value={t.titulo} maxLength={200} onChange={(e) => setC("tareas", (l) => l.map((x, j) => (j === i ? { ...x, titulo: e.target.value } : x)))} aria-invalid={Boolean(error(`tareas.${i}.titulo`))} />
                     <Botonera nombre={t.titulo || "tarea"} alSubir={() => setC("tareas", (l) => mover(l, i, -1))} alBajar={() => setC("tareas", (l) => mover(l, i, 1))} alQuitar={() => setC("tareas", (l) => l.filter((_, j) => j !== i))} />
                   </div>
-                  <div className="grid grid-cols-[minmax(0,1fr)_7.5rem] gap-2">
+                  <div className="grid grid-cols-[minmax(0,1fr)_7.5rem] gap-x-4">
                     <SelectResponsable id={`t-${t.id}-resp`} valor={t.responsable} catalogo={c} error={error(`tareas.${i}.responsable`)} alCambiar={(r) => setC("tareas", (l) => l.map((x, j) => (j === i ? { ...x, responsable: r } : x)))} />
-                    <select aria-label="Cuándo" className={claseControl()} value={t.dia ?? 1} onChange={(e) => setC("tareas", (l) => l.map((x, j) => (j === i ? { ...x, dia: Number(e.target.value) } : x)))}>
+                    <select aria-label="Cuándo" data-variante="linea" className={linea()} value={t.dia ?? 1} onChange={(e) => setC("tareas", (l) => l.map((x, j) => (j === i ? { ...x, dia: Number(e.target.value) } : x)))}>
                       {[...new Set([...OPCIONES_DIA.map((o) => o.valor), t.dia ?? 1])].sort((a, b) => a - b).map((d) => <option key={d} value={d}>{etiquetaDia(d)}</option>)}
                     </select>
                   </div>
-                  <label className="flex min-h-9 items-center gap-2 text-[13px] text-slate-800"><input type="checkbox" className="size-4 accent-[#2563EB]" checked={t.liga === "activos"} onChange={(e) => setC("tareas", (l) => l.map((x, j) => (j === i ? { ...x, liga: e.target.checked ? "activos" : null } : x)))} />Ligar a Activos y uniformes (entrega)</label>
+                  <label className="flex min-h-9 items-center gap-2 text-[13px] font-semibold text-slate-900"><input type="checkbox" className="size-4 accent-[#2563EB]" checked={t.liga === "activos"} onChange={(e) => setC("tareas", (l) => l.map((x, j) => (j === i ? { ...x, liga: e.target.checked ? "activos" : null } : x)))} />Ligar a Activos y uniformes (entrega)</label>
                   {error(`tareas.${i}.titulo`) || error(`tareas.${i}.responsable`) || error(`tareas.${i}.dia`) ? <span className={errorRenglon}>{error(`tareas.${i}.titulo`) || error(`tareas.${i}.responsable`) || error(`tareas.${i}.dia`)}</span> : null}
                 </li>
               ))}
             </ul>
-            <p className="m-0 text-[13px] text-slate-500">Responsable: una persona, un rol (RH, Sistemas) o «su jefe directo», que se resuelve con cada ingreso.{c && !c.tareas_activo ? " Activa el módulo Tareas para que cada una llegue como tarea al responsable." : ""}</p>
+            <p className="m-0 text-[13px] text-slate-700">Responsable: una persona, un rol (RH, Sistemas) o «su jefe directo», que se resuelve con cada ingreso.{c && !c.tareas_activo ? " Activa el módulo Tareas para que cada una llegue como tarea al responsable." : ""}</p>
             <div><BotonTexto variante="secundario" Icono={Plus} onClick={() => setC("tareas", (l) => [...l, { id: `t_${uid()}`, titulo: "", descripcion: "", responsable: { tipo: "jefe" }, dia: 1, liga: null }])} className="border-dashed">Agregar tarea</BotonTexto></div>
           </SeccionFormulario>
         </div>

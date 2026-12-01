@@ -65,3 +65,13 @@
 @container (min-width: 42rem) {
   [data-reconocimiento-columnas]:has(> [data-columna="firma"]:empty) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* (01/12/2026, homologación de formularios, parte 3) Dentro del formulario, «Rostro, firma y PIN» sin cajas: el marco
+   blanco de las piezas compartidas con la ficha (consentimiento pendiente, Firma y PIN, aviso del rostro ya visto) se
+   quita solo aquí; los recuadros de color de estado se quedan. En la ficha (DetalleEmpleado) no cambian. */
+[data-reconocimiento-columnas] { column-gap: 2rem; }
+[data-reconocimiento-columnas] > [data-columna] > :is(section, div[role="status"]).bg-white {
+  border-color: transparent;
+  border-radius: 0;
+  padding: 0;
+}

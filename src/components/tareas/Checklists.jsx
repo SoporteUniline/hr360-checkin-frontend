@@ -9,16 +9,20 @@ import { useTareas } from "./store";
 import { textoAsignacion, textoFrecuencia } from "@/lib/tareas/api.mjs";
 import { CampoRespuesta, IconoTipo } from "./Preguntas";
 import { colorCalificacion } from "./comun";
-import { BarraAccionesFormulario, CampoFormulario, CLASE_CONTROL, Nota, SeccionFormulario } from "@/components/formulario";
+import { BarraAccionesFormulario, CampoFormulario, EstiloCampos, Nota, SeccionFormulario, claseControl } from "@/components/formulario";
+import { TOKENS_ESTANDAR } from "@/components/formulario/estandar";
 import { cn } from "@/lib/utils";
 import { AccionesFila, BotonTexto } from "@/components/tabla/estandar/Acciones";
 
 // (01/12/2026) Editor de checklists con el estándar de editar ADAMIA (docs/estandar-editar.md): campos de 36 px y 13 px
 // (CLASE_CONTROL), secciones planas, botones de ícono de 32 px y la barra de guardar pegada abajo. Va dentro del módulo
 // (debajo de sus pestañas), por eso no usa PaginaFormulario ni EncabezadoFormulario (no tiene dirección propia).
-const control = (extra = "") => cn(CLASE_CONTROL, extra);
+// (01/12/2026, homologación, parte 3; docs/estandar-editar.md) Campos «en línea» (solo línea abajo, 36 px y 13 px) como
+// los demás formularios: EstiloCampos + TOKENS_ESTANDAR en el formulario; preguntas y «Agregar pregunta» sin cajas
+// (renglones planos separados por una línea fina); Datos del checklist en 3 columnas sin renglones a medias.
+const control = (extra = "") => claseControl(null, extra, "linea");
 const ICONO_ED = "grid size-8 shrink-0 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 disabled:opacity-30";
-const ETIQUETA_ED = "block text-[13px] text-slate-500";
+const ETIQUETA_ED = "block text-[13px] font-semibold text-slate-900";
 import {
   CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA_CLIC, FILA_ENCABEZADO, SECUNDARIO, SIN_DATOS, TARJETA_TABLA, TH, TH_ACCIONES,
   TH_NOMBRE, etiqueta as etiquetaEstado,
@@ -42,7 +46,7 @@ function configInicial(tipo, nuevoId, previa = {}) {
 function SelectorTipo({ valor, onElegir, etiquetaGrupo }) {
   const grupo = (califica, titulo) => (
     <div className="flex flex-wrap items-center gap-1.5">
-      <span className="w-full text-[12.5px] font-semibold text-slate-500 sm:w-auto sm:pr-1">{titulo}</span>
+      <span data-chico className="w-full text-[12.5px] font-semibold text-slate-700 sm:w-auto sm:pr-1">{titulo}</span>
       {TIPOS.filter((t) => t.califica === califica).map((t) => (
         <button key={t.clave} type="button" aria-pressed={valor === t.clave} title={t.ayuda} onClick={() => onElegir(t.clave)}
           className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl border px-2.5 text-[13px] font-semibold ${valor === t.clave ? "border-brand bg-blue-50 text-brand" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"}`}>
@@ -65,9 +69,9 @@ function EditorOpciones({ p, cambiar, nuevoId }) {
   const setOp = (i, k, v) => cambiar({ opciones: ops.map((o, j) => (j === i ? { ...o, [k]: v } : o)) });
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2 text-[12.5px] text-slate-600">
+      <div className="flex flex-wrap items-center gap-2 text-[12.5px] text-slate-700">
         <span>{p.tipo === "opcion" ? "Elige una. Cada opción vale un %; la ideal vale 100 %." : "Puede elegir varias. Cada una suma su %, hasta 100 %."}</span>
-        <select aria-label="Usar opciones listas" className={control("ml-auto w-auto")} value=""
+        <select aria-label="Usar opciones listas" data-variante="linea" className={control("ml-auto w-auto")} value=""
           onChange={(e) => { const r = OPCIONES_RAPIDAS[Number(e.target.value)]; if (r) cambiar({ opciones: r.opciones.map(([texto, valor]) => ({ id: nuevoId(), texto, valor })) }); }}>
           <option value="">Usar opciones listas…</option>
           {OPCIONES_RAPIDAS.map((r, i) => <option key={r.nombre} value={i}>{r.nombre}</option>)}
@@ -78,7 +82,7 @@ function EditorOpciones({ p, cambiar, nuevoId }) {
           <li key={o.id} className="flex items-center gap-2">
             <span className={`size-3.5 shrink-0 border-2 border-slate-400 ${p.tipo === "opcion" ? "rounded-full" : "rounded"}`} aria-hidden="true" />
             <input aria-label={`Opción ${i + 1}`} className={control()} value={o.texto} onChange={(e) => setOp(i, "texto", e.target.value)} placeholder={`Opción ${i + 1}`} />
-            <label className="flex shrink-0 items-center gap-1 text-[13px] text-slate-500">vale
+            <label className="flex shrink-0 items-center gap-1 text-[13px] text-slate-700">vale
               <input aria-label={`Valor de la opción ${i + 1}`} type="number" min="0" max="100" className={control("w-20 text-right")} value={o.valor} onChange={(e) => setOp(i, "valor", e.target.value === "" ? "" : Number(e.target.value))} />%
             </label>
             <button type="button" aria-label={`Quitar opción ${i + 1}`} disabled={ops.length <= 2} onClick={() => cambiar({ opciones: ops.filter((_, j) => j !== i) })} data-tamano="icon" className={`${ICONO_ED} hover:text-red-600`}><Trash2 className="size-4" /></button>
@@ -96,7 +100,7 @@ function EditorOpciones({ p, cambiar, nuevoId }) {
 function TarjetaPregunta({ p, i, total, preguntas, cambiar, mover, duplicar, quitar, nuevoId, error }) {
   const vale = valorDePregunta(preguntas, p);
   return (
-    <li className={`space-y-3 rounded-xl border bg-white p-4 ${error ? "border-red-300" : "border-slate-200"}`}>
+    <li className={`space-y-3 border-t border-slate-100 pt-4 first:border-t-0 first:pt-0 ${error ? "border-l-2 border-l-red-400 pl-3" : ""}`} data-pregunta={i + 1}>
       <div className="flex items-start gap-2">
         <span className="mt-2 grid size-6 shrink-0 place-items-center rounded-full bg-slate-100 text-[12px] font-bold text-slate-600">{i + 1}</span>
         <input aria-label={`Pregunta ${i + 1}`} className={control("font-semibold")} value={p.texto} onChange={(e) => cambiar({ texto: e.target.value })} placeholder="Escribe la pregunta, p. ej. ¿El área está ordenada?" />
@@ -116,37 +120,37 @@ function TarjetaPregunta({ p, i, total, preguntas, cambiar, mover, duplicar, qui
               <button key={v} type="button" aria-pressed={p.correcta === v} onClick={() => cambiar({ correcta: v })}
                 className={`min-h-9 rounded-xl border px-3 ${p.correcta === v ? "border-green-600 bg-green-600 text-white" : "border-slate-200 bg-white text-slate-700"}`}>{v === "si" ? "Sí" : "No"}</button>
             ))}
-            <span className="font-normal text-slate-500">· vale 100 %; la otra, 0 %</span>
+            <span className="font-normal text-slate-700">· vale 100 %; la otra, 0 %</span>
           </div>
         ) : null}
         {p.tipo === "opcion" || p.tipo === "multiple" ? <EditorOpciones p={p} cambiar={cambiar} nuevoId={nuevoId} /> : null}
         {p.tipo === "numero" ? (
           <div className="flex flex-wrap items-end gap-3 text-[13px]">
-            <label className="text-slate-500">Mínimo<input aria-label={`Mínimo de la pregunta ${i + 1}`} type="number" className={control("mt-1 w-28")} value={p.min} onChange={(e) => cambiar({ min: e.target.value === "" ? "" : Number(e.target.value) })} /></label>
-            <label className="text-slate-500">Máximo<input aria-label={`Máximo de la pregunta ${i + 1}`} type="number" className={control("mt-1 w-28")} value={p.max} onChange={(e) => cambiar({ max: e.target.value === "" ? "" : Number(e.target.value) })} /></label>
-            <label className="text-slate-500">Unidad<input aria-label={`Unidad de la pregunta ${i + 1}`} className={control("mt-1 w-28")} value={p.unidad} onChange={(e) => cambiar({ unidad: e.target.value })} placeholder="°C, pesos…" /></label>
-            <span className="pb-2.5 text-slate-500">Vale 100 % si está dentro del rango; si no, 0 %. Vacío = sin límite.</span>
+            <label className="font-semibold text-slate-900">Mínimo<input aria-label={`Mínimo de la pregunta ${i + 1}`} type="number" className={control("mt-1 w-28")} value={p.min} onChange={(e) => cambiar({ min: e.target.value === "" ? "" : Number(e.target.value) })} /></label>
+            <label className="font-semibold text-slate-900">Máximo<input aria-label={`Máximo de la pregunta ${i + 1}`} type="number" className={control("mt-1 w-28")} value={p.max} onChange={(e) => cambiar({ max: e.target.value === "" ? "" : Number(e.target.value) })} /></label>
+            <label className="font-semibold text-slate-900">Unidad<input aria-label={`Unidad de la pregunta ${i + 1}`} className={control("mt-1 w-28")} value={p.unidad} onChange={(e) => cambiar({ unidad: e.target.value })} placeholder="°C, pesos…" /></label>
+            <span className="pb-2.5 text-slate-700">Vale 100 % si está dentro del rango; si no, 0 %. Vacío = sin límite.</span>
           </div>
         ) : null}
-        {p.tipo === "foto" ? <p className="text-[13px] text-slate-600">Vale 100 % si sube la foto.</p> : null}
-        {p.tipo === "estrellas" ? <p className="text-[13px] text-slate-600">De 1 a 5 estrellas: cada una vale 20 % (3 de 5 = 60 %).</p> : null}
-        {p.tipo === "firma" ? <p className="text-[13px] text-slate-600">Firma con el dedo (p. ej. «Recibió»). Solo se registra; no cuenta en el %.</p> : null}
-        {p.tipo === "texto" ? <p className="text-[13px] text-slate-600">Una línea (un nombre, un folio). Solo se registra; no cuenta en el %.</p> : null}
-        {p.tipo === "texto_largo" ? <p className="text-[13px] text-slate-600">Párrafo para observaciones. Solo se registra; no cuenta en el %.</p> : null}
-        {p.tipo === "fecha" ? <p className="text-[13px] text-slate-600">Elige una fecha del calendario (p. ej. caducidad). Solo se registra; no cuenta en el %.</p> : null}
-        {p.tipo === "fecha_hora" ? <p className="text-[13px] text-slate-600">Fecha y hora (p. ej. cuándo llegó el proveedor). Solo se registra; no cuenta en el %.</p> : null}
+        {p.tipo === "foto" ? <p className="text-[13px] text-slate-700">Vale 100 % si sube la foto.</p> : null}
+        {p.tipo === "estrellas" ? <p className="text-[13px] text-slate-700">De 1 a 5 estrellas: cada una vale 20 % (3 de 5 = 60 %).</p> : null}
+        {p.tipo === "firma" ? <p className="text-[13px] text-slate-700">Firma con el dedo (p. ej. «Recibió»). Solo se registra; no cuenta en el %.</p> : null}
+        {p.tipo === "texto" ? <p className="text-[13px] text-slate-700">Una línea (un nombre, un folio). Solo se registra; no cuenta en el %.</p> : null}
+        {p.tipo === "texto_largo" ? <p className="text-[13px] text-slate-700">Párrafo para observaciones. Solo se registra; no cuenta en el %.</p> : null}
+        {p.tipo === "fecha" ? <p className="text-[13px] text-slate-700">Elige una fecha del calendario (p. ej. caducidad). Solo se registra; no cuenta en el %.</p> : null}
+        {p.tipo === "fecha_hora" ? <p className="text-[13px] text-slate-700">Fecha y hora (p. ej. cuándo llegó el proveedor). Solo se registra; no cuenta en el %.</p> : null}
       </div>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px]">
         {esCalificable(p) ? (
-          <label className="flex items-center gap-2 font-semibold text-slate-700">Peso
+          <label className="flex items-center gap-2 font-semibold text-slate-900">Peso
             <input aria-label={`Peso de la pregunta ${i + 1}`} type="number" min="1" max="10" className={control("w-16")} value={p.peso} onChange={(e) => cambiar({ peso: e.target.value === "" ? "" : Number(e.target.value) })} />
-            <span className="font-normal text-slate-500">= {vale ?? 0}% del checklist</span>
+            <span className="font-normal text-slate-700">= {vale ?? 0}% del checklist</span>
           </label>
         ) : null}
-        <label className="flex items-center gap-1.5 font-medium text-slate-700"><input type="checkbox" className="size-4 accent-blue-600" checked={p.obligatoria} onChange={(e) => cambiar({ obligatoria: e.target.checked })} /> Obligatoria</label>
-        {esCalificable(p) ? <label className="flex items-center gap-1.5 font-medium text-slate-700" title="Si no aplica ese día (p. ej. la terraza cerrada), no cuenta en la calificación"><input type="checkbox" className="size-4 accent-blue-600" checked={p.permiteNA} onChange={(e) => cambiar({ permiteNA: e.target.checked })} /> Permite «No aplica»</label> : null}
-        {esCalificable(p) && p.tipo !== "foto" ? <label className="flex items-center gap-1.5 font-medium text-slate-700"><input type="checkbox" className="size-4 accent-blue-600" checked={p.pideFoto} onChange={(e) => cambiar({ pideFoto: e.target.checked })} /> Pide foto de evidencia</label> : null}
+        <label className="flex items-center gap-1.5 font-semibold text-slate-900"><input type="checkbox" className="size-4 accent-blue-600" checked={p.obligatoria} onChange={(e) => cambiar({ obligatoria: e.target.checked })} /> Obligatoria</label>
+        {esCalificable(p) ? <label className="flex items-center gap-1.5 font-semibold text-slate-900" title="Si no aplica ese día (p. ej. la terraza cerrada), no cuenta en la calificación"><input type="checkbox" className="size-4 accent-blue-600" checked={p.permiteNA} onChange={(e) => cambiar({ permiteNA: e.target.checked })} /> Permite «No aplica»</label> : null}
+        {esCalificable(p) && p.tipo !== "foto" ? <label className="flex items-center gap-1.5 font-semibold text-slate-900"><input type="checkbox" className="size-4 accent-blue-600" checked={p.pideFoto} onChange={(e) => cambiar({ pideFoto: e.target.checked })} /> Pide foto de evidencia</label> : null}
       </div>
       {error ? <p role="alert" className="m-0 text-[12.5px] font-medium text-red-600">{error}</p> : null}
     </li>
@@ -190,15 +194,15 @@ function Asignaciones({ valor, onChange }) {
   const opciones = { puesto: puestos.map((p) => [p.id, p.nombre]), empleado: personas.map((p) => [p.id, `${p.nombre}${p.puesto ? ` · ${p.puesto}` : ""}`]), departamento: departamentos.map((d) => [d, d]) };
   const set = (i, cambio) => onChange(valor.map((a, j) => (j === i ? { ...a, ...cambio } : a)));
   return (
-    <fieldset className="sm:col-span-2">
+    <fieldset className="md:col-span-2">
       <legend className={ETIQUETA_ED}>¿A quién le toca?</legend>
       <ul className="mt-1 space-y-1.5">
         {valor.map((a, i) => (
           <li key={i} className="flex gap-2">
-            <select aria-label={`Tipo de asignación ${i + 1}`} className={control("w-40 shrink-0")} value={a.tipo} onChange={(e) => set(i, { tipo: e.target.value, valor: "" })}>
+            <select aria-label={`Tipo de asignación ${i + 1}`} data-variante="linea" className={control("w-40 shrink-0")} value={a.tipo} onChange={(e) => set(i, { tipo: e.target.value, valor: "" })}>
               <option value="puesto">Puesto</option><option value="empleado">Persona</option><option value="departamento">Departamento</option>
             </select>
-            <select aria-label={`A quién ${i + 1}`} className={control()} value={a.valor ?? ""} onChange={(e) => set(i, { valor: e.target.value })}>
+            <select aria-label={`A quién ${i + 1}`} data-variante="linea" className={control()} value={a.valor ?? ""} onChange={(e) => set(i, { valor: e.target.value })}>
               <option value="">Elige…</option>
               {opciones[a.tipo].map(([v, t]) => <option key={v} value={v}>{t}</option>)}
             </select>
@@ -247,7 +251,8 @@ function Editor({ inicial, alCerrar }) {
   const archivar = async () => { if (window.confirm(`¿Archivar «${f.nombre}»? Deja de llegarle a la gente; el historial se conserva.`)) { const r = await archivarChecklist(f); if (r.ok) alCerrar(); } };
 
   return (
-    <form onSubmit={guardar} className="flex flex-col gap-6 text-[13px] text-slate-700" noValidate data-editor-checklist>
+    <EstiloCampos variante="linea">
+    <form onSubmit={guardar} className={cn("flex flex-col gap-6 text-[13px] text-slate-900", TOKENS_ESTANDAR)} noValidate data-editor-checklist>
       {/* Encabezado compacto (el editor no tiene dirección propia: «Checklists» cierra sin guardar). */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
@@ -260,13 +265,17 @@ function Editor({ inicial, alCerrar }) {
         {f.id ? <BotonTexto variante="peligro" Icono={false} disabled={guardando} onClick={archivar} data-accion="archivar">Archivar</BotonTexto> : null}
       </div>
 
-      <SeccionFormulario titulo="Datos del checklist" columnas={3}>
-        <CampoFormulario id="ck-nombre" etiqueta="Nombre del checklist" className="md:col-span-2 lg:col-span-3">
+      {/* Nombre (2) | Sucursal ; A quién le toca (2) | Quién lo revisa ; Cada cuándo | Antes de qué hora | Solo los días que checó. */}
+      <SeccionFormulario titulo="Datos del checklist" columnas={1} className="md:grid-cols-3">
+        <CampoFormulario id="ck-nombre" etiqueta="Nombre del checklist" className="md:col-span-2">
           {(c) => <input {...c} autoFocus className={cn(c.className, "font-semibold")} value={f.nombre} onChange={set("nombre")} placeholder="Ej. Apertura de restaurante" />}
         </CampoFormulario>
-        <Asignaciones valor={f.asignaciones} onChange={(asignaciones) => setF((v) => ({ ...v, asignaciones }))} />
         <CampoFormulario id="ck-sucursal" etiqueta="¿En qué sucursal?">
           {(c) => <select {...c} value={f.sucursal} onChange={set("sucursal")}><option value="">Todas</option>{sucursales.map((x) => <option key={x}>{x}</option>)}</select>}
+        </CampoFormulario>
+        <Asignaciones valor={f.asignaciones} onChange={(asignaciones) => setF((v) => ({ ...v, asignaciones }))} />
+        <CampoFormulario id="ck-revisa" etiqueta="¿Quién lo revisa?">
+          {(c) => <select {...c} value={f.revisa} onChange={set("revisa")}>{REVISA.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>}
         </CampoFormulario>
         <div className="flex flex-col gap-1.5">
           <CampoFormulario id="ck-frecuencia" etiqueta="¿Cada cuándo?">
@@ -285,10 +294,7 @@ function Editor({ inicial, alCerrar }) {
         <CampoFormulario id="ck-hora" etiqueta="¿Antes de qué hora?">
           {(c) => <input {...c} type="time" value={f.hora} onChange={set("hora")} />}
         </CampoFormulario>
-        <CampoFormulario id="ck-revisa" etiqueta="¿Quién lo revisa?">
-          {(c) => <select {...c} value={f.revisa} onChange={set("revisa")}>{REVISA.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>}
-        </CampoFormulario>
-        <label className="flex min-h-9 items-end gap-2 pb-2 text-[13px] text-slate-800"><input type="checkbox" className="size-4 accent-blue-600" checked={f.soloSiCheco} onChange={set("soloSiCheco")} /> Solo los días que checó entrada</label>
+        <label className="flex min-h-9 items-center gap-2 self-start text-[13px] font-semibold text-slate-900 md:mt-[26px]"><input type="checkbox" className="size-4 accent-blue-600" checked={f.soloSiCheco} onChange={set("soloSiCheco")} /> Solo los días que checó entrada</label>
         <Nota className="col-span-full leading-relaxed">
           Así quedará: <b>{resumen}</b>{f.sucursal ? ` en ${f.sucursal}` : ""}, le llega «{f.nombre || "este checklist"}» en su app. Lo llena antes de las <b>{f.hora}</b>
           {f.revisa === "nadie" ? <> y <b>queda aprobado solo</b></> : <>, lo envía y <b>lo revisa {REVISA.find(([v]) => v === f.revisa)?.[1].toLowerCase()}</b></>}.
@@ -300,7 +306,7 @@ function Editor({ inicial, alCerrar }) {
         <section aria-label="Preguntas" className="min-w-0 flex-[999_1_560px] space-y-3">
           <h2 className="m-0 text-[15px] font-bold text-slate-900">Preguntas</h2>
           {eligiendo && !f.preguntas.length ? (
-            <div className="rounded-xl border border-dashed border-slate-300 p-4">
+            <div data-empezar>
               <p className="m-0 text-[13px] font-semibold text-slate-900">¿Cómo quieres empezar?</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {checklists.map((c) => <BotonTexto key={c.id} variante="secundario" Icono={false} onClick={() => { usarPlantilla(c); setEligiendo(false); }}>Copiar «{c.nombre}»</BotonTexto>)}
@@ -308,7 +314,7 @@ function Editor({ inicial, alCerrar }) {
               </div>
             </div>
           ) : null}
-          <ol className="space-y-3">
+          <ol className="space-y-4">
             {f.preguntas.map((p, i) => (
               <TarjetaPregunta key={p.id} p={p} i={i} total={f.preguntas.length} preguntas={f.preguntas} nuevoId={nuevoId} error={errorDe(p.id)}
                 cambiar={(c) => cambiarPregunta(i, c)}
@@ -318,8 +324,8 @@ function Editor({ inicial, alCerrar }) {
             ))}
           </ol>
           {!eligiendo || f.preguntas.length ? (
-            <div className="rounded-xl border border-dashed border-slate-300 p-3">
-              <p className="m-0 mb-2 text-[13px] font-semibold text-slate-700">Agregar pregunta <span className="font-normal text-slate-500">· las primeras 6 se califican; las demás solo registran</span></p>
+            <div className="border-t border-slate-100 pt-4" data-agregar-pregunta>
+              <p className="m-0 mb-2 text-[13px] font-semibold text-slate-900">Agregar pregunta <span className="font-normal text-slate-700">· las primeras 6 se califican; las demás solo registran</span></p>
               <div className="flex flex-wrap gap-1.5">
                 {TIPOS.map((t) => (
                   <button key={t.clave} type="button" onClick={() => agregar(t.clave)} className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-[13px] font-semibold text-slate-700 hover:border-blue-300 hover:text-brand">
@@ -344,6 +350,7 @@ function Editor({ inicial, alCerrar }) {
         principal={{ type: "submit", texto: guardando ? "Guardando…" : "Guardar y asignar", cargando: guardando }}
       />
     </form>
+    </EstiloCampos>
   );
 }
 

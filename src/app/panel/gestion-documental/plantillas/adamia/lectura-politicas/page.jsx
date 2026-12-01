@@ -68,6 +68,8 @@ export default function LecturaPoliticasPage() {
   // (01/12/2026) Estándar de editar ADAMIA (docs/estandar-editar.md): PaginaFormulario + EncabezadoFormulario, secciones
   // planas con campos de 36 px y 13 px, y la barra de guardar pegada abajo («Guardar copia y usar» envía el formulario).
   // La vista previa del acuse conserva su hoja.
+  // (01/12/2026, homologación, parte 3) Sin renglones a medias en la mitad izquierda: Empresa | Lugar ; Medio | Contacto,
+  // y en cada política Nombre a lo ancho ; Versión | Archivo o ubicación.
   return (
     <PaginaFormulario data-vista="lectura-politicas"
       encabezado={(
@@ -90,7 +92,7 @@ export default function LecturaPoliticasPage() {
         <form id="form-politicas" onSubmit={guardar} className="min-w-0 space-y-6">
           {error ? <div ref={errorRef} role="alert" tabIndex={-1} className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-[13px] text-red-800">{error}</div> : null}
           <fieldset disabled={guardando} className="m-0 flex min-w-0 flex-col gap-6 border-0 p-0 disabled:opacity-70">
-            <SeccionFormulario titulo="Datos de la entrega" columnas={1}>
+            <SeccionFormulario titulo="Datos de la entrega" columnas={2} className="items-end">
               <CampoFormulario id="empresa-politicas" etiqueta="Empresa" obligatorio
                 aviso={!empresas.length ? "Tu sesión debe tener una empresa asignada para guardar una copia." : null}>
                 {(p) => (
@@ -112,12 +114,12 @@ export default function LecturaPoliticasPage() {
 
             <SeccionFormulario titulo="Políticas que se entregan" descripcion="Incluye solo documentos disponibles para el trabajador. Usa su versión o fecha de emisión para distinguirlos." columnas={1}>
               {datos.politicas.map((p, index) => (
-                <div key={p.id} className="flex flex-col gap-3 border-b border-slate-100 pb-4 last:border-0">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[13px] font-semibold text-slate-700">Documento {index + 1}</span>
+                <div key={p.id} className="grid gap-x-5 gap-y-4 border-b border-slate-100 pb-4 last:border-0 md:grid-cols-2 md:items-end" data-politica={index + 1}>
+                  <div className="flex items-center justify-between md:col-span-2">
+                    <span className="text-[13px] font-semibold text-slate-900">Documento {index + 1}</span>
                     <BotonAccion data-tamano="icon" accion="eliminar" etiqueta={`Quitar documento ${index + 1}`} disabled={datos.politicas.length === 1} onClick={() => actualizar("politicas", datos.politicas.filter((item) => item.id !== p.id))} />
                   </div>
-                  <CampoFormulario id={`politica-${p.id}`} etiqueta="Nombre de la política" obligatorio>
+                  <CampoFormulario id={`politica-${p.id}`} etiqueta="Nombre de la política" obligatorio className="md:col-span-2">
                     {(c) => <input {...c} required maxLength={500} value={p.nombre} placeholder="Ej. Política de asistencia y puntualidad" onChange={(e) => actualizarPolitica(p.id, "nombre", e.target.value)} />}
                   </CampoFormulario>
                   <CampoFormulario id={`version-${p.id}`} etiqueta="Versión o fecha de emisión" obligatorio>
@@ -139,7 +141,7 @@ export default function LecturaPoliticasPage() {
         <section aria-labelledby="titulo-vista-previa-acuse" className="flex min-w-0 flex-col gap-3 self-start border-slate-100 max-xl:border-t max-xl:pt-6 xl:sticky xl:top-5">
           <div>
             <h2 id="titulo-vista-previa-acuse" className="m-0 text-[15px] font-bold text-slate-900">Vista previa</h2>
-            <p className="m-0 mt-0.5 text-[13px] text-slate-500">Los campos entre llaves se llenan al seleccionar al empleado.</p>
+            <p className="m-0 mt-0.5 text-[13px] text-slate-700">Los campos entre llaves se llenan al seleccionar al empleado.</p>
           </div>
           {/* Hoja del acuse (se conserva). */}
           <div aria-label="Vista previa del acuse" className="max-h-[900px] overflow-auto rounded-xl border border-slate-200 bg-white p-5 sm:p-8 [&_td]:border-b [&_td]:border-slate-200 [&_td]:p-2 [&_td]:align-top [&_th]:border-b [&_th]:border-slate-300 [&_th]:p-2 [&_th]:text-left [&_p]:mb-3 [&_table]:break-words" dangerouslySetInnerHTML={{ __html: crearHtmlAcusePoliticas(datos) }} />

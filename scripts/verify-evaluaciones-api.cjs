@@ -409,12 +409,23 @@ const jwt = () => {
     await page.goto(base + "/panel/evaluaciones" + p);
     await page.locator(".ev-module").waitFor();
   };
+  // (01/12/2026) CAPTURAS=<carpeta> guarda la página completa de los formularios (estándar de editar).
+  const captura = async (nombre) => {
+    if (process.env.CAPTURAS) await page.screenshot({ path: path.join(process.env.CAPTURAS, `${nombre}.png`), fullPage: true });
+  };
   await go("/plantillas");
   // La tabla estándar y su vista de celular repiten el nombre: basta el primero (la tabla).
   await page.getByText("Evaluación real", { exact: true }).first().waitFor();
   assert.equal(await page.getByText("Demostración del módulo").count(), 0);
   console.log("PASS: authenticated API list and no demo profile switcher");
   await go("/plantillas/8");
+  await page.getByRole("button", { name: "Guardar plantilla", exact: true }).waitFor();
+  await captura("evaluaciones-plantilla-editor");
+  if (process.env.CAPTURAS) {
+    await page.getByRole("tab", { name: "Pesos y escala" }).click();
+    await captura("evaluaciones-plantilla-pesos");
+    await page.getByRole("tab", { name: "Contenido" }).click();
+  }
   await page
     .getByRole("button", { name: "Guardar plantilla", exact: true })
     .click();
@@ -424,12 +435,19 @@ const jwt = () => {
   );
   console.log("PASS: versioned template editor");
   await go("/campanas/7/editar");
+  if (process.env.CAPTURAS) {
+    await page.getByRole("button", { name: /Campaña y formato/ }).waitFor();
+    await captura("evaluaciones-campana-paso1");
+    await page.getByRole("button", { name: /Revisar y programar/ }).click();
+    await captura("evaluaciones-campana-paso4");
+  }
   await page.getByRole("button", { name: /Quién evalúa a quién/ }).click();
   await page.getByRole("button", { name: "Proponer asignaciones" }).click();
   await page.getByText("self", { exact: true }).count();
   await page.waitForFunction(() =>
     document.body.innerText.includes("1 evaluaciones por responder")
   );
+  await captura("evaluaciones-campana-paso3");
   await page
     .getByRole("button", { name: "Guardar borrador", exact: true })
     .click();
@@ -443,6 +461,8 @@ const jwt = () => {
   );
   console.log("PASS: server assignment preview and versioned save");
   await go("/responder/15");
+  await page.getByRole("radio", { name: "No", exact: true }).waitFor();
+  await captura("evaluaciones-responder");
   await page.getByRole("radio", { name: "No", exact: true }).check();
   await page
     .getByRole("button", { name: "Guardar borrador", exact: true })
@@ -504,6 +524,8 @@ const jwt = () => {
   assert.equal(plans[0].updates.length, 1);
   console.log("PASS: plan creation and append-only evidence update");
   await go("/configuracion");
+  await page.getByRole("button", { name: "Guardar preferencias", exact: true }).waitFor();
+  await captura("evaluaciones-configuracion");
   await page
     .getByRole("button", { name: "Guardar preferencias", exact: true })
     .click();
