@@ -84,6 +84,7 @@ import {
   ChevronsDownUp,
   ChevronsUpDown,
   Search,
+  X as XIcon,
 } from "lucide-react";
 import { useSearchParams, usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -1004,10 +1005,23 @@ export function NavMain({ consulta = "" } = {}) {
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-gray-400" />
           <SidebarInput
             placeholder="Buscar en el menú..."
-            className="pl-8"
+            className={busqueda ? "pl-8 pr-8" : "pl-8"}
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Escape" && busqueda) { e.preventDefault(); setBusqueda(""); } }}
           />
+          {/* (02/12/2026) Borrar lo escrito: aparece solo cuando hay texto; Esc también lo borra. */}
+          {busqueda ? (
+            <button
+              type="button"
+              onClick={() => setBusqueda("")}
+              aria-label="Borrar búsqueda"
+              title="Borrar búsqueda"
+              className="absolute right-2.5 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-md text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb]"
+            >
+              <XIcon className="size-3.5" aria-hidden="true" />
+            </button>
+          ) : null}
         </div>
         {effectiveRole !== "Admin" && !buscando && (
           <div className="flex justify-end px-1">
