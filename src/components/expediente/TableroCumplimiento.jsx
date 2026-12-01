@@ -1,35 +1,100 @@
 "use client";
 
 // Cumplimiento del expediente de la empresa (28/11/2026): porcentaje general, quién está más incompleto, filtros y
-// descarga en Excel o CSV (queda en la bitácora). Cada persona abre su expediente por etapas. Es una página.
+// descarga en Excel o CSV (queda en la bitácora). Cada persona abre su expediente por etapas.
 // Backend: /checador/expediente/empresa/:id/cumplimiento (hr360-checkin-backend/docs/expediente-ley.md).
-import { useState } from "react";
+// (01/12/2026) Rediseño al estándar de listas (docs/estandar-listas.md, referencia visual: Asistencias): encabezado con
+// las descargas, franja de indicadores, una fila de filtros sin etiquetas y tabla de una línea por persona con la
+// paginación arriba (en el navegador, sobre la lista cargada). El expediente de cada persona (Piezas.jsx) no cambia.
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import useSWR from "swr";
 import { useSnackbar } from "notistack";
+import { ChevronRight, FileSpreadsheet, FileText, RotateCcw, Search } from "lucide-react";
 import { expedienteApi } from "@/lib/expedienteApi";
-import { consultaTablero, fechaMx, leerErrorBlob, mensajeError, nombreDescarga, textoResumen, tonoPorcentaje } from "@/lib/expediente/presentacion.mjs";
+import { consultaTablero, fechaMx, leerErrorBlob, mensajeError, nombreDescarga, tonoPorcentaje } from "@/lib/expediente/presentacion.mjs";
 import { useEmpresaNomina } from "@/components/nomina/comun";
-import { Aviso, Barra, BOTON_PRINCIPAL, BOTON_SECUNDARIO, CAMPO, Cargando, Encabezado, Etiqueta, Seccion, SECUNDARIO, TEXTO } from "./Piezas";
+import { EncabezadoPagina } from "@/components/formulario";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import ResumenFranja from "@/components/tabla/estandar/ResumenFranja";
+import BarraTabla from "@/components/tabla/estandar/BarraTabla";
+import {
+  BOTON_LIMPIAR, BUSCADOR, BUSCADOR_CAMPO, BUSCADOR_ICONO, CELDA_NOMBRE, DESPLAZA_TABLA, FILA, FILA_ENCABEZADO, FILA_FILTROS,
+  SECUNDARIO, SELECT_FILTRO, SIN_DATOS, TARJETA_TABLA, TH, TH_NOMBRE, VACIO, etiqueta,
+} from "@/components/tabla/estandar/estilos";
 
-function Dato({ titulo, valor, nota }) {
+const FILTROS_INICIALES = { estado: "activos", departamento: "", sucursal: "", q: "", incompletos: false };
+const TODOS = "__todos";
+const COLOR_BARRA = { verde: "bg-green-500", ambar: "bg-amber-500", rojo: "bg-red-500" };
+const COLOR_TEXTO = { verde: "text-green-700", ambar: "text-amber-700", rojo: "text-red-700" };
+
+// Aviso compacto (errores y avisos de categoría del backend).
+function AvisoTablero({ titulo, children }) {
   return (
-    <div className="grid gap-1 rounded-xl border border-slate-300 p-4">
-      <p className={`font-bold ${SECUNDARIO}`}>{titulo}</p>
-      <p className="text-[28px] font-bold leading-none tabular-nums">{valor}</p>
-      {nota ? <p className={SECUNDARIO}>{nota}</p> : null}
+    <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-[13px] text-red-800">
+      {titulo ? <b className="font-semibold">{titulo}: </b> : null}{children}
     </div>
+  );
+}
+
+// «Falta: CURP, NSS» y «Vencido: …» en una sola línea (la celda se recorta; el título lo muestra completo).
+function queFalta(p) {
+  const partes = [];
+  if (p.faltan_nombres?.length) partes.push(`Falta: ${p.faltan_nombres.join(", ")}`);
+  if (p.vencidos_nombres?.length) partes.push(`Vencido: ${p.vencidos_nombres.join(", ")}`);
+  return partes;
+}
+
+function FilaPersona({ p, idEmpresa }) {
+  const tono = tonoPorcentaje(p.porcentaje);
+  const href = `/panel/expediente/${p.id_empleado}?empresa=${idEmpresa}`;
+  const falta = queFalta(p);
+  return (
+    <tr className={FILA} data-persona={p.id_empleado}>
+      <td className={CELDA_NOMBRE}>
+        <Link href={href} className="text-slate-800 underline-offset-4 hover:text-[#1d4ed8] hover:underline">{p.nombre}</Link>
+        {p.activo ? null : <span className={`ml-2 ${etiqueta("neutro")}`}>Baja {fechaMx(p.fecha_baja) || "sin fecha"}</span>}
+      </td>
+      <td>{p.puesto || <span className={VACIO}>—</span>}</td>
+      <td>{p.departamento || <span className={VACIO}>—</span>}</td>
+      <td>{p.sucursal || <span className={VACIO}>—</span>}</td>
+      <td>
+        <div className="flex items-center gap-2" title={`${p.porcentaje} % de lo que exige la ley`}>
+          <div className="h-1.5 w-20 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
+            <div className={`h-full rounded-full ${COLOR_BARRA[tono]}`} style={{ width: `${Math.max(0, Math.min(100, Number(p.porcentaje) || 0))}%` }} />
+          </div>
+          <span className={`font-semibold ${COLOR_TEXTO[tono]}`}>{p.porcentaje} %</span>
+        </div>
+      </td>
+      <td>{p.total ? `${p.cumplidos} de ${p.total}` : <span className={SECUNDARIO}>Nada aplica</span>}</td>
+      <td className={p.faltan > 0 ? "font-semibold text-amber-700" : SECUNDARIO}>{p.faltan}</td>
+      <td className={p.vencidos > 0 ? "font-semibold text-red-700" : SECUNDARIO}>{p.vencidos}</td>
+      <td className="max-w-[280px] truncate" title={falta.join("\n") || undefined} data-que-falta>
+        {falta.length ? falta.join(" · ") : <span className={VACIO}>—</span>}
+      </td>
+      <td className="w-10 text-right">
+        <Link href={href} aria-label={`Ver expediente de ${p.nombre}`} title="Ver expediente"
+          className="inline-grid size-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-900">
+          <ChevronRight className="h-4 w-4" />
+        </Link>
+      </td>
+    </tr>
   );
 }
 
 export default function TableroCumplimiento() {
   const { enqueueSnackbar } = useSnackbar();
   const { empresas, idEmpresa, setIdEmpresa } = useEmpresaNomina();
-  const [filtros, setFiltros] = useState({ estado: "activos", departamento: "", sucursal: "", q: "", incompletos: false });
+  const [filtros, setFiltros] = useState(FILTROS_INICIALES);
   const [descargando, setDescargando] = useState(null);
+  const [pagina, setPagina] = useState(1);
+  const [porPagina, setPorPagina] = useState(10);
   const consulta = consultaTablero(filtros);
   const { data, error } = useSWR(idEmpresa ? `/checador/expediente/empresa/${idEmpresa}/cumplimiento${consulta}` : null, () => expedienteApi.cumplimiento(idEmpresa, consulta), { keepPreviousData: true });
-  const cambiar = (k) => (e) => setFiltros({ ...filtros, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
+  const poner = (k, v) => { setFiltros((f) => ({ ...f, [k]: v })); setPagina(1); };
+  const hayFiltros = Object.keys(FILTROS_INICIALES).some((k) => filtros[k] !== FILTROS_INICIALES[k]);
 
   const descargar = async (formato) => {
     setDescargando(formato);
@@ -53,90 +118,122 @@ export default function TableroCumplimiento() {
   };
 
   const r = data?.resumen;
+  // El orden viene del servidor (de la más incompleta a la más completa) y se respeta; aquí solo se pagina la lista cargada.
+  const personas = useMemo(() => data?.personas ?? [], [data]);
+  const totalPaginas = Math.max(1, Math.ceil(personas.length / porPagina));
+  const paginaActual = Math.min(pagina, totalPaginas);
+  const visibles = personas.slice((paginaActual - 1) * porPagina, paginaActual * porPagina);
+  const sinMigracion = Boolean(data) && !data.migracion;
+  const ayudaDescarga = sinMigracion ? "La descarga estará lista cuando soporte de ADAMIA termine de preparar la base de datos." : undefined;
+
+  const segmentos = r ? [
+    { id: "completas", label: "Completas", n: r.completos, color: "#22c55e" },
+    { id: "faltantes", label: "Con faltantes", n: r.con_faltantes, color: "#f59e0b", activo: filtros.incompletos, onClick: () => poner("incompletos", !filtros.incompletos) },
+    // Los vencidos ya cuentan dentro de «Con faltantes»: solo van en la leyenda y no filtran (el servidor no tiene ese filtro).
+    { id: "vencidos", label: "Vencidos", n: r.vencidos, color: "#ef4444", enBarra: false,
+      extra: r.por_vencer ? <span className="font-medium text-slate-400">· {r.por_vencer} por vencer</span> : null },
+  ] : [];
+
   return (
-    <div data-pagina="expediente-tablero" className={`mx-auto grid max-w-6xl gap-5 p-1 pb-10 text-[#111827] ${TEXTO}`}>
-      <Encabezado titulo="Expediente y cumplimiento" subtitulo="Qué documentos exige la ley a cada persona, cuáles tiene y cuáles faltan."
-        acciones={empresas.length > 1 ? (
-          <label className="grid gap-1.5 font-bold">Empresa
-            <select className={CAMPO} value={idEmpresa ?? ""} onChange={(e) => setIdEmpresa(Number(e.target.value))}>
-              {empresas.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
-            </select>
-          </label>
-        ) : null} />
+    <div data-pagina="expediente-tablero" className="space-y-5">
+      <EncabezadoPagina titulo="Expediente y cumplimiento" descripcion="Qué documentos exige la ley a cada persona, cuáles tiene y cuáles faltan."
+        acciones={(
+          <>
+            {empresas.length > 1 ? (
+              <Select value={idEmpresa ? String(idEmpresa) : undefined} onValueChange={(v) => { setIdEmpresa(Number(v)); setPagina(1); }}>
+                <SelectTrigger className={SELECT_FILTRO} aria-label="Empresa"><SelectValue placeholder="Empresa" /></SelectTrigger>
+                <SelectContent>{empresas.map((e) => <SelectItem key={e.id} value={String(e.id)}>{e.nombre}</SelectItem>)}</SelectContent>
+              </Select>
+            ) : null}
+            <Button variant="outline" disabled={!data || sinMigracion || Boolean(descargando)} title={ayudaDescarga} onClick={() => descargar("xlsx")}>
+              <FileSpreadsheet className="size-4" aria-hidden="true" />{descargando === "xlsx" ? "Preparando…" : "Descargar Excel"}
+            </Button>
+            <Button variant="outline" disabled={!data || sinMigracion || Boolean(descargando)} title={ayudaDescarga} onClick={() => descargar("csv")}>
+              <FileText className="size-4" aria-hidden="true" />{descargando === "csv" ? "Preparando…" : "Descargar CSV"}
+            </Button>
+          </>
+        )} />
 
-      {error ? <Aviso tono="rojo" titulo="No se pudo cargar el cumplimiento">{mensajeError(error, "Intenta de nuevo.")}</Aviso> : null}
-      {!data && !error ? <Cargando /> : null}
-      {data ? (
-        <>
-          {(data.avisos ?? []).map((a) => <Aviso key={a.categoria} tono="rojo" titulo={`Categoría «${a.categoria}»`}>{a.aviso}</Aviso>)}
-          <Seccion id="resumen" titulo="Resumen" acciones={<Etiqueta tono={tonoPorcentaje(r.porcentaje)} data-porcentaje-general>{r.porcentaje} % general</Etiqueta>}>
-            <Barra porcentaje={r.porcentaje} tono={tonoPorcentaje(r.porcentaje)} />
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <Dato titulo="Personas" valor={r.personas} />
-              <Dato titulo="Completas" valor={r.completos} />
-              <Dato titulo="Con faltantes" valor={r.con_faltantes} />
-              <Dato titulo="Vencidos" valor={r.vencidos} nota={r.por_vencer ? `${r.por_vencer} por vencer` : null} />
-            </div>
-            {data.migracion ? (
-              <div className="flex flex-wrap gap-3">
-                <button type="button" className={BOTON_PRINCIPAL} disabled={Boolean(descargando)} onClick={() => descargar("xlsx")}>{descargando === "xlsx" ? "Preparando…" : "Descargar Excel"}</button>
-                <button type="button" className={BOTON_SECUNDARIO} disabled={Boolean(descargando)} onClick={() => descargar("csv")}>{descargando === "csv" ? "Preparando…" : "Descargar CSV"}</button>
-              </div>
-            ) : <p className={SECUNDARIO}>La descarga estará lista cuando soporte de ADAMIA termine de preparar la base de datos.</p>}
-          </Seccion>
+      {error ? <AvisoTablero titulo="No se pudo cargar el cumplimiento">{mensajeError(error, "Intenta de nuevo.")}</AvisoTablero> : null}
+      {(data?.avisos ?? []).map((a) => <AvisoTablero key={a.categoria} titulo={`Categoría «${a.categoria}»`}>{a.aviso}</AvisoTablero>)}
+      {sinMigracion ? <p className={`text-[12px] ${SECUNDARIO}`}>{ayudaDescarga}</p> : null}
 
-          <Seccion id="personas" titulo="Personas" acciones={<p className={SECUNDARIO}>De la más incompleta a la más completa</p>}>
-            <form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5" onSubmit={(e) => e.preventDefault()} aria-label="Filtros">
-              <label className="grid gap-1.5 font-bold">Quiénes
-                <select className={CAMPO} value={filtros.estado} onChange={cambiar("estado")}>
-                  <option value="activos">Activos</option><option value="bajas">Bajas</option><option value="todos">Todos</option>
-                </select>
-              </label>
-              <label className="grid gap-1.5 font-bold">Departamento
-                <select className={CAMPO} value={filtros.departamento} onChange={cambiar("departamento")}>
-                  <option value="">Todos</option>{data.filtros.departamentos.map((d) => <option key={d} value={d}>{d}</option>)}
-                </select>
-              </label>
-              <label className="grid gap-1.5 font-bold">Sucursal
-                <select className={CAMPO} value={filtros.sucursal} onChange={cambiar("sucursal")}>
-                  <option value="">Todas</option>{data.filtros.sucursales.map((s) => <option key={s} value={s}>{s}</option>)}
-                </select>
-              </label>
-              <label className="grid gap-1.5 font-bold">Buscar
-                <input className={CAMPO} type="search" value={filtros.q} onChange={cambiar("q")} placeholder="Nombre o número" />
-              </label>
-              <label className="flex min-h-12 items-center gap-3 self-end font-bold">
-                <input type="checkbox" className="size-6 accent-[#2563EB]" checked={filtros.incompletos} onChange={cambiar("incompletos")} /> Solo incompletos
-              </label>
-            </form>
-            {data.personas.length === 0 ? <p className={SECUNDARIO}>Nadie con estos filtros.</p> : (
-              <ul className="grid" data-lista-personas>
-                {data.personas.map((p) => (
-                  <li key={p.id_empleado} data-persona={p.id_empleado} className="grid gap-2 border-b border-slate-200 py-4 last:border-b-0 lg:grid-cols-[1fr_220px] lg:items-center lg:gap-6">
-                    <div className="grid min-w-0 gap-1">
-                      <Link href={`/panel/expediente/${p.id_empleado}?empresa=${idEmpresa}`} className="flex min-h-12 w-fit items-center break-words text-[19px] font-bold text-[#1D4ED8] underline-offset-4 hover:underline sm:text-lg">
-                        {p.nombre}
-                      </Link>
-                      <p className={SECUNDARIO}>{[p.puesto, p.departamento, p.sucursal, p.activo ? null : `Baja ${fechaMx(p.fecha_baja) || "sin fecha"}`].filter(Boolean).join(" · ")}</p>
-                      <p>{textoResumen(p)}</p>
-                      {p.faltan_nombres.length ? <p className="text-[#7F1D1D]">Falta: {p.faltan_nombres.join(", ")}</p> : null}
-                      {p.vencidos_nombres.length ? <p className="text-[#7F1D1D]">Vencido: {p.vencidos_nombres.join(", ")}</p> : null}
-                    </div>
-                    <div className="grid gap-2">
-                      <Etiqueta tono={tonoPorcentaje(p.porcentaje)}>{p.porcentaje} %</Etiqueta>
-                      <Barra porcentaje={p.porcentaje} tono={tonoPorcentaje(p.porcentaje)} />
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Seccion>
-          <p className={SECUNDARIO}>
-            Cuenta solo lo que exige la ley y aplica a cada persona (por ejemplo, el finiquito solo si está de baja). Los plazos marcados «por confirmar» se
-            revisan con tu abogado. ADAMIA nunca pide pruebas de embarazo ni de VIH (art. 133 LFT).
-          </p>
-        </>
-      ) : null}
+      <ResumenFranja cifra={r ? <span data-porcentaje-general>{r.porcentaje} %</span> : "—"} cargando={!data}
+        etiqueta={<>Cumplimiento<br />general</>} titulo="Promedio de lo que exige la ley a cada persona" segmentos={segmentos}>
+        <span className="inline-flex items-center gap-1.5 px-1 text-xs font-semibold text-gray-600" data-personas-total>
+          Personas <b className="font-extrabold tabular-nums text-gray-900">{r ? r.personas : "—"}</b>
+        </span>
+      </ResumenFranja>
+
+      <form className={FILA_FILTROS} onSubmit={(e) => e.preventDefault()} aria-label="Filtros">
+        <Select value={filtros.estado} onValueChange={(v) => poner("estado", v)}>
+          <SelectTrigger className={SELECT_FILTRO} aria-label="Quiénes"><SelectValue placeholder="Quiénes" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="activos">Activos</SelectItem><SelectItem value="bajas">Bajas</SelectItem><SelectItem value="todos">Todos</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select value={filtros.departamento} onValueChange={(v) => poner("departamento", v === TODOS ? "" : v)}>
+          <SelectTrigger className={SELECT_FILTRO} aria-label="Departamento"><SelectValue placeholder="Departamento" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value={TODOS}>Todos los departamentos</SelectItem>
+            {(data?.filtros?.departamentos ?? []).map((d) => <SelectItem key={d} value={d}>{d}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={filtros.sucursal} onValueChange={(v) => poner("sucursal", v === TODOS ? "" : v)}>
+          <SelectTrigger className={SELECT_FILTRO} aria-label="Sucursal"><SelectValue placeholder="Sucursal" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value={TODOS}>Todas las sucursales</SelectItem>
+            {(data?.filtros?.sucursales ?? []).map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <div className={BUSCADOR}>
+          <Search className={BUSCADOR_ICONO} aria-hidden="true" />
+          <Input type="search" aria-label="Buscar" placeholder="Nombre o número" className={BUSCADOR_CAMPO} value={filtros.q} onChange={(e) => poner("q", e.target.value)} />
+        </div>
+        <label data-solo-incompletos className={`inline-flex h-9 cursor-pointer select-none items-center gap-2 rounded-xl border px-3 text-[13px] font-semibold transition-colors ${
+          filtros.incompletos ? "border-blue-200 bg-blue-50 text-[#1d4ed8]" : "border-gray-200 bg-white text-gray-700 hover:bg-gray-50"}`}>
+          <input type="checkbox" className="size-4 accent-[#2563EB]" checked={filtros.incompletos} onChange={(e) => poner("incompletos", e.target.checked)} />
+          Solo incompletos
+        </label>
+        {hayFiltros ? (
+          <Button type="button" variant="ghost" className={BOTON_LIMPIAR} onClick={() => { setFiltros(FILTROS_INICIALES); setPagina(1); }}>
+            <RotateCcw className="size-4" aria-hidden="true" />Limpiar
+          </Button>
+        ) : null}
+      </form>
+
+      <div className={TARJETA_TABLA}>
+        <BarraTabla page={paginaActual} limit={porPagina} total={personas.length} onPageChange={setPagina} onLimitChange={setPorPagina}
+          izquierda={<span className={`text-[13px] ${SECUNDARIO}`}>De la más incompleta a la más completa</span>} />
+        <div className={DESPLAZA_TABLA}>
+          <table className="w-full border-collapse" data-tabla-personas>
+            <thead>
+              <tr className={FILA_ENCABEZADO}>
+                <th className={TH_NOMBRE}>Persona</th>
+                <th className={TH}>Puesto</th>
+                <th className={TH}>Departamento</th>
+                <th className={TH}>Sucursal</th>
+                <th className={TH}>Avance</th>
+                <th className={TH}>De ley</th>
+                <th className={TH}>Faltan</th>
+                <th className={TH}>Vencidos</th>
+                <th className={TH}>Qué falta</th>
+                <th className={TH}><span className="sr-only">Abrir</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {!data && !error ? <tr><td colSpan={10} className={SIN_DATOS} role="status">Cargando…</td></tr> : null}
+              {data && personas.length === 0 ? <tr><td colSpan={10} className={SIN_DATOS}>Nadie con estos filtros.</td></tr> : null}
+              {visibles.map((p) => <FilaPersona key={p.id_empleado} p={p} idEmpresa={idEmpresa} />)}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <p className={`text-[12px] ${SECUNDARIO}`}>
+        Cuenta solo lo que exige la ley y aplica a cada persona (por ejemplo, el finiquito solo si está de baja). Los plazos marcados «por confirmar» se
+        revisan con tu abogado. ADAMIA nunca pide pruebas de embarazo ni de VIH (art. 133 LFT).
+      </p>
     </div>
   );
 }
