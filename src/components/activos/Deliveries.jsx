@@ -42,6 +42,7 @@ import {
   dateLabel,
   useEnlace,
 } from "./ui";
+import { ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
 // Campo dentro de una celda de tabla (36 px, 13 px).
 const CAMPO_CELDA = "h-9 rounded-xl border-slate-200 shadow-none md:text-[13px]";
 export function DeliveryStatus({ d }) {
@@ -230,7 +231,7 @@ export function DeliveryForm() {
                 }}
               >
                 <option value="">Selecciona…</option>
-                {state.employees
+                {ordenarEmpleados(state.employees, (e) => e.name)
                   .filter((e) => e.active)
                   .map((e) => (
                     <option key={e.id} value={e.id}>
@@ -502,7 +503,7 @@ export function ReturnForm() {
                   setNote("");
                 }}
               >
-                {state.employees.map((e) => (
+                {ordenarEmpleados(state.employees, (e) => e.name).map((e) => (
                   <option key={e.id} value={e.id}>
                     {e.name}
                   </option>

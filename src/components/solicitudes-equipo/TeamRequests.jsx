@@ -52,6 +52,7 @@ import {
   Status,
   teamFetcher,
 } from "./shared";
+import { ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
 
 const rutaSolicitudes = "/internal/solicitudes-equipo";
 // Select nativo con la forma de SELECT_FILTRO (36 px, 13 px) para el panel de RH.
@@ -425,7 +426,7 @@ function TeamRequestsContent({ identity, estandar = false }) {
                           }}
                         >
                           <option value="all">Todo mi equipo</option>
-                          {data.team.map((person) => (
+                          {ordenarEmpleados(data.team, (p) => p.name).map((person) => (
                             <option key={person.id} value={person.id}>
                               {person.name}
                             </option>

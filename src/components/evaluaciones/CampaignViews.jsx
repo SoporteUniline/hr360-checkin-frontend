@@ -41,6 +41,7 @@ import {
   civilToday,
 } from "@/lib/evaluaciones/model.mjs";
 import { useUnsavedGuard } from "./ResponseView";
+import { ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
 function blankCampaign(state) {
   const today = civilToday();
   return {
@@ -121,7 +122,7 @@ export function CampaignWizard({ id }) {
       },
       Object.hasOwn(patch, "templateId")
     );
-  const visible = state.people.filter(
+  const visible = ordenarEmpleados(state.people, (p) => p.name).filter( // personas A→Z
     (p) =>
       p.active &&
       (area === "all" || p.area === area) &&
@@ -570,7 +571,7 @@ export function CampaignWizard({ id }) {
                   onChange={(e) => setSubjectFilter(e.target.value)}
                 >
                   <option value="all">Todas las personas</option>
-                  {state.people
+                  {ordenarEmpleados(state.people, (p) => p.name)
                     .filter((p) => campaign.subjectIds.includes(p.id))
                     .map((p) => (
                       <option key={p.id} value={p.id}>
@@ -836,6 +837,7 @@ export function CampaignWizard({ id }) {
 }
 
 function AssignmentAdder({ campaign, people, assignments, onAdd }) {
+  const personas = ordenarEmpleados(people, (p) => p.name); // A→Z en las listas de persona
   const [subjectId, setSubjectId] = useState(""),
     [perspective, setPerspective] = useState(""),
     [employeeId, setEmployeeId] = useState(""),
@@ -862,7 +864,7 @@ function AssignmentAdder({ campaign, people, assignments, onAdd }) {
             onChange={(e) => setSubjectId(e.target.value)}
           >
             <option value="">Selecciona</option>
-            {people
+            {personas
               .filter((p) => campaign.subjectIds.includes(p.id))
               .map((p) => (
                 <option key={p.id} value={p.id}>
@@ -893,7 +895,7 @@ function AssignmentAdder({ campaign, people, assignments, onAdd }) {
             }}
           >
             <option value="">Selecciona</option>
-            {people.map((p) => (
+            {personas.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
               </option>

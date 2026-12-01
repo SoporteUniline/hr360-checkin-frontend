@@ -79,6 +79,7 @@ import {
   TARJETA_TABLA,
   TH,
 } from "@/components/tabla/estandar/estilos";
+import { ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
 
 // (01/12/2026, homologación; docs/homologacion.md) Encabezado estándar y columna izquierda plana: filtros sin tarjeta
 // (etiquetas y campos de 13 px / 36 px), cifras en FranjaDatos y la lista de días en tabla estándar (una línea por día;
@@ -365,7 +366,7 @@ export default function PageMapaDeRutas() {
           limit: 1000,
         });
 
-        setEmpleados(resp?.data || []);
+        setEmpleados(ordenarEmpleados(resp?.data || [], (e) => e.nombre_completo)); // A→Z
       } catch (e) {
         console.error(e);
         setErrorMsg("❌ No se pudieron cargar empleados.");

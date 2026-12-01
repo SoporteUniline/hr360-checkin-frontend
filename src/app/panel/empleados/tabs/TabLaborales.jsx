@@ -30,6 +30,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import ModalArea from "@/components/ModalArea";
 import { Button } from "@/components/ui/button";
 import { useSnackbar } from "notistack";
+import { compararNombres } from "@/lib/ordenEmpleados.mjs";
 
 // Ficha en 5 pestañas: este componente pinta «Puesto y organización» (seccion="trabajo", pestaña Trabajo) o
 // «Checador y acceso» (seccion="checador"). Los campos personalizados siguen en su clave «laborales».
@@ -180,7 +181,7 @@ export default function TabLaborales({ renderCampos = () => null, form, soloLect
       value: emp.id_empleado,
       label: [emp.nombre, emp.apellido_paterno, emp.apellido_materno].filter(Boolean).join(" "),
       detalle: emp.puesto || null,
-    })) || [];
+    })).sort((a, b) => compararNombres(a.label, b.label)) || []; // A→Z
   // Los ids se guardan como número, igual que con la lista anterior (Combobox).
   const comoId = (v) => (v === "" ? "" : Number(v));
 

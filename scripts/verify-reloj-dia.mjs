@@ -250,7 +250,10 @@ try {
   for (const c of ["TIPO", "PAGO TRIPLE", "PRIMA DOM.", "% FESTIVO", "HRS COMIDA", "¿AUTORIZAR?"]) assert.ok(!encabezados.includes(c), `sobra ${c}`);
   assert.equal(await page.getByRole("button", { name: /Registrar asistencia masiva/ }).count(), 0, "sin «Registrar asistencia masiva»");
   assert.equal(await page.locator("[data-sidebar=menu-button]", { hasText: "Control de horas extra" }).count(), 0, "fuera del menú");
-  assert.match(await filaDe("Alondra Munguía").innerText(), /6 h 10 min[\s\S]*de 6 h[\s\S]*🕒 Retardo \+18 min[\s\S]*1 corregido en reloj · Laura M\./);
+  // Estado solo dice qué pasó («🕒 Retardo»); la cantidad («+18 min») va en Motivo, sobre el resumen de motivos.
+  assert.match(await filaDe("Alondra Munguía").innerText(), /6 h 10 min[\s\S]*de 6 h[\s\S]*🕒 Retardo\s+\+18 min[\s\S]*1 corregido en reloj · Laura M\./);
+  assert.equal((await filaDe("Alondra Munguía").locator("[data-columna-estado]").innerText()).trim(), "🕒 Retardo");
+  assert.equal((await filaDe("Alondra Munguía").locator("[data-columna-motivo] [data-cantidad-estado]").innerText()).trim(), "+18 min");
   assert.match(await filaDe("Pedro Salas").innerText(), /Festivo oficial[\s\S]*Salario doble además del día \(art\. 75\)/);
   // «Editado»: «Sí» ámbar que abre «Qué cambió» (checadas corregidas en el reloj); sin editar, «No».
   const siEditado = filaDe("Alondra Munguía").getByRole("button", { name: "Editado: Sí, ver qué cambió" });

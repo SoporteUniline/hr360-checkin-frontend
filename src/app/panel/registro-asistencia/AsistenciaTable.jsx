@@ -37,6 +37,7 @@ import { FIJA_RELOJ, derechaEstado, derechaMotivo, fijaEstado, fijaMotivo } from
 import { permisoFila } from "@/lib/asistencia/tiposGoce.mjs";
 import { estadoMotivo, textoColumnaEstado } from "@/lib/asistencia/quePasoMotivo.mjs";
 import { AGRUPAR_SITUACION, agruparPorSituacion } from "@/lib/asistencia/situacionHoy.mjs";
+import { compararNombres } from "@/lib/ordenEmpleados.mjs";
 
 // ExcelJS (~900 KB) se descarga y evalúa solo al exportar, no al entrar a Asistencias (27/11/2026, rendimiento en celular).
 const cargarExportador = () => import("@/utils/exportExcelJS").then((m) => m.exportToExcel);
@@ -169,7 +170,7 @@ export default function AsistenciaTable({
       .trim();
 
   const uniqueOptions = (values) =>
-    [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    [...new Set(values.filter(Boolean))].sort(compararNombres); // A→Z (español, sin acentos ni mayúsculas)
   const zonaDe = (registro) => registro.zona_horaria || fallbackTimezone;
   // Vistas guardadas antes de los estados de horas extra usan "Sí" / "No".
   const ETIQUETA_HX_ANTERIOR = { Sí: ETIQUETAS_ESTADO.autorizada, No: ETIQUETAS_ESTADO.sin };

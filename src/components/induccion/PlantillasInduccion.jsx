@@ -23,6 +23,7 @@ import { SelectorEmpresa, useEmpresaNomina } from "@/components/nomina/comun";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { API, RUTA_PLANTILLAS, textoAlcance } from "@/lib/induccion/induccion.mjs";
 import { AvisoError, Campo, botonPrimario, botonSecundario, entrada, errorDe, get, opcionesSwr, tarjeta } from "./comun";
+import { ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
 
 function Roles({ idEmpresa, catalogo, alGuardar }) {
   const { enqueueSnackbar } = useSnackbar();
@@ -56,7 +57,7 @@ function Roles({ idEmpresa, catalogo, alGuardar }) {
             <Campo id={`rol-${i}-persona`} etiqueta="Lo atiende" error={errores[`roles.${i}.id_empleado`]}>
               <select id={`rol-${i}-persona`} className={entrada} value={r.id_empleado ?? ""} onChange={(e) => cambiar(i, "id_empleado", e.target.value || null)}>
                 <option value="">Sin asignar</option>
-                {(catalogo?.personas ?? []).map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+                {ordenarEmpleados(catalogo?.personas ?? [], (p) => p.nombre).map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
               </select>
             </Campo>
             <button type="button" aria-label={`Quitar el rol ${r.nombre || ""}`} onClick={() => setLista(roles.filter((_, j) => j !== i))} className={`${botonSecundario} w-11 px-0`}><Trash2 className="size-4" aria-hidden="true" /></button>

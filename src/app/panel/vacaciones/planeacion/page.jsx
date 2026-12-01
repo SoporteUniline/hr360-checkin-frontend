@@ -59,6 +59,7 @@ import {
   RotateCcw,
   Users,
 } from "lucide-react";
+import { compararNombres, ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
 
 const MESES = [
   "enero", "febrero", "marzo", "abril", "mayo", "junio",
@@ -95,7 +96,9 @@ export default function PlaneacionVacacionesPage() {
 
   const { departamentos } = useDepartamentosData(idEmpresa);
   const { data: empleadosResp } = useEmpleadosActivos(idEmpresa, 1, demoCompartida ? 100 : 1000);
-  const empleados = empleadosResp?.data || empleadosResp || [];
+  // A→Z en el filtro «Empleados» (nombre + apellidos, como se muestra).
+  const empleados = ordenarEmpleados(Array.isArray(empleadosResp?.data) ? empleadosResp.data : Array.isArray(empleadosResp) ? empleadosResp : [],
+    (e) => [e.nombre, e.apellido_paterno, e.apellido_materno].filter(Boolean).join(" ") || e.nombre_completo || "");
   const { data: tipos } = useTiposPermisoData();
   const tipoVacacionesId = useMemo(() => {
     const arr = Array.isArray(tipos) ? tipos : tipos?.data || [];
@@ -446,7 +449,7 @@ function VistaMes({ anio, mes, setMes, registros, tipoDe, nombreEmp }) {
         d = d.add(1, "day"); guard += 1;
       }
     });
-    return Array.from(mapa.values()).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+    return Array.from(mapa.values()).sort((a, b) => compararNombres(a.nombre, b.nombre));
   }, [registros, anio, mes, di]);
 
   const plan = (dmap) => {

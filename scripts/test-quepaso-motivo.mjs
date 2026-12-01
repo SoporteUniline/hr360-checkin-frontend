@@ -10,6 +10,7 @@ import {
   ASISTENCIA, OTRO_MOTIVO, aplicado, camposSolicitud, capturaDe, claseDe, cuerpoEstadoDia, cuerpoPermisoDia, estadoMotivo, faltaPar,
   motivoGuardado, motivosCaptura, normalizarMotivo, opcionesMotivo, opcionesTipo, parDesdeFila, parDesdePermiso, parDesdeSolicitud,
   parVacio, reglas, rolDe, textoAplicado, textoEstadoFila, tiposCaptura, tiposPermisoCaptura,
+  cantidadColumnaEstado, separarCantidadEstado, textoColumnaEstado,
 } from "../src/lib/asistencia/quePasoMotivo.mjs";
 
 // Catálogo como lo deja la migración 20261209 (con `rol` y `captura` del servidor).
@@ -189,4 +190,14 @@ test("Permisos: el par y los campos de la solicitud (RH decide el goce si se pue
   assert.equal(faltaPar(parVacio(7), tipo(7), MOTIVOS, { motivoObligatorio: true }), "", "vacaciones sin motivo");
   assert.deepEqual(parDesdeSolicitud({ id_tipo_permiso: 2, id_motivo_permiso: 2, motivo_permiso: "Permiso personal", goce: "sin" }, MOTIVOS),
     { ...parVacio(2), motivo: "2", goce: "sin" });
+});
+
+test("Columna «Estado» solo dice qué pasó; la cantidad va a «Motivo» (pedido del dueño, 01/12/2026)", () => {
+  assert.deepEqual(separarCantidadEstado("Salió antes −4 h 16 min"), { texto: "Salió antes", cantidad: "−4 h 16 min" });
+  assert.deepEqual(separarCantidadEstado("Retardo +12 min"), { texto: "Retardo", cantidad: "+12 min" });
+  assert.deepEqual(separarCantidadEstado("Salió antes con permiso"), { texto: "Salió antes con permiso", cantidad: "" });
+  const salio = { estado_calculado: { texto: "Salió antes −4 h 16 min", clave: "antes" } };
+  assert.equal(textoColumnaEstado(salio, TIPOS), "🕒 Salió antes");
+  assert.equal(cantidadColumnaEstado(salio, TIPOS), "−4 h 16 min");
+  assert.equal(cantidadColumnaEstado({ estado_calculado: { texto: "Asistió", clave: "ok" } }, TIPOS), "");
 });

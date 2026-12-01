@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Loader2, Search, UserRoundPlus, UsersRound } from "lucide-react";
 import { useSnackbar } from "notistack";
+import { ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
 
 export default function AsignarEmpleadosDialog({
   open,
@@ -77,7 +78,7 @@ export default function AsignarEmpleadosDialog({
           Number(empleado.id_empleado),
         );
 
-        setEmpleados(listaEmpleados);
+        setEmpleados(ordenarEmpleados(listaEmpleados)); // A→Z (nombre + apellidos)
         setAsignadosOriginales(idsAsignados);
         setSeleccionados(idsAsignados);
       } catch (err) {

@@ -23,6 +23,7 @@ import BarraTabla from "@/components/tabla/estandar/BarraTabla";
 import {
   BOTON_BARRA, DESPLAZA_TABLA, FILA_ENCABEZADO, TARJETA_TABLA, TH, TH_ACCIONES, TH_NOMBRE,
 } from "@/components/tabla/estandar/estilos";
+import { compararNombres } from "@/lib/ordenEmpleados.mjs";
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -112,7 +113,7 @@ export default function EntradasSalidasTable({
     `${registro.departamento || "-"} / ${registro.sucursal || "-"}`;
 
   const uniqueOptions = (values) =>
-    [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    [...new Set(values.filter(Boolean))].sort(compararNombres); // A→Z (español, sin acentos ni mayúsculas)
 
   const empleadoOptions = useMemo(
     () =>

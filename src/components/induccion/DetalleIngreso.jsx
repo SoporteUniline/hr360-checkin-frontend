@@ -20,6 +20,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { API, RUTA_TABLERO, agruparTareas, etiquetaDia, fechaCorta, fechaLarga, hora12, iniciales } from "@/lib/induccion/induccion.mjs";
 import { AvisoError, Barra, Campo, ariaCampo, botonPrimario, botonSecundario, entrada, errorDe, get, opcionesSwr } from "./comun";
+import { ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
 
 // Estado del ingreso en el encabezado de la ficha (etiqueta del estándar).
 const ESTADO_INGRESO = {
@@ -57,7 +58,7 @@ function Tarea({ t, hoy, personas, alCambiar }) {
           <label htmlFor={`${id}-resp`} className="text-[13px] font-semibold text-amber-800">Sin responsable: elige quién la hace</label>
           <select id={`${id}-resp`} className={entrada} defaultValue="" onChange={(e) => e.target.value && alCambiar(t, { id_responsable: Number(e.target.value) })}>
             <option value="">Elegir persona…</option>
-            {personas.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+            {ordenarEmpleados(personas, (p) => p.nombre).map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
           </select>
         </div>
       ) : null}

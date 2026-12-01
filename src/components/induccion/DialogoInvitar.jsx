@@ -10,6 +10,7 @@ import axios from "@/lib/axios";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { API, textoAlcance, textoInvitacion } from "@/lib/induccion/induccion.mjs";
 import { Campo, ariaCampo, botonPrimario, botonSecundario, camposDe, entrada, errorDe, get, opcionesSwr } from "./comun";
+import { ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
 
 const VACIO = { nombre: "", apellido_paterno: "", apellido_materno: "", telefono: "", correo: "", puesto: "", departamento: "", sucursal: "", id_jefe: "", fecha_ingreso: "", hora_ingreso: "09:00" };
 
@@ -130,7 +131,7 @@ export default function DialogoInvitar({ abierto, alCerrar, idEmpresa, nombreEmp
                   <select id="inv-suc" className={entrada} value={f.sucursal} onChange={cambiar("sucursal")}><option value="">Sin sucursal</option>{(c?.sucursales ?? []).map((x) => <option key={x}>{x}</option>)}</select>
                 </Campo>
                 <Campo id="inv-jefe" etiqueta="Jefe directo" error={errores.id_jefe} ayuda="Recibe sus tareas «de jefe directo».">
-                  <select {...ariaCampo("inv-jefe", errores.id_jefe)} className={entrada} value={f.id_jefe} onChange={cambiar("id_jefe")}><option value="">Sin jefe asignado</option>{(c?.personas ?? []).map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}</select>
+                  <select {...ariaCampo("inv-jefe", errores.id_jefe)} className={entrada} value={f.id_jefe} onChange={cambiar("id_jefe")}><option value="">Sin jefe asignado</option>{ordenarEmpleados(c?.personas ?? [], (x) => x.nombre).map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}</select>
                 </Campo>
                 <Campo id="inv-fecha" etiqueta="Primer día" error={errores.fecha_ingreso}><input {...ariaCampo("inv-fecha", errores.fecha_ingreso)} type="date" className={entrada} value={f.fecha_ingreso} onChange={cambiar("fecha_ingreso")} /></Campo>
                 <Campo id="inv-hora" etiqueta="Hora de entrada" error={errores.hora_ingreso}><input {...ariaCampo("inv-hora", errores.hora_ingreso)} type="time" className={entrada} value={f.hora_ingreso} onChange={cambiar("hora_ingreso")} /></Campo>

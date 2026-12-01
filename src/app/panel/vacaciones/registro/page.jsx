@@ -38,6 +38,7 @@ import styles from "../vacaciones-theme.module.css";
 import AccesosRapidos from "@/components/AccesosRapidos";
 import { CalendarDays, Search } from "lucide-react";
 import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
+import { ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -89,12 +90,12 @@ export default function RegistroVacacionesPage() {
   );
   const sugerencias = useMemo(() => {
     const list = empleadosSugResp?.data?.data || [];
-    return list.map((e) => ({
+    return ordenarEmpleados(list.map((e) => ({
       id_empleado: e.id_empleado,
       nombre_completo: [e.nombre, e.apellido_paterno, e.apellido_materno]
         .filter(Boolean)
         .join(" "),
-    }));
+    })), (e) => e.nombre_completo); // A→Z
   }, [empleadosSugResp?.data]);
   const handleSelectEmpleado = useCallback((emp) => {
     if (!emp) return;

@@ -41,6 +41,7 @@ import { Combobox } from "@/components/Combobox";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import useUnidadesNegocio from "@/hooks/useUnidadesNegocio";
 import { useModulosActivos } from "@/components/modulos/useModulos";
+import { ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
 
 // (01/12/2026, homologación) Detalle de la persona con el estándar de fichas (docs/estandar-fichas.md):
 // EncabezadoFicha → FranjaDatos → PestanasFicha (subrayado) y el contenido de cada pestaña, sin tarjeta alrededor.
@@ -125,7 +126,8 @@ export default function PanelEmpleadoPage() {
   const [tabActivo, setTabActivo] = useState("general");
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  const empleados = data?.lista_empleados || [];
+  // Lista lateral A→Z (nombre completo, como se muestra); la primera es la que se abre si no hay ?emp=.
+  const empleados = useMemo(() => ordenarEmpleados(data?.lista_empleados || [], (e) => e.nombre_completo), [data?.lista_empleados]);
 
   // Filtrar empleados por búsqueda
   const empleadosFiltrados = empleados.filter((emp) => {

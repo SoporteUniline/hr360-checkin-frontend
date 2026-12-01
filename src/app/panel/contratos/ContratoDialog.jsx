@@ -31,6 +31,7 @@ import { calculosLftApi } from "@/lib/calculosLftApi";
 import styles from "./contratos-theme.module.css";
 import { Combobox } from "@/components/Combobox";
 import { Copy, FileText, Pencil, Plus, Save } from "lucide-react";
+import { ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
 
 /**
  * Dialog para crear/editar/duplicar Contratos.
@@ -149,7 +150,7 @@ export default function ContratoDialog({
           id_puesto: e.id_puesto || null,
           fecha_ingreso: e.fecha_ingreso || null,
         }));
-        setEmpleados(mapped);
+        setEmpleados(ordenarEmpleados(mapped, (e) => e.nombre)); // A→Z
       } catch {
         setEmpleados([]);
       }

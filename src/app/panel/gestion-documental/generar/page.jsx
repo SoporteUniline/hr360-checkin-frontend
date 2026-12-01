@@ -33,6 +33,7 @@ import CatalogoAdamia from "@/components/documentos/CatalogoAdamia";
 import FormularioFormatoRRHH from "@/components/documentos/FormularioFormatoRRHH";
 import { obtenerFormatoRRHH, detectarFormatoBase, completarDatosFormato, validarDatosFormato, renderFormatoRRHH, prepararBaseFormato } from "@/lib/documentos/formatosRRHH";
 import { empresasDocumentales, escapeDocumentText, guardarCopiaPlantilla } from "@/lib/plantillasAdamia";
+import { ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
 
 /* ─── Constantes ─── */
 const PASOS = ["Plantilla", "Empleado", "Vista previa", "Listo"];
@@ -283,7 +284,8 @@ function GenerarDocumentoContent({ empresa, selectorEmpresa = null, plantillaIni
     fetcherWithToken,
     { revalidateOnFocus: false },
   );
-  const empleados = useMemo(() => Array.isArray(empData?.data) ? empData.data : Array.isArray(empData) ? empData : [], [empData]);
+  // A→Z dentro de la página que llega del servidor (nombre + apellidos, como se muestra).
+  const empleados = useMemo(() => ordenarEmpleados(Array.isArray(empData?.data) ? empData.data : Array.isArray(empData) ? empData : []), [empData]);
   // empleadoSel: datos del listado (para mostrar nombre/puesto en la UI)
   const empleadoSel = empleados.find((e) => String(e.id_empleado) === String(empleadoId));
   // empleadoFinal: datos completos con nómina para resolver variables

@@ -20,6 +20,7 @@ import {
   textoCortoDias,
   textoDiasAntes,
 } from "@/lib/clima/canales.mjs";
+import { ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
 
 const hoyMx = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
 const campo = "h-9 w-full rounded-xl border border-slate-200 bg-white px-3 text-[13px]";
@@ -95,7 +96,7 @@ export default function Lanzar({ id, idEmpresa, inicio }) {
     { keepPreviousData: true }
   );
   const personas = useMemo(
-    () => (opciones.data?.personas ?? []).filter((p) => !busca || p.nombre.toLowerCase().includes(busca.toLowerCase())).slice(0, 80),
+    () => ordenarEmpleados(opciones.data?.personas ?? [], (p) => p.nombre).filter((p) => !busca || p.nombre.toLowerCase().includes(busca.toLowerCase())).slice(0, 80),
     [opciones.data, busca]
   );
 
