@@ -273,13 +273,26 @@ export function partesEstadoMotivo(fila, tipos = null) {
   const sinGoce = (m) => m.replace(/ · (con|sin) goce$/, "");
   return i < 0 ? { estado: t, motivo: "" } : { estado: t.slice(0, i), motivo: sinGoce(t.slice(i + 3)) };
 }
-// Lo que se ve en la columna «Estado» (qué pasó): «⌚ Entrada tarde», «❌ Inasistencia injustificada», «✅ Asistió»…
-// Es también el valor del filtro de esa columna, para que lo que se filtra sea literalmente lo que se ve.
+// (01/12/2026, pedido del dueño) La columna «Estado» dice solo qué pasó: la cantidad del estado calculado
+// («Salió antes −4 h 16 min», «Retardo +12 min») se separa y se muestra en «Motivo».
+const CANTIDAD_ESTADO = /\s+([+−-]\s?\d+\s*(?:h(?:\s+\d+\s*min)?|min))\s*$/u;
+export function separarCantidadEstado(texto) {
+  const t = String(texto ?? "").trim();
+  const m = t.match(CANTIDAD_ESTADO);
+  return m ? { texto: t.slice(0, m.index).trim(), cantidad: m[1] } : { texto: t, cantidad: "" };
+}
+// Lo que se ve en la columna «Estado» (qué pasó): «⌚ Entrada tarde», «❌ Inasistencia injustificada», «✅ Asistió»,
+// «🕒 Salió antes»… Es también el valor del filtro de esa columna, para que lo que se filtra sea literalmente lo que se ve.
 export function textoColumnaEstado(fila, tipos = null) {
   const partes = partesEstadoMotivo(fila, tipos);
   if (partes?.estado) return partes.estado;
   const e = estadoFila(fila);
-  return permisoFila(fila)?.tipo || textoConIcono(e.texto, e.clave);
+  return permisoFila(fila)?.tipo || textoConIcono(separarCantidadEstado(e.texto).texto, e.clave);
+}
+// La cantidad que se quitó de «Estado» («−4 h 16 min», «+12 min»), para mostrarla en «Motivo»; "" si no hay.
+export function cantidadColumnaEstado(fila, tipos = null) {
+  if (partesEstadoMotivo(fila, tipos)?.estado || permisoFila(fila)?.tipo) return "";
+  return separarCantidadEstado(estadoFila(fila).texto).cantidad;
 }
 // Texto de la fila: el nuevo «estado · motivo» o, para lo demás (sin checar, asistió, tipos anteriores), el de siempre.
 export const textoEstadoFila = (fila, tipos, estado) => estadoMotivo(fila, tipos) ?? textoConIcono(estado?.texto, estado?.clave);

@@ -58,6 +58,7 @@ import {
   BOTON_LIMPIAR, BUSCADOR, BUSCADOR_CAMPO, BUSCADOR_ICONO, CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA, FILA_ENCABEZADO,
   FILA_FILTROS, SELECT_FILTRO, SIN_DATOS, TARJETA_TABLA, TH, TH_ACCIONES, TH_NOMBRE, etiqueta,
 } from "@/components/tabla/estandar/estilos";
+import { ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
 
 // Reglas de aviso, ESTÁNDAR DE LISTAS ADAMIA (01/12/2026, docs/estandar-listas.md): EncabezadoPagina, ResumenFranja
 // (antes 4 StatCards: total, activas, inactivas y empleados; Activas/Inactivas ahora filtran por estado), fila de
@@ -234,7 +235,7 @@ export default function ReglasAvisoPage() {
         }`.trim(),
         correo: e.correo || "Sin correo",
       }));
-      setEmpleados(lista);
+      setEmpleados(ordenarEmpleados(lista, (e) => e.nombre)); // A→Z
     } finally {
       setLoadingModal(false);
     }

@@ -8,6 +8,7 @@ import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { claseControl } from "@/components/formulario";
+import { ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
 
 /**
  * Props: abierta, alCambiar(abierta), empleados (los del filtro: { id_empleado, nombre_empleado, nombre_empresa,
@@ -28,8 +29,9 @@ export default function SelectorPersonas({ abierta, alCambiar, empleados, selecc
 
   const resultados = useMemo(() => {
     const q = buscar.trim().toLowerCase();
-    if (!q) return empleados;
-    return empleados.filter((e) => {
+    const ordenados = ordenarEmpleados(empleados, (e) => e.nombre_empleado); // A→Z
+    if (!q) return ordenados;
+    return ordenados.filter((e) => {
       const nombre = String(e.nombre_empleado || "").toLowerCase();
       const empresa = String(e.nombre_empresa || "").toLowerCase();
       const unidad = String(e.unidad_negocio || "").toLowerCase();

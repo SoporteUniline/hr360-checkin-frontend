@@ -7,6 +7,7 @@ import { useState, useMemo } from "react";
 import { Search, Plus, X, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { EstadoBadge } from "@/lib/estados";
+import { compararNombres } from "@/lib/ordenEmpleados.mjs";
 
 
 function getInitials(nombre = "", apellido = "") {
@@ -102,7 +103,7 @@ export default function MobileEmpleadosView({
   const [estadoSeleccionado, setEstadoSeleccionado] = useState([]);
 
   const uniqueOptions = (values) =>
-    [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    [...new Set(values.filter(Boolean))].sort(compararNombres); // A→Z (español, sin acentos ni mayúsculas)
 
   const puestoOptions = useMemo(
     () => uniqueOptions(empleados.map((emp) => emp.puesto)),

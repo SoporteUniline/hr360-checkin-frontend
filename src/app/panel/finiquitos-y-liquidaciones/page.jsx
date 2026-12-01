@@ -40,6 +40,7 @@ import {
 } from "@/components/tabla/estandar/estilos";
 import { useSearchParams } from "next/navigation";
 import { inicioPeriodoAguinaldo, incluye20Dias } from "@/lib/calculos/calculosLft.mjs";
+import { compararNombres, ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
 
 // Página de Panel para "Finiquitos y liquidaciones"
 // - Relación:
@@ -107,7 +108,7 @@ export default function PageFiniquitosLiquidaciones() {
     [filterOptionsRows, finiquitos]
   );
   const uniqueOptions = (values) =>
-    [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    [...new Set(values.filter(Boolean))].sort(compararNombres); // A→Z (español, sin acentos ni mayúsculas)
   const idOptions = useMemo(
     () => uniqueOptions(sourceRows.map((f) => String(f.id_finiquito || ""))),
     [sourceRows]
@@ -285,7 +286,7 @@ export default function PageFiniquitosLiquidaciones() {
   });
 
   const sugerencias = useMemo(
-    () => empleadosSugResp?.data || [],
+    () => ordenarEmpleados(empleadosSugResp?.data || [], (e) => e.nombre_completo), // A→Z
     [empleadosSugResp?.data]
   );
 

@@ -17,6 +17,7 @@ import { fetcherWithToken } from "@/lib/fetcher";
 import useEmpleadosData from "@/hooks/useEmpleadosData";
 import useTiposActa from "@/hooks/useTiposActa";
 import { CAMPOS_PASO } from "@/lib/actas/formularioActa.mjs";
+import { compararNombres, ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
 
 // El mismo esquema de NewActaModal.jsx.
 export const schemaActa = z.object({
@@ -79,10 +80,10 @@ export default function useFormularioActa({ mode = "create", actaToEdit = null, 
 
   const sugerenciasEmpleados = useMemo(() => {
     const list = empleadosSugResp?.data?.data || [];
-    return list.map((e) => ({
+    return ordenarEmpleados(list.map((e) => ({
       id_empleado: e.id_empleado,
       nombre_completo: [e.nombre, e.apellido_paterno, e.apellido_materno].filter(Boolean).join(" "),
-    }));
+    })), (e) => e.nombre_completo);
   }, [empleadosSugResp?.data]);
 
   const handleSelectEmpleadoSugerencia = (emp) => {
@@ -320,7 +321,7 @@ export default function useFormularioActa({ mode = "create", actaToEdit = null, 
         value: String(e.id_empleado),
         label: [e.nombre, e.apellido_paterno, e.apellido_materno].filter(Boolean).join(" "),
       })) || []
-    );
+    ).sort((a, b) => compararNombres(a.label, b.label));
   }, [empresaSeleccionada, empleadosElaboraResp?.data]);
 
   // Al cambiar de empresa se limpia lo que depende de ella (igual que la ventana).

@@ -72,6 +72,7 @@ import {
 } from "@/components/tabla/estandar/estilos";
 import { CLASE_CONTROL, EncabezadoPagina, Nota } from "@/components/formulario";
 import { AvisoFicha, FranjaDatos, SeccionFicha } from "@/components/ficha/estandar/Ficha";
+import { compararNombres, ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
 
 // Tono de etiqueta del estado de un cálculo guardado (estándar de listas).
 const TONO_ESTADO_CALCULO = { Pagado: "exito", Cancelado: "error", Pendiente: "aviso" };
@@ -172,7 +173,7 @@ export default function PageAguinaldos() {
     [filterOptionsRows, calculos],
   );
   const uniqueOptions = (values) =>
-    [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    [...new Set(values.filter(Boolean))].sort(compararNombres); // A→Z (español, sin acentos ni mayúsculas)
   const idOptions = useMemo(
     () => uniqueOptions(sourceRows.map((c) => String(c.id_calculo || ""))),
     [sourceRows],
@@ -376,7 +377,7 @@ export default function PageAguinaldos() {
         q: "",
         limit: 1000,
       });
-      setEmpleadosCargados(resp?.data || []);
+      setEmpleadosCargados(ordenarEmpleados(resp?.data || [], (e) => e.nombre_completo)); // A→Z por nombre_completo
     } catch (error) {
       console.error("Error al cargar empleados:", error);
     }

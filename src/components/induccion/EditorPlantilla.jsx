@@ -16,6 +16,7 @@ import { ALCANCES, API, OPCIONES_DIA, RUTA_PLANTILLAS, TIPOS_PASO, etiquetaDia }
 import { BarraAccionesFormulario, CampoFormulario, CLASE_TEXTO_LARGO, Dato, EncabezadoFormulario, Nota, PaginaFormulario, SeccionFormulario, claseControl } from "@/components/formulario";
 import { BotonTexto } from "@/components/tabla/estandar/Acciones";
 import { AvisoError, Campo, botonPrimario, botonSecundario, entrada, errorDe, get, opcionesSwr } from "./comun";
+import { ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
 
 const VACIA = { nombre: "", alcance: "general", alcance_valor: "", contenido: { documentos: [], firmas: [], ruta: [], tareas: [] } };
 const uid = () => Math.random().toString(36).slice(2, 8);
@@ -102,7 +103,7 @@ function SelectResponsable({ id, valor, catalogo, alCambiar, error }) {
       <option value="">Elegir…</option>
       <option value="jefe">Su jefe directo</option>
       <optgroup label="Roles">{(catalogo?.roles ?? []).map((r) => <option key={r.id_rol} value={`rol:${r.id_rol}`}>{r.persona ? `${r.persona.split(" ")[0]} (${r.nombre})` : `${r.nombre} (sin persona)`}</option>)}</optgroup>
-      <optgroup label="Personas">{(catalogo?.personas ?? []).map((p) => <option key={p.id} value={`persona:${p.id}`}>{p.nombre}</option>)}</optgroup>
+      <optgroup label="Personas">{ordenarEmpleados(catalogo?.personas ?? [], (p) => p.nombre).map((p) => <option key={p.id} value={`persona:${p.id}`}>{p.nombre}</option>)}</optgroup>
     </select>
   );
 }

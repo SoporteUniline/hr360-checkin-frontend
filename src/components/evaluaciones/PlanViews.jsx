@@ -21,6 +21,7 @@ import {
 } from "./ui";
 import { TrendingUp } from "lucide-react";
 import { dateText } from "@/lib/evaluaciones/model.mjs";
+import { ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
 // Planes de una persona en una campaña; se ven dentro del resultado de la persona (desde la campaña o
 // desde «Mis resultados»).
 export function PlanList({ campaignId, subjectId, borrador = null }) {
@@ -207,7 +208,7 @@ function PlanEditor({ initial, mode, close }) {
         : Promise.resolve([]),
     ])
       .then(([people, campaigns]) => {
-        if (!controller.signal.aborted) setOptions({ people, campaigns });
+        if (!controller.signal.aborted) setOptions({ people: ordenarEmpleados(people, (p) => p.name), campaigns }); // personas A→Z
       })
       .catch((e) => {
         if (!controller.signal.aborted) setError(e.message);

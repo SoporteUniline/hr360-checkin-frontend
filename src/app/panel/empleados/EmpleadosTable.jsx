@@ -40,6 +40,7 @@ import {
   TH_ACCIONES,
   CELDA_ACCIONES,
 } from "@/components/tabla/estandar/estilos";
+import { compararNombres } from "@/lib/ordenEmpleados.mjs";
 
 dayjs.locale("es");
 
@@ -244,7 +245,7 @@ export default function EmpleadosTable({
     );
 
   const uniqueOptions = (values) =>
-    [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    [...new Set(values.filter(Boolean))].sort(compararNombres); // A→Z (español, sin acentos ni mayúsculas)
 
   const nombreOptions = useMemo(
     () => uniqueOptions(sourceRows.map((emp) => getNombreCompleto(emp))),

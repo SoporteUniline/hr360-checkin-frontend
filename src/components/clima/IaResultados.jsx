@@ -12,6 +12,7 @@ import { masDias } from "@/lib/clima/modelo.mjs";
 import { cuerpoAccion, estadoSugerencias, nombreDimension, resumenAgregadas } from "@/lib/clima/sugerencias.mjs";
 import { BotonPanel as Boton, ChipIA, Tarjeta, codigoDe, errorDe, get, ruta } from "./ui";
 import { useIaEstado, UsoIa } from "./IaEncuesta";
+import { ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
 
 const hoyMx = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
 
@@ -146,7 +147,7 @@ export function ConvertirTareas({ idEmpresa, acciones, abierto, alCerrar }) {
                       onChange={(e) => setFilas((xs) => xs.map((x, k) => (k === i ? { ...x, responsable: e.target.value } : x)))}
                     >
                       <option value="">Elige a la persona</option>
-                      {(opciones.data?.personas ?? []).map((p) => (
+                      {ordenarEmpleados(opciones.data?.personas ?? [], (p) => p.nombre).map((p) => (
                         <option key={p.id} value={p.id}>
                           {p.nombre}
                           {p.puesto ? ` · ${p.puesto}` : ""}

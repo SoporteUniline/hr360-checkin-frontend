@@ -10,6 +10,7 @@ import { FORMAS_PAGO } from "@/lib/asistencia/horasExtra.mjs";
 import { etiquetaDia, minutosFila, TOPE_SEMANA_MIN } from "@/lib/asistencia/horasExtraDia.mjs";
 import { formatearMinutos } from "@/lib/asistencia/jornada.mjs";
 import { hora12 } from "@/lib/hora12.mjs";
+import { ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
 
 const campo = "h-9 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-800 focus:border-blue-500 focus:outline-none";
 const botonPunteado = "inline-flex h-9 items-center rounded-lg border border-dashed border-blue-300 bg-white px-3 text-[13px] font-semibold "
@@ -162,7 +163,7 @@ export default function HorasExtraDia({ extra, empleados }) {
             Autoriza
             <select aria-label="Autoriza" value={extra.autoriza} onChange={(e) => extra.setAutoriza(e.target.value)} className={campo}>
               <option value="">Elige quién autoriza</option>
-              {(empleados ?? []).map((emp) => (
+              {ordenarEmpleados(empleados ?? [], (emp) => `${emp.nombre ?? ""} ${emp.apellido_paterno ?? ""}`).map((emp) => (
                 <option key={emp.id_empleado} value={String(emp.id_empleado)}>{emp.nombre} {emp.apellido_paterno}</option>
               ))}
             </select>

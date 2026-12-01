@@ -10,6 +10,7 @@ import { API, GRUPOS_AUDIENCIA, audienciaElegida, errorDe, audienciaParaEnviar, 
 import { BotonTexto } from "@/components/tabla/estandar/Acciones";
 import { botonPrimario, entrada, get, opcionesSwr } from "./comun";
 import { Interruptor } from "./piezasFormulario";
+import { ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
 
 const nombres = (l) => (Array.isArray(l) ? l : []).map((x) => String(typeof x === "object" ? x?.nombre ?? "" : x ?? "").trim()).filter(Boolean).map((nombre, i) => ({ id: i + 1, nombre }));
 const sinAcentos = (t) => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -35,7 +36,8 @@ function Elegir({ abierta, alCerrar, audiencia, alCambiar, empresa }) {
   const { data, isLoading, error } = useSWR(abierta && empresa ? `${API}/audiencia/opciones?empresa=${empresa}` : null, get, opcionesSwr);
   const opciones = useMemo(() => ({
     sucursales: nombres(data?.sucursales), areas: nombres(data?.areas), puestos: nombres(data?.puestos),
-    empleados: (Array.isArray(data?.empleados) ? data.empleados : []).map((e) => ({ id: Number(e.id), nombre: String(e.nombre ?? "").trim(), detalle: [e.puesto, e.sucursal].filter(Boolean).join(" · ") })).filter((e) => e.id && e.nombre),
+    // Personas A→Z (nombre como se muestra).
+    empleados: ordenarEmpleados((Array.isArray(data?.empleados) ? data.empleados : []).map((e) => ({ id: Number(e.id), nombre: String(e.nombre ?? "").trim(), detalle: [e.puesto, e.sucursal].filter(Boolean).join(" · ") })).filter((e) => e.id && e.nombre), (e) => e.nombre),
   }), [data]);
   const filtro = sinAcentos(buscar.trim());
   const coinciden = opciones[grupo].filter((o) => !filtro || sinAcentos(`${o.nombre} ${o.detalle ?? ""}`).includes(filtro));

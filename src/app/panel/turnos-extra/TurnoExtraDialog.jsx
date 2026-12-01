@@ -14,6 +14,7 @@ import {
   departamentos, duracion, filtrarCandidatos, resumenSeleccion, salioAntes,
 } from "@/lib/asistencia/turnosExtra.mjs";
 import { formatearMinutos } from "@/lib/asistencia/jornada.mjs";
+import { ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
 
 const TONO_AVISO = {
   grave: "text-red-700 font-semibold",
@@ -77,7 +78,7 @@ export default function TurnoExtraDialog({ open, onOpenChange, empresas, turno, 
         const { data } = await axios.get("/checador/turnos-extra/candidatos", {
           params: { empresa, fecha: datos.fecha, hora_inicio: datos.hora_inicio, hora_fin: datos.hora_fin, turno: turno?.id },
         });
-        if (vigente) setCandidatos(data?.data ?? []);
+        if (vigente) setCandidatos(ordenarEmpleados(data?.data ?? [], (c) => c.nombre_empleado)); // A→Z
       } catch (e) {
         if (vigente) enqueueSnackbar(e?.response?.data?.error || "No se pudo calcular quién puede venir", { variant: "error" });
       } finally {

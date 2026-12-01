@@ -25,6 +25,7 @@ import {
   etiqueta,
 } from "@/components/tabla/estandar/estilos";
 import { EstadoBadge } from "@/lib/estados";
+import { compararNombres } from "@/lib/ordenEmpleados.mjs";
 
 // (01/12/2026) Estándar de listas ADAMIA (docs/estandar-listas.md): una línea por registro, columnas propias para
 // Unidad/Empresa, Fin y Vigencia y paginación arriba (BarraTabla). Acciones por fila con el estándar
@@ -97,7 +98,7 @@ function badgeTipo(tipo) {
 }
 
 const uniqueOptions = (values) =>
-  [...new Set(values.filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b)));
+  [...new Set(values.filter(Boolean))].sort(compararNombres); // A→Z (español, sin acentos ni mayúsculas)
 const getEmpleado = (c) => c.nombre_empleado || c.empleado_nombre || c.nombreEmpleado || "";
 const getEmpresa = (c) => c.empresa || c.empresa_nombre || "";
 const getFolio = (c) => String(c.folio || c.id || "");

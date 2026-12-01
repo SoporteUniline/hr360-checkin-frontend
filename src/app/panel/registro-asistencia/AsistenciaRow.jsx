@@ -199,10 +199,11 @@ export default function AsistenciaRow({
         )}
         {isColVisible("estado_asistencia") && (
           <TableCell className={`!whitespace-normal ${fijaEstado()} ${editandoPar ? "align-top" : ""}`} style={derechaEstado(isColVisible("reloj"), isColVisible("motivo"))}>
-            {/* Estado = qué pasó; Motivo = por qué y cómo se paga. Si la columna Motivo está oculta, va todo aquí. */}
+            {/* Estado = qué pasó; Motivo = por qué y cómo se paga (y la etiqueta del permiso por horas). Si la columna Motivo
+                está oculta, va todo aquí. */}
             <CeldaEstadoDia registro={registro} tiposPermiso={tiposPermiso} readOnly={readOnly || !onAbrirReloj}
               onAbrirReloj={onAbrirReloj} onGuardado={mutateAsistencia} parte={isColVisible("motivo") ? "estado" : "ambas"} />
-            {registro.permiso_horas && <div className="mt-1"><EtiquetaPermisoHoras permiso={registro.permiso_horas} /></div>}
+            {registro.permiso_horas && !isColVisible("motivo") && <div className="mt-1"><EtiquetaPermisoHoras permiso={registro.permiso_horas} /></div>}
           </TableCell>
         )}
         {isColVisible("motivo") && (

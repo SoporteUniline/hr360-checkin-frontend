@@ -55,6 +55,7 @@ import useEmpleadosData from "@/hooks/useEmpleadosData";
 import useSWR from "swr";
 import { fetcherWithToken } from "@/lib/fetcher";
 import useTiposActa from "@/hooks/useTiposActa";
+import { compararNombres, ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
 
 const schema = z.object({
   empresa: z.string().min(1, "Selecciona una empresa"),
@@ -163,12 +164,12 @@ const NewActaModal = ({
 
   const sugerenciasEmpleados = useMemo(() => {
     const list = empleadosSugResp?.data?.data || [];
-    return list.map((e) => ({
+    return ordenarEmpleados(list.map((e) => ({
       id_empleado: e.id_empleado,
       nombre_completo: [e.nombre, e.apellido_paterno, e.apellido_materno]
         .filter(Boolean)
         .join(" "),
-    }));
+    })), (e) => e.nombre_completo);
   }, [empleadosSugResp?.data]);
 
   const handleSelectEmpleadoSugerencia = (emp) => {
@@ -498,7 +499,7 @@ const NewActaModal = ({
           .filter(Boolean)
           .join(" "),
       })) || []
-    );
+    ).sort((a, b) => compararNombres(a.label, b.label));
   }, [empresaSeleccionada, empleadosElaboraResp?.data]);
 
   return (

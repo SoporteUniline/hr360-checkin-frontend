@@ -12,6 +12,7 @@ import {
   CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA_CLIC, FILA_ENCABEZADO, SIN_DATOS, TARJETA_TABLA, TH, TH_ACCIONES, TH_NOMBRE,
   VACIO, etiqueta,
 } from "@/components/tabla/estandar/estilos";
+import { compararNombres } from "@/lib/ordenEmpleados.mjs";
 
 // Tono de cada estatus con las etiquetas del estándar (antes claseEstatus de actasEstatus.mjs).
 const TONO_ESTATUS = { borrador: "neutro", elaborada: "info", notificada: "exito", cerrada: "error", cancelada: "neutro" };
@@ -75,7 +76,7 @@ export const AdministrativeTable = ({
   const formattedDate = (value) =>
     value ? dayjs(value).format("DD/MM/YYYY") : "";
   const uniqueOptions = (values) =>
-    [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    [...new Set(values.filter(Boolean))].sort(compararNombres); // A→Z (español, sin acentos ni mayúsculas)
 
   const empresaOptions = useMemo(
     () =>

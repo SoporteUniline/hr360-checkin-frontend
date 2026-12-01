@@ -38,6 +38,7 @@ import {
   downloadCsv,
   SELECT_FILTRO_ACTIVOS,
 } from "./ui";
+import { ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
 // (01/12/2026, homologación; docs/homologacion.md) Historial, Revisión, Paquetes y Solicitudes como listas estándar:
 // filtros en una fila, TARJETA_TABLA con BarraTabla arriba (Exportar en Historial), una línea por registro y las
 // acciones de siempre (Concluir, Editar, Atender) en AccionesFila. Los diálogos no cambian.
@@ -652,7 +653,7 @@ export function Requests() {
                       setForm({ ...form, employeeId: e.target.value })
                     }
                   >
-                    {state.employees.map((e) => (
+                    {ordenarEmpleados(state.employees, (e) => e.name).map((e) => (
                       <option key={e.id} value={e.id}>
                         {e.name}
                       </option>

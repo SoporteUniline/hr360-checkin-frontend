@@ -70,6 +70,7 @@ import {
 } from "lucide-react";
 import { calculosLftApi } from "@/lib/calculosLftApi";
 import { diasVacacionesPeriodo } from "@/lib/calculos/calculosLft.mjs";
+import { ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
 
 export default function VacacionesPorPeriodoPage() {
   const { dataUser } = useAuth();
@@ -310,7 +311,7 @@ export default function VacacionesPorPeriodoPage() {
             .join(" "),
           fecha_ingreso: e.fecha_ingreso,
         }));
-        setEmpleados(mapped);
+        setEmpleados(ordenarEmpleados(mapped, (e) => e.nombre)); // A→Z
       } catch {
         setEmpleados([]);
       }

@@ -10,6 +10,10 @@
 //  · Asistencia, Entrada tarde, Salida temprano, Salir en medio turno: abren el reloj para poner sus horas (el parcial llega
 //    puesto en «Permiso del día», donde se elige su motivo).
 // Debajo: el resumen de motivos del reloj y, en una inasistencia injustificada, «📄 Acta en borrador».
+// (01/12/2026, pedido del dueño) Con las columnas separadas, «Estado» dice solo qué pasó («🕒 Salió antes»,
+// «🚶 Salir en medio turno»); lo demás va en «Motivo», debajo del motivo: la cantidad del estado («−4 h 16 min»,
+// «+12 min») y la etiqueta del permiso por horas («Permiso · cubierto / por reponer X / rebaja X»). Todo junto
+// («ambas»: reloj, celular o una columna oculta) se ve como antes.
 // (27/11/2026) «Las checadas tienen que pedir motivo»: cambiar qué pasó es una corrección y pide «Motivo de la corrección»
 // (5 a 500 letras, aparte del Motivo del permiso, que dice el goce). Sin él no se guarda (el servidor responde 422).
 import { useState, useSyncExternalStore } from "react";
@@ -22,7 +26,7 @@ import { checadasVivas, estadoFila, textoConIcono } from "@/lib/asistencia/reloj
 import { permisoFila } from "@/lib/asistencia/tiposGoce.mjs";
 import {
   ASISTENCIA, aplicado, claseDe, cuerpoEstadoDia, estadoMotivo, faltaPar, opcionesMotivo, opcionesTipo, parDesdeFila, parVacio,
-  partesEstadoMotivo, textoColumnaEstado,
+  cantidadColumnaEstado, partesEstadoMotivo, textoColumnaEstado,
   goceTxt, nombreTipo, tiposCaptura,
 } from "@/lib/asistencia/quePasoMotivo.mjs";
 import { actaFila, avisosRespuesta } from "@/lib/actasEstatus.mjs";
@@ -30,18 +34,26 @@ import QuePasoMotivo, { GoceMotivo } from "@/components/asistencia/QuePasoMotivo
 import { leerPar, ponerPar, suscribir } from "@/lib/asistencia/parFila.mjs";
 import CampoMotivo from "@/components/asistencia/CampoMotivo";
 import { SUGERENCIAS, camposMotivo, errorMotivo, errorMotivoServidor } from "@/lib/asistencia/motivoCorreccion.mjs";
+import EtiquetaPermisoHoras from "./EtiquetaPermisoHoras";
 
 const CLAVE_MOTIVOS = "/checador/motivos-permiso";
 
-function Debajo({ registro, conDetalle, goce = "" }) {
+// Lo que sale de «Estado» cuando Motivo es su propia columna: la cantidad y la etiqueta del permiso por horas.
+const extrasEstado = (registro, tiposPermiso) => ({ cantidad: cantidadColumnaEstado(registro, tiposPermiso), permisoHoras: registro.permiso_horas || null });
+
+function Debajo({ registro, conDetalle, goce = "", extras = null }) {
   const permiso = conDetalle ? permisoFila(registro) : null;
   const acta = actaFila(registro);
   const resumen = registro.motivos_resumen || "";
-  if (!permiso?.detalle && !resumen && !acta && !goce) return null;
+  const cantidad = extras?.cantidad || "";
+  const permisoHoras = extras?.permisoHoras || null;
+  if (!permiso?.detalle && !resumen && !acta && !goce && !cantidad && !permisoHoras) return null;
   return (
     <span className="flex max-w-[300px] flex-col gap-0.5 whitespace-normal text-[12px] leading-snug text-slate-500">
       {goce ? <span data-goce-guardado>{goce}</span> : null}
       {permiso?.detalle ? <span data-permiso-detalle>{permiso.detalle}</span> : null}
+      {cantidad ? <span data-cantidad-estado title={textoConIcono(estadoFila(registro).texto, estadoFila(registro).clave)}>{cantidad}</span> : null}
+      {permisoHoras ? <span data-permiso-horas className="flex"><EtiquetaPermisoHoras permiso={permisoHoras} /></span> : null}
       {resumen ? <span>{resumen}</span> : null}
       {acta ? (
         <Link href={acta.href} data-acta-enlace onClick={(e) => e.stopPropagation()}
@@ -82,11 +94,12 @@ export default function CeldaEstadoDia({ registro, tiposPermiso, readOnly = fals
         </span>
       );
     }
+    const extras = extrasEstado(registro, tiposPermiso);
     return (
       <span className="flex flex-col items-start gap-1" data-columna-motivo>
         {partes?.motivo ? <span className="whitespace-normal text-[13.5px] leading-snug text-slate-700">{partes.motivo}</span> : null}
-        <Debajo registro={registro} conDetalle={!nuevo} />
-        {!partes?.motivo && !actaFila(registro) && !registro.motivos_resumen && !(permisoFila(registro)?.detalle) ? <span className="text-slate-300">—</span> : null}
+        <Debajo registro={registro} conDetalle={!nuevo} extras={extras} />
+        {!partes?.motivo && !actaFila(registro) && !registro.motivos_resumen && !(permisoFila(registro)?.detalle) && !extras.cantidad && !extras.permisoHoras ? <span className="text-slate-300">—</span> : null}
       </span>
     );
   }
@@ -167,6 +180,7 @@ export default function CeldaEstadoDia({ registro, tiposPermiso, readOnly = fals
   }
   if (separada && parte === "motivo") {
     const conMotivo = Boolean(tipo) && r.motivoVisible;
+    const extras = extrasEstado(registro, tiposPermiso);
     return (
       // El motivo y su goce van en la misma línea (centrados con el resto de la fila); lo de OK baja a la siguiente.
       <span className="flex w-full flex-wrap items-center gap-x-2 gap-y-1.5" data-columna-motivo data-no-row-click onKeyDown={tecla}>
@@ -192,8 +206,8 @@ export default function CeldaEstadoDia({ registro, tiposPermiso, readOnly = fals
           </span>
         ) : comoCampo && par.tipo === ASISTENCIA ? (
           <span className="text-[12.5px] text-slate-500">Pon sus horas abajo, en las checadas.</span>
-        ) : <Debajo registro={registro} conDetalle={!nuevo} />}
-        {!conMotivo && !pendiente && !actaFila(registro) && !registro.motivos_resumen ? <span className="text-slate-300">—</span> : null}
+        ) : <Debajo registro={registro} conDetalle={!nuevo} extras={extras} />}
+        {!conMotivo && !pendiente && !actaFila(registro) && !registro.motivos_resumen && !extras.cantidad && !extras.permisoHoras ? <span className="text-slate-300">—</span> : null}
       </span>
     );
   }

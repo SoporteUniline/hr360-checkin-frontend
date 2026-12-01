@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import useSWR from "swr";
 import { Search, X } from "lucide-react";
 import axios from "@/lib/axios";
+import { ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
 
 const get = (url) => axios.get(url).then((r) => r.data);
 export const nombreDe = (e) => [e?.nombre, e?.apellido_paterno, e?.apellido_materno].filter(Boolean).join(" ");
@@ -23,7 +24,7 @@ export default function SelectorEmpleado({ idEmpresa, value, onChange, etiqueta 
   const [activo, setActivo] = useState(0);
   const lista = useRef(null);
   const id = useId();
-  const empleados = useMemo(() => data?.data ?? [], [data]);
+  const empleados = useMemo(() => ordenarEmpleados(data?.data ?? [], nombreDe), [data]); // A→Z
   const elegido = empleados.find((e) => String(e.id_empleado) === String(value));
   const filtrados = useMemo(() => {
     const q = sinAcentos(texto.trim());

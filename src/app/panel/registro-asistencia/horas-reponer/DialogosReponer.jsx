@@ -9,6 +9,7 @@ import { fetcherWithToken } from "@/lib/fetcher";
 import { formatearMinutos } from "@/lib/asistencia/jornada.mjs";
 import { hora12 } from "@/lib/hora12.mjs";
 import { fechaLarga, minutosReposicion, validarCierre, validarReposicion } from "@/lib/asistencia/horasPorReponer.mjs";
+import { ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
 
 const campo = "h-11 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-blue-600 focus:outline-none sm:text-sm";
 const etiqueta = "flex min-w-0 flex-col gap-1 text-[13px] font-semibold text-slate-600";
@@ -89,7 +90,7 @@ export function DialogoReposicion({ fila, hoy, autorizadores, idAutorizaInicial,
         <label className={etiqueta}>¿Quién autoriza?
           <select aria-label="Quién autoriza la reposición" className={campo} value={autoriza} onChange={(e) => setAutoriza(e.target.value)}>
             <option value="">Elige quién autoriza…</option>
-            {autorizadores.map((a) => <option key={a.id} value={String(a.id)}>{a.nombre}</option>)}
+            {ordenarEmpleados(autorizadores, (a) => a.nombre).map((a) => <option key={a.id} value={String(a.id)}>{a.nombre}</option>)}
           </select>
         </label>
         {error && (desde || hasta) ? <p className="text-[13px] font-semibold text-rose-700" role="alert">{error}</p> : null}
