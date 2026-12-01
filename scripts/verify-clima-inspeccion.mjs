@@ -292,12 +292,21 @@ try {
     await tarjeta.getByText("Almacén", { exact: true }).waitFor({ timeout: 30000 });
     await tarjeta.getByText("Alto · 68").waitFor();
     await tarjeta.getByText("6.2 % de los días programados con falta (empresa: 1.9 %).").waitFor();
-    assert.equal(await tarjeta.getByRole("listitem").filter({ hasText: "Almacén" }).locator("ol li").count(), 3, "3 factores principales");
+    // Homologación (01/12/2026): una fila por grupo en tabla estándar; factores recortados en su columna (texto completo en
+    // el tooltip) y en la fila de detalle que se despliega.
+    const filaAlmacen = tarjeta.locator("tr[data-grupo='Almacén']");
+    assert.equal(await filaAlmacen.locator("ol li").count(), 3, "3 factores principales");
+    assert.match(await filaAlmacen.locator("td[title]").nth(1).getAttribute("title"), /Ausentismo: 6\.2 %/);
     await tarjeta.getByText(/Grupos de 2 personas o más; nunca por persona/).waitFor();
     await tarjeta.getByRole("button", { name: "Agregar al plan" }).first().click();
     await tarjeta.getByRole("button", { name: "Ya está en el plan" }).waitFor();
     assert.equal(E.acciones.length, 1);
     assert.match(E.acciones[0].texto, /^Almacén: /);
+    await filaAlmacen.getByRole("button", { name: "Ver factores y recomendación" }).click();
+    const detalleGrupo = tarjeta.locator("tr[data-grupo='Almacén'] + tr");
+    await detalleGrupo.getByText("Recomendación:").waitFor();
+    assert.equal(await detalleGrupo.locator("ol li").count(), 3, "el detalle desplegado muestra los 3 factores completos");
+    await filaAlmacen.getByRole("button", { name: "Ocultar factores y recomendación" }).click();
     await tarjeta.scrollIntoViewIfNeeded();
     await revisar(pg, `tablero ${ancho}`, '[aria-label="Riesgo de rotación por grupo"]');
     await captura(pg, `${ancho}-tablero-riesgo`);
@@ -326,6 +335,10 @@ try {
     await pg.getByText("Encendida: se mandará sola.").waitFor();
     assert.deepEqual(E.envios, ["/ciclo-vida/ingreso30"]);
     await pg.getByText("Encuesta de salida · T4 2026: 1 de 3").waitFor();
+    // Una línea por encuesta (tabla estándar) con el interruptor en su columna.
+    const tablaCiclos = pg.getByRole("table", { name: "Lista de encuestas de ciclo de vida" });
+    assert.equal(await tablaCiclos.locator("tbody tr").count(), 3);
+    assert.equal(await tablaCiclos.locator("tbody tr[data-ciclo='ingreso30']").getByRole("switch").isChecked(), true);
     await revisar(pg, `ciclo de vida ${ancho}`, '[aria-label="Encuestas de ciclo de vida"]');
     await captura(pg, `${ancho}-ciclo-vida`);
 
