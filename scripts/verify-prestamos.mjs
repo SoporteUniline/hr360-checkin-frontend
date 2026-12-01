@@ -202,6 +202,7 @@ try {
   await page.locator("[data-form-prestamo=aprobar]").getByRole("heading", { name: "Aprobar el préstamo" }).waitFor();
   await page.getByLabel("¿En cuántos pagos?").fill("5");
   await page.getByText("5 quincenas de $600.00").waitFor();
+  await captura(page, "prestamos-aprobar");
   await page.getByRole("button", { name: "Aprobar y enviar acuerdo" }).click();
   await page.getByText("Esperando su firma en Mi espacio").waitFor();
   const aprobado = estado.posts.find((x) => x.accion === "aprobar");

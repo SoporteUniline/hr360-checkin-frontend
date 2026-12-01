@@ -95,7 +95,10 @@ const estilo = (loc) => loc.evaluate((el) => { const s = getComputedStyle(el); r
 const AZUL = "rgb(37, 99, 235)";
 const BLANCO = "rgb(255, 255, 255)";
 const GRIS_FRANJA = "rgb(243, 244, 246)";
-const BORDE_CAMPO = "oklch(0.929 0.013 255.508)"; // slate-200 de Tailwind 4 (BotonTexto secundario y campos del estándar de editar)
+const BORDE_CAMPO = "oklch(0.929 0.013 255.508)"; // slate-200 de Tailwind 4 (BotonTexto secundario)
+// (01/12/2026, maqueta «versión A») Los campos del estándar de editar van «en línea»: sin borde arriba, línea #cbd5e1 abajo.
+const LINEA_CAMPO = "rgb(203, 213, 225)";
+const estiloLinea = (loc) => loc.evaluate((el) => { const s = getComputedStyle(el); return [Math.round(el.getBoundingClientRect().height), s.fontSize, s.borderTopWidth, s.borderBottomColor]; });
 async function esperar(cond, texto) {
   for (let i = 0; i < 100; i++) { if (cond()) return; await dormir(100); }
   throw new Error(`No llegó: ${texto}`);
@@ -184,7 +187,7 @@ try {
     await vista.waitFor({ timeout: 30000 });
     assert.equal(await page.getByRole("dialog").count(), 0, "permiso nuevo: ya no es ventana");
     await encabezado(page, `permiso nuevo ${sufijo}`, "Nuevo permiso", movil);
-    assert.equal(await page.locator("[data-encabezado-pagina] a").first().getAttribute("href"), "/panel/permisos", "«← Permisos» vuelve a la lista");
+    assert.equal(await page.locator("[data-encabezado-formulario] nav[aria-label=Ruta] a").first().getAttribute("href"), "/panel/permisos", "«← Permisos» vuelve a la lista");
     const barraP = page.locator("[data-barra-formulario]");
     await revisarBotones(barraP, `permiso nuevo ${sufijo}`, "Guardar y ver permiso", movil);
     // (28/11/2026, estilo ADAMIA) Con una sola empresa no hay nada que elegir (como en el contrato) y la persona es UNA,
@@ -213,12 +216,10 @@ try {
     await vista.locator("#permiso-fecha-fin").fill("2026-12-15");
     await vista.locator("#permiso-observaciones").fill("Trámite personal");
     await barraP.getByText("Tienes cambios sin guardar").waitFor({ timeout: 5000 });
-    const campo = await estilo(vista.locator("#permiso-fecha-inicio"));
-    // (01/12/2026, estándar de editar) Campos en caja de 36 px con letra de 13 (16 en celular), «Qué pasó» también
-    // (variante «caja» de QuePasoMotivo; en Asistencias sigue igual).
-    assert.deepEqual([Math.round(campo.alto), campo.letra, campo.borde], [36, movil ? "16px" : "13px", BORDE_CAMPO], `permiso ${sufijo}: campo en caja de 36 px`);
-    const combo = await estilo(vista.getByLabel("Qué pasó"));
-    assert.deepEqual([Math.round(combo.alto), combo.letra, combo.borde], [36, movil ? "16px" : "13px", BORDE_CAMPO], `permiso ${sufijo}: «Qué pasó» en caja de 36 px`);
+    // (01/12/2026, estándar de editar, «versión A») Campos «en línea» de 36 px con letra de 13 (16 en celular), «Qué pasó»
+    // también (variante «estandar» de QuePasoMotivo; en Asistencias sigue igual).
+    assert.deepEqual(await estiloLinea(vista.locator("#permiso-fecha-inicio")), [36, movil ? "16px" : "13px", "0px", LINEA_CAMPO], `permiso ${sufijo}: campo en línea de 36 px`);
+    assert.deepEqual(await estiloLinea(vista.getByLabel("Qué pasó")), [36, movil ? "16px" : "13px", "0px", LINEA_CAMPO], `permiso ${sufijo}: «Qué pasó» en línea de 36 px`);
     await captura(page, `permiso-nuevo-lleno-${sufijo}`);
     await revisarDiseno(page, movil, `permiso nuevo lleno ${sufijo}`, "[data-vista='formulario-permiso']", { estandar: true });
     await barraP.getByRole("button", { name: "Guardar y ver permiso" }).click();
@@ -251,7 +252,7 @@ try {
     await vista.locator("#permiso-observaciones").fill("Trámite en el banco, regresa el miércoles");
     await barraP.getByText("Tienes cambios sin guardar").waitFor({ timeout: 5000 });
     // Salir por «← Permisos» con cambios: pregunta; «Seguir editando» se queda con lo escrito.
-    await page.locator("[data-encabezado-pagina] a").first().click();
+    await page.locator("[data-encabezado-formulario] nav[aria-label=Ruta] a").first().click();
     const pregunta = page.locator("[data-dialogo-cambios]");
     await pregunta.waitFor({ timeout: 5000 });
     await captura(page, `permiso-cambios-sin-guardar-${sufijo}`);
@@ -276,7 +277,7 @@ try {
     await page.waitForURL(/\/panel\/registro-asistencia$/, { timeout: 15000 });
     await page.goto(base + "/panel/permisos/nuevo?volver=https%3A%2F%2Fejemplo.invalid%2F", { waitUntil: "domcontentloaded" });
     await vista.waitFor({ timeout: 30000 });
-    assert.equal(await page.locator("[data-encabezado-pagina] a").first().getAttribute("href"), "/panel/permisos", "un volver externo no se usa");
+    assert.equal(await page.locator("[data-encabezado-formulario] nav[aria-label=Ruta] a").first().getAttribute("href"), "/panel/permisos", "un volver externo no se usa");
 
     // ——— 4. Acta nueva por pasos ———
     // Reloj de la página bajo control (corre normal hasta que se pausa): sirve para la regresión de INC-012 del paso 2.
@@ -300,9 +301,10 @@ try {
     // Continuar sin empleado: error en el campo, se queda en el paso 1.
     await barraA.getByRole("button", { name: "Continuar" }).click();
     await page.locator("#acta-empleado-error").waitFor({ timeout: 5000 });
-    // (01/12/2026, estándar de editar) Campo en caja: con error el borde pasa a rojo.
-    const errCaja = await page.locator("#acta-empleado").evaluate((el) => { const st = getComputedStyle(el); return [st.borderTopColor, st.borderBottomColor, st.borderBottomWidth]; });
-    assert.deepEqual(errCaja, ["rgb(220, 38, 38)", "rgb(220, 38, 38)", "1px"], "campo con error: borde rojo");
+    // (01/12/2026, estándar de editar, «versión A») Campo en línea: con error la línea de abajo pasa a rojo (2 px: borde
+    // de 1 px y sombra interior de 1 px).
+    const errLinea = await page.locator("#acta-empleado").evaluate((el) => { const st = getComputedStyle(el); return [st.borderTopWidth, st.borderBottomColor, st.borderBottomWidth, /inset/.test(st.boxShadow)]; });
+    assert.deepEqual(errLinea, ["0px", "rgb(220, 38, 38)", "1px", true], "campo con error: línea roja");
     await captura(page, `acta-nueva-error-${sufijo}`);
     await page.locator("#acta-empleado").fill("Uno");
     await page.getByRole("option", { name: "Persona Uno Demo" }).click();

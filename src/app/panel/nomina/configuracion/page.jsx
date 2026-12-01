@@ -7,6 +7,10 @@
 // blanca adentro y letra de 16–17 px; ahora son secciones planas a todo el ancho (SeccionFicha), texto de 13 px, campos y
 // botones de 36 px, los avisos en AvisoFicha y las personas con datos por completar en una tabla del estándar con
 // «Completar datos» en la columna de acciones. Mismas llamadas, mismos permisos y la confirmación sigue en la página.
+// (01/12/2026, homologación de formularios, parte 2; docs/estandar-editar.md) Los campos son «en línea» (sin caja, solo
+// una línea abajo, 36 px) con la etiqueta negra arriba, en 3 columnas sin renglones a medias: RFC | Régimen fiscal | CP de
+// expedición ; Registro patronal | Prima de riesgo | Zona del salario mínimo. «Exenciones con» y las dos posturas van en
+// un renglón de 3. La confirmación de encender/apagar ya no va en caja.
 import { useEffect, useState } from "react";
 import useSWR from "swr";
 import { useSnackbar } from "notistack";
@@ -22,15 +26,17 @@ import { BASES_EXENCIONES, avisosVencimiento, cambiosDe, fechaLarga, motivosPara
 const get = (url) => axios.get(url).then((r) => r.data);
 // Campo y etiqueta del estándar (36 px, 13 px). PiezasFormal (48 px, 16 px) lo siguen usando la ficha fiscal de cada
 // persona y las tablas fiscales del administrador, que no son de esta pantalla.
-const CAMPO = "h-9 w-full rounded-xl border border-slate-200 bg-white px-3 text-[13px] text-slate-800 outline-none focus-visible:border-[#2563eb] focus-visible:ring-2 focus-visible:ring-[#2563eb]/30 disabled:bg-slate-50 disabled:text-slate-400";
+const CAMPO = "block h-9 w-full min-w-0 rounded-none border-0 border-b border-[#cbd5e1] bg-transparent px-0.5 text-[16px] text-slate-900 outline-none focus:border-[#2563eb] focus:shadow-[inset_0_-1px_0_0_#2563eb] disabled:cursor-not-allowed disabled:border-dashed disabled:text-slate-500 md:text-[13px]";
+// Las listas nativas «en línea» dibujan su flecha con data-variante="linea" (globals.css).
+const LINEA = { "data-variante": "linea" };
 const TONO = { verde: "exito", ambar: "aviso", rojo: "error", gris: "neutro" };
 const Etiqueta = ({ tono = "gris", children }) => <span className={etiqueta(TONO[tono])}>{children}</span>;
 function Campo({ etiqueta: texto, ayuda, children, htmlFor }) {
   return (
-    <div className="grid gap-1">
-      <label htmlFor={htmlFor} className="text-[13px] font-semibold text-slate-700">{texto}</label>
+    <div className="grid min-w-0 content-start gap-1.5">
+      <label htmlFor={htmlFor} className="text-[13px] font-semibold text-slate-900">{texto}</label>
       {children}
-      {ayuda ? <p className="text-[12px] text-slate-500">{ayuda}</p> : null}
+      {ayuda ? <p className="m-0 text-[12.5px] text-slate-700">{ayuda}</p> : null}
     </div>
   );
 }
@@ -132,7 +138,7 @@ export default function ConfiguracionNomina() {
               {!data.puede_cambiar_formal ? (
                 <p className="m-0 font-semibold text-slate-700">Solo el dueño de la cuenta puede encenderla o apagarla.</p>
               ) : confirmar ? (
-                <div className="grid gap-2 rounded-xl border border-slate-200 px-4 py-3" data-confirmar-formal>
+                <div className="grid gap-2 border-t border-slate-100 pt-3" data-confirmar-formal>
                   <p className="m-0 font-bold text-slate-900">{confirmar === "encender" ? "¿Encender la nómina formal?" : "¿Apagar la nómina formal?"}</p>
                   <p className="m-0">{confirmar === "encender"
                     ? "Desde la próxima vez que calcules una nómina, sus recibos llevarán ISR e IMSS. Las nóminas en borrador hay que recalcularlas; las autorizadas no cambian."
@@ -153,18 +159,12 @@ export default function ConfiguracionNomina() {
           </SeccionFicha>
 
           <SeccionFicha id="titulo-empresa" titulo="Datos fiscales de la empresa">
-            <form onSubmit={guardar} className="grid gap-x-8 gap-y-4 md:grid-cols-2 xl:grid-cols-3">
-              <Campo etiqueta="Registro patronal (IMSS)" htmlFor="cfg-registro_patronal" ayuda="11 letras y números, sin guiones.">
-                <input className={CAMPO} maxLength={14} autoComplete="off" {...campo("registro_patronal")} />
-              </Campo>
-              <Campo etiqueta="Prima de riesgo de trabajo (%)" htmlFor="cfg-prima_riesgo" ayuda="La de tu última determinación ante el IMSS. Empresas nuevas clase I: 0.54355.">
-                <input className={CAMPO} inputMode="decimal" {...campo("prima_riesgo")} />
-              </Campo>
+            <form onSubmit={guardar} className="grid grid-cols-1 gap-x-5 gap-y-4 md:grid-cols-3">
               <Campo etiqueta="RFC de la empresa" htmlFor="cfg-rfc">
                 <input className={CAMPO} maxLength={13} autoComplete="off" {...campo("rfc")} />
               </Campo>
               <Campo etiqueta="Régimen fiscal" htmlFor="cfg-regimen_fiscal">
-                <select className={CAMPO} {...campo("regimen_fiscal")}>
+                <select className={CAMPO} {...LINEA} {...campo("regimen_fiscal")}>
                   <option value="">Elige el régimen…</option>
                   {data.catalogos.regimen_fiscal.map((r) => <option key={r.clave} value={r.clave}>{r.clave} · {r.texto}</option>)}
                 </select>
@@ -172,13 +172,19 @@ export default function ConfiguracionNomina() {
               <Campo etiqueta="Código postal de expedición" htmlFor="cfg-cp_expedicion">
                 <input className={CAMPO} inputMode="numeric" maxLength={5} {...campo("cp_expedicion")} />
               </Campo>
+              <Campo etiqueta="Registro patronal (IMSS)" htmlFor="cfg-registro_patronal" ayuda="11 letras y números, sin guiones.">
+                <input className={CAMPO} maxLength={14} autoComplete="off" {...campo("registro_patronal")} />
+              </Campo>
+              <Campo etiqueta="Prima de riesgo de trabajo (%)" htmlFor="cfg-prima_riesgo" ayuda="La de tu última determinación ante el IMSS. Empresas nuevas clase I: 0.54355.">
+                <input className={CAMPO} inputMode="decimal" {...campo("prima_riesgo")} />
+              </Campo>
               <Campo etiqueta="Zona del salario mínimo" htmlFor="cfg-zona_salario_minimo">
-                <select className={CAMPO} {...campo("zona_salario_minimo")}>
+                <select className={CAMPO} {...LINEA} {...campo("zona_salario_minimo")}>
                   <option value="general">Resto del país</option>
                   <option value="zlfn">Zona Libre de la Frontera Norte</option>
                 </select>
               </Campo>
-              <div className="md:col-span-2 xl:col-span-3">
+              <div className="md:col-span-3">
                 <BotonTexto type="submit" variante="primario" disabled={!hayCambios || guardando}>{guardando ? "Guardando…" : "Guardar datos de la empresa"}</BotonTexto>
               </div>
             </form>
@@ -187,21 +193,21 @@ export default function ConfiguracionNomina() {
           <SeccionFicha id="titulo-exenciones" titulo="Exenciones del ISR" subtitulo="Horas extra, prima dominical y prima vacacional (art. 93 LISR)"
             acciones={<Etiqueta tono="gris">{BASES_EXENCIONES.find((b) => b.valor === baseGuardada)?.texto}</Etiqueta>}>
             <form onSubmit={guardarBase} className="grid gap-4" data-exenciones>
-              <div className="max-w-sm">
+              <div className="grid grid-cols-1 gap-x-5 gap-y-4 md:grid-cols-3">
                 <Campo etiqueta="Exenciones con" htmlFor="cfg-base_exenciones" ayuda="Elígelo con tu contador. Cada recibo dice con qué base se calculó.">
-                  <select id="cfg-base_exenciones" className={CAMPO} value={base} disabled={!baseDisponible} onChange={(e) => setBase(e.target.value)}>
+                  <select id="cfg-base_exenciones" className={CAMPO} {...LINEA} value={base} disabled={!baseDisponible} onChange={(e) => setBase(e.target.value)}>
                     {BASES_EXENCIONES.map((b) => <option key={b.valor} value={b.valor}>{b.texto}</option>)}
                   </select>
                 </Campo>
+                <dl className="contents">
+                  {BASES_EXENCIONES.map((b) => (
+                    <div key={b.valor} className="grid content-start gap-1.5" data-postura={b.valor}>
+                      <dt className="text-[13px] font-semibold text-slate-900">{b.texto}</dt>
+                      <dd className="m-0 text-slate-700">{b.explicacion}</dd>
+                    </div>
+                  ))}
+                </dl>
               </div>
-              <dl className="m-0 grid gap-x-8 gap-y-3 md:grid-cols-2">
-                {BASES_EXENCIONES.map((b) => (
-                  <div key={b.valor} className="grid gap-0.5" data-postura={b.valor}>
-                    <dt className="font-semibold text-slate-900">{b.texto}</dt>
-                    <dd className="m-0 text-slate-600">{b.explicacion}</dd>
-                  </div>
-                ))}
-              </dl>
               {!baseDisponible ? <AvisoFicha>Falta correr la migración 20270106_nomina_contadora.sql: por ahora se usa la UMA.</AvisoFicha> : null}
               <BotonTexto type="submit" variante="primario" className="w-fit" disabled={!baseDisponible || base === baseGuardada || guardando}>Guardar exenciones</BotonTexto>
             </form>
