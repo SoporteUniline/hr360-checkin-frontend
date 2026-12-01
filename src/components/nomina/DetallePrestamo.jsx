@@ -9,6 +9,9 @@
 // FranjaDatos (prestado, abono, saldo, pagos restantes, avance), AvisoFicha para lo pendiente y secciones planas: Plan de
 // pagos, Datos e Historial (tabla con las clases de las listas). Texto de 13 px y botones de 36 px. Los campos del
 // formulario de aprobar/abonar son los de PlanPrestamo (compartidos con Mi espacio) y no se tocan.
+// (01/12/2026, homologación de formularios, parte 2; docs/estandar-editar.md) En la página, el formulario de aprobar,
+// rechazar, cancelar o abonar va con los campos del estándar de editar (TOKENS_ESTANDAR, «en línea», etiqueta de 13 px
+// arriba) en 3 columnas sin renglones a medias: Monto | ¿En cuántos pagos? (2) ; Importe | Nota (2) ; Motivo a lo ancho.
 import { NombreEmpleado } from "@/components/empleado/FichaEmpleado";
 import { useEffect, useState } from "react";
 import useSWR from "swr";
@@ -18,13 +21,13 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { MOVIMIENTO, PRESTAMO, abonoPor, avancePrestamo, dinero, fechaCorta, palabraPeriodo, resumenPlan } from "@/lib/nomina/nomina.mjs";
 import { FileSignature, HandCoins, X } from "lucide-react";
 import { BOTON_NOMINA, Chip, mensajeError } from "./comun";
-import { CAMPO, ETIQUETA, CalendarioPagos, CamposPlan, ResumenSimulacion, cuerpoPlan, useSimulacionPrestamo } from "./PlanPrestamo";
+import { CAMPO, CAMPO_LINEA, ETIQUETA, ETIQUETA_ESTANDAR, CalendarioPagos, CamposPlan, ResumenSimulacion, cuerpoPlan, useSimulacionPrestamo } from "./PlanPrestamo";
+import { TOKENS_ESTANDAR } from "@/components/formulario/estandar";
 import { AvisoFicha, Campo, Campos, EncabezadoFicha, FranjaDatos, SeccionFicha } from "@/components/ficha/estandar/Ficha";
 import { BotonTexto } from "@/components/tabla/estandar/Acciones";
 import { DESPLAZA_TABLA, FILA, FILA_ENCABEZADO, TARJETA_TABLA, TH } from "@/components/tabla/estandar/estilos";
 
 const get = (url) => axios.get(url).then((r) => r.data);
-const campo = CAMPO;
 const BOTON = BOTON_NOMINA;
 const fechaHora = (v) => (v ? new Date(v).toLocaleDateString("es-MX", { timeZone: "America/Mexico_City", day: "2-digit", month: "short", year: "numeric" }) : "—");
 const FIRMA = { pendiente: "Esperando su firma en Mi espacio", abierto: "Abrió el acuerdo, falta que firme", firmado: "Firmado", expirado: "El enlace venció", cancelado: "La firma se canceló" };
@@ -85,9 +88,13 @@ export default function DetallePrestamo({ id, onCerrar, onCambio = () => {}, pag
   const iniciales = (p?.empleado ?? "").split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join("").toUpperCase() || "P";
   const origen = p ? `${p.origen === "empleado" ? "lo pidió desde Mi espacio" : `registrado por ${p.solicitado_por_nombre ?? "RH"}`} el ${fechaHora(p.creado_en)}` : "";
   const descripcion = p ? `Préstamo P-${p.id} · ${origen}` : "Cargando…";
+  const campo = pagina ? CAMPO_LINEA : CAMPO;
+  const etiqueta = pagina ? ETIQUETA_ESTANDAR : ETIQUETA;
+  const grilla = pagina ? "grid grid-cols-1 gap-x-5 gap-y-4 md:grid-cols-3" : "grid gap-4 sm:grid-cols-2";
+  const ancho2 = pagina ? "md:col-span-2" : "";
   const formAccion = p ? (
   <form
-    className={pagina ? "grid gap-4" : "grid gap-3 rounded-lg border border-gray-200 bg-gray-50 p-3"}
+    className={pagina ? `grid gap-4 ${TOKENS_ESTANDAR}` : "grid gap-3 rounded-lg border border-gray-200 bg-gray-50 p-3"}
     onSubmit={(e) => {
       e.preventDefault();
       if (accion === "aprobar") {
@@ -101,24 +108,24 @@ export default function DetallePrestamo({ id, onCerrar, onCambio = () => {}, pag
   >
     {accion === "aprobar" ? (
       <>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label className={ETIQUETA}>Monto<input className={campo} type="number" min="0.01" step="0.01" required value={f.monto} onChange={(e) => setF({ ...f, monto: e.target.value })} /></label>
-          <CamposPlan valor={f} onCambio={(v) => setF({ ...f, ...v })} periodo={periodo} idBase="aprobar-prestamo" />
+        <div className={grilla}>
+          <label className={etiqueta}>Monto<input className={campo} type="number" min="0.01" step="0.01" required value={f.monto} onChange={(e) => setF({ ...f, monto: e.target.value })} /></label>
+          <CamposPlan valor={f} onCambio={(v) => setF({ ...f, ...v })} periodo={periodo} idBase="aprobar-prestamo" estandar={pagina} className={ancho2} />
         </div>
-        <ResumenSimulacion simulacion={simulacion} onUsarPagos={(n) => setF({ ...f, modo: "pagos", num_pagos: String(n) })} />
+        <ResumenSimulacion simulacion={simulacion} onUsarPagos={(n) => setF({ ...f, modo: "pagos", num_pagos: String(n) })} estandar={pagina} />
       </>
     ) : null}
     {accion === "abono" ? (
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className={ETIQUETA}>Importe<input className={campo} type="number" min="0.01" max={p.saldo} step="0.01" required value={f.importe ?? ""} onChange={(e) => setF({ ...f, importe: e.target.value })} /></label>
-        <label className={ETIQUETA}>Nota (opcional)<input className={campo} maxLength={200} value={f.nota ?? ""} onChange={(e) => setF({ ...f, nota: e.target.value })} /></label>
+      <div className={grilla}>
+        <label className={etiqueta}>Importe<input className={campo} type="number" min="0.01" max={p.saldo} step="0.01" required value={f.importe ?? ""} onChange={(e) => setF({ ...f, importe: e.target.value })} /></label>
+        <label className={`${etiqueta} ${ancho2}`}>Nota (opcional)<input className={campo} maxLength={200} value={f.nota ?? ""} onChange={(e) => setF({ ...f, nota: e.target.value })} /></label>
       </div>
     ) : null}
     {["rechazar", "cancelar"].includes(accion) ? (
-      <label className={ETIQUETA}>
+      <label className={etiqueta}>
         Motivo
         <input className={campo} required maxLength={300} value={f.motivo ?? ""} onChange={(e) => setF({ ...f, motivo: e.target.value })} />
-        {accion === "cancelar" && p.estado === "vigente" ? <span className="font-normal text-[#9A3412]">El saldo de {dinero(p.saldo)} ya no se cobrará.</span> : null}
+        {accion === "cancelar" && p.estado === "vigente" ? <span className={pagina ? "text-[12.5px] font-normal text-amber-700" : "font-normal text-[#9A3412]"}>El saldo de {dinero(p.saldo)} ya no se cobrará.</span> : null}
       </label>
     ) : null}
     <div className="flex flex-wrap gap-2">

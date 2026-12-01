@@ -31,6 +31,13 @@ import {
 } from "@/lib/actas/formularioActa.mjs";
 import useFormularioActa from "./useFormularioActa";
 
+// (01/12/2026, homologación de formularios, parte 2; docs/estandar-editar.md) Cada paso en una grilla de 3 columnas (1 en
+// celular) sin renglones a medias: Empresa | Empleado | Tipo de acta (al editar, Empleado ocupa 2) ; Fecha | Hora | Lugar,
+// y los textos largos a lo ancho ; Tipo de sanción | Elabora | Cargo ; Descargo a lo ancho y los dos interruptores sin
+// caja (el segundo ocupa 2 columnas).
+const GRILLA = "md:grid-cols-3";
+const ANCHO = "md:col-span-3";
+
 // id del control de cada campo del esquema (para el foco y las pruebas).
 const ID = {
   empresa: "acta-empresa", empleado: "acta-empleado", tipoActa: "acta-tipo", fechaIncidente: "acta-fecha", horaIncidente: "acta-hora",
@@ -117,14 +124,14 @@ export default function FormularioActa({ mode = "create", actaToEdit = null, dat
   };
   const tiposOpciones = (f.tiposActa || []).map((t) => ({ value: String(t.id_tipo_acta), label: `${t.nombre_tipo} (ID ${t.id_tipo_acta})` }));
   const Persona = (
-    <SeccionFormulario titulo="Persona y tipo de acta" icono={CircleUser} columnas={1}>
+    <SeccionFormulario titulo="Persona y tipo de acta" icono={CircleUser} columnas={1} className={GRILLA}>
       {!editar ? (
         <CampoFormulario id={ID.empresa} etiqueta="Empresa" obligatorio error={error("empresa")}>
           {(p) => <Lista {...p} opciones={empresas} valor={valores.empresa} onCambio={f.cambiarEmpresa} vacio="Selecciona una empresa" />}
         </CampoFormulario>
       ) : null}
       <Controller control={form.control} name="empleado" render={({ field }) => (
-        <CampoFormulario id={ID.empleado} etiqueta="Empleado" obligatorio error={error("empleado")}
+        <CampoFormulario id={ID.empleado} etiqueta="Empleado" obligatorio error={error("empleado")} className={editar ? "md:col-span-2" : ""}
           ayuda={!f.empresaSeleccionada ? "Primero elige la empresa." : "Escribe parte del nombre y elige de la lista."}>
           {(p) => (
             // Buscador tipo Contratos: el valor real es field.value (id_empleado); lo que se ve es el nombre.
@@ -182,20 +189,20 @@ export default function FormularioActa({ mode = "create", actaToEdit = null, dat
 
   // ——— Paso 2: qué pasó ———
   const Hecho = (
-    <SeccionFormulario titulo="Qué pasó" icono={TriangleAlert} descripcion="Cuándo y dónde fue, lo que pasó y quién lo vio.">
+    <SeccionFormulario titulo="Qué pasó" icono={TriangleAlert} descripcion="Cuándo y dónde fue, lo que pasó y quién lo vio." columnas={1} className={GRILLA}>
       <CampoFormulario id={ID.fechaIncidente} etiqueta="Fecha del incidente" obligatorio error={error("fechaIncidente")}>
         {(p) => <input {...p} type="date" {...form.register("fechaIncidente")} />}
       </CampoFormulario>
       <CampoFormulario id={ID.horaIncidente} etiqueta="Hora del incidente">
         {(p) => <input {...p} type="time" {...form.register("horaIncidente")} />}
       </CampoFormulario>
-      <CampoFormulario id={ID.lugar} etiqueta="Lugar del incidente" className="md:col-span-2">
+      <CampoFormulario id={ID.lugar} etiqueta="Lugar del incidente">
         {(p) => <input {...p} type="text" placeholder="Ej.: Oficina, Almacén" {...form.register("lugar")} />}
       </CampoFormulario>
-      <CampoFormulario id={ID.descripcion} etiqueta="Descripción de los hechos" obligatorio error={error("descripcion")} className="md:col-span-2">
+      <CampoFormulario id={ID.descripcion} etiqueta="Descripción de los hechos" obligatorio error={error("descripcion")} className={ANCHO}>
         {(p) => <textarea {...p} className={cn(p.className, CLASE_TEXTO_LARGO)} rows={5} placeholder="Describe detalladamente lo sucedido…" {...form.register("descripcion")} />}
       </CampoFormulario>
-      <CampoFormulario id={ID.testigos} etiqueta="Testigos" ayuda="Opcional. Nombres de los testigos presentes." className="md:col-span-2">
+      <CampoFormulario id={ID.testigos} etiqueta="Testigos" ayuda="Opcional. Nombres de los testigos presentes." className={ANCHO}>
         {(p) => <textarea {...p} className={cn(p.className, CLASE_TEXTO_LARGO)} rows={3} {...form.register("testigos")} />}
       </CampoFormulario>
     </SeccionFormulario>
@@ -204,8 +211,8 @@ export default function FormularioActa({ mode = "create", actaToEdit = null, dat
   // ——— Paso 3: sanción y quién la elabora ———
   const autoElabora = !editar && f.autoElaboraDisponible;
   const Sancion = (
-    <SeccionFormulario titulo="Sanción y quién la elabora" icono={Gavel}>
-      <CampoFormulario id={ID.sancion} etiqueta="Tipo de sanción" obligatorio error={error("sancion")} className="md:col-span-2">
+    <SeccionFormulario titulo="Sanción y quién la elabora" icono={Gavel} columnas={1} className={GRILLA}>
+      <CampoFormulario id={ID.sancion} etiqueta="Tipo de sanción" obligatorio error={error("sancion")}>
         {(p) => <Lista {...p} opciones={SANCIONES.map((s) => ({ value: s, label: formatearTexto(s) }))} valor={valores.sancion}
           onCambio={(v) => form.setValue("sancion", v, { shouldDirty: true, shouldTouch: true })} vacio="Selecciona una sanción" />}
       </CampoFormulario>
@@ -228,25 +235,26 @@ export default function FormularioActa({ mode = "create", actaToEdit = null, dat
   );
 
   // ——— Paso 4: declaraciones ———
-  const Interruptor = ({ name, etiqueta, ayuda }) => (
+  // Interruptor sin caja: el switch, la etiqueta y la ayuda en un renglón plano de la grilla.
+  const Interruptor = ({ name, etiqueta, ayuda, className = "" }) => (
     <Controller control={form.control} name={name} render={({ field }) => (
-      <div className="flex items-start gap-3 rounded-xl border border-slate-200 px-4 py-3 md:col-span-2">
+      <div className={cn("flex items-start gap-3 py-1", className)} data-interruptor={name}>
         <Switch id={ID[name]} checked={field.value} onCheckedChange={field.onChange} aria-describedby={`${ID[name]}-ayuda`}
           className="mt-0.5 shrink-0 data-[state=checked]:bg-[#2563eb] data-[state=unchecked]:bg-slate-300" />
         <div className="flex min-w-0 flex-col gap-1">
-          <label htmlFor={ID[name]} className="cursor-pointer text-[13px] font-semibold text-slate-800">{etiqueta}</label>
-          <p id={`${ID[name]}-ayuda`} data-chico className="m-0 text-[12.5px] text-slate-500">{ayuda}</p>
+          <label htmlFor={ID[name]} className="cursor-pointer text-[13px] font-semibold text-slate-900">{etiqueta}</label>
+          <p id={`${ID[name]}-ayuda`} data-chico className="m-0 text-[12.5px] text-slate-700">{ayuda}</p>
         </div>
       </div>
     )} />
   );
   const Declaraciones = (
-    <SeccionFormulario titulo="Declaraciones" icono={MessageSquareQuote} descripcion="Lo que dice la persona sobre los hechos.">
-      <CampoFormulario id={ID.descargo} etiqueta="Descargo del trabajador" ayuda="Opcional. La versión del empleado." className="md:col-span-2">
+    <SeccionFormulario titulo="Declaraciones" icono={MessageSquareQuote} descripcion="Lo que dice la persona sobre los hechos." columnas={1} className={GRILLA}>
+      <CampoFormulario id={ID.descargo} etiqueta="Descargo del trabajador" ayuda="Opcional. La versión del empleado." className={ANCHO}>
         {(p) => <textarea {...p} className={cn(p.className, CLASE_TEXTO_LARGO)} rows={4} {...form.register("descargo")} />}
       </CampoFormulario>
       {Interruptor({ name: "aceptaHechos", etiqueta: "El trabajador acepta los hechos", ayuda: "Marca si el empleado reconoce los hechos descritos." })}
-      {Interruptor({ name: "esReincidencia", etiqueta: "Es reincidencia", ayuda: "Marca si el empleado ya tiene actas previas similares." })}
+      {Interruptor({ name: "esReincidencia", etiqueta: "Es reincidencia", ayuda: "Marca si el empleado ya tiene actas previas similares.", className: "md:col-span-2" })}
     </SeccionFormulario>
   );
 

@@ -4,18 +4,21 @@
 // las que se ven con el buscador) y se pone su valor propio; «Se lo ganan todos» lo aplica a toda la empresa.
 // (01/12/2026, homologación: docs/estandar-fichas.md) Ficha del estándar: EncabezadoFicha con «Editar», FranjaDatos en
 // lugar de las tarjetas, sección «Datos» (clave SAT) y sección «Personas» con filtros en una fila y la tabla del estándar.
+// (01/12/2026, homologación de formularios, parte 2; docs/estandar-editar.md) Los cambios de «Personas» se guardan con la
+// barra blanca del estándar (BarraAccionesFormulario) justo después de la tabla, no con la barra oscura flotante. «Editar»
+// sigue en su ventana (FormConcepto).
 import { useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import useSWR from "swr";
 import { useSnackbar } from "notistack";
 import { Search } from "lucide-react";
 import axios from "@/lib/axios";
-import { Button } from "@/components/ui/button";
+import { BarraAccionesFormulario } from "@/components/formulario";
 import { Campo, Campos, EncabezadoFicha, FranjaDatos, SeccionFicha } from "@/components/ficha/estandar/Ficha";
 import { BotonTexto } from "@/components/tabla/estandar/Acciones";
 import { Formato } from "@/components/tabla/estandar/Segmentado";
 import { BUSCADOR, BUSCADOR_ICONO, FILA, FILA_FILTROS, SECUNDARIO } from "@/components/tabla/estandar/estilos";
-import { BOTON_NOMINA, mensajeError } from "@/components/nomina/comun";
+import { mensajeError } from "@/components/nomina/comun";
 import { Cargando, CeldaNombre, ErrorCarga, Tabla } from "@/components/nomina/ModuloNomina";
 import FormConcepto, { CONDICION, FORMA } from "@/components/nomina/FormConcepto";
 import { textoSatConcepto } from "@/lib/nomina/formal.mjs";
@@ -130,13 +133,10 @@ export default function DetalleBono() {
       </SeccionFicha>
 
       {pendientes.length ? (
-        <div className="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#0b1437] px-4 py-2.5 text-[13px] text-white shadow-lg">
-          <span>{pendientes.length} {pendientes.length === 1 ? "cambio" : "cambios"} sin guardar</span>
-          <span className="flex gap-2">
-            <Button variant="outline" className={`${BOTON_NOMINA} border-white/30 bg-transparent text-white hover:bg-white/10`} onClick={() => setCambios({})}>Descartar</Button>
-            <Button className={BOTON_NOMINA} disabled={guardando} onClick={guardar}>{guardando ? "Guardando…" : "Guardar cambios"}</Button>
-          </span>
-        </div>
+        <BarraAccionesFormulario etiqueta="Guardar los cambios de personas" className="!px-0"
+          aviso={<span className="font-semibold text-amber-700">{pendientes.length} {pendientes.length === 1 ? "cambio" : "cambios"} sin guardar</span>}
+          cancelar={{ texto: "Descartar", clave: "descartar", onClick: () => setCambios({}), deshabilitado: guardando }}
+          principal={{ texto: guardando ? "Guardando…" : "Guardar cambios", onClick: guardar, cargando: guardando }} />
       ) : null}
 
       {editar ? <FormConcepto inicial={editar} idEmpresa={c.id_empresa} paraTodosDisponible={data.para_todos_disponible !== false} sat={data.sat ?? null} onCerrar={() => setEditar(null)} onGuardado={async () => { setEditar(null); await mutate(); }} /> : null}

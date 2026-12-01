@@ -8,6 +8,9 @@
 // («← Configuración de nómina / Nombre»), lo que falta en AvisoFicha, «De su ficha» como sección plana de solo lectura,
 // secciones planas con campos de 36 px y 13 px y la barra de Guardar pegada abajo. Mismas llamadas, mismos datos.
 // PiezasFormal no cambia: lo sigue usando /dashboard/tablas-fiscales.
+// (01/12/2026, homologación de formularios, parte 2) Grilla de 3 columnas (1 en celular) sin renglones a medias: SDI
+// calculado por ley (dato de solo lectura) | SDI capturado (2) ; Código postal fiscal | Tipo de régimen (2) ; Tipo de
+// jornada | Tipo de contrato (2), con «Faltan para timbrar» a lo ancho.
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import useSWR from "swr";
@@ -15,7 +18,7 @@ import { useSnackbar } from "notistack";
 import axios from "@/lib/axios";
 import { mensajeError } from "@/components/nomina/comun";
 import { Cargando, ErrorCarga } from "@/components/nomina/ModuloNomina";
-import { BarraAccionesFormulario, CampoFormulario, EncabezadoFormulario, PaginaFormulario, RENGLON_COMPLETO, SeccionFormulario } from "@/components/formulario";
+import { BarraAccionesFormulario, CampoFormulario, Dato, EncabezadoFormulario, PaginaFormulario, RENGLON_COMPLETO, SeccionFormulario } from "@/components/formulario";
 import { AvisoFicha, Campo, Campos, SeccionFicha } from "@/components/ficha/estandar/Ficha";
 import { BotonTexto } from "@/components/tabla/estandar/Acciones";
 import { etiqueta } from "@/components/tabla/estandar/estilos";
@@ -26,6 +29,8 @@ const get = (url) => axios.get(url).then((r) => r.data);
 const CAMPOS = ["sdi_manual", "cp_fiscal", "tipo_contrato_sat", "tipo_regimen_sat", "tipo_jornada_sat"];
 const VOLVER = { href: "/panel/nomina/configuracion", texto: "Configuración de nómina" };
 const ID_FORM = "form-datos-fiscales";
+const GRILLA = "md:grid-cols-3";
+const DOS = "md:col-span-2";
 
 export default function DatosFiscalesPersona() {
   const { id } = useParams();
@@ -110,30 +115,32 @@ export default function DatosFiscalesPersona() {
       </SeccionFicha>
 
       <form id={ID_FORM} onSubmit={guardar} className="flex flex-col gap-6 border-t border-slate-100 pt-6">
-        <SeccionFormulario id="titulo-sdi" titulo="Salario diario integrado (SDI)" columnas="auto">
-          <div className={RENGLON_COMPLETO}>
-            {sdiLey ? (
-              <p className="m-0" data-sdi-ley>Calculado por ley: <b className="font-semibold text-slate-900">{dinero(sdiLey.sdi)}</b>. <span className="text-slate-500">{sdiLey.formula}.</span></p>
-            ) : <p className="m-0 text-slate-500">No tiene sueldo fijo para calcularlo (por ejemplo, cobra por comisión): captúralo.</p>}
-          </div>
-          <CampoFormulario id="fis-sdi_manual" etiqueta="SDI capturado (opcional)"
+        <SeccionFormulario id="titulo-sdi" titulo="Salario diario integrado (SDI)" columnas={1} className={GRILLA}>
+          {sdiLey ? (
+            <Dato etiqueta="Calculado por ley" ayuda={`${sdiLey.formula}.`} data-sdi-ley>
+              <b className="font-semibold tabular-nums text-slate-900">{dinero(sdiLey.sdi)}</b>
+            </Dato>
+          ) : (
+            <Dato etiqueta="Calculado por ley" ayuda="No tiene sueldo fijo para calcularlo (por ejemplo, cobra por comisión): captúralo.">Sin calcular</Dato>
+          )}
+          <CampoFormulario id="fis-sdi_manual" etiqueta="SDI capturado (opcional)" className={DOS}
             ayuda="Déjalo vacío para usar el calculado. Captúralo si tiene prestaciones mayores a las de la ley o una parte variable.">
             {(p) => <input {...p} inputMode="decimal" placeholder={sdiLey ? String(sdiLey.sdi) : "$"} {...campo("sdi_manual")} />}
           </CampoFormulario>
         </SeccionFormulario>
 
-        <SeccionFormulario id="titulo-sat" titulo="Para timbrar más adelante (catálogos del SAT)" columnas="auto">
+        <SeccionFormulario id="titulo-sat" titulo="Para timbrar más adelante (catálogos del SAT)" columnas={1} className={GRILLA}>
           <CampoFormulario id="fis-cp_fiscal" etiqueta="Código postal fiscal" ayuda="El de su constancia de situación fiscal.">
             {(p) => <input {...p} inputMode="numeric" maxLength={5} {...campo("cp_fiscal")} />}
           </CampoFormulario>
-          <CampoFormulario id="fis-tipo_regimen_sat" etiqueta="Tipo de régimen">{listaSat("tipo_regimen_sat", catalogos.tipo_regimen)}</CampoFormulario>
-          <CampoFormulario id="fis-tipo_contrato_sat" etiqueta="Tipo de contrato" ayuda={empleado.tipo_contrato_texto ? `En su contrato dice: «${empleado.tipo_contrato_texto}».` : null}>
-            {listaSat("tipo_contrato_sat", catalogos.tipo_contrato)}
-          </CampoFormulario>
+          <CampoFormulario id="fis-tipo_regimen_sat" etiqueta="Tipo de régimen" className={DOS}>{listaSat("tipo_regimen_sat", catalogos.tipo_regimen)}</CampoFormulario>
           <CampoFormulario id="fis-tipo_jornada_sat" etiqueta="Tipo de jornada" ayuda={empleado.tipo_jornada_texto ? `En su contrato dice: «${empleado.tipo_jornada_texto}».` : null}>
             {listaSat("tipo_jornada_sat", catalogos.tipo_jornada)}
           </CampoFormulario>
-          {faltantes.avisos.length ? <p className={`m-0 text-slate-500 ${RENGLON_COMPLETO}`}>Faltan para timbrar: {faltantes.avisos.join(", ")}.</p> : null}
+          <CampoFormulario id="fis-tipo_contrato_sat" etiqueta="Tipo de contrato" className={DOS} ayuda={empleado.tipo_contrato_texto ? `En su contrato dice: «${empleado.tipo_contrato_texto}».` : null}>
+            {listaSat("tipo_contrato_sat", catalogos.tipo_contrato)}
+          </CampoFormulario>
+          {faltantes.avisos.length ? <p className={`m-0 text-slate-700 ${RENGLON_COMPLETO}`}>Faltan para timbrar: {faltantes.avisos.join(", ")}.</p> : null}
         </SeccionFormulario>
       </form>
     </PaginaFormulario>

@@ -213,7 +213,8 @@ try {
         const b = document.querySelector("[data-barra-formulario]").getBoundingClientRect();
         return { fija: Boolean(document.querySelector("[data-barra-fija-activa]")), doc: document.documentElement.scrollHeight, alto: innerHeight, hojaAbajo: h.bottom, barraAbajo: b.bottom };
       });
-      if (hoja.doc <= hoja.alto + 1) {
+      // La hoja cabe en la ventana (aunque el documento mida unos px más por el margen gris de abajo): barra en su lugar.
+      if (hoja.doc <= hoja.alto + 1 || (!hoja.fija && hoja.hojaAbajo <= hoja.alto + 1)) {
         assert.ok(!hoja.fija && hoja.hojaAbajo - hoja.barraAbajo < 30, `alta · ${p} ${sufijo}: la barra queda al final de la hoja ${JSON.stringify(hoja)}`);
       } else assert.ok(hoja.fija, `alta · ${p} ${sufijo}: formulario más alto que la pantalla, la barra se fija abajo ${JSON.stringify(hoja)}`);
     }
@@ -296,9 +297,10 @@ try {
     await elegirLista(page, lista(page, "departamento"), "Ventas", movil);
     await escribir("fecha_ingreso", "2026-11-02");
     await elegirLista(page, lista(page, "id_jefe_inmediato"), /Uno Demo/, movil);
-    await tocar(page, page.getByRole("button", { name: /Turno existente/ }), movil);
+    await tocar(page, page.getByRole("radio", { name: /Turno existente/ }), movil);
     await elegirLista(page, page.locator("#ficha-turno"), "Matutino", movil);
     await dormir(800);
+    await captura(page, `${sufijo}-alta-trabajo-turno`);
     await irA(page, "checador", movil);
     await escribir("nip", "4321");
     await irA(page, "pago", movil);

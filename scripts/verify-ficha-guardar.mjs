@@ -272,9 +272,9 @@ try {
   if (await ingreso.count()) assert.equal(await ingreso.inputValue(), "2024-01-15", "fecha de ingreso visible");
   await dormir(900);
   assert.equal(await estado(pg), "sin-cambios", "fechas normalizadas no cuentan como cambio");
-  const personalizado = ficha(pg).getByRole("button", { name: /Horario personalizado/ });
-  const marcado = (b) => b.evaluate((el) => el.className.includes("border-brand"));
-  assert.equal(await marcado(ficha(pg).getByRole("button", { name: /Turno existente/ })), true, "abre con su turno");
+  const personalizado = ficha(pg).getByRole("radio", { name: /Horario personalizado/ });
+  const marcado = async (b) => (await b.getAttribute("aria-checked")) === "true";
+  assert.equal(await marcado(ficha(pg).getByRole("radio", { name: /Turno existente/ })), true, "abre con su turno");
   await personalizado.click();
   assert.equal(await marcado(personalizado), true);
   assert.equal(await estado(pg), "pendientes");
@@ -282,7 +282,7 @@ try {
   await dormir(500);
   await pg.getByRole("tab", { name: "Trabajo" }).click();
   await dormir(1200); // tiempo de sobra para que llegue el turno del servidor
-  assert.equal(await marcado(ficha(pg).getByRole("button", { name: /Horario personalizado/ })), true, "el cambio de turno se conserva al volver a la pestaña");
+  assert.equal(await marcado(ficha(pg).getByRole("radio", { name: /Horario personalizado/ })), true, "el cambio de turno se conserva al volver a la pestaña");
   assert.equal(await estado(pg), "pendientes", "sigue contando como cambio sin guardar");
   await pg.getByRole("button", { name: "Regresar a la tabla" }).click();
   await preguntaVisible(pg);

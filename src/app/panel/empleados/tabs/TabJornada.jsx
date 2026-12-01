@@ -1,10 +1,12 @@
 "use client";
 
-// (29/11/2026, estilo ADAMIA) Tarjeta #F5F6FB con ícono (SeccionFicha), el turno con lista con buscador (es un catálogo)
-// y los totales como datos, sin cuadro alrededor. La lógica (turno, horarios, horas) no cambia.
+// (29/11/2026, estilo ADAMIA) Sección plana (SeccionFicha), el turno con lista con buscador (es un catálogo) y los
+// totales como datos. (01/12/2026, parte 2 de la homologación) Sin cajas con borde adentro. La lógica no cambia.
 import { Clock } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
-import { ListaConBuscador, claseControl } from "@/components/formulario";
+import { ListaConBuscador, claseControl, Dato } from "@/components/formulario";
+import { AYUDA, AVISO, CAMPO, ETIQUETA } from "@/components/formulario/estandar";
+import { BotonTexto } from "@/components/tabla/estandar/Acciones";
+import { cn } from "@/lib/utils";
 import SeccionFicha from "../formulario/SeccionFicha";
 import { useEffect, useState } from "react";
 import axios from "@/lib/axios";
@@ -13,10 +15,8 @@ import {
   FormItem,
   FormLabel,
   FormControl,
-  FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/context/AuthContext";
 import AvisoLimiteLegal from "@/components/asistencia/AvisoLimiteLegal";
@@ -307,103 +307,68 @@ export default function TabJornada({ renderCampos = () => null, form, soloLectur
     }
   };
 
+  // Campo de hora «en línea» (Input de shadcn: dentro de la ficha toma la variante «linea» de VarianteControl).
+  const campoHora = (id, etiqueta, valor, alCambiar) => (
+    <div className={CAMPO}>
+      <label htmlFor={id} className={ETIQUETA}>{etiqueta}</label>
+      <Input id={id} type="time" value={valor} onChange={(e) => alCambiar(e.target.value)} disabled={soloLectura} />
+    </div>
+  );
+
   return (
     <section className="space-y-6">
+      {/* (01/12/2026, homologación de formularios, parte 2; docs/estandar-editar.md) Sin cajas con borde adentro de la
+          sección: «Tipo de jornada» es el control segmentado del estándar (como «Duración» del permiso), el turno y
+          «Autorizar horas extra» van en el mismo renglón de 3 columnas; «Asignar horario a varios días» es una
+          subsección plana (días, 4 horas y «Aplicar» en un renglón); la tabla lleva el encabezado del estándar y el
+          resumen va como datos. La lógica (turno, horarios, horas) no cambia. */}
       <SeccionFicha titulo="Jornada laboral" subtitulo="Define los horarios de trabajo semanales" icono={Clock}>
         <div className="space-y-6">
           {renderCampos("inicio", true)}
-          <FormField
-            name="autoriza_horas_extra"
-            control={form.control}
-            render={({ field }) => (
-              <FormItem className="flex flex-row items-center justify-between gap-4 rounded-seccion border border-borde p-4">
-                <div className="space-y-0.5">
-                  <FormLabel className="text-base">
-                    Autorizar horas extra (reporte)
-                  </FormLabel>
-                  <div className="text-cuerpo text-texto-secundario">
-                    Si está activo, este empleado acumula horas extra en el
-                    reporte de horas trabajadas.
-                  </div>
-                </div>
-                <FormControl>
-                  <Switch
+
+          <div className="employee-fields employee-fields-three" data-jornada-tipo>
+            <div className={CAMPO}>
+              <span className={ETIQUETA} id="ficha-tipo-jornada">Tipo de jornada</span>
+              <div className="flex w-full gap-1 rounded-xl bg-slate-100 p-1" role="radiogroup" aria-labelledby="ficha-tipo-jornada" data-tipo-jornada>
+                {[
+                  ["turno", "Turno existente"],
+                  ["personalizado", "Horario personalizado"],
+                ].map(([valor, texto]) => (
+                  <button
+                    key={valor}
+                    type="button"
+                    role="radio"
+                    aria-checked={tipoHorario === valor}
                     disabled={soloLectura}
-                    checked={!!field.value}
-                    onCheckedChange={field.onChange}
-                  />
-                </FormControl>
-              </FormItem>
-            )}
-          />
-          {renderCampos("autoriza_horas_extra", true)}
-
-          <div className="rounded-seccion border border-borde p-4">
-            <FormLabel className="mb-3 block text-base font-semibold">
-              Tipo de jornada
-            </FormLabel>
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <button
-                type="button"
-                disabled={soloLectura}
-                onClick={() => {
-                  form.setValue("tipo_horario", "turno", {
-                    shouldDirty: true,
-                  });
-                }}
-                className={`rounded-lg border-2 p-4 text-left transition ${
-                  tipoHorario === "turno"
-                    ? "border-brand bg-seleccion"
-                    : "border-borde bg-white hover:border-borde-campo"
-                }`}
-              >
-                <div className="font-semibold text-texto">
-                  Turno existente
-                </div>
-
-                <div className="mt-1 text-cuerpo text-texto-secundario">
-                  Utiliza un horario previamente configurado.
-                </div>
-              </button>
-
-              <button
-                type="button"
-                disabled={soloLectura}
-                onClick={() => {
-                  form.setValue("tipo_horario", "personalizado", {
-                    shouldDirty: true,
-                  });
-
-                  form.setValue("id_turno", null, {
-                    shouldDirty: true,
-                  });
-                }}
-                className={`rounded-lg border-2 p-4 text-left transition ${
-                  tipoHorario === "personalizado"
-                    ? "border-brand bg-seleccion"
-                    : "border-borde bg-white hover:border-borde-campo"
-                }`}
-              >
-                <div className="font-semibold text-texto">
-                  Horario personalizado
-                </div>
-
-                <div className="mt-1 text-cuerpo text-texto-secundario">
-                  Configura días y horarios específicos para este empleado.
-                </div>
-              </button>
+                    onClick={() => {
+                      form.setValue("tipo_horario", valor, { shouldDirty: true });
+                      if (valor === "personalizado") form.setValue("id_turno", null, { shouldDirty: true });
+                    }}
+                    className={cn(
+                      "min-h-7 flex-auto rounded-lg px-2.5 py-1 text-[13px] leading-tight transition-colors disabled:cursor-not-allowed",
+                      tipoHorario === valor
+                        ? "bg-white font-semibold text-slate-900 shadow-[0_1px_2px_rgba(11,16,51,0.08)]"
+                        : "font-medium text-slate-700 hover:text-slate-900",
+                    )}
+                  >
+                    {texto}
+                  </button>
+                ))}
+              </div>
+              <p className={AYUDA} data-chico>
+                {tipoHorario === "turno"
+                  ? "Utiliza un horario previamente configurado."
+                  : "Configura días y horarios específicos para este empleado."}
+              </p>
             </div>
 
-            {tipoHorario === "turno" && (
-              <div className="mt-4">
-                <label htmlFor="ficha-turno" className="mb-1.5 block text-etiqueta font-semibold text-texto-apagado">
-                  Turno
-                </label>
+            {tipoHorario === "turno" ? (
+              <div className={CAMPO}>
+                <label htmlFor="ficha-turno" className={ETIQUETA}>Turno</label>
                 <ListaConBuscador
                   id="ficha-turno"
                   data-variante="linea"
-                  className={claseControl(null, "sm:max-w-md", "linea")}
+                  className={claseControl(null, "", "linea")}
                   opciones={turnos.map((turno) => ({ value: String(turno.id_turno), label: turno.nombre }))}
                   valor={idTurno ? String(idTurno) : ""}
                   onCambio={seleccionarTurno}
@@ -418,243 +383,168 @@ export default function TabJornada({ renderCampos = () => null, form, soloLectur
                     !idEmpresa
                   }
                 />
-
                 {!cargandoTurnos && turnos.length === 0 && (
-                  <p className="mt-2 text-cuerpo text-estado-aviso-texto">
+                  <p className={AVISO} data-chico>
                     No hay turnos activos registrados para esta empresa.
                   </p>
                 )}
               </div>
+            ) : (
+              <Dato etiqueta="Turno" ayuda="El horario de cada día se captura abajo.">Sin turno</Dato>
             )}
-          </div>
 
+            <FormField
+              name="autoriza_horas_extra"
+              control={form.control}
+              render={({ field }) => (
+                <FormItem className={CAMPO} data-horas-extra>
+                  <FormLabel>Autorizar horas extra (reporte)</FormLabel>
+                  <div className="flex min-h-9 items-center gap-2.5">
+                    <FormControl>
+                      <Switch
+                        disabled={soloLectura}
+                        checked={!!field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </FormControl>
+                    <span className="text-[13px] text-slate-900">{field.value ? "Sí" : "No"}</span>
+                  </div>
+                  <p className={AYUDA} data-chico>
+                    Si está activo, este empleado acumula horas extra en el
+                    reporte de horas trabajadas.
+                  </p>
+                </FormItem>
+              )}
+            />
+          </div>
+          {renderCampos("autoriza_horas_extra", true)}
           {renderCampos("tipo_horario", true)}
 
           <AvisoLimiteLegal horarios={horarios} />
 
           {isSubmitted && errors.horarios && (
-            <div role="alert" className="rounded-seccion bg-estado-error px-4 py-3">
-              <p className="text-cuerpo font-medium text-estado-error-texto">
+            <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5">
+              <p className="m-0 text-[13px] font-medium text-red-900">
                 {errors.horarios.message}
               </p>
             </div>
           )}
 
           {tipoHorario === "personalizado" && (
-            <>
-              {" "}
-              {/* Asignación rápida */}
-              <div className="space-y-4 rounded-seccion border border-borde p-4">
-                <FormLabel className="text-base font-semibold block mb-1">
-                  Asignar horario a varios días
-                </FormLabel>
-
-                {/* Días seleccionables */}
-                <div className="flex flex-wrap gap-3">
-                  {DIAS_SEMANA.map((dia) => (
-                    <label
-                      key={dia}
-                      className={`inline-flex min-h-12 cursor-pointer items-center rounded-full border px-4 text-cuerpo font-semibold transition ${
-                        diasSeleccionados.includes(dia)
-                          ? "bg-brand text-white border-brand"
-                          : "bg-white border-borde-campo text-texto-boton hover:bg-franja"
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        value={dia}
-                        checked={diasSeleccionados.includes(dia)}
-                        onChange={() => toggleDiaSeleccionado(dia)}
-                        disabled={soloLectura}
-                        className="hidden"
-                      />
-                      {dia.slice(0, 3)}
-                    </label>
-                  ))}
-                </div>
-
-                {/* Inputs de horario común */}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  <div>
-                    <FormLabel className="text-cuerpo text-texto-secundario">
-                      Entrada
-                    </FormLabel>
-                    <Input
-                      type="time"
-                      value={entradaComun}
-                      onChange={(e) => setEntradaComun(e.target.value)}
-                      disabled={soloLectura}
-                    />
-                  </div>
-                  <div>
-                    <FormLabel className="text-cuerpo text-texto-secundario">
-                      Salida comida
-                    </FormLabel>
-                    <Input
-                      type="time"
-                      value={salidaComidaComun}
-                      onChange={(e) => setSalidaComidaComun(e.target.value)}
-                      disabled={soloLectura}
-                    />
-                  </div>
-                  <div>
-                    <FormLabel className="text-cuerpo text-texto-secundario">
-                      Regreso comida
-                    </FormLabel>
-                    <Input
-                      type="time"
-                      value={regresoComidaComun}
-                      onChange={(e) => setRegresoComidaComun(e.target.value)}
-                      disabled={soloLectura}
-                    />
-                  </div>
-                  <div>
-                    <FormLabel className="text-cuerpo text-texto-secundario">
-                      Salida
-                    </FormLabel>
-                    <Input
-                      type="time"
-                      value={salidaComun}
-                      onChange={(e) => setSalidaComun(e.target.value)}
-                      disabled={soloLectura}
-                    />
-                  </div>
-                </div>
-
-                {/* Botón aplicar */}
-                <div className="flex justify-end">
-                  <button
-                    type="button"
-                    onClick={aplicarHorarioComun}
-                    className={buttonVariants({ variant: "outline" })}
-                    disabled={soloLectura || diasSeleccionados.length === 0}
-                  >
-                    Aplicar horario a días seleccionados
-                  </button>
-                </div>
+            <div className="space-y-3 border-t border-slate-100 pt-5" data-asignar-horario>
+              <div>
+                <h3 className="m-0 text-[13px] font-bold text-slate-900">Asignar horario a varios días</h3>
+                <p className={AYUDA} data-chico>Elige los días, escribe las horas y aplícalas a todos a la vez.</p>
               </div>
-            </>
+
+              {/* Días seleccionables */}
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Días a los que se aplica">
+                {DIAS_SEMANA.map((dia) => (
+                  <label
+                    key={dia}
+                    className={cn(
+                      "inline-flex h-8 min-w-12 cursor-pointer items-center justify-center rounded-full border px-3 text-[13px] font-semibold transition-colors",
+                      diasSeleccionados.includes(dia)
+                        ? "border-[#2563eb] bg-[#2563eb] text-white"
+                        : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50",
+                    )}
+                  >
+                    <input
+                      type="checkbox"
+                      value={dia}
+                      checked={diasSeleccionados.includes(dia)}
+                      onChange={() => toggleDiaSeleccionado(dia)}
+                      disabled={soloLectura}
+                      className="hidden"
+                    />
+                    {dia.slice(0, 3)}
+                  </label>
+                ))}
+              </div>
+
+              {/* Horario común (4 horas) y «Aplicar» en un renglón */}
+              <div className="grid grid-cols-2 items-end gap-x-6 gap-y-4 md:grid-cols-[repeat(4,minmax(0,1fr))_auto]">
+                {campoHora("comun-entrada", "Entrada", entradaComun, setEntradaComun)}
+                {campoHora("comun-salida-comida", "Salida comida", salidaComidaComun, setSalidaComidaComun)}
+                {campoHora("comun-regreso-comida", "Regreso comida", regresoComidaComun, setRegresoComidaComun)}
+                {campoHora("comun-salida", "Salida", salidaComun, setSalidaComun)}
+                <BotonTexto
+                  Icono={false}
+                  onClick={aplicarHorarioComun}
+                  disabled={soloLectura || diasSeleccionados.length === 0}
+                  className="col-span-2 md:col-span-1"
+                >
+                  Aplicar horario a días seleccionados
+                </BotonTexto>
+              </div>
+            </div>
           )}
 
-          <FormLabel className="text-base font-medium mb-2 block">
-            Horarios por día
-          </FormLabel>
+          <div className="space-y-3 border-t border-slate-100 pt-5" data-horarios-dia>
+            <h3 className="m-0 text-[13px] font-bold text-slate-900">Horarios por día</h3>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-cuerpo border border-borde rounded min-w-[600px]">
-              <thead className="bg-slate-50 text-left">
-                <tr>
-                  <th className="p-2">Día</th>
-                  <th className="p-2">Entrada</th>
-                  <th className="p-2">Salida comida</th>
-                  <th className="p-2">Regreso comida</th>
-                  <th className="p-2">Salida</th>
-                </tr>
-              </thead>
-              <tbody>
-                {horarios.map((h, index) => (
-                  <tr key={`${h.dia}-${index}`} className="border-t">
-                    <td className="p-2 font-medium">{h.dia}</td>
-                    <td className="p-2">
-                      <Input
-                        type="time"
-                        value={h.entrada || ""}
-                        onChange={(e) =>
-                          actualizarHorario(h.dia, "entrada", e.target.value)
-                        }
-                        disabled={soloLectura || tipoHorario === "turno"}
-                      />
-                    </td>
-                    <td className="p-2">
-                      <Input
-                        type="time"
-                        value={h.salida_comida || ""}
-                        onChange={(e) =>
-                          actualizarHorario(
-                            h.dia,
-                            "salida_comida",
-                            e.target.value,
-                          )
-                        }
-                        disabled={soloLectura || tipoHorario === "turno"}
-                      />
-                    </td>
-                    <td className="p-2">
-                      <Input
-                        type="time"
-                        value={h.regreso_comida || ""}
-                        onChange={(e) =>
-                          actualizarHorario(
-                            h.dia,
-                            "regreso_comida",
-                            e.target.value,
-                          )
-                        }
-                        disabled={soloLectura || tipoHorario === "turno"}
-                      />
-                    </td>
-                    <td className="p-2">
-                      <Input
-                        type="time"
-                        value={h.salida || ""}
-                        onChange={(e) =>
-                          actualizarHorario(h.dia, "salida", e.target.value)
-                        }
-                        disabled={soloLectura || tipoHorario === "turno"}
-                      />
-                    </td>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[600px] border-collapse text-[13px]">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-left">
+                    <th className="h-10 px-3 font-semibold text-slate-700">Día</th>
+                    <th className="h-10 px-3 font-semibold text-slate-700">Entrada</th>
+                    <th className="h-10 px-3 font-semibold text-slate-700">Salida comida</th>
+                    <th className="h-10 px-3 font-semibold text-slate-700">Regreso comida</th>
+                    <th className="h-10 px-3 font-semibold text-slate-700">Salida</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {horarios.map((h, index) => (
+                    <tr key={`${h.dia}-${index}`} className="border-b border-slate-100">
+                      <td className="px-3 py-1.5 font-semibold text-slate-900">{h.dia}</td>
+                      {["entrada", "salida_comida", "regreso_comida", "salida"].map((campo) => (
+                        <td key={campo} className="px-3 py-1.5">
+                          <Input
+                            type="time"
+                            aria-label={`${h.dia}: ${campo.replace("_", " ")}`}
+                            value={h[campo] || ""}
+                            onChange={(e) => actualizarHorario(h.dia, campo, e.target.value)}
+                            disabled={soloLectura || tipoHorario === "turno"}
+                          />
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
 
           {renderCampos("horarios", true)}
 
-          {/* Resumen de horas */}
-          {/* Resumen calculado (no se edita): recuadro gris claro como el del mockup, sin colores decorativos. */}
-          <div className="employee-fields employee-fields-three mt-6">
+          {/* Resumen calculado (no se edita): datos de 13 px, sin recuadro. */}
+          <div className="employee-fields employee-fields-three" data-resumen-jornada>
             <FormField
               name="hrs_por_dia"
               control={form.control}
               render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-sm font-medium text-gray-700">
-                    Promedio de horas por día
-                  </FormLabel>
-                  <div data-dato-calculado className="flex min-h-9 items-center text-[13px] font-semibold tabular-nums text-slate-800">
-                    {field.value ?? "0.00"} hrs
-                  </div>
-                </FormItem>
+                <Dato etiqueta="Promedio de horas por día">
+                  <span data-dato-calculado className="font-semibold tabular-nums">{field.value ?? "0.00"} hrs</span>
+                </Dato>
               )}
             />
-          {renderCampos("hrs_por_dia")}
             <FormField
               name="hrs_de_comida"
               control={form.control}
               render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-sm font-medium text-gray-700">
-                    Horas de comida por día
-                  </FormLabel>
-                  <div data-dato-calculado className="flex min-h-9 items-center text-[13px] font-semibold tabular-nums text-slate-800">
-                    {field.value ?? "0.00"} hrs
-                  </div>
-                </FormItem>
+                <Dato etiqueta="Horas de comida por día">
+                  <span data-dato-calculado className="font-semibold tabular-nums">{field.value ?? "0.00"} hrs</span>
+                </Dato>
               )}
             />
-          {renderCampos("hrs_de_comida")}
-
-            <FormItem>
-              <FormLabel className="text-sm font-medium text-gray-700">
-                Horas totales por semana
-              </FormLabel>
-              <div data-dato-calculado className="flex min-h-9 items-center text-[13px] font-semibold tabular-nums text-slate-800">
-                {hrsSemana} hrs
-              </div>
-            </FormItem>
-            {renderCampos("hrs_semana")}
+            <Dato etiqueta="Horas totales por semana">
+              <span data-dato-calculado className="font-semibold tabular-nums">{hrsSemana} hrs</span>
+            </Dato>
           </div>
+          {renderCampos("hrs_por_dia", true)}
+          {renderCampos("hrs_de_comida", true)}
+          {renderCampos("hrs_semana", true)}
           {renderCampos("fin", true)}
         </div>
       </SeccionFicha>
