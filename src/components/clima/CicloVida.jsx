@@ -11,7 +11,7 @@ import { Cargando, Tarjeta, codigoDe, errorDe, get, ruta } from "./ui";
 export default function CicloVida({ idEmpresa }) {
   const { enqueueSnackbar } = useSnackbar();
   const c = useSWR(ruta("/ciclo-vida", idEmpresa), get, { shouldRetryOnError: false });
-  if (c.error) return codigoDe(c.error) === "SIN_MIGRACION" ? null : <Tarjeta titulo="Encuestas de ciclo de vida"><p className="text-[13.5px] text-slate-600">{errorDe(c.error)}</p></Tarjeta>;
+  if (c.error) return codigoDe(c.error) === "SIN_MIGRACION" ? null : <Tarjeta titulo="Encuestas de ciclo de vida"><p className="text-[13px] text-slate-600">{errorDe(c.error)}</p></Tarjeta>;
   if (!c.data) return <Tarjeta titulo="Encuestas de ciclo de vida"><Cargando /></Tarjeta>;
   const cambiar = async (ciclo, activo) => {
     c.mutate({ ...c.data, ciclos: c.data.ciclos.map((x) => (x.ciclo === ciclo ? { ...x, activo } : x)) }, false);
@@ -35,8 +35,8 @@ export default function CicloVida({ idEmpresa }) {
           const abierta = x.encuestas.find((e) => e.estado === "activa");
           return (
             <li key={x.ciclo} className="flex min-w-0 flex-col rounded-xl border border-slate-200 p-3">
-              <label className="flex min-h-11 items-center justify-between gap-3">
-                <span className="text-[14.5px] font-bold text-slate-900">{info.titulo}</span>
+              <label className="flex min-h-9 items-center justify-between gap-3">
+                <span className="text-[13px] font-bold text-slate-900">{info.titulo}</span>
                 <input
                   type="checkbox"
                   role="switch"

@@ -66,9 +66,12 @@ export function FotoSegura({ llave, alt = "Foto de evidencia", className = "h-12
   return <span className={`${className} grid place-items-center bg-slate-200 text-[10px] text-slate-500`} aria-label="Cargando foto">…</span>;
 }
 
+// Medidas del estándar del panel (docs/estandar-editar.md): campos y botones de 36 px, letra de 13 px (16 px en celular en
+// los campos, para que iOS no acerque la pantalla), borde slate-200, radio 12, foco azul. Solo los usa el panel (la app
+// del empleado, MisTareasApp, no los importa y conserva sus 44 px).
 // campoBase: sin ancho (filtros en línea); campo: ocupa todo el ancho (formularios).
-export const campoBase = "h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-blue-100";
+export const campoBase = "h-9 min-w-0 rounded-xl border border-slate-200 bg-white px-3 text-[16px] text-slate-800 placeholder:text-slate-400 focus:border-[#2563eb] focus:outline-none focus:ring-2 focus:ring-[#2563eb]/20 disabled:bg-slate-50 disabled:text-slate-500 md:text-[13px]";
 export const campo = `${campoBase} w-full`;
-export const etiqueta = "block text-[12.5px] font-semibold text-slate-700";
-export const botonPrimario = "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-brand px-4 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50";
-export const botonSecundario = "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50";
+export const etiqueta = "block text-[13px] text-slate-500";
+export const botonPrimario = "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-[#2563eb] px-3.5 text-[13px] font-semibold text-white hover:bg-blue-700 disabled:opacity-50";
+export const botonSecundario = "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50";

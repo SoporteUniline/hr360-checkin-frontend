@@ -248,25 +248,29 @@ const captura = (pg, nombre) => (process.env.CAPTURAS ? pg.screenshot({ path: `$
 const ir = (pg, ruta) => pg.goto(base + ruta, { waitUntil: "domcontentloaded" });
 
 // Sin scroll horizontal de página; en `raiz` (lo nuevo): objetivos táctiles ≥ 44 px y texto ≥ 13 px.
-async function revisar(pg, nombre, raiz) {
+// Panel de RH (`panel`, homologación 01/12/2026, docs/homologacion.md): íconos de 32 px, botones de 36 px y etiquetas
+// de 12 px → se pide ≥ 32 px y ≥ 12 px. El buzón público (sin sesión) sigue en 44 y 13.
+async function revisar(pg, nombre, raiz, panel = true) {
   await dormir(200);
-  const r = await pg.evaluate((sel) => {
+  const minAlto = panel ? 32 : 44;
+  const minLetra = panel ? 12 : 13;
+  const r = await pg.evaluate(([sel, minAlto, minLetra]) => {
     const zona = sel ? document.querySelector(sel) : document.body;
     if (!zona) return { falta: true };
     const visibles = (xs) => xs.filter((x) => x.offsetParent !== null && x.getBoundingClientRect().width > 0);
     const chicos = visibles([...zona.querySelectorAll("button, select, a[href], input:not([type=hidden]):not([type=checkbox]):not([type=radio]), textarea, summary")])
       .map((x) => ({ t: (x.innerText || x.getAttribute("aria-label") || x.tagName).trim().slice(0, 40), h: Math.round(x.getBoundingClientRect().height) }))
-      .filter((x) => x.h < 44);
+      .filter((x) => x.h < minAlto);
     const letra = visibles([...zona.querySelectorAll("*")])
       .filter((el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && !el.closest("svg"))
       .map((el) => ({ t: el.textContent.trim().slice(0, 30), px: parseFloat(getComputedStyle(el).fontSize) }))
-      .filter((x) => x.px < 13);
+      .filter((x) => x.px < minLetra);
     return { ancho: document.documentElement.scrollWidth, ventana: window.innerWidth, chicos, letra };
-  }, raiz);
+  }, [raiz, minAlto, minLetra]);
   assert.ok(!r.falta, `${nombre}: no se encontró ${raiz}`);
   assert.ok(r.ancho <= r.ventana + 1, `${nombre}: la página se desborda (${r.ancho} > ${r.ventana})`);
-  assert.deepEqual(r.chicos, [], `${nombre}: objetivos táctiles de menos de 44 px`);
-  assert.deepEqual(r.letra, [], `${nombre}: texto de menos de 13 px`);
+  assert.deepEqual(r.chicos, [], `${nombre}: objetivos táctiles de menos de ${minAlto} px`);
+  assert.deepEqual(r.letra, [], `${nombre}: texto de menos de ${minLetra} px`);
 }
 
 try {
@@ -382,7 +386,7 @@ try {
     await pub.getByText("Elige de qué se trata.").waitFor();
     await pub.getByLabel("Violencia laboral").check();
     await pub.getByLabel("¿Qué pasó?").fill("Mi supervisor me grita frente a los clientes casi todos los días.");
-    await revisar(pub, `buzón público ${ancho}`, "[data-clima2]");
+    await revisar(pub, `buzón público ${ancho}`, "[data-clima2]", false);
     await captura(pub, `${ancho}-buzon-publico`);
     await pub.getByRole("button", { name: "Enviar de forma confidencial" }).click();
     await pub.getByText("Recibimos tu queja").waitFor();
@@ -392,7 +396,7 @@ try {
     await pub.getByLabel("Clave").fill("H4K9M2Q7T3XZ");
     await pub.getByRole("button", { name: "Consultar" }).click();
     await pub.getByText("Aún no hay respuesta.").waitFor();
-    await revisar(pub, `buzón público enviado ${ancho}`, "[data-clima2]");
+    await revisar(pub, `buzón público enviado ${ancho}`, "[data-clima2]", false);
     await captura(pub, `${ancho}-buzon-publico-folio`);
     await pub.context().close();
     console.log(`PASS ${ancho}: riesgo de rotación, analítica, ciclo de vida, expediente NOM-035, buzón y buzón público`);

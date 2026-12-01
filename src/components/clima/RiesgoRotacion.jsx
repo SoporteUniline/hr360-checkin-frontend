@@ -9,14 +9,14 @@ import { useSnackbar } from "notistack";
 import axios from "@/lib/axios";
 import { fechaCorta } from "@/lib/clima/modelo.mjs";
 import { NIVEL_RIESGO } from "@/lib/clima/inspeccion.mjs";
-import { Boton, Cargando, Tarjeta, codigoDe, errorDe, get, ruta } from "./ui";
+import { BotonPanel as Boton, Cargando, Tarjeta, codigoDe, errorDe, get, ruta } from "./ui";
 
 export default function RiesgoRotacion({ idEmpresa }) {
   const { enqueueSnackbar } = useSnackbar();
   const { mutate } = useSWRConfig();
   const r = useSWR(ruta("/riesgo-rotacion", idEmpresa), get, { shouldRetryOnError: false, revalidateOnFocus: false });
   const [agregadas, setAgregadas] = useState({});
-  if (r.error) return codigoDe(r.error) === "SIN_MIGRACION" ? null : <Tarjeta titulo="Riesgo de rotación por grupo"><p className="text-[13.5px] text-slate-600">{errorDe(r.error)}</p></Tarjeta>;
+  if (r.error) return codigoDe(r.error) === "SIN_MIGRACION" ? null : <Tarjeta titulo="Riesgo de rotación por grupo"><p className="text-[13px] text-slate-600">{errorDe(r.error)}</p></Tarjeta>;
   if (!r.data) return <Tarjeta titulo="Riesgo de rotación por grupo"><Cargando /></Tarjeta>;
   const d = r.data;
   const agregar = async (g) => {
@@ -38,7 +38,7 @@ export default function RiesgoRotacion({ idEmpresa }) {
       </p>
       {d.sinAsistencias ? <p className="mt-2 text-[13px] text-amber-800">No se pudieron leer las asistencias: el índice usa solo clima y antigüedad.</p> : null}
       {!d.grupos.length ? (
-        <p className="mt-3 text-[13.5px] text-slate-600">Aún no hay grupos con datos suficientes.</p>
+        <p className="mt-3 text-[13px] text-slate-600">Aún no hay grupos con datos suficientes.</p>
       ) : (
         <ul className="mt-3 grid gap-3 md:grid-cols-2">
           {d.grupos.slice(0, 6).map((g) => {
@@ -46,8 +46,8 @@ export default function RiesgoRotacion({ idEmpresa }) {
             return (
               <li key={g.clave} className="flex min-w-0 flex-col rounded-xl border border-slate-200 p-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="min-w-0 flex-1 truncate text-[14.5px] font-bold text-slate-900">{g.nombre}</span>
-                  <span className={`rounded-full px-2.5 py-0.5 text-[13px] font-bold ${n.clase}`}>
+                  <span className="min-w-0 flex-1 truncate text-[13px] font-bold text-slate-900">{g.nombre}</span>
+                  <span className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${n.clase}`}>
                     {n.texto} · {g.indice}
                   </span>
                 </div>

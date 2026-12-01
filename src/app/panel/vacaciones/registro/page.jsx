@@ -25,11 +25,13 @@ import useUnidadesNegocio from "@/hooks/useUnidadesNegocio";
 import AsistenciaDataContainer from "@/app/panel/registro-asistencia/AsistenciaDataContainer";
 import { Input } from "@/components/ui/input";
 import { Combobox } from "@/components/Combobox";
+import { Button } from "@/components/ui/button";
 import {
-  FiltrosGrid,
-  CampoFiltro,
-  SelectorBoton,
-} from "@/components/filtros/CampoFiltro";
+  BOTON_FILTRO, BUSCADOR, BUSCADOR_CAMPO, BUSCADOR_ICONO, FILA_FILTROS,
+} from "@/components/tabla/estandar/estilos";
+
+// Combobox con la forma de SELECT_FILTRO (36 px, 13 px, redondeado como los demás filtros).
+const COMBO_FILTRO = "w-[230px] [&_button]:h-9 [&_button]:w-full [&_button]:rounded-xl [&_button]:border-gray-200 [&_button]:text-[13px] [&_button]:font-semibold [&_button]:text-gray-700";
 import RangoFechasModal from "@/components/filtros/RangoFechasModal";
 import { useCallback } from "react";
 import styles from "../vacaciones-theme.module.css";
@@ -185,52 +187,22 @@ export default function RegistroVacacionesPage() {
   }, [unidadActiva]);
 
   return (
-    <div className={`${styles.vacacionesTheme} space-y-6`}>
+    // (01/12/2026) Homologado (docs/homologacion.md): filtros en una fila sin tarjeta (FILA_FILTROS). La tabla es la de
+    // Asistencias (AsistenciaDataContainer) y no se toca.
+    <div className={`${styles.vacacionesTheme} space-y-5`}>
+      <EncabezadoPagina
+        icono={CalendarDays}
+        titulo="Registro de vacaciones"
+        subtitulo="Consulta informativa de registros (solo lectura) por periodo."
+      />
 
-      <div>
-        <EncabezadoPagina
-          icono={CalendarDays}
-          titulo="Registro de vacaciones"
-          subtitulo="Consulta informativa de registros (solo lectura) por periodo."
-        />
-      </div>
-
-
-      <div className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
-        <FiltrosGrid columnas={5}>
-          <CampoFiltro etiqueta="Unidad de negocio">
-            <div className="[&_button]:h-[38px] [&_button]:w-full [&_button]:rounded-md [&_button]:border-gray-200 [&_button]:text-[13px] [&_button]:font-medium">
-              <Combobox
-                name="unidad_select"
-                options={[
-                  { value: "all", label: "Todas las unidades de negocio" },
-                  ...unidadOptions,
-                ]}
-                value={unidadActiva}
-                onChange={(value) => {
-                  setUnidadActiva(value || "all");
-                  setPage(1);
-                }}
-                placeholder="Seleccionar unidad de negocio"
-                emptyText="No hay unidades disponibles."
-              />
-            </div>
-          </CampoFiltro>
-
-          <CampoFiltro etiqueta="Rango de fechas">
-            <SelectorBoton
-              valor={rangoEtiqueta}
-              activo
-              onClick={() => setRangoOpen(true)}
-            />
-          </CampoFiltro>
-
+      <div className={FILA_FILTROS}>
           {/* EMPLEADO (typeahead) */}
-          <CampoFiltro etiqueta="Empleado">
-            <div className="relative">
-              <Search className="h-4 w-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className={BUSCADOR}>
+              <Search className={BUSCADOR_ICONO} />
               <Input
                 id="empleado"
+                aria-label="Empleado"
                 placeholder="Buscar por nombre..."
                 value={filtroEmpleado}
                 onChange={(e) => {
@@ -263,17 +235,17 @@ export default function RegistroVacacionesPage() {
                     setIsSuggestionsOpen(false);
                   }
                 }}
-                className="h-[38px] rounded-md border-gray-200 bg-white pl-9 text-[13px]"
+                className={BUSCADOR_CAMPO}
               />
               {isSuggestionsOpen && sugerencias.length > 0 && (
-                <div className="absolute left-0 right-0 mt-1 z-20 rounded-md border bg-white shadow">
+                <div className="absolute left-0 right-0 mt-1 z-20 rounded-xl border bg-white shadow">
                   <ul className="max-h-64 overflow-auto">
                     {sugerencias.map((emp, idx) => (
                       <li
                         key={emp.id_empleado}
                         onMouseDown={() => handleSelectEmpleado(emp)}
                         onMouseEnter={() => setHoveredSuggestionIndex(idx)}
-                        className={`px-3 py-2 cursor-pointer text-sm ${
+                        className={`px-3 py-2 cursor-pointer text-[13px] ${
                           idx === hoveredSuggestionIndex ? "bg-slate-100" : ""
                         }`}
                       >
@@ -283,12 +255,32 @@ export default function RegistroVacacionesPage() {
                   </ul>
                 </div>
               )}
-            </div>
-          </CampoFiltro>
+          </div>
+
+          <Button variant="outline" onClick={() => setRangoOpen(true)} className={BOTON_FILTRO} aria-label={`Rango de fechas: ${rangoEtiqueta}`}>
+            <CalendarDays className="mr-2 h-4 w-4" />
+            {rangoEtiqueta}
+          </Button>
+
+          <div className={COMBO_FILTRO} title="Unidad de negocio">
+              <Combobox
+                name="unidad_select"
+                options={[
+                  { value: "all", label: "Todas las unidades de negocio" },
+                  ...unidadOptions,
+                ]}
+                value={unidadActiva}
+                onChange={(value) => {
+                  setUnidadActiva(value || "all");
+                  setPage(1);
+                }}
+                placeholder="Seleccionar unidad de negocio"
+                emptyText="No hay unidades disponibles."
+              />
+          </div>
 
           {/* DEPARTAMENTO */}
-          <CampoFiltro etiqueta="Departamento">
-            <div className="[&_button]:h-[38px] [&_button]:w-full [&_button]:rounded-md [&_button]:border-gray-200 [&_button]:text-[13px] [&_button]:font-medium">
+          <div className={COMBO_FILTRO} title="Departamento">
               <Combobox
                 name="departamento"
                 options={departamentoOptions}
@@ -297,12 +289,10 @@ export default function RegistroVacacionesPage() {
                   setFiltroDepartamento(value);
                   setPage(1);
                 }}
-                placeholder="Todos..."
+                placeholder="Todos los departamentos"
                 emptyText="No hay departamentos."
               />
-            </div>
-          </CampoFiltro>
-        </FiltrosGrid>
+          </div>
       </div>
 
 

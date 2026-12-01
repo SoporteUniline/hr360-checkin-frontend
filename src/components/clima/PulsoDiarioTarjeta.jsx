@@ -7,15 +7,15 @@ export default function PulsoDiarioTarjeta({ pulso }) {
   if (!pulso) return null;
   const total = pulso.respuestas ?? 0;
   return (
-    <section aria-labelledby="pulso-diario" className="min-w-0 rounded-[18px] border border-slate-200 bg-white p-4" data-pulso-diario>
+    <section aria-labelledby="pulso-diario" className="min-w-0 border-t border-slate-100 pt-5" data-pulso-diario>
       <h2 id="pulso-diario" className="text-[15px] font-bold text-slate-900">
         «¿Cómo te fue hoy?» al checar salida
       </h2>
       {!pulso.suficiente ? (
-        <p className="mt-2 text-[14px] text-slate-500">{total ? `${total} respuestas: aún no alcanza el mínimo.` : "Nadie contestó la pregunta del día."}</p>
+        <p className="mt-2 text-[13px] text-slate-500">{total ? `${total} respuestas: aún no alcanza el mínimo.` : "Nadie contestó la pregunta del día."}</p>
       ) : (
         <>
-          <p className="mt-1 text-[14px] text-slate-600">
+          <p className="mt-1 text-[13px] text-slate-600">
             {total} {total === 1 ? "respuesta" : "respuestas"} anónimas · promedio <b className="text-slate-900">{pulso.promedio} de 5</b> ·{" "}
             <b className="text-slate-900">{pulso.favorable} %</b> bien o muy bien
           </p>

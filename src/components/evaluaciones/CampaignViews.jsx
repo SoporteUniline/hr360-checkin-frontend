@@ -1,6 +1,5 @@
 "use client";
 import { useState } from "react";
-import { Trash2 } from "lucide-react";
 import { useEvaluations } from "./EvaluationContext";
 import {
   Heading,
@@ -19,8 +18,17 @@ import {
   Notice,
   Errors,
   Confirm,
-  Person,
+  PILA,
+  REJILLA,
+  OPCION,
+  CHIPS,
+  RENGLON,
+  FILTROS,
+  SELECT_FILTRO,
+  EDITOR,
+  LATERAL,
 } from "./ui";
+import { BarraAccionesFormulario } from "@/components/formulario";
 import {
   PRESETS,
   PERSPECTIVES,
@@ -232,7 +240,11 @@ export function CampaignWizard({ id }) {
           </Button>
         }
       />
-      <div className="ev-stepper">
+      {/* Pasos como las pestañas del estándar de editar (subrayado azul en el actual). */}
+      <nav
+        aria-label="Pasos de la campaña"
+        className="flex gap-1 overflow-x-auto border-b border-slate-200 [scrollbar-width:none]"
+      >
         {[
           "Campaña y formato",
           "Participantes y modelo",
@@ -244,17 +256,23 @@ export function CampaignWizard({ id }) {
             key={label}
             aria-current={step === i ? "step" : undefined}
             onClick={() => setStep(i)}
+            className={`-mb-px flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 pb-2.5 pt-1 text-[14px] transition-colors ${step === i ? "border-[#2563eb] font-semibold text-[#2563eb]" : "border-transparent text-slate-500 hover:text-slate-900"}`}
           >
-            <span>{i + 1}</span>
+            <span
+              aria-hidden="true"
+              className={`grid h-5 w-5 place-items-center rounded-full text-[11.5px] font-bold ${step === i ? "bg-[#2563eb] text-white" : "bg-slate-200 text-slate-600"}`}
+            >
+              {i + 1}
+            </span>
             {label}
           </button>
         ))}
-      </div>
+      </nav>
       <Errors errors={errors} />
-      <div className="ev-stack">
+      <div className="flex min-w-0 flex-col gap-6">
         {step === 0 && (
           <Panel title="Define la campaña">
-            <div className="ev-pad ev-stack">
+            <div className={PILA}>
               <Field label="Nombre de la campaña">
                 <Input
                   label="Nombre de campaña"
@@ -295,7 +313,7 @@ export function CampaignWizard({ id }) {
                   ))}
                 </Select>
               </Field>
-              <div className="ev-grid">
+              <div className={REJILLA}>
                 <Field label="Inicio del periodo evaluado">
                   <Input
                     type="date"
@@ -326,12 +344,12 @@ export function CampaignWizard({ id }) {
               title="¿Qué perspectivas quieres incluir?"
               description="Los grados son formatos iniciales. Revisa siempre las relaciones y sus pesos."
             >
-              <div className="ev-pad ev-stack">
-                <div className="ev-three">
+              <div className={PILA}>
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
                   {Object.entries(PRESETS).map(([key, p]) => (
                     <button
                       type="button"
-                      className="ev-choice-card"
+                      className="block rounded-xl border border-slate-200 bg-white p-4 text-left transition-colors hover:border-slate-300 aria-pressed:border-[#2563eb] aria-pressed:bg-blue-50 aria-pressed:shadow-[inset_0_0_0_1px_#2563eb]"
                       key={key}
                       aria-pressed={campaign.model === key}
                       onClick={() =>
@@ -350,8 +368,8 @@ export function CampaignWizard({ id }) {
                         )
                       }
                     >
-                      <strong>{p.label}</strong>
-                      <small>
+                      <strong className="mb-1 block text-[15px] font-bold text-slate-900">{p.label}</strong>
+                      <small className="block text-[13px] leading-relaxed text-slate-500">
                         {Object.keys(p.weights)
                           .map((k) => PERSPECTIVES[k].split(" · ")[0])
                           .join(" + ")}
@@ -359,9 +377,9 @@ export function CampaignWizard({ id }) {
                     </button>
                   ))}
                 </div>
-                <div className="ev-chip-list">
+                <div className={CHIPS}>
                   {Object.entries(PERSPECTIVES).map(([key, label]) => (
-                    <label className="ev-option" key={key}>
+                    <label className={OPCION} key={key}>
                       <input
                         type="checkbox"
                         checked={campaign.groups.some((g) => g.key === key)}
@@ -389,7 +407,7 @@ export function CampaignWizard({ id }) {
                   ))}
                 </div>
                 {campaign.groups.map((g) => (
-                  <div className="ev-grid" key={g.key}>
+                  <div className={REJILLA} key={g.key}>
                     <Field label={`${PERSPECTIVES[g.key]} · peso (%)`}>
                       <Input
                         type="number"
@@ -429,7 +447,7 @@ export function CampaignWizard({ id }) {
               title="Selecciona a las personas evaluadas"
               description={`${campaign.subjectIds.length} seleccionadas. Busca en todas las personas de la empresa.`}
             >
-              <div className="ev-filters">
+              <div role="search" aria-label="Filtros de personas" className={FILTROS}>
                 <SearchInput
                   value={search}
                   onChange={setSearch}
@@ -437,6 +455,7 @@ export function CampaignWizard({ id }) {
                 />
                 <Select
                   label="Filtrar área"
+                  className={SELECT_FILTRO}
                   value={area}
                   onChange={(e) => setArea(e.target.value)}
                 >
@@ -447,6 +466,7 @@ export function CampaignWizard({ id }) {
                 </Select>
                 <Select
                   label="Filtrar puesto"
+                  className={SELECT_FILTRO}
                   value={position}
                   onChange={(e) => setPosition(e.target.value)}
                 >
@@ -485,23 +505,26 @@ export function CampaignWizard({ id }) {
                 </Button>
               </div>
               <DataTable
+                etiqueta="Personas de la empresa"
                 rows={visible}
                 columns={[
                   {
                     key: "name",
                     label: "Colaborador",
                     render: (p) => (
-                      <label className="ev-option">
+                      <label className={`${OPCION} py-0 font-semibold text-slate-800`}>
                         <input
                           type="checkbox"
                           aria-label={`Evaluar a ${p.name}`}
                           checked={campaign.subjectIds.includes(p.id)}
                           onChange={() => togglePerson(p.id)}
                         />
-                        <Person person={p} />
+                        {p.name}
                       </label>
                     ),
                   },
+                  { key: "position", label: "Puesto" },
+                  { key: "area", label: "Área" },
                   {
                     key: "manager",
                     label: "Jefe directo",
@@ -530,9 +553,10 @@ export function CampaignWizard({ id }) {
               }
               description={`${campaign.subjectIds.length} evaluados · ${assignments.length} evaluaciones por responder`}
             >
-              <div className="ev-filters">
+              <div role="search" aria-label="Filtrar asignaciones" className={FILTROS}>
                 <Select
                   label="Persona evaluada"
+                  className={SELECT_FILTRO}
                   value={subjectFilter}
                   onChange={(e) => setSubjectFilter(e.target.value)}
                 >
@@ -547,6 +571,7 @@ export function CampaignWizard({ id }) {
                 </Select>
               </div>
               <DataTable
+                etiqueta="Matriz de asignaciones"
                 rows={assignments.filter(
                   (a) =>
                     subjectFilter === "all" || a.subjectId === subjectFilter
@@ -571,24 +596,15 @@ export function CampaignWizard({ id }) {
                     label: "Relación",
                     render: (a) => <Badge>{PERSPECTIVES[a.perspective]}</Badge>,
                   },
+                ]}
+                acciones={(a) => [
                   {
-                    key: "remove",
-                    label: "",
-                    render: (a) => (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        aria-label={`Quitar asignación ${a.id}`}
-                        onClick={() => {
-                          setAssignments(
-                            assignments.filter((x) => x.id !== a.id)
-                          );
-                          setDirty(true);
-                        }}
-                      >
-                        <Trash2 size={14} />
-                      </Button>
-                    ),
+                    accion: "eliminar",
+                    etiqueta: `Quitar asignación ${a.id}`,
+                    onClick: () => {
+                      setAssignments(assignments.filter((x) => x.id !== a.id));
+                      setDirty(true);
+                    },
                   },
                 ]}
               />
@@ -603,7 +619,7 @@ export function CampaignWizard({ id }) {
               />
             </Panel>
             <Panel title="Confidencialidad de la campaña">
-              <div className="ev-pad">
+              <div>
                 <Toggle
                   label="Agrupar resultados de pares"
                   hint="Oculta autores y resultados individuales de esta perspectiva."
@@ -623,7 +639,7 @@ export function CampaignWizard({ id }) {
                     })
                   }
                 />
-                <Field label="Mínimo de respuestas por grupo confidencial">
+                <Field label="Mínimo de respuestas por grupo confidencial" className="mt-3 max-w-sm">
                   <Input
                     type="number"
                     min={3}
@@ -645,11 +661,11 @@ export function CampaignWizard({ id }) {
           </>
         )}
         {step === 3 && (
-          <div className="ev-editor-grid">
-            <div className="ev-stack">
+          <div className={EDITOR}>
+            <div className="flex min-w-0 flex-col gap-6">
               <Panel title="Fechas y recordatorios">
-                <div className="ev-pad ev-stack">
-                  <div className="ev-grid">
+                <div className={PILA}>
+                  <div className={REJILLA}>
                     <Field label="Disponible desde">
                       <Input
                         type="date"
@@ -684,9 +700,9 @@ export function CampaignWizard({ id }) {
                     </Select>
                   </Field>
                   <Field label="Recordatorios automáticos">
-                    <div className="ev-chip-list">
+                    <div className={CHIPS}>
                       {[7, 3, 1, 0].map((n) => (
-                        <label className="ev-option" key={n}>
+                        <label className={OPCION} key={n}>
                           <input
                             type="checkbox"
                             checked={campaign.reminders.includes(n)}
@@ -722,7 +738,7 @@ export function CampaignWizard({ id }) {
                 </div>
               </Panel>
               <Panel title="Publicación y acceso">
-                <div className="ev-pad">
+                <div>
                   {[
                     ["requireApproval", "Requiere aprobación de RH"],
                     ["employeeScore", "Colaborador puede ver su calificación"],
@@ -747,12 +763,12 @@ export function CampaignWizard({ id }) {
                 </div>
               </Panel>
             </div>
-            <div className="ev-stack ev-sticky">
+            <div className={LATERAL}>
               <Panel title="Resumen de la campaña">
-                <div className="ev-pad ev-stack">
-                  <h3>{campaign.name || "Sin nombre"}</h3>
+                <div className="flex flex-col items-start gap-2 text-[13px] text-slate-700">
+                  <h3 className="m-0 text-[14px] font-semibold text-slate-900">{campaign.name || "Sin nombre"}</h3>
                   <Badge tone="blue">{PRESETS[campaign.model]?.label}</Badge>
-                  <p>
+                  <p className="m-0 leading-relaxed text-slate-600">
                     {campaign.subjectIds.length} colaboradores
                     <br />
                     {assignments.length} evaluaciones
@@ -760,9 +776,9 @@ export function CampaignWizard({ id }) {
                     {campaign.groups.length} perspectivas
                   </p>
                   {campaign.groups.map((g) => (
-                    <div className="ev-category-row" key={g.key}>
+                    <div className={`${RENGLON} w-full border-t border-slate-100`} key={g.key}>
                       <span>{PERSPECTIVES[g.key]}</span>
-                      <strong>{g.weight}%</strong>
+                      <strong className="font-semibold tabular-nums">{g.weight}%</strong>
                     </div>
                   ))}
                 </div>
@@ -778,32 +794,22 @@ export function CampaignWizard({ id }) {
             </div>
           </div>
         )}
-        <div className="ev-footer">
-          <Button
-            variant="outline"
-            disabled={step === 0}
-            onClick={() => setStep(step - 1)}
-          >
-            Anterior
-          </Button>
-          {step < 3 ? (
-            <Button
-              className="bg-blue-600 hover:bg-blue-700"
-              onClick={() => setStep(step + 1)}
-            >
-              Continuar
-            </Button>
-          ) : (
-            <Button
-              disabled={busy || !assignments.length}
-              className="bg-blue-600 hover:bg-blue-700"
-              onClick={() => setConfirm(true)}
-            >
-              Iniciar campaña
-            </Button>
-          )}
-        </div>
       </div>
+      <BarraAccionesFormulario
+        className="-mx-4 lg:-mx-8 print:hidden"
+        aviso={dirty ? <span className="font-medium text-amber-700">Tienes cambios sin guardar.</span> : null}
+        atras={{ texto: "Anterior", deshabilitado: step === 0, onClick: () => setStep(step - 1) }}
+        principal={
+          step < 3
+            ? { texto: "Continuar", clave: "continuar", flecha: true, onClick: () => setStep(step + 1) }
+            : {
+                texto: "Iniciar campaña",
+                clave: "iniciar",
+                deshabilitado: busy || !assignments.length,
+                onClick: () => setConfirm(true),
+              }
+        }
+      />
       <Confirm
         open={confirm}
         onOpenChange={setConfirm}
@@ -834,9 +840,9 @@ function AssignmentAdder({ campaign, people, assignments, onAdd }) {
           : String(a.evaluatorUserId) === userId)
     );
   return (
-    <div className="ev-pad ev-stack">
-      <h3>Agregar evaluador</h3>
-      <div className="ev-grid">
+    <div className={`${PILA} border-t border-slate-100 pt-4`}>
+      <h3 className="m-0 text-[14px] font-semibold text-slate-800">Agregar evaluador</h3>
+      <div className={REJILLA}>
         <Field label="Colaborador evaluado">
           <Select
             value={subjectId}
@@ -897,6 +903,7 @@ function AssignmentAdder({ campaign, people, assignments, onAdd }) {
       </div>
       <Button
         variant="outline"
+        className="self-start"
         disabled={!canAdd}
         onClick={() => {
           onAdd({
@@ -916,7 +923,7 @@ function AssignmentAdder({ campaign, people, assignments, onAdd }) {
       >
         Agregar asignación
       </Button>
-      <small>El servidor validará la relación y el acceso del evaluador.</small>
+      <small className="text-[12.5px] text-slate-500">El servidor validará la relación y el acceso del evaluador.</small>
     </div>
   );
 }

@@ -2,12 +2,16 @@
 
 // Turnos extra: RH arma quién viene a trabajar tiempo extra un día, con avisos de ley, y ve el turno en vivo.
 // Backend: /checador/turnos-extra (hr360-checkin-backend/docs/turnos-extra.md).
+// Homologación (01/12/2026, docs/homologacion.md): encabezado EncabezadoPagina de @/components/formulario y la tabla de
+// personas del detalle con las clases del estándar de listas. La lista de turnos (columna izquierda) + detalle en vivo es
+// una vista maestro-detalle, no una lista: se deja con su forma (ver reporte).
 import { useEffect, useMemo, useState } from "react";
 import useSWR from "swr";
 import { useSnackbar } from "notistack";
-import { CalendarClock, ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import axios from "@/lib/axios";
-import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
+import { EncabezadoPagina } from "@/components/formulario";
+import { DESPLAZA_TABLA, FILA, FILA_ENCABEZADO, TH, TH_NOMBRE, CELDA_NOMBRE } from "@/components/tabla/estandar/estilos";
 import useUnidadesNegocio from "@/hooks/useUnidadesNegocio";
 import { Button } from "@/components/ui/button";
 import {
@@ -89,14 +93,13 @@ export default function TurnosExtraPage() {
   };
 
   return (
-    <div className="space-y-4 p-4 sm:p-6">
+    <div className="space-y-5" data-estilo="adamia">
       <EncabezadoPagina
-        icono={CalendarClock}
         titulo="Turnos extra"
-        subtitulo="Arma quién viene a trabajar tiempo extra; se cuenta como horas extra y se ve en vivo con el reloj"
+        descripcion="Arma quién viene a trabajar tiempo extra; se cuenta como horas extra y se ve en vivo con el reloj"
         acciones={(
-          <Button onClick={() => setDialogo({ modo: "nuevo" })} disabled={sinMigracion || !empresas.length}>
-            <Plus className="mr-1 h-4 w-4" /> Nuevo turno extra
+          <Button className="rounded-xl" onClick={() => setDialogo({ modo: "nuevo" })} disabled={sinMigracion || !empresas.length}>
+            <Plus aria-hidden="true" /> Nuevo turno extra
           </Button>
         )}
       />
@@ -238,11 +241,13 @@ function Detalle({ d, onEditar, onCancelar }) {
         })}
       </ul>
 
-      <div className="hidden overflow-x-auto md:block">
-        <table className="w-full min-w-[860px] border-collapse text-[13px] tabular-nums">
+      {/* Tabla con las clases del estándar de listas (encabezado 12.5 px, datos 13 px, nombre fijo a la izquierda). */}
+      <div className="hidden overflow-hidden rounded-xl border border-slate-200 md:block">
+        <div className={DESPLAZA_TABLA}>
+        <table className="w-full min-w-[860px] border-collapse">
           <thead>
-            <tr className="bg-gray-50 text-left text-[10.5px] uppercase tracking-wide text-gray-500">
-              {["Empleado", "Su turno normal", "Entrada", "Salida", "Tiempo extra", "Doble / triple", "Estado", "Alertas de ley"].map((h) => <th key={h} className="px-2 py-2 font-semibold">{h}</th>)}
+            <tr className={FILA_ENCABEZADO}>
+              {["Empleado", "Su turno normal", "Entrada", "Salida", "Tiempo extra", "Doble / triple", "Estado", "Alertas de ley"].map((h, i) => <th key={h} scope="col" className={i === 0 ? TH_NOMBRE : TH}>{h}</th>)}
             </tr>
           </thead>
           <tbody>
@@ -250,22 +255,22 @@ function Detalle({ d, onEditar, onCancelar }) {
               const e = estadoPersona(p.vivo);
               const alertas = p.avisos.filter((a) => a.nivel !== "info");
               return (
-                <tr key={p.id_empleado} className="border-t border-gray-100 align-top">
-                  <td className="px-2 py-2.5 font-semibold text-gray-900">{p.nombre_empleado}</td>
-                  <td className="px-2 py-2.5 text-xs text-gray-500">
+                <tr key={p.id_empleado} className={FILA}>
+                  <td className={CELDA_NOMBRE}>{p.nombre_empleado}</td>
+                  <td className="text-slate-400">
                     {p.horario_dia ?? "Sin horario"}{p.vivo.salidaAnterior ? ` (salió ${hora(p.vivo.salidaAnterior)})` : ""}
                   </td>
-                  <td className="whitespace-nowrap px-2 py-2.5">{hora(p.vivo.entrada)}</td>
-                  <td className="whitespace-nowrap px-2 py-2.5">{hora(p.vivo.salida)}</td>
-                  <td className="whitespace-nowrap px-2 py-2.5 font-semibold">{p.vivo.minutos ? formatearMinutos(p.vivo.minutos) : "—"}</td>
-                  <td className="whitespace-nowrap px-2 py-2.5">
+                  <td>{hora(p.vivo.entrada)}</td>
+                  <td>{hora(p.vivo.salida)}</td>
+                  <td className="font-semibold">{p.vivo.minutos ? formatearMinutos(p.vivo.minutos) : "—"}</td>
+                  <td>
                     {p.vivo.minutos ? (
                       <><span className="text-emerald-700">{formatearMinutos(p.vivo.dobles)}</span>
                         {p.vivo.triples ? <> · <span className="text-red-700">{formatearMinutos(p.vivo.triples)}</span></> : null}</>
                     ) : "—"}
                   </td>
-                  <td className="px-2 py-2.5"><Chip tono={e.tono}>{e.texto}</Chip></td>
-                  <td className="px-2 py-2.5">
+                  <td><Chip tono={e.tono}>{e.texto}</Chip></td>
+                  <td>
                     <div className="flex flex-wrap gap-1">
                       {alertas.length ? alertas.map((a) => <Chip key={a.codigo} tono={a.nivel === "grave" ? "rojo" : "ambar"}>⚠ {a.mensaje}</Chip>) : <span className="text-xs text-gray-400">—</span>}
                     </div>
@@ -275,6 +280,7 @@ function Detalle({ d, onEditar, onCancelar }) {
             })}
           </tbody>
         </table>
+        </div>
       </div>
 
       <div className="mt-3 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-[12.5px] text-gray-700">

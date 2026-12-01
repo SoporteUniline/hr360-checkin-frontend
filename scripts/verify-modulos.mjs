@@ -4,7 +4,7 @@
 //   3. Lo que no tiene: candado y «Contratar» (WhatsApp de ventas).
 //   4. Admin: define los módulos de un plan e incluye un extra (con nota) en el detalle de una empresa.
 //   5. App del empleado sin el módulo (barra, Mi espacio y ruta directa).
-//   6. 390 px: sin desborde horizontal y botones de 44 px o más.
+//   6. 390 px: sin desborde horizontal y controles de 36 px o más (estándar, 01/12/2026).
 // Uso: NEXT_PUBLIC_RUTA_BACKEND=https://api.prueba.invalid/api NEXT_PUBLIC_RUTA_DOMAIN=https://dev.adamia.com.mx \
 //      NEXT_PUBLIC_RECRUITMENT_ENABLED=true npm run build
 //      CAPTURAS=/ruta/capturas node scripts/verify-modulos.mjs
@@ -14,6 +14,7 @@ import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { createRequire } from "node:module";
 import { MODULOS, OPCIONALES } from "../src/lib/modulos/catalogo.mjs";
+import { revisarDiseno } from "./lib/reglasDiseno.mjs";
 
 const REPO = process.cwd();
 const OUT = process.env.CAPTURAS || null;
@@ -207,8 +208,11 @@ try {
   await tel.goto(base + "/panel/modulos", { waitUntil: "domcontentloaded" });
   await tel.locator('li[data-modulo="vacaciones"]').waitFor({ timeout: 30000 });
   assert.ok(await sinDesborde(tel), "Módulos sin desborde a 390 px");
-  for (const s of await tel.getByRole("switch").all()) assert.ok(await tamano(s) >= 44, "interruptor ≥ 44 px");
-  assert.ok(await tamano(tel.locator('li[data-modulo="documentos"]').getByRole("link", { name: "Contratar" })) >= 44, "Contratar ≥ 44 px");
+  // (01/12/2026, homologación: docs/homologacion.md) Módulos ya va con las medidas del estándar (13 px, controles de 36 px,
+  // renglones sin tarjetas), iguales en celular.
+  for (const s of await tel.getByRole("switch").all()) assert.ok(await tamano(s) >= 35.5, "interruptor ≥ 36 px");
+  assert.ok(await tamano(tel.locator('li[data-modulo="documentos"]').getByRole("link", { name: "Contratar" })) >= 35.5, "Contratar ≥ 36 px");
+  await revisarDiseno(tel, true, "módulos 390", "[data-vista=modulos]", { estandar: true });
   await captura(tel, "modulos-04-movil");
   await tel.goto(base + "/panel/nomina", { waitUntil: "domcontentloaded" });
   await tel.locator("[data-modulo-inactivo='nomina']").waitFor({ timeout: 30000 });

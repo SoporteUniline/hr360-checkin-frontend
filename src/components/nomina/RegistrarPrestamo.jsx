@@ -6,15 +6,14 @@
 // (docs/vistas-de-detalle.md, regla 7). El dato principal es «¿En cuántos pagos?» con la palabra del periodo de la
 // persona («6 quincenas»); la opción «Prefiero poner cuánto por nómina» es el modo de antes. Guardar y Cancelar siempre a
 // la vista (barra fija en celular) y aviso si sales con cambios sin guardar.
-// (28/11/2026) Con las piezas del sistema de diseño (docs/sistema-diseno.md): encabezado gris, una sección con franja y
-// la barra de acciones pegada abajo (Cancelar a la izquierda, «Registrar y enviar a firma» azul a la derecha).
+// (01/12/2026, estándar de editar; docs/estandar-editar.md) «← Préstamos / Nuevo», una sección plana y la barra blanca
+// pegada abajo con «Cancelar» y «Registrar y enviar a firma» (36 px).
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSnackbar } from "notistack";
 import axios from "@/lib/axios";
 import { useGuardiaSalida } from "@/components/cambios/CambiosPendientes";
-import { HandCoins } from "lucide-react";
-import { BarraAccionesFormulario, EncabezadoPagina, PaginaFormulario, SeccionFormulario } from "@/components/formulario";
+import { BarraAccionesFormulario, EncabezadoFormulario, PaginaFormulario, SeccionFormulario } from "@/components/formulario";
 import { mensajeError, SelectorEmpresa, useEmpresaNomina } from "./comun";
 import SelectorEmpleado from "./SelectorEmpleado";
 import { CAMPO, ETIQUETA, CamposPlan, ResumenSimulacion, cuerpoPlan, useSimulacionPrestamo } from "./PlanPrestamo";
@@ -75,17 +74,17 @@ export default function RegistrarPrestamo() {
   return (
     <PaginaFormulario
       data-formulario-prestamo
-      encabezado={<EncabezadoPagina completo volver={{ href: LISTA, texto: "Préstamos" }} titulo="Registrar préstamo"
-        descripcion="Sin intereses. La persona firma el acuerdo en Mi espacio y desde la siguiente nómina se descuenta." />}
+      encabezado={<EncabezadoFormulario volver={{ href: LISTA, texto: "Préstamos" }} migas="Nuevo" titulo="Registrar préstamo"
+        subtitulo="Sin intereses. La persona firma el acuerdo en Mi espacio y desde la siguiente nómina se descuenta." />}
       barra={<BarraAccionesFormulario etiqueta="Guardar o cancelar"
         cancelar={{ onClick: cancelar, deshabilitado: guardando }}
         principal={{ texto: guardando ? "Guardando…" : "Registrar y enviar a firma", type: "submit", form: "formulario-prestamo", cargando: guardando }} />}
     >
       <form id="formulario-prestamo" onSubmit={alGuardar} noValidate aria-label="Registrar préstamo" className="max-w-3xl">
-        <SeccionFormulario titulo="Préstamo" icono={HandCoins} descripcion="A quién, cuánto y en cuántos pagos se descuenta." columnas={1}>
+        <SeccionFormulario titulo="Préstamo" descripcion="A quién, cuánto y en cuántos pagos se descuenta." columnas={1}>
           {empresa.empresas.length > 1 ? <SelectorEmpresa {...empresa} setIdEmpresa={(v) => { empresa.setIdEmpresa(v); setF({ ...f, id_empleado: "" }); }} /> : null}
           {empresa.idEmpresa ? <SelectorEmpleado idEmpresa={empresa.idEmpresa} value={f.id_empleado} onChange={(v) => setF({ ...f, id_empleado: v })} requerido grande /> : null}
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
             <label className={ETIQUETA}>
               Monto prestado
               <input className={CAMPO} inputMode="decimal" type="number" min="0.01" step="0.01" required value={f.monto} onChange={(e) => setF({ ...f, monto: e.target.value })} />
@@ -98,7 +97,7 @@ export default function RegistrarPrestamo() {
             Motivo (opcional)
             <input className={CAMPO} maxLength={300} value={f.motivo} onChange={(e) => setF({ ...f, motivo: e.target.value })} />
           </label>
-          {error ? <p role="alert" className="m-0 rounded-boton bg-estado-error px-4 py-3 text-estado-error-texto">{error}</p> : null}
+          {error ? <p role="alert" className="m-0 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-[13px] text-red-900">{error}</p> : null}
         </SeccionFormulario>
       </form>
     </PaginaFormulario>

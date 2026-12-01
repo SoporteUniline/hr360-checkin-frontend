@@ -2,40 +2,53 @@
 
 // Expediente del candidato (postulaciones de la página y de WhatsApp, mismo proceso): respuestas, notas, historial,
 // etapa y «Contratar». Los de WhatsApp sin proceso se ven en solo lectura.
+// Estándar de fichas ADAMIA (docs/estandar-fichas.md, 01/12/2026): EncabezadoFicha («← Candidatos») → FranjaDatos →
+// avisos (sugerencia del agente, aviso por WhatsApp) → etapa → PestanasFicha → SeccionFicha + Campos.
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  CalendarDays,
-  FileText,
-  MessageSquare,
-  MessageCircle,
-  UserCheck,
-  CheckCircle2,
-  Plus,
-  ExternalLink,
-  Loader2,
-} from "lucide-react";
+import { CalendarDays, MessageCircle, Plus, ExternalLink, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { BotonTexto } from "@/components/tabla/estandar/Acciones";
+import {
+  Campo,
+  Campos,
+  EncabezadoFicha,
+  FranjaDatos,
+  PestanasFicha,
+  SeccionFicha,
+} from "@/components/ficha/estandar/Ficha";
+import { SECUNDARIO } from "@/components/tabla/estandar/estilos";
 import { STAGES, formatDate, formatDateTime } from "@/lib/reclutamiento/model";
 import { mensajeError, urlConversacion, urlEmpleado } from "@/lib/reclutamiento/adaptador.mjs";
 import { usePostulacion } from "@/hooks/useReclutamiento";
-import { Badge, Field, Modal, PageSurface } from "./RecruitmentUI";
+import { Modal, iniciales, tonoEtapa } from "./RecruitmentUI";
 import { useRecruitment } from "./RecruitmentContext";
 import HiringForm from "./HiringForm";
 import { AvisoWhatsapp, DialogoDescartar, EntrevistaAgente, SugerenciaAgente } from "./ProcesoWhatsapp";
-import { ENTREVISTAS_REAL } from "./navigation";
-import s from "./reclutamiento.module.css";
+import { ENTREVISTAS_REAL, RECRUITMENT_BASE, vacancyHref } from "./navigation";
 
-const initials = (name) =>
-  name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word) => word[0])
-    .join("");
+const BOTON = "h-9 rounded-xl text-[13px]";
+const CONTROL =
+  "h-9 w-full rounded-xl border border-slate-200 bg-white px-3 text-[13px] text-slate-800 outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-blue-100 disabled:bg-slate-50 disabled:text-slate-500";
+const TONO_CALIFICACION = { califica: "exito", no_califica: "neutro" };
 
-function WhatsappCandidate({ candidate, vacancy, Surface, onClose, embedded }) {
-  const { startWhatsapp, openCandidate } = useRecruitment();
+// Envoltura: en la página, una ficha (región con nombre para lectores de pantalla); fuera de ella, una ventana.
+function Superficie({ embedded, title, description, onClose, children }) {
+  if (embedded)
+    return (
+      <section aria-label={title} className="space-y-5" data-ficha="candidato">
+        {children}
+      </section>
+    );
+  return (
+    <Modal title={title} description={description} onClose={onClose}>
+      <div className="space-y-5">{children}</div>
+    </Modal>
+  );
+}
+
+function WhatsappCandidate({ candidate, vacancy, onClose, embedded }) {
+  const { startWhatsapp, openCandidate, createVacancy } = useRecruitment();
   const [starting, setStarting] = useState(false);
   const start = async () => {
     setStarting(true);
@@ -44,68 +57,76 @@ function WhatsappCandidate({ candidate, vacancy, Surface, onClose, embedded }) {
     if (id) openCandidate(id);
   };
   return (
-    <Surface
+    <Superficie
+      embedded={embedded}
       title="Candidato de WhatsApp"
       description={`${vacancy?.title || "Vacante"} · entrevista del asistente`}
       onClose={onClose}
-      footer={
-        <>
-          <span className={s.small}>
-            {candidate.canStart
-              ? "Aceptó el aviso de privacidad: puedes llevarlo en el proceso de selección."
-              : "Aún no acepta el aviso de privacidad; su conversación sigue en la bandeja de WhatsApp."}
-          </span>
-          <Button variant="outline" onClick={onClose}>
-            {embedded ? "Volver a candidatos" : "Cerrar"}
-          </Button>
-        </>
-      }
     >
-      <div className={s.stack}>
-        <div className={s.between}>
-          <div className={s.candidateHero} style={{ marginBottom: 0 }}>
-            <span className={s.avatar}>{initials(candidate.name)}</span>
-            <div>
-              <h3>{candidate.name}</h3>
-              <p className={s.small}>Escribió el {formatDate(candidate.submittedAt)}</p>
-            </div>
-          </div>
-          <span className={s.badge} data-tone={candidate.rating === "califica" ? "green" : candidate.rating === "no_califica" ? "neutral" : "amber"}>
-            {candidate.ratingLabel}
-          </span>
-        </div>
-        <dl className={s.answers}>
-          <div>
-            <dt>Teléfono</dt>
-            <dd>{candidate.phone || "Sin teléfono"}</dd>
-          </div>
-          <div>
-            <dt>Resumen de la entrevista</dt>
-            <dd>{candidate.summary || "El asistente aún no termina la entrevista."}</dd>
-          </div>
-        </dl>
-        <div className={s.row}>
-          {candidate.canStart ? (
-            <Button className={s.primary} onClick={start} loading={starting} disabled={starting} data-iniciar-proceso="">
-              <Plus size={15} />
-              Iniciar proceso
+      <EncabezadoFicha
+        volver={embedded ? { href: `${RECRUITMENT_BASE}/candidatos`, texto: "Candidatos" } : null}
+        titulo={candidate.name}
+        iniciales={iniciales(candidate.name)}
+        subtitulo={`Candidato de WhatsApp · ${vacancy?.title || "Vacante"} · entrevista del asistente`}
+        estado={{ texto: candidate.ratingLabel, tono: TONO_CALIFICACION[candidate.rating] || "aviso", dato: candidate.rating }}
+        acciones={
+          <>
+            {candidate.canStart ? (
+              <Button className={BOTON} onClick={start} loading={starting} disabled={starting} data-iniciar-proceso="">
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Iniciar proceso
+              </Button>
+            ) : null}
+            <Button className={BOTON} variant={candidate.canStart ? "outline" : undefined} asChild>
+              <Link href={urlConversacion(candidate.conversationId)}>
+                <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                Abrir conversación
+              </Link>
             </Button>
-          ) : null}
-          <Button className={candidate.canStart ? undefined : s.primary} variant={candidate.canStart ? "outline" : undefined} asChild>
-            <Link href={urlConversacion(candidate.conversationId)}>
-              <MessageCircle size={15} />
-              Abrir conversación
-            </Link>
-          </Button>
-          <Button variant="outline" asChild>
+          </>
+        }
+        menu={[
+          { accion: "nueva", etiqueta: "Nueva vacante", Icono: Plus, onClick: createVacancy },
+        ]}
+      />
+      <FranjaDatos
+        datos={[
+          { etiqueta: "Teléfono", valor: candidate.phone || "Sin teléfono" },
+          {
+            etiqueta: "Vacante",
+            valor: vacancy?.title || "Vacante",
+            href: vacancy ? vacancyHref(vacancy.id) : undefined,
+          },
+          { etiqueta: "Escribió el", valor: formatDate(candidate.submittedAt) },
+        ]}
+      />
+      <SeccionFicha
+        primera
+        titulo="Resumen de la entrevista"
+        acciones={
+          <Button variant="outline" className={BOTON} asChild>
             <Link href={ENTREVISTAS_REAL}>
-              <CalendarDays size={15} />
+              <CalendarDays className="h-4 w-4" aria-hidden="true" />
               Ver agenda de entrevistas
             </Link>
           </Button>
-        </div>
+        }
+      >
+        <p className="m-0 whitespace-pre-wrap text-[13px] text-slate-800">
+          {candidate.summary || "El asistente aún no termina la entrevista."}
+        </p>
+      </SeccionFicha>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+        <span className="text-[13px] text-slate-500">
+          {candidate.canStart
+            ? "Aceptó el aviso de privacidad: puedes llevarlo en el proceso de selección."
+            : "Aún no acepta el aviso de privacidad; su conversación sigue en la bandeja de WhatsApp."}
+        </span>
+        <Button variant="outline" className={BOTON} onClick={onClose}>
+          {embedded ? "Volver a candidatos" : "Cerrar"}
+        </Button>
       </div>
-    </Surface>
+    </Superficie>
   );
 }
 
@@ -117,13 +138,11 @@ export default function CandidatePanel({
   initialTab = "profile",
   embedded = false,
 }) {
-  const Surface = embedded ? PageSurface : Modal;
   if (candidate.readOnly)
     return (
       <WhatsappCandidate
         candidate={candidate}
         vacancy={vacancy}
-        Surface={Surface}
         onClose={onClose}
         embedded={embedded}
       />
@@ -136,14 +155,13 @@ export default function CandidatePanel({
       onClose={onClose}
       initialTab={initialTab}
       embedded={embedded}
-      Surface={Surface}
     />
   );
 }
 
-function WebCandidate({ candidate, vacancy, data, onClose, initialTab, embedded, Surface }) {
+function WebCandidate({ candidate, vacancy, data, onClose, initialTab, embedded }) {
   const recruitment = useRecruitment();
-  const { changeStage, addNote } = recruitment;
+  const { changeStage, addNote, createVacancy } = recruitment;
   const { detail, error: detailError, isLoading } = usePostulacion(candidate.id, candidate);
   const person = detail || candidate;
   const wa = person.origin === "whatsapp" ? person.whatsapp : null;
@@ -181,284 +199,270 @@ function WebCandidate({ candidate, vacancy, data, onClose, initialTab, embedded,
     else onClose();
   };
   const hired = person.stage === "hired";
+  const stage = STAGES.find((item) => item.id === person.stage);
+  const hiringBranch = data.branches.find((branch) => branch.id === person.hiring.branchId);
   return (
-    <Surface
+    <Superficie
+      embedded={embedded}
       title="Expediente del candidato"
       description={`${vacancy?.title || "Vacante"} · ${person.source}`}
       onClose={close}
-      footer={
-        discard ? (
+    >
+      <EncabezadoFicha
+        volver={embedded ? { href: `${RECRUITMENT_BASE}/candidatos`, texto: "Candidatos" } : null}
+        titulo={person.name}
+        iniciales={iniciales(person.name)}
+        subtitulo={`${wa ? "Llegó por WhatsApp el" : "Postulación del"} ${formatDate(person.submittedAt)} · ${vacancy?.title || "Vacante"} · ${person.source}`}
+        estado={{ texto: stage?.singular || person.stage, tono: tonoEtapa(person.stage), dato: person.stage }}
+        acciones={
+          wa?.conversationId ? (
+            <BotonTexto accion="chat" etiqueta="Abrir chat" Icono={MessageCircle} variante="secundario" href={urlConversacion(wa.conversationId)} data-abrir-chat="" />
+          ) : null
+        }
+        menu={[
+          { accion: "nueva", etiqueta: "Nueva vacante", Icono: Plus, onClick: createVacancy },
+        ]}
+      />
+      <FranjaDatos
+        datos={[
+          {
+            etiqueta: "Vacante",
+            valor: vacancy?.title || "Vacante",
+            href: vacancy ? vacancyHref(vacancy.id) : undefined,
+          },
+          { etiqueta: "Correo", valor: person.email || "Sin correo" },
+          { etiqueta: "Teléfono", valor: person.phone || "Sin teléfono" },
+          { etiqueta: "Origen", valor: person.source },
+          { etiqueta: "Postulación", valor: formatDate(person.submittedAt) },
+          { etiqueta: "Ingreso", valor: person.hiring.startDate ? formatDate(person.hiring.startDate) : "Por definir" },
+        ]}
+      />
+      {wa?.suggestion && !hired ? (
+        <SugerenciaAgente
+          suggestion={wa.suggestion}
+          busy={savingStage}
+          onAccept={() => moveTo(wa.suggestion.stage, { sugerencia: true })}
+        />
+      ) : null}
+      {notice && wa ? (
+        <AvisoWhatsapp
+          key={notice}
+          tipo={notice}
+          conversationId={wa.conversationId}
+          windowOpen={wa.windowOpen}
+          template={wa.template}
+          datos={noticeData}
+          onDone={(sent) => { if (!sent) setNotice(null); }}
+        />
+      ) : null}
+      {detailError && (
+        <p className="m-0 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-[13px] text-red-900" role="alert">
+          {mensajeError(detailError, "No se pudo cargar el expediente completo.")}
+        </p>
+      )}
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
+        <div className="flex w-full max-w-[280px] flex-col gap-1">
+          <label htmlFor={`etapa-${person.id}`} className="text-[13px] text-slate-500">
+            Etapa del proceso
+          </label>
+          <select
+            id={`etapa-${person.id}`}
+            className={CONTROL}
+            value={person.stage}
+            disabled={hired || savingStage}
+            aria-describedby={`etapa-${person.id}-ayuda`}
+            onChange={(event) => {
+              // Descartar pide el motivo (opcional) antes de guardar.
+              if (event.target.value === "rejected") setAskDiscard(true);
+              else moveTo(event.target.value);
+            }}
+          >
+            {STAGES.map((item) => (
+              <option key={item.id} value={item.id} disabled={item.id === "hired"}>
+                {item.singular}
+              </option>
+            ))}
+          </select>
+        </div>
+        <span id={`etapa-${person.id}-ayuda`} className="pb-2 text-[13px] text-slate-500">
+          {hired ? "Contratación completada." : "Para contratar, pasa a Oferta y abre la pestaña Contratar."}
+        </span>
+      </div>
+      <PestanasFicha
+        etiqueta="Secciones del expediente"
+        valor={tab}
+        onElegir={setTab}
+        pestanas={[
+          { id: "profile", texto: "Respuestas" },
+          { id: "activity", texto: "Seguimiento", n: person.notes.length },
+          { id: "hiring", texto: "Contratar" },
+        ]}
+      />
+      {tab === "profile" && (
+        <div className="space-y-5" role="tabpanel">
+          {wa ? <EntrevistaAgente whatsapp={wa} /> : null}
+          {!detail && isLoading ? (
+            <p className="m-0 flex items-center gap-2 text-[13px] text-slate-500" role="status">
+              <Loader2 className="size-4 animate-spin" /> Cargando respuestas…
+            </p>
+          ) : (
+            <SeccionFicha
+              primera
+              titulo="Respuestas del formulario"
+              subtitulo={`Formulario versión ${person.formVersion}. Estas respuestas conservan las preguntas tal como se enviaron.`}
+            >
+              <Campos columnas={2}>
+                {person.answers.map((answer) => (
+                  <Campo key={answer.id} etiqueta={answer.label}>
+                    <span className="whitespace-pre-wrap">
+                      {answer.type === "file"
+                        ? answer.value
+                          ? "Currículum recibido (se consulta en el expediente de la postulación)."
+                          : "Sin archivo adjunto"
+                        : Array.isArray(answer.value)
+                        ? answer.value.join(", ") || "Sin respuesta"
+                        : String(answer.value ?? "") || "Sin respuesta"}
+                    </span>
+                  </Campo>
+                ))}
+              </Campos>
+            </SeccionFicha>
+          )}
+        </div>
+      )}
+      {tab === "activity" && (
+        <div className="space-y-5" role="tabpanel">
+          <SeccionFicha primera titulo="Notas del equipo" subtitulo="Internas · el candidato no las ve">
+            <div className="flex max-w-3xl flex-col gap-2">
+              <label htmlFor={`nota-${person.id}`} className="text-[13px] text-slate-500">
+                Agregar una nota
+              </label>
+              <textarea
+                id={`nota-${person.id}`}
+                className="min-h-[88px] w-full resize-y rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] text-slate-800 outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-blue-100"
+                placeholder="Ej. Buen manejo de herramientas administrativas…"
+                value={note}
+                maxLength={3000}
+                onChange={(event) => setNote(event.target.value)}
+              />
+              <div>
+                <Button onClick={saveNote} disabled={!note.trim() || savingNote} loading={savingNote} className={BOTON}>
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  Guardar nota
+                </Button>
+              </div>
+            </div>
+            {person.notes.length ? (
+              <ul className="m-0 mt-4 flex list-none flex-col p-0">
+                {[...person.notes].reverse().map((item) => (
+                  <li key={item.id} className="whitespace-pre-wrap break-words border-t border-slate-100 py-3 text-[13px] text-slate-800">
+                    {item.text}
+                    <div className={`mt-1 text-[12px] ${SECUNDARIO}`}>
+                      {item.author ? `${item.author} · ` : ""}
+                      {formatDateTime(item.at)}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </SeccionFicha>
+          <SeccionFicha
+            titulo="Entrevistas"
+            subtitulo="Las entrevistas se agendan en la agenda de WhatsApp de la vacante. Mueve a la persona a «Entrevista» para llevar el seguimiento aquí."
+            acciones={
+              <Button variant="outline" className={BOTON} asChild>
+                <Link href={ENTREVISTAS_REAL}>
+                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                  Abrir agenda de entrevistas
+                </Link>
+              </Button>
+            }
+          >
+            {null}
+          </SeccionFicha>
+          <SeccionFicha titulo="Historial del proceso">
+            <div className="ml-1.5 flex flex-col gap-3 border-l border-slate-200 pl-4">
+              {[...person.activity].reverse().map((event) => (
+                <div
+                  key={event.id}
+                  className="relative text-[13px] text-slate-700 before:absolute before:-left-[21px] before:top-1.5 before:h-2 before:w-2 before:rounded-full before:bg-[#2563eb] before:content-['']"
+                >
+                  {event.text}
+                  <div className={`text-[12px] ${SECUNDARIO}`}>
+                    {event.author ? `${event.author} · ` : ""}
+                    {formatDateTime(event.at)}
+                  </div>
+                </div>
+              ))}
+              {!person.activity.length && (
+                <p className="m-0 text-[13px] text-slate-500">{isLoading ? "Cargando historial…" : "Sin movimientos."}</p>
+              )}
+            </div>
+          </SeccionFicha>
+        </div>
+      )}
+      {tab === "hiring" && (
+        <div role="tabpanel">
+          {hired ? (
+            <SeccionFicha
+              primera
+              titulo="Contratación completada"
+              subtitulo={
+                person.hiring.employeeId
+                  ? `${person.hiring.existingEmployee ? "Se enlazó con su ficha de empleado existente." : "Se creó su ficha de empleado."}${
+                      person.employee?.name ? ` ${person.employee.name} · ${person.employee.status}` : ""
+                    }`
+                  : null
+              }
+              acciones={
+                person.hiring.employeeId ? (
+                  <Button variant="outline" className={BOTON} asChild>
+                    <Link href={urlEmpleado(person.hiring.employeeId)}>
+                      <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                      Ver ficha del empleado
+                    </Link>
+                  </Button>
+                ) : null
+              }
+            >
+              <Campos>
+                <Campo etiqueta="Ingreso" valor={formatDate(person.hiring.startDate)} />
+                <Campo etiqueta="Sucursal" valor={hiringBranch?.name} />
+              </Campos>
+            </SeccionFicha>
+          ) : (
+            <HiringForm
+              key={`${person.id}-${person.stage}`}
+              person={person}
+              branches={data.branches}
+              vacancy={vacancy}
+              actions={recruitment}
+              onHired={() => wa && setNotice("contratado")}
+            />
+          )}
+        </div>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+        {discard ? (
           <>
-            <span className={s.small}>Tienes una nota sin guardar.</span>
-            <div className={s.row}>
-              <Button variant="outline" onClick={() => setDiscard(false)}>
+            <span className="text-[13px] text-slate-500">Tienes una nota sin guardar.</span>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" className={BOTON} onClick={() => setDiscard(false)}>
                 Continuar
               </Button>
-              <Button variant="destructive" onClick={onClose}>
+              <Button variant="destructive" className={BOTON} onClick={onClose}>
                 Salir sin guardar
               </Button>
             </div>
           </>
         ) : (
           <>
-            <span className={s.small}>Los cambios los ve todo tu equipo.</span>
-            <div className={s.row}>
-              {wa?.conversationId ? (
-                <Button variant="outline" asChild>
-                  <Link href={urlConversacion(wa.conversationId)} data-abrir-chat="">
-                    <MessageCircle size={15} />
-                    Abrir chat
-                  </Link>
-                </Button>
-              ) : null}
-              <Button variant="outline" onClick={close}>
-                {embedded ? "Volver a candidatos" : "Cerrar"}
-              </Button>
-            </div>
+            <span className="text-[13px] text-slate-500">Los cambios los ve todo tu equipo.</span>
+            <Button variant="outline" className={BOTON} onClick={close}>
+              {embedded ? "Volver a candidatos" : "Cerrar"}
+            </Button>
           </>
-        )
-      }
-    >
-      <div className={s.stack}>
-        <div className={s.between}>
-          <div className={s.candidateHero} style={{ marginBottom: 0 }}>
-            <span className={s.avatar}>{initials(person.name)}</span>
-            <div>
-              <h3>{person.name}</h3>
-              <p className={s.small}>
-                {wa ? "Llegó por WhatsApp el" : "Postulación del"} {formatDate(person.submittedAt)}
-              </p>
-            </div>
-          </div>
-          <Badge stage={person.stage} />
-        </div>
-        {wa?.suggestion && !hired ? (
-          <SugerenciaAgente
-            suggestion={wa.suggestion}
-            busy={savingStage}
-            onAccept={() => moveTo(wa.suggestion.stage, { sugerencia: true })}
-          />
-        ) : null}
-        {notice && wa ? (
-          <AvisoWhatsapp
-            key={notice}
-            tipo={notice}
-            conversationId={wa.conversationId}
-            windowOpen={wa.windowOpen}
-            template={wa.template}
-            datos={noticeData}
-            onDone={(sent) => { if (!sent) setNotice(null); }}
-          />
-        ) : null}
-        {detailError && (
-          <p className={s.error} role="alert">
-            {mensajeError(detailError, "No se pudo cargar el expediente completo.")}
-          </p>
         )}
-        <div className={s.formGrid}>
-          <Field
-            label="Etapa del proceso"
-            hint={
-              hired
-                ? "Contratación completada."
-                : "Para contratar, pasa a Oferta y abre la pestaña Contratar."
-            }
-          >
-            {(props) => (
-              <select
-                {...props}
-                value={person.stage}
-                disabled={hired || savingStage}
-                onChange={(event) => {
-                  // Descartar pide el motivo (opcional) antes de guardar.
-                  if (event.target.value === "rejected") setAskDiscard(true);
-                  else moveTo(event.target.value);
-                }}
-              >
-                {STAGES.map((stage) => (
-                  <option key={stage.id} value={stage.id} disabled={stage.id === "hired"}>
-                    {stage.singular}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
-          <div className={s.field}>
-            <span>Contacto</span>
-            <p className={s.muted} style={{ overflowWrap: "anywhere" }}>
-              {person.email || "Sin correo"}
-              <br />
-              {person.phone || "Sin teléfono"}
-            </p>
-          </div>
-        </div>
-        <Tabs value={tab} onValueChange={setTab}>
-          <TabsList className={s.mainTabs}>
-            <TabsTrigger value="profile">
-              <FileText size={14} />
-              Respuestas
-            </TabsTrigger>
-            <TabsTrigger value="activity">
-              <MessageSquare size={14} />
-              Seguimiento
-            </TabsTrigger>
-            <TabsTrigger value="hiring">
-              <UserCheck size={14} />
-              Contratar
-            </TabsTrigger>
-          </TabsList>
-          <TabsContent value="profile" className={s.tabContent}>
-            {wa ? <div style={{ marginBottom: 16 }}><EntrevistaAgente whatsapp={wa} /></div> : null}
-            {!detail && isLoading ? (
-              <p className={`${s.row} ${s.muted}`} role="status">
-                <Loader2 className="size-4 animate-spin" /> Cargando respuestas…
-              </p>
-            ) : (
-              <div className={s.stack}>
-                <p className={s.small}>
-                  Formulario versión {person.formVersion}. Estas respuestas conservan las preguntas
-                  tal como se enviaron.
-                </p>
-                <dl className={s.answers}>
-                  {person.answers.map((answer) => (
-                    <div key={answer.id}>
-                      <dt>{answer.label}</dt>
-                      <dd>
-                        {answer.type === "file"
-                          ? answer.value
-                            ? "Currículum recibido (se consulta en el expediente de la postulación)."
-                            : "Sin archivo adjunto"
-                          : Array.isArray(answer.value)
-                          ? answer.value.join(", ") || "Sin respuesta"
-                          : String(answer.value ?? "") || "Sin respuesta"}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
-            )}
-          </TabsContent>
-          <TabsContent value="activity" className={s.tabContent}>
-            <div className={s.stack}>
-              <section className={s.panel}>
-                <div className={s.panelHead}>
-                  <h3>Notas del equipo</h3>
-                  <span className={s.small}>Internas · el candidato no las ve</span>
-                </div>
-                <div className={`${s.panelBody} ${s.stack}`}>
-                  <Field label="Agregar una nota">
-                    {(props) => (
-                      <textarea
-                        {...props}
-                        placeholder="Ej. Buen manejo de herramientas administrativas…"
-                        value={note}
-                        maxLength={3000}
-                        onChange={(event) => setNote(event.target.value)}
-                      />
-                    )}
-                  </Field>
-                  <div className={s.row}>
-                    <Button
-                      onClick={saveNote}
-                      disabled={!note.trim() || savingNote}
-                      loading={savingNote}
-                      className={s.primary}
-                      size="sm"
-                    >
-                      <Plus size={14} />
-                      Guardar nota
-                    </Button>
-                  </div>
-                  {[...person.notes].reverse().map((item) => (
-                    <div key={item.id} className={s.note}>
-                      {item.text}
-                      <div className={s.small} style={{ marginTop: 7 }}>
-                        {item.author ? `${item.author} · ` : ""}
-                        {formatDateTime(item.at)}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </section>
-              <section className={s.panel}>
-                <div className={s.panelHead}>
-                  <h3>Entrevistas</h3>
-                  <CalendarDays size={17} />
-                </div>
-                <div className={`${s.panelBody} ${s.stack}`}>
-                  <p className={s.muted}>
-                    Las entrevistas se agendan en la agenda de WhatsApp de la vacante. Mueve a la
-                    persona a «Entrevista» para llevar el seguimiento aquí.
-                  </p>
-                  <div className={s.row}>
-                    <Button variant="outline" asChild>
-                      <Link href={ENTREVISTAS_REAL}>
-                        <ExternalLink size={14} />
-                        Abrir agenda de entrevistas
-                      </Link>
-                    </Button>
-                  </div>
-                </div>
-              </section>
-              <section className={s.stack}>
-                <h3 className={s.personName}>Historial del proceso</h3>
-                <div className={s.timeline}>
-                  {[...person.activity].reverse().map((event) => (
-                    <div key={event.id} className={s.timelineItem}>
-                      {event.text}
-                      <div className={s.small}>
-                        {event.author ? `${event.author} · ` : ""}
-                        {formatDateTime(event.at)}
-                      </div>
-                    </div>
-                  ))}
-                  {!person.activity.length && (
-                    <p className={s.muted}>{isLoading ? "Cargando historial…" : "Sin movimientos."}</p>
-                  )}
-                </div>
-              </section>
-            </div>
-          </TabsContent>
-          <TabsContent value="hiring" className={s.tabContent}>
-            {hired ? (
-              <div className={s.success}>
-                <CheckCircle2 />
-                <h3 className={s.applyTitle}>Contratación completada</h3>
-                <p className={s.muted}>
-                  Ingreso: {formatDate(person.hiring.startDate)}
-                  {data.branches.find((branch) => branch.id === person.hiring.branchId)
-                    ? ` · ${data.branches.find((branch) => branch.id === person.hiring.branchId).name}`
-                    : ""}
-                </p>
-                {person.hiring.employeeId && (
-                  <>
-                    <p className={s.small}>
-                      {person.hiring.existingEmployee
-                        ? "Se enlazó con su ficha de empleado existente."
-                        : "Se creó su ficha de empleado."}{" "}
-                      {person.employee?.name ? `${person.employee.name} · ${person.employee.status}` : ""}
-                    </p>
-                    <Button variant="outline" asChild>
-                      <Link href={urlEmpleado(person.hiring.employeeId)}>
-                        <ExternalLink size={14} />
-                        Ver ficha del empleado
-                      </Link>
-                    </Button>
-                  </>
-                )}
-              </div>
-            ) : (
-              <HiringForm
-                key={`${person.id}-${person.stage}`}
-                person={person}
-                branches={data.branches}
-                vacancy={vacancy}
-                actions={recruitment}
-                onHired={() => wa && setNotice("contratado")}
-              />
-            )}
-          </TabsContent>
-        </Tabs>
       </div>
       {askDiscard ? (
         <DialogoDescartar
@@ -468,6 +472,6 @@ function WebCandidate({ candidate, vacancy, data, onClose, initialTab, embedded,
           onConfirm={(motivo) => moveTo("rejected", { motivo })}
         />
       ) : null}
-    </Surface>
+    </Superficie>
   );
 }

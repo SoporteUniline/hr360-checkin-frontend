@@ -4,10 +4,10 @@ import { avancePasos, pasosConEstado, TEXTO_ESTADO } from "@/lib/formulario/paso
 
 // Círculo del número según el estado del paso.
 const CIRCULO = {
-  listo: "bg-paso-listo text-white",
-  actual: "bg-brand text-white",
-  error: "bg-peligro text-white",
-  pendiente: "bg-franja text-estado-neutro-texto",
+  listo: "bg-green-600 text-white",
+  actual: "bg-[#2563eb] text-white",
+  error: "bg-red-600 text-white",
+  pendiente: "bg-slate-100 text-slate-600",
 };
 
 /**
@@ -19,12 +19,12 @@ export function AvancePasosMovil({ pasos, actual, className = "" }) {
   const avance = avancePasos(pasos, actual);
   return (
     <div data-pasos-movil className={cn("flex flex-col gap-2.5 lg:hidden", className)}>
-      <div className="flex items-baseline justify-between gap-3 font-semibold text-texto">
+      <div className="flex items-baseline justify-between gap-3 text-[13px] font-semibold text-slate-800">
         <span>{avance.texto} · {avance.titulo}</span>
-        <span className="shrink-0 text-texto-secundario">{avance.porcentaje} %</span>
+        <span className="shrink-0 font-normal text-slate-500">{avance.porcentaje} %</span>
       </div>
-      <div role="progressbar" aria-label="Avance del formulario" aria-valuemin={0} aria-valuemax={100} aria-valuenow={avance.porcentaje} className="h-2 rounded-full bg-borde">
-        <div className="h-2 rounded-full bg-brand transition-[width]" style={{ width: `${avance.porcentaje}%` }} />
+      <div role="progressbar" aria-label="Avance del formulario" aria-valuemin={0} aria-valuemax={100} aria-valuenow={avance.porcentaje} className="h-1.5 rounded-full bg-slate-100">
+        <div className="h-1.5 rounded-full bg-[#2563eb] transition-[width]" style={{ width: `${avance.porcentaje}%` }} />
       </div>
     </div>
   );
@@ -59,30 +59,30 @@ export default function PasosGuiados({ pasos, actual, visitados = [], errores = 
     <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-8">
       <AvancePasosMovil pasos={pasos} actual={actual} />
 
-      <ol data-pasos-lista aria-label="Pasos" className="m-0 hidden w-[280px] shrink-0 list-none flex-col gap-2 p-0 lg:flex">
+      <ol data-pasos-lista aria-label="Pasos" className="m-0 hidden w-[232px] shrink-0 list-none flex-col gap-1 p-0 lg:flex">
         {lista.map((paso) => {
           const esActual = paso.estado === "actual";
           const contenido = (
             <>
-              <span aria-hidden="true" className={cn("flex size-8 shrink-0 items-center justify-center rounded-full font-bold", CIRCULO[paso.estado])}>
-                {paso.estado === "listo" ? <Check className="size-5" strokeWidth={3} /> : paso.estado === "error" ? "!" : paso.numero}
+              <span aria-hidden="true" className={cn("flex size-6 shrink-0 items-center justify-center rounded-full text-[12px] font-bold", CIRCULO[paso.estado])}>
+                {paso.estado === "listo" ? <Check className="size-3.5" strokeWidth={3} /> : paso.estado === "error" ? "!" : paso.numero}
               </span>
               <span className="flex min-w-0 flex-col text-left">
-                <span className={cn("font-semibold text-texto", esActual && "font-bold text-seleccion-texto")}>{paso.texto}</span>
-                <span data-chico className={cn("text-[15px] text-texto-secundario", paso.estado === "error" && "font-medium text-peligro-texto")}>
+                <span className={cn("text-[13px] font-semibold text-slate-800", esActual && "text-[#2563eb]")}>{paso.texto}</span>
+                <span data-chico className={cn("text-[12px] text-slate-500", paso.estado === "error" && "font-medium text-red-600")}>
                   {TEXTO_ESTADO[paso.estado]}{paso.estado === "error" ? ` (${paso.errores})` : ""}
                 </span>
               </span>
             </>
           );
           const caja = cn(
-            "flex w-full items-center gap-3.5 rounded-xl border px-4 py-3.5",
-            esActual ? "border-2 border-brand bg-seleccion" : paso.estado === "error" ? "border-peligro-borde bg-white" : "border-borde bg-white",
+            "flex w-full items-center gap-3 rounded-xl border-l-2 px-3 py-2",
+            esActual ? "border-[#2563eb] bg-blue-50" : paso.estado === "error" ? "border-red-300 bg-white" : "border-transparent bg-white",
           );
           return (
             <li key={paso.clave} data-paso={paso.clave} data-estado-paso={paso.estado} aria-current={esActual ? "step" : undefined}>
               {alElegir && !esActual ? (
-                <button type="button" onClick={() => alElegir(paso.clave)} className={cn(caja, "cursor-pointer hover:border-borde-campo")}>
+                <button type="button" onClick={() => alElegir(paso.clave)} className={cn(caja, "cursor-pointer hover:bg-slate-50")}>
                   {contenido}
                 </button>
               ) : <div className={caja}>{contenido}</div>}
@@ -94,7 +94,7 @@ export default function PasosGuiados({ pasos, actual, visitados = [], errores = 
       {/* key={actual}: cada paso es un árbol NUEVO. Sin la llave React reusaba los mismos <input> de un paso en el
           siguiente (mismo lugar, mismo tipo) y, con campos sin control (register de react-hook-form), al regresar se
           veía lo del otro paso: «Lugar» con el cargo y «Hora» vacía, aunque se guardaba otra cosa (INC-012). */}
-      <div key={actual} data-paso-contenido={actual} className="flex min-w-0 max-w-[820px] flex-1 flex-col gap-4 lg:gap-6">{children}</div>
+      <div key={actual} data-paso-contenido={actual} className="flex min-w-0 max-w-[960px] flex-1 flex-col gap-6">{children}</div>
     </div>
   );
 }

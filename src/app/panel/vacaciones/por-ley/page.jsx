@@ -18,7 +18,6 @@ import { useEffect, useMemo, useState } from "react";
 import axios from "@/lib/axios";
 import { useAuth } from "@/context/AuthContext";
 import useUnidadesNegocio from "@/hooks/useUnidadesNegocio";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -37,25 +36,20 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import BarraTabla from "@/components/tabla/estandar/BarraTabla";
+import { AccionesFila, BotonTexto } from "@/components/tabla/estandar/Acciones";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import TablePagination from "@/components/TablePagination";
+  CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA, FILA_ENCABEZADO, FILA_FILTROS, SIN_DATOS, TARJETA_TABLA, TH,
+  TH_ACCIONES, TH_NOMBRE,
+} from "@/components/tabla/estandar/estilos";
 import { useSnackbar } from "notistack";
 import styles from "../vacaciones-theme.module.css";
 import AccesosRapidos from "@/components/AccesosRapidos";
 import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
 import {
   BookOpen,
-  Pencil,
   Plus,
   Save,
-  Trash2,
   AlertTriangle,
 } from "lucide-react";
 
@@ -241,157 +235,99 @@ export default function VacacionesPorLeyPage() {
     }
   };
 
+  // (01/12/2026) Homologado (docs/homologacion.md): encabezado con la acción, fila de filtros sin tarjeta y
+  // TARJETA_TABLA con BarraTabla arriba (sustituye la paginación de abajo), TH/FILA y AccionesFila fija a la derecha.
+  const nombreUnidad = (r) =>
+    r.unidad_negocio ||
+    r.nombre_sucursal ||
+    dataUser?.empresas_detalle?.find((e) => e.id_empresa === r.id_empresa)?.nombre ||
+    "N/A";
   return (
-    <div className={`${styles.vacacionesTheme} space-y-6`}>
+    <div className={`${styles.vacacionesTheme} space-y-5`}>
+      <EncabezadoPagina
+        icono={BookOpen}
+        titulo="Vacaciones por ley"
+        subtitulo="Configura días y primas por año de antigüedad."
+        acciones={<BotonTexto variante="primario" Icono={Plus} onClick={openCreate}>Nuevo</BotonTexto>}
+      />
 
-      <div>
-        <EncabezadoPagina
-          icono={BookOpen}
-          titulo="Vacaciones por ley"
-          subtitulo="Configura días y primas por año de antigüedad."
-        />
-      </div>
-
-      <div className="flex justify-end">
-        <Button
-          onClick={openCreate}
-          className="rounded-xl bg-blue-600 font-semibold text-white shadow-sm hover:bg-blue-700"
+      <div className={FILA_FILTROS}>
+        <select
+          aria-label="Unidad de negocio"
+          value={unidadActiva}
+          onChange={(e) => {
+            const val = e.target.value;
+            setUnidadActiva(val);
+            setPage(1);
+          }}
+          className="h-9 min-w-[220px] cursor-pointer rounded-xl border border-gray-200 bg-white px-3 text-[13px] font-semibold text-gray-700"
         >
-          <Plus className="mr-2 h-4 w-4" />
-          Nuevo
-        </Button>
+          <option value="all">Todas las unidades de negocio</option>
+          {unidadOptions.map((unidad) => (
+            <option key={unidad.value} value={unidad.value}>
+              {unidad.label}
+            </option>
+          ))}
+        </select>
       </div>
 
-      <Card className="p-0 overflow-hidden border-gray-100">
-        <CardHeader className="border-b border-gray-100 bg-white py-4">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-slate-100 rounded-lg">🏢</div>
-              <div>
-                <p className="text-[10px] uppercase font-bold text-slate-500 tracking-wider">
-                  Unidad de negocio
-                </p>
-                <select
-                  value={unidadActiva}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setUnidadActiva(val);
-                    setPage(1);
-                  }}
-                  className="block w-full mt-1 font-medium text-slate-700 bg-transparent focus:outline-none cursor-pointer"
-                >
-                  <option value="all">🌍 Todas las unidades de negocio</option>
-                  {unidadOptions.map((unidad) => (
-                    <option key={unidad.value} value={unidad.value}>
-                      {unidad.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-            <div className="text-right">
-              <p className="text-[10px] uppercase font-bold text-slate-500">
-                Total Reglas
-              </p>
-              <p className="text-xl font-semibold text-[#37495E]">
-                {rows.length}
-              </p>
-            </div>
-          </div>
-        </CardHeader>
+      <div className={TARJETA_TABLA}>
+        <BarraTabla
+          page={page}
+          limit={limit}
+          total={total}
+          onPageChange={setPage}
+          onLimitChange={setLimit}
+          derecha={<span className="text-[13px] text-slate-500">Total reglas <b className="tabular-nums text-slate-800">{rows.length}</b></span>}
+        />
         {loading ? (
-          <div className="text-center text-slate-400 py-16">Cargando...</div>
+          <div className={SIN_DATOS}>Cargando...</div>
         ) : error ? (
-          <div className="text-center text-red-500 py-16">{error}</div>
+          <div className="py-12 text-center text-sm text-red-500">{error}</div>
         ) : rows.length === 0 ? (
-          <div className="text-center text-slate-400 py-16">Sin registros</div>
+          <div className={SIN_DATOS}>Sin registros</div>
         ) : (
-          <>
-            <div className="overflow-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-slate-50/80">
-                    <TableHead className="text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500">
-                      Unidad de negocio
-                    </TableHead>
-                    <TableHead className="text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500">
-                      Años
-                    </TableHead>
-                    <TableHead className="text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500">
-                      Días
-                    </TableHead>
-                    <TableHead className="text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500">
-                      Prima vac. (%)
-                    </TableHead>
-                    <TableHead className="text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500">
-                      Días extra
-                    </TableHead>
-                    <TableHead className="text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500">
-                      Prima extra (%)
-                    </TableHead>
-                    <TableHead className="text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500">
-                      Total días
-                    </TableHead>
-                    <TableHead className="text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500">
-                      Total prima (%)
-                    </TableHead>
-                    <TableHead className="sticky right-0 z-20 bg-slate-50/95 text-right text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500">
-                      Acciones
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {pageRows.map((r) => (
-                    <TableRow key={r.id}>
-                      <TableCell className="text-[10px] text-muted-foreground uppercase">
-                        {r.unidad_negocio ||
-                          r.nombre_sucursal ||
-                          dataUser?.empresas_detalle?.find(
-                            (e) => e.id_empresa === r.id_empresa,
-                          )?.nombre ||
-                          "N/A"}
-                      </TableCell>
-                      <TableCell className="font-semibold">{r.anios}</TableCell>
-                      <TableCell>{r.dias}</TableCell>
-                      <TableCell>{num(r.prima_vacacional, 2)}</TableCell>
-                      <TableCell>{num(r.dias_extras, 0)}</TableCell>
-                      <TableCell>{num(r.prima_extra, 2)}</TableCell>
-                      <TableCell>{num(r.total_dias, 0)}</TableCell>
-                      <TableCell>{num(r.total_prima, 2)}</TableCell>
-                      <TableCell className="sticky right-0 z-10 bg-white text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          <button
-                            onClick={() => openEdit(r)}
-                            className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-blue-50 hover:text-blue-600"
-                            title="Editar"
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </button>
-                          <button
-                            onClick={() => setDeleteRow(r)}
-                            className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600"
-                            title="Eliminar"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-
-            <TablePagination
-              page={page}
-              limit={limit}
-              total={total}
-              onPageChange={setPage}
-              onLimitChange={setLimit}
-            />
-          </>
+          <div className={DESPLAZA_TABLA}>
+            <table className="w-full border-collapse">
+              <thead>
+                <tr className={FILA_ENCABEZADO}>
+                  <th className={TH_NOMBRE}>Unidad de negocio</th>
+                  <th className={TH}>Años</th>
+                  <th className={TH}>Días</th>
+                  <th className={TH}>Prima vac. (%)</th>
+                  <th className={TH}>Días extra</th>
+                  <th className={TH}>Prima extra (%)</th>
+                  <th className={TH}>Total días</th>
+                  <th className={TH}>Total prima (%)</th>
+                  <th className={TH_ACCIONES}>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pageRows.map((r) => (
+                  <tr key={r.id} className={FILA}>
+                    <td className={CELDA_NOMBRE}>{nombreUnidad(r)}</td>
+                    <td className="font-semibold text-slate-800">{r.anios}</td>
+                    <td>{r.dias}</td>
+                    <td>{num(r.prima_vacacional, 2)}</td>
+                    <td>{num(r.dias_extras, 0)}</td>
+                    <td>{num(r.prima_extra, 2)}</td>
+                    <td>{num(r.total_dias, 0)}</td>
+                    <td>{num(r.total_prima, 2)}</td>
+                    <td className={CELDA_ACCIONES}>
+                      <AccionesFila
+                        acciones={[
+                          { accion: "editar", onClick: () => openEdit(r) },
+                          { accion: "eliminar", onClick: () => setDeleteRow(r) },
+                        ]}
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
-      </Card>
+      </div>
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="p-0 overflow-hidden max-w-[95vw] sm:max-w-lg">
           <DialogHeader className="p-5 bg-brand text-white">

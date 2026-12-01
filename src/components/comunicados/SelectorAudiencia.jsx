@@ -7,7 +7,9 @@ import useSWR from "swr";
 import { Plus, X } from "lucide-react";
 import { Ventana } from "@/components/avisos/Ventana";
 import { API, GRUPOS_AUDIENCIA, audienciaElegida, errorDe, audienciaParaEnviar, chipsAudiencia, textoPrevia } from "@/lib/comunicados/comunicados.mjs";
-import { Interruptor, botonPrimario, botonSecundario, entrada, get, opcionesSwr } from "./comun";
+import { BotonTexto } from "@/components/tabla/estandar/Acciones";
+import { botonPrimario, entrada, get, opcionesSwr } from "./comun";
+import { Interruptor } from "./piezasFormulario";
 
 const nombres = (l) => (Array.isArray(l) ? l : []).map((x) => String(typeof x === "object" ? x?.nombre ?? "" : x ?? "").trim()).filter(Boolean).map((nombre, i) => ({ id: i + 1, nombre }));
 const sinAcentos = (t) => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -83,21 +85,23 @@ export default function SelectorAudiencia({ audiencia, alCambiar, empresa, previ
   const chips = chipsAudiencia(audiencia);
   const quitar = (c) => alCambiar(c.grupo === "todos" ? { ...audiencia, todos: false } : { ...audiencia, [c.grupo]: audiencia[c.grupo].filter((x) => (c.grupo === "empleados" ? x.id !== c.id : x.nombre !== c.nombre)) });
   return (
+    // (01/12/2026) Estándar de editar (docs/estandar-editar.md): 13 px, botón de 36 px (BotonTexto) y la X de 32 px. La
+    // ventana «Elegir para quién» se queda como estaba.
     <div className="grid gap-2" data-audiencia>
       <Interruptor id="aud-todos" checked={audiencia.todos} onChange={(v) => alCambiar({ ...audiencia, todos: v })} etiqueta="Toda la empresa" descripcion="Todos los empleados activos" />
       {!audiencia.todos ? (
         <div className="flex flex-wrap items-center gap-2" aria-describedby={error ? "aud-error" : undefined}>
           {chips.map((c) => (
-            <span key={`${c.grupo}-${c.id}-${c.texto}`} className="inline-flex min-h-11 items-center gap-1 rounded-full bg-blue-50 pl-3 text-sm font-semibold text-blue-800">
+            <span key={`${c.grupo}-${c.id}-${c.texto}`} className="inline-flex h-8 items-center gap-0.5 rounded-full bg-blue-50 pl-3 text-[13px] font-semibold text-blue-800">
               {c.texto}
-              <button type="button" aria-label={`Quitar ${c.texto}`} onClick={() => quitar(c)} className="grid size-11 place-items-center rounded-full hover:bg-blue-100"><X className="size-4" aria-hidden="true" /></button>
+              <button type="button" aria-label={`Quitar ${c.texto}`} onClick={() => quitar(c)} data-tamano="icon" className="grid size-8 place-items-center rounded-full hover:bg-blue-100"><X className="size-4" aria-hidden="true" /></button>
             </span>
           ))}
-          <button type="button" className={botonSecundario} onClick={() => setAbierta(true)} disabled={!empresa}><Plus className="size-4" aria-hidden="true" />Área, puesto, sucursal o persona</button>
+          <BotonTexto variante="secundario" Icono={Plus} onClick={() => setAbierta(true)} disabled={!empresa}>Área, puesto, sucursal o persona</BotonTexto>
         </div>
       ) : null}
-      {error ? <span id="aud-error" className="text-[13px] text-red-700">{error}</span> : null}
-      <p className="text-[13px] font-semibold text-slate-700" aria-live="polite" data-previa>
+      {error ? <span id="aud-error" className="text-[12.5px] font-medium text-red-600">{error}</span> : null}
+      <p className="m-0 text-[13px] font-semibold text-slate-700" aria-live="polite" data-previa>
         {previa ? textoPrevia(previa) : cargando ? "Contando…" : "Elige a quién le llega para ver cuántas personas son."}
       </p>
       <Elegir abierta={abierta} alCerrar={() => setAbierta(false)} audiencia={audiencia} alCambiar={alCambiar} empresa={empresa} />

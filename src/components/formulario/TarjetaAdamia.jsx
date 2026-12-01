@@ -1,45 +1,40 @@
 import { cn } from "@/lib/utils";
+import { SUBTITULO_SECCION, TITULO_SECCION } from "./estandar";
 
 /**
- * Marco de una sección o tarjeta, ESTILO ADAMIA (28/11/2026, aprobado por el dueño; docs/sistema-diseno.md §0). Lo
- * comparten SeccionFormulario (formularios) y SeccionDetalle (vistas de detalle), así se ven igual:
- *   - fondo #F5F6FB (bg-suave, el --soft de la página principal), radio de 20 px, sin borde;
- *   - arriba, el ícono de lucide en un cuadro de 40 px (radio 12, fondo #EAEFFF, ícono azul), el título h2 en Outfit
- *     de 20 px y 700 y el subtítulo en #4b5270;
- *   - adentro, una caja blanca de radio 14 con los campos o los datos (eso lo pone quien la usa: `CajaBlanca`).
+ * Marco de una sección. (01/12/2026, estándar de editar y de fichas; docs/estandar-editar.md) Ya es una sección PLANA,
+ * como SeccionFicha de src/components/ficha/estandar/Ficha.jsx: sin fondo gris, sin radio grande y sin caja blanca
+ * adentro; título de 15 px en negrita y subtítulo de 13 px slate-500. Si va justo después de otra sección lleva una
+ * línea fina arriba para separarlas. Lo comparten SeccionFormulario (formularios), SeccionDetalle (vistas de detalle),
+ * la sección de la ficha del empleado y algunas pantallas de Nómina: cambia aquí y cambian todas.
  *
- * Props: titulo, subtitulo, icono (un componente de lucide, p. ej. `User`), accion (algo a la derecha del título,
- * p. ej. «Cambiar sueldo →»), idTitulo (para aria-labelledby), as ("section" por omisión), className, children.
+ * Props: titulo, subtitulo, icono (se acepta para no romper; ya no se dibuja: el estándar no lleva ícono por sección),
+ * accion (algo a la derecha del título, p. ej. «Cambiar sueldo →»), idTitulo (para aria-labelledby), as ("section" por
+ * omisión), compacto (se acepta), className, children.
  */
-export function EncabezadoSeccion({ titulo, subtitulo = null, icono: Icono = null, accion = null, idTitulo, compacto = false }) {
+export function EncabezadoSeccion({ titulo, subtitulo = null, accion = null, idTitulo }) {
   return (
-    <div data-encabezado-seccion className="flex flex-wrap items-center gap-x-3 gap-y-2">
-      {Icono ? (
-        <span aria-hidden="true" data-icono-seccion className="flex size-icono-seccion shrink-0 items-center justify-center rounded-icono-seccion bg-icono-seccion text-brand">
-          <Icono className="size-[22px]" strokeWidth={2} />
-        </span>
-      ) : null}
-      <div className={cn("min-w-0 flex-1", compacto && "lg:flex lg:flex-wrap lg:items-baseline lg:gap-x-3")}>
-        <h2 id={idTitulo} className="m-0 font-titulo text-titulo-seccion font-bold leading-snug text-navy">{titulo}</h2>
-        {subtitulo ? <p data-chico className="m-0 text-[15px] text-texto-apagado">{subtitulo}</p> : null}
+    <div data-encabezado-seccion className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <div className="min-w-0 flex-1">
+        <h2 id={idTitulo} className={TITULO_SECCION}>{titulo}</h2>
+        {subtitulo ? <p className={SUBTITULO_SECCION}>{subtitulo}</p> : null}
       </div>
-      {/* En celular la acción («Cambiar sueldo →») baja a su renglón para no apretar el título. */}
-      {accion ? <div className="max-sm:basis-full max-sm:pl-[52px]">{accion}</div> : null}
+      {accion ? <div className="flex items-center gap-2 text-[13px]">{accion}</div> : null}
     </div>
   );
 }
 
-/** La caja blanca de adentro de una sección (radio 14, sin borde). */
+/** Lo de adentro de una sección. Antes era una caja blanca de radio 14; ahora no dibuja nada (sección plana). */
 export function CajaBlanca({ as: Etiqueta = "div", className = "", children, ...resto }) {
-  return <Etiqueta data-caja-blanca className={cn("m-0 min-w-0 rounded-seccion bg-white", className)} {...resto}>{children}</Etiqueta>;
+  return <Etiqueta data-caja-blanca className={cn("m-0 min-w-0", className)} {...resto}>{children}</Etiqueta>;
 }
 
-/** El marco: fondo suave, radio 20, encabezado con ícono y, debajo, lo que se le pase (normalmente una CajaBlanca). */
+/** La sección: encabezado (título 15 px) y, debajo, lo que se le pase (normalmente una CajaBlanca). */
 export default function TarjetaAdamia({ as: Etiqueta = "section", titulo, subtitulo = null, icono = null, accion = null, idTitulo, compacto = false, className = "", children, ...resto }) {
   return (
     <Etiqueta aria-labelledby={idTitulo} data-tarjeta-adamia
-      className={cn("flex min-w-0 flex-col gap-4 rounded-tarjeta bg-suave p-4 lg:p-[22px]", className)} {...resto}>
-      <EncabezadoSeccion titulo={titulo} subtitulo={subtitulo} icono={icono} accion={accion} idTitulo={idTitulo} compacto={compacto} />
+      className={cn("flex min-w-0 flex-col gap-3 border-slate-100 [[data-tarjeta-adamia]+&]:border-t [[data-tarjeta-adamia]+&]:pt-6", className)} {...resto}>
+      <EncabezadoSeccion titulo={titulo} subtitulo={subtitulo} accion={accion} idTitulo={idTitulo} />
       {children}
     </Etiqueta>
   );

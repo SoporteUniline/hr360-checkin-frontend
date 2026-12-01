@@ -151,29 +151,33 @@ const captura = (pg, nombre) => (process.env.CAPTURAS ? pg.screenshot({ path: `$
 const ir = (pg, ruta) => pg.goto(base + ruta, { waitUntil: "domcontentloaded" });
 
 // Sin desborde horizontal y, dentro de `selector`, botones/selects ≥ 44 px de alto y texto ≥ 13 px.
-async function revisar(pg, nombre, selector) {
+// En el panel de RH (`panel`: homologación 01/12/2026, docs/homologacion.md) el estándar es de 32 px (íconos) y 36 px
+// (botones con texto) y las etiquetas van en 12 px: ahí se pide ≥ 32 px y ≥ 12 px. Lo del empleado sigue en 44 y 13.
+async function revisar(pg, nombre, selector, panel = false) {
   await dormir(200);
-  const r = await pg.evaluate((sel) => {
+  const minAlto = panel ? 31.5 : 43.5;
+  const minLetra = panel ? 12 : 13;
+  const r = await pg.evaluate(([sel, minAlto, minLetra]) => {
     const zona = sel ? [...document.querySelectorAll(sel)] : [document.body];
     const chicos = [];
     const letras = [];
     for (const z of zona) {
       for (const b of z.querySelectorAll("button, select, a[href], input[type=date]")) {
         const c = b.getBoundingClientRect();
-        if (c.width && c.height < 43.5) chicos.push(`${(b.innerText || b.getAttribute("aria-label") || b.tagName).trim().slice(0, 30)} (${Math.round(c.height)})`);
+        if (c.width && c.height < minAlto) chicos.push(`${(b.innerText || b.getAttribute("aria-label") || b.tagName).trim().slice(0, 30)} (${Math.round(c.height)})`);
       }
       for (const t of z.querySelectorAll("p, span, li, label, h1, h2, h3, button, select, a")) {
         if (!t.childNodes.length || ![...t.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
         const f = parseFloat(getComputedStyle(t).fontSize);
-        if (f < 13) letras.push(`${t.textContent.trim().slice(0, 30)} (${f})`);
+        if (f < minLetra) letras.push(`${t.textContent.trim().slice(0, 30)} (${f})`);
       }
     }
     return { ancho: document.documentElement.scrollWidth, ventana: window.innerWidth, chicos, letras };
-  }, selector);
+  }, [selector, minAlto, minLetra]);
   assert.ok(r.ancho <= r.ventana + 1, `${nombre}: desborde horizontal (${r.ancho} > ${r.ventana})`);
   if (selector) {
-    assert.deepEqual(r.chicos, [], `${nombre}: botones de menos de 44 px`);
-    assert.deepEqual(r.letras, [], `${nombre}: texto de menos de 13 px`);
+    assert.deepEqual(r.chicos, [], `${nombre}: botones de menos de ${panel ? 32 : 44} px`);
+    assert.deepEqual(r.letras, [], `${nombre}: texto de menos de ${minLetra} px`);
   }
 }
 
@@ -204,7 +208,7 @@ try {
     assert.equal(await chip.getAttribute("aria-pressed"), "true");
     assert.ok(await rh.getByRole("button", { name: "2 días antes del cierre" }).isDisabled(), "ya hay 3: no deja un cuarto");
     await rh.getByText(/^Saldrán: /).waitFor();
-    await revisar(rh, `${ancho}-lanzar`, "fieldset");
+    await revisar(rh, `${ancho}-lanzar`, "fieldset", true);
     await captura(rh, `${ancho}-lanzar-canales`);
     console.log(`PASS ${ancho}: lanzar con WhatsApp, al checar salida y 3 recordatorios`);
 
@@ -212,7 +216,7 @@ try {
     await ir(rh, "/panel/clima");
     await rh.locator("[data-pulso-diario]").waitFor({ timeout: 30000 });
     await rh.locator("[data-pulso-diario]").getByText(/37 respuestas anónimas/).waitFor();
-    await revisar(rh, `${ancho}-tablero`, "[data-pulso-diario]");
+    await revisar(rh, `${ancho}-tablero`, "[data-pulso-diario]", true);
     if (ancho === 390) await rh.locator("[data-pulso-diario]").screenshot({ path: process.env.CAPTURAS ? `${process.env.CAPTURAS}/390-tablero-pulso.png` : "/dev/null" });
     await rh.context().close();
 

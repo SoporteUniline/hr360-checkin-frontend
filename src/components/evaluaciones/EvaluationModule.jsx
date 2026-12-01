@@ -50,22 +50,35 @@ export function EvaluationShell({ children }) {
   );
   const pestanas = vistasVisibles(capabilities, suyas.pagination?.total > 0);
   const actual = vistaActual(section) || vistaInicio(capabilities);
+  // (01/12/2026, homologación) Pestañas del módulo con el subrayado de PestanasFicha; la empresa a la derecha.
+  // `ev-module` queda solo como gancho de impresión (evaluaciones.css) y de las pruebas.
   return (
-    <div className="ev-module">
-      <div className="ev-topbar">
-        <nav className="ev-nav" aria-label="Evaluación de desempeño">
-          {pestanas.map((n) => (
-            <Link
-              key={n.path}
-              href={href(n.path)}
-              aria-current={actual === n.path ? "page" : undefined}
-            >
-              {n.texto}
-            </Link>
-          ))}
+    <div
+      className="ev-module mx-auto w-full min-w-0 max-w-[1560px] bg-white px-4 pb-16 pt-5 text-[13px] text-slate-700 lg:px-8 lg:pt-6"
+      data-ev-modulo
+    >
+      <div className="mb-6 flex items-end justify-between gap-4 border-b border-slate-200 print:hidden" data-ev-barra>
+        <nav
+          className="-mb-px flex min-w-0 gap-1 overflow-x-auto [scrollbar-width:none]"
+          aria-label="Evaluación de desempeño"
+          data-ev-pestanas
+        >
+          {pestanas.map((n) => {
+            const activa = actual === n.path;
+            return (
+              <Link
+                key={n.path}
+                href={href(n.path)}
+                aria-current={activa ? "page" : undefined}
+                className={`shrink-0 whitespace-nowrap border-b-2 px-3 pb-2.5 pt-1 text-[14px] no-underline transition-colors ${activa ? "border-[#2563eb] font-semibold text-[#2563eb]" : "border-transparent text-slate-500 hover:text-slate-900"}`}
+              >
+                {n.texto}
+              </Link>
+            );
+          })}
         </nav>
         {selectorEmpresa && (
-          <div className="ev-topbar-tools">{selectorEmpresa}</div>
+          <div className="flex shrink-0 items-center gap-2 pb-2">{selectorEmpresa}</div>
         )}
       </div>
       {children}
@@ -79,7 +92,7 @@ function IrAInicio() {
     destino = href(vistaInicio(capabilities));
   useEffect(() => router.replace(destino), [router, destino]);
   return (
-    <p className="p-8" role="status">
+    <p className="py-8 text-[13px] text-slate-500" role="status">
       Abriendo evaluaciones…
     </p>
   );
@@ -140,5 +153,5 @@ export default function EvaluationModule({ segments = [] }) {
   else if (view === "configuracion" && ajuste)
     page = <SettingsView seccion={ajuste} />;
   else page = <Empty title="Vista no encontrada" />;
-  return <div key={segments.join("/")}>{page}</div>;
+  return <div key={segments.join("/")} className="space-y-5">{page}</div>;
 }

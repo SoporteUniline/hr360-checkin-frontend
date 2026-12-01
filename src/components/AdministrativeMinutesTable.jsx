@@ -1,21 +1,20 @@
 "use client";
 
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { fetcherWithToken } from "@/lib/fetcher";
 import dayjs from "dayjs";
 import "dayjs/locale/es";
 import React, { useEffect, useMemo, useState } from "react";
-import { Eye, Pencil, Trash2 } from "lucide-react";
 import HeaderMultiFilter from "@/components/tabla/HeaderMultiFilter";
 import ActiveFilterChips from "@/components/tabla/ActiveFilterChips";
-import { ESTATUS_ACTA, claseEstatus, etiquetaEstatus } from "@/lib/actasEstatus.mjs";
+import { ESTATUS_ACTA, etiquetaEstatus } from "@/lib/actasEstatus.mjs";
+import { AccionesFila } from "@/components/tabla/estandar/Acciones";
+import {
+  CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA_CLIC, FILA_ENCABEZADO, SIN_DATOS, TARJETA_TABLA, TH, TH_ACCIONES, TH_NOMBRE,
+  VACIO, etiqueta,
+} from "@/components/tabla/estandar/estilos";
+
+// Tono de cada estatus con las etiquetas del estándar (antes claseEstatus de actasEstatus.mjs).
+const TONO_ESTATUS = { borrador: "neutro", elaborada: "info", notificada: "exito", cerrada: "error", cancelada: "neutro" };
 
 dayjs.locale("es");
 
@@ -25,6 +24,9 @@ dayjs.locale("es");
  * Relación:
  * - Usada por `src/app/panel/actas-administrativas/page.jsx`.
  * - Los botones "Ver/Editar/Eliminar" se manejan en el padre para centralizar modales y refetch.
+ * - ESTÁNDAR DE LISTAS ADAMIA (01/12/2026, docs/estandar-listas.md): TARJETA_TABLA con `barra` (BarraTabla) arriba,
+ *   una línea por acta a 13 px, nombre fijo a la izquierda y AccionesFila fija a la derecha. Clic en la fila = Ver.
+ *   Estado y Gravedad pueden venir controlados desde la página (la ResumenFranja filtra con ellos).
  */
 export const AdministrativeTable = ({
   actas,
@@ -35,15 +37,24 @@ export const AdministrativeTable = ({
   onDelete,
   onPageChange,
   onHeaderFilterMetaChange,
+  barra = null,
+  estatus = null,
+  onEstatusChange = null,
+  gravedad = null,
+  onGravedadChange = null,
 }) => {
   const [filterOptionsRows, setFilterOptionsRows] = useState([]);
   const [empresaSeleccionada, setEmpresaSeleccionada] = useState([]);
   const [folioSeleccionado, setFolioSeleccionado] = useState([]);
   const [empleadoSeleccionado, setEmpleadoSeleccionado] = useState([]);
   const [tipoActaSeleccionado, setTipoActaSeleccionado] = useState([]);
-  const [gravedadSeleccionada, setGravedadSeleccionada] = useState([]);
+  const [gravedadInterna, setGravedadInterna] = useState([]);
+  const gravedadSeleccionada = gravedad ?? gravedadInterna;
+  const setGravedadSeleccionada = onGravedadChange ?? setGravedadInterna;
   const [fechaSeleccionada, setFechaSeleccionada] = useState([]);
-  const [estatusSeleccionado, setEstatusSeleccionado] = useState([]);
+  const [estatusInterno, setEstatusInterno] = useState([]);
+  const estatusSeleccionado = estatus ?? estatusInterno;
+  const setEstatusSeleccionado = onEstatusChange ?? setEstatusInterno;
 
   const safeActas = Array.isArray(actas) ? actas : [];
   const sourceRows = useMemo(
@@ -242,213 +253,76 @@ export const AdministrativeTable = ({
   }, []);
 
   const hasRows = displayedRows.length > 0;
+  // Encabezado de columna con su filtro (HeaderMultiFilter de siempre), con las clases del estándar.
+  const th = (selected, onChange, options, placeholder, extra = {}, clase = TH) => (
+    <th scope="col" className={clase}>
+      <HeaderMultiFilter selected={selected} onChange={onChange} options={options} placeholder={placeholder} {...extra} />
+    </th>
+  );
   return (
-    <>
-      <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-        
-        <ActiveFilterChips
-          groups={[
-            {
-              category: "Unidad de negocio",
-              values: empresaSeleccionada,
-              options: empresaOptions,
-              onChange: setEmpresaSeleccionada,
-            },
-            {
-              category: "Folio",
-              values: folioSeleccionado,
-              options: folioOptions,
-              onChange: setFolioSeleccionado,
-            },
-            {
-              category: "Empleado",
-              values: empleadoSeleccionado,
-              options: empleadoOptions,
-              onChange: setEmpleadoSeleccionado,
-            },
-            {
-              category: "Tipo",
-              values: tipoActaSeleccionado,
-              options: tipoActaOptions,
-              onChange: setTipoActaSeleccionado,
-            },
-            {
-              category: "Gravedad",
-              values: gravedadSeleccionada,
-              options: gravedadOptions,
-              onChange: setGravedadSeleccionada,
-            },
-            {
-              category: "Fecha",
-              values: fechaSeleccionada,
-              options: fechaOptions,
-              onChange: setFechaSeleccionada,
-            },
-            {
-              category: "Estado",
-              values: estatusSeleccionado,
-              options: estatusOptions,
-              onChange: setEstatusSeleccionado,
-              formatOption: etiquetaEstatus,
-            },
-          ]}
-          onClearAll={clearAllHeaderFilters}
-        />
-
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-gray-50 hover:bg-gray-50">
-                <TableHead className="font-semibold text-gray-700 uppercase text-xs">
-                  <HeaderMultiFilter
-                    selected={folioSeleccionado}
-                    onChange={setFolioSeleccionado}
-                    options={folioOptions}
-                    placeholder="Folio"
-                  />
-                </TableHead>
-                <TableHead className="font-semibold text-gray-700 uppercase text-xs">
-                  <HeaderMultiFilter
-                    selected={empresaSeleccionada}
-                    onChange={setEmpresaSeleccionada}
-                    options={empresaOptions}
-                    placeholder="Unidad de negocio"
-                  />
-                </TableHead>
-                <TableHead className="font-semibold text-gray-700 uppercase text-xs">
-                  <HeaderMultiFilter
-                    selected={empleadoSeleccionado}
-                    onChange={setEmpleadoSeleccionado}
-                    options={empleadoOptions}
-                    placeholder="Empleado"
-                  />
-                </TableHead>
-                <TableHead className="font-semibold text-gray-700 uppercase text-xs">
-                  <HeaderMultiFilter
-                    selected={tipoActaSeleccionado}
-                    onChange={setTipoActaSeleccionado}
-                    options={tipoActaOptions}
-                    placeholder="Tipo de acta"
-                  />
-                </TableHead>
-                <TableHead className="font-semibold text-gray-700 uppercase text-xs">
-                  <HeaderMultiFilter
-                    selected={gravedadSeleccionada}
-                    onChange={setGravedadSeleccionada}
-                    options={gravedadOptions}
-                    placeholder="Gravedad"
-                  />
-                </TableHead>
-                <TableHead className="font-semibold text-gray-700 uppercase text-xs text-center">
-                  <HeaderMultiFilter
-                    selected={fechaSeleccionada}
-                    onChange={setFechaSeleccionada}
-                    options={fechaOptions}
-                    placeholder="Fecha incidente"
-                  />
-                </TableHead>
-                <TableHead className="font-semibold text-gray-700 uppercase text-xs text-center">
-                  <HeaderMultiFilter
-                    selected={estatusSeleccionado}
-                    onChange={setEstatusSeleccionado}
-                    options={estatusOptions}
-                    formatOption={etiquetaEstatus}
-                    placeholder="Estado"
-                  />
-                </TableHead>
-                <TableHead className="font-semibold text-gray-700 uppercase text-xs text-right">
-                  Acciones
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-
-            <TableBody>
-              {!hasRows ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={8}
-                    className="text-center text-gray-500 py-10"
-                  >
-                    No hay registros de actas administrativas.
-                  </TableCell>
-                </TableRow>
-              ) : null}
-
-              {displayedRows.map((acta) => (
-                <TableRow
-                  key={acta.id_acta}
-                  className="hover:bg-gray-50 border-b border-gray-100"
-                >
-                  <TableCell className="font-bold">{acta.folio}</TableCell>
-                  <TableCell>
-                    {acta.unidad_negocio || acta.nombre_sucursal || acta.nombre_empresa || "-"}
-                  </TableCell>
-                  <TableCell>
-                    {acta.nombre_empleado} {acta.apellido_paterno_empleado}{" "}
-                    {acta.apellido_materno_empleado}
-                  </TableCell>
-                  <TableCell>{acta.nombre_tipo_acta}</TableCell>
-                  <TableCell>
-                    <span
-                      className={`px-3 py-1 rounded-2xl text-xs font-semibold ${
-                        acta.gravedad_tipo === "grave"
-                          ? "bg-red-200 text-red-800"
-                          : "bg-yellow-100 text-yellow-800"
-                      }`}
-                    >
-                      {acta.gravedad_tipo?.toUpperCase()}
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    {dayjs(acta.fecha_incidente).format("DD/MM/YYYY")}
-                  </TableCell>
-                  <TableCell className="text-center">
-                    <span data-estatus-acta={String(acta.estatus || "").toLowerCase()}
-                      className={`px-3 py-1 rounded-2xl text-xs font-semibold ${claseEstatus(acta.estatus)}`}>
-                      {etiquetaEstatus(acta.estatus)}
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {/*
-                  Botones estilo "Finiquitos y liquidaciones":
-                  - Ver (Eye)
-                  - Editar (Edit3)
-                  - Eliminar (Trash2)
-
-                  Relación:
-                  - UX equivalente a `src/app/panel/finiquitos-y-liquidaciones/page.jsx`
-                */}
-                    <div className="flex justify-end items-center gap-2">
-                      <button
-                        onClick={() => onEdit?.(acta)}
-                        className="p-2 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors"
-                        title="Editar"
-                      >
-                        <Pencil className="h-4 w-4 text-[#2563EB]" />
-                      </button>
-                      <button
-                        onClick={() => onView?.(acta)}
-                        className="p-2 bg-green-50 rounded-lg hover:bg-green-100 transition-colors"
-                        title="Ver"
-                      >
-                        <Eye className="h-4 w-4 text-green-600" />
-                      </button>
-                      <button
-                        onClick={() => onDelete?.(acta)}
-                        className="p-2 bg-red-50 rounded-lg hover:bg-red-100 transition-colors"
-                        title="Eliminar"
-                      >
-                        <Trash2 className="h-4 w-4 text-red-600" />
-                      </button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+    <section className={TARJETA_TABLA} aria-label="Actas administrativas" data-tabla-actas>
+      {barra}
+      <ActiveFilterChips
+        groups={[
+          { category: "Unidad de negocio", values: empresaSeleccionada, options: empresaOptions, onChange: setEmpresaSeleccionada },
+          { category: "Folio", values: folioSeleccionado, options: folioOptions, onChange: setFolioSeleccionado },
+          { category: "Empleado", values: empleadoSeleccionado, options: empleadoOptions, onChange: setEmpleadoSeleccionado },
+          { category: "Tipo", values: tipoActaSeleccionado, options: tipoActaOptions, onChange: setTipoActaSeleccionado },
+          { category: "Gravedad", values: gravedadSeleccionada, options: gravedadOptions, onChange: setGravedadSeleccionada },
+          { category: "Fecha", values: fechaSeleccionada, options: fechaOptions, onChange: setFechaSeleccionada },
+          { category: "Estado", values: estatusSeleccionado, options: estatusOptions, onChange: setEstatusSeleccionado, formatOption: etiquetaEstatus },
+        ]}
+        onClearAll={clearAllHeaderFilters}
+      />
+      <div className={DESPLAZA_TABLA}>
+        <table className="w-full border-collapse" data-tabla-actas-estandar>
+          <thead>
+            <tr className={FILA_ENCABEZADO}>
+              {th(empleadoSeleccionado, setEmpleadoSeleccionado, empleadoOptions, "Empleado", {}, TH_NOMBRE)}
+              {th(folioSeleccionado, setFolioSeleccionado, folioOptions, "Folio")}
+              {th(empresaSeleccionada, setEmpresaSeleccionada, empresaOptions, "Unidad de negocio")}
+              {th(tipoActaSeleccionado, setTipoActaSeleccionado, tipoActaOptions, "Tipo de acta")}
+              {th(gravedadSeleccionada, setGravedadSeleccionada, gravedadOptions, "Gravedad")}
+              {th(fechaSeleccionada, setFechaSeleccionada, fechaOptions, "Fecha incidente")}
+              {th(estatusSeleccionado, setEstatusSeleccionado, estatusOptions, "Estado", { formatOption: etiquetaEstatus })}
+              <th scope="col" className={TH_ACCIONES}><span className="sr-only">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {!hasRows ? (
+              <tr><td colSpan={8} className={SIN_DATOS}>No hay registros de actas administrativas.</td></tr>
+            ) : null}
+            {displayedRows.map((acta) => (
+              <tr key={acta.id_acta} data-acta={acta.id_acta} className={FILA_CLIC} onClick={() => onView?.(acta)}>
+                <td className={CELDA_NOMBRE}>{employeeLabel(acta) || <span className={VACIO}>—</span>}</td>
+                <td className="font-semibold">{acta.folio}</td>
+                <td>{acta.unidad_negocio || acta.nombre_sucursal || acta.nombre_empresa || <span className={VACIO}>—</span>}</td>
+                <td>{acta.nombre_tipo_acta}</td>
+                <td>
+                  {acta.gravedad_tipo ? (
+                    <span className={etiqueta(acta.gravedad_tipo === "grave" ? "error" : "aviso")}>{acta.gravedad_tipo?.toUpperCase()}</span>
+                  ) : <span className={VACIO}>—</span>}
+                </td>
+                <td>{dayjs(acta.fecha_incidente).format("DD/MM/YYYY")}</td>
+                <td>
+                  <span data-estatus-acta={String(acta.estatus || "").toLowerCase()} className={etiqueta(TONO_ESTATUS[String(acta.estatus || "").toLowerCase()])}>
+                    {etiquetaEstatus(acta.estatus)}
+                  </span>
+                </td>
+                <td className={CELDA_ACCIONES}>
+                  {/* Ver (detalle + PDF y cambio de estatus), Editar (página por pasos) y Eliminar (confirmación). */}
+                  <AccionesFila acciones={[
+                    { accion: "ver", onClick: () => onView?.(acta) },
+                    { accion: "editar", onClick: () => onEdit?.(acta) },
+                    { accion: "eliminar", onClick: () => onDelete?.(acta) },
+                  ]} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
-    </>
+    </section>
   );
 };
 

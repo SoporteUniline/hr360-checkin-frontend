@@ -16,13 +16,10 @@ import {
   Building2,
   CalendarCheck2,
   CalendarDays,
-  CalendarRange,
-  ChartNoAxesCombined,
   CheckCircle2,
   FileCheck2,
   FileText,
   Gift,
-  Home,
   LayoutDashboard,
   Minus,
   PartyPopper,
@@ -37,6 +34,28 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { EncabezadoPagina } from "@/components/formulario";
+import ResumenFranja from "@/components/tabla/estandar/ResumenFranja";
+import { Pestanas } from "@/components/tabla/estandar/Segmentado";
+import {
+  AccionesFila,
+  BOTON_TEXTO,
+  BotonTexto,
+  VARIANTE_TEXTO,
+} from "@/components/tabla/estandar/Acciones";
+import {
+  CELDA_ACCIONES,
+  CELDA_NOMBRE,
+  DESPLAZA_TABLA,
+  FILA,
+  FILA_ENCABEZADO,
+  SECUNDARIO,
+  TH,
+  TH_ACCIONES,
+  TH_NOMBRE,
+  VACIO,
+  etiqueta,
+} from "@/components/tabla/estandar/estilos";
 import { useAuth } from "@/context/AuthContext";
 import { fetcherWithToken, swr_config } from "@/lib/fetcher";
 import SystemMessageRenderer from "@/components/system-messages/SystemMessageRenderer";
@@ -149,7 +168,7 @@ function Delta({ current, previous, meaning = "neutral", suffix = "" }) {
     isFlat || meaning === "neutral" ? null : meaning === "up" ? isUp : !isUp;
   const styles =
     isFlat || isGood === null
-      ? "bg-slate-100 text-slate-500"
+      ? "bg-slate-100 text-slate-600"
       : isGood
       ? "bg-emerald-50 text-emerald-700"
       : "bg-rose-50 text-rose-700";
@@ -157,7 +176,7 @@ function Delta({ current, previous, meaning = "neutral", suffix = "" }) {
 
   return (
     <span
-      className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${styles}`}
+      className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[12px] font-bold tabular-nums ${styles}`}
       title="Variación contra el periodo anterior"
     >
       <Icon className="size-3" />
@@ -167,37 +186,21 @@ function Delta({ current, previous, meaning = "neutral", suffix = "" }) {
   );
 }
 
-function Section({
-  title,
-  description,
-  icon: Icon,
-  action,
-  children,
-  className = "",
-}) {
+// Sección plana del estándar (docs/homologacion.md, tableros): título 15 px negrita, descripción 13 px y el enlace
+// a la derecha; sin tarjeta ni ícono (la prop `icon` se acepta y ya no se dibuja).
+function Section({ title, description, action, children, className = "" }) {
   return (
-    <section
-      className={`overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm ${className}`}
-    >
-      <header className="flex items-start gap-3 border-b border-slate-100 px-4 py-3.5 sm:px-5">
-        {Icon && (
-          <span className="mt-0.5 grid size-8 shrink-0 place-content-center rounded-xl bg-blue-50 text-blue-600">
-            <Icon className="size-4" />
-          </span>
-        )}
+    <section className={`min-w-0 border-t border-slate-100 pt-5 ${className}`} data-seccion-dashboard>
+      <div className="flex flex-wrap items-start gap-2">
         <div className="min-w-0 flex-1">
-          <h2 className="text-sm font-semibold text-slate-900 sm:text-[15px]">
-            {title}
-          </h2>
+          <h2 className="text-[15px] font-bold text-slate-900">{title}</h2>
           {description && (
-            <p className="mt-0.5 text-[11px] leading-relaxed text-slate-400 sm:text-xs">
-              {description}
-            </p>
+            <p className="mt-1 text-[13px] text-slate-500">{description}</p>
           )}
         </div>
         {action}
-      </header>
-      <div className="p-4 sm:p-5">{children}</div>
+      </div>
+      <div className="mt-3">{children}</div>
     </section>
   );
 }
@@ -207,84 +210,52 @@ function SectionLink({ href, children }) {
   return (
     <Link
       href={href}
-      className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-blue-600 transition hover:bg-blue-50"
+      className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-[13px] font-semibold text-[#2563eb] transition hover:bg-blue-50"
     >
-      {children} <ArrowRight className="size-3" />
+      {children} <ArrowRight className="size-3.5" />
     </Link>
   );
 }
 
+// Página de tablero del estándar: fondo blanco de orilla a orilla (como la ficha) con secciones planas.
+const PAGE_CLASS =
+  "-m-5 flex min-h-[calc(100dvh-4rem)] min-w-0 flex-col gap-5 bg-white px-4 pb-8 pt-5 lg:px-10 lg:pt-7";
+
 const DASHBOARD_VIEWS = [
-  { key: "inicio", label: "Operación de hoy", icon: Home },
-  { key: "ausencias", label: "Ausencias y calendario", icon: CalendarRange },
-  { key: "kpis", label: "KPIs y análisis", icon: ChartNoAxesCombined },
+  { id: "inicio", texto: "Operación de hoy" },
+  { id: "ausencias", texto: "Ausencias y calendario" },
+  { id: "kpis", texto: "KPIs y análisis" },
 ];
 
-function DashboardViewTabs({ value, onChange }) {
+// Fila compacta de cifras (sin StatCards): etiqueta 12 px, cifra 20 px, ayuda 12 px.
+function CompactFigures({ label, items }) {
   return (
-    <div
-      role="tablist"
-      aria-label="Vistas de Inicio"
-      className="flex gap-1 overflow-x-auto border-b border-slate-200 [scrollbar-width:thin]"
+    <section
+      aria-label={label}
+      data-cifras-dashboard
+      className="flex flex-wrap gap-x-10 gap-y-3 rounded-2xl border border-gray-100 bg-white px-6 py-4 shadow-sm"
     >
-      {DASHBOARD_VIEWS.map(({ key, label, icon: Icon }) => {
-        const active = value === key;
-        return (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            aria-selected={active}
-            onClick={() => onChange(key)}
-            className={`inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3 text-xs font-semibold transition sm:px-4 ${
-              active
-                ? "border-blue-600 text-blue-700"
-                : "border-transparent text-slate-500 hover:border-blue-200 hover:text-blue-600"
-            }`}
-          >
-            <Icon className="size-4" />
-            {label}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-function AnalyticsMetric({
-  label,
-  value,
-  helper,
-  icon: Icon,
-  delta,
-  negative = false,
-}) {
-  return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-slate-400">
-          {label}
-        </p>
-        <span className="grid size-8 place-content-center rounded-xl bg-blue-50 text-blue-600">
-          <Icon className="size-4" />
-        </span>
-      </div>
-      <p className="mt-2 text-2xl font-bold text-slate-900 tabular-nums">
-        {value}
-      </p>
-      <div className="mt-1 flex flex-wrap items-center gap-2">
-        <p className="text-[10px] text-slate-400">{helper}</p>
-        {delta && (
-          <span
-            className={`text-[10px] font-semibold ${
-              negative ? "text-rose-600" : "text-emerald-600"
-            }`}
-          >
-            {delta}
-          </span>
-        )}
-      </div>
-    </div>
+      {items.map(({ label: name, value, helper, delta, negative = false }) => (
+        <div key={name} className="min-w-[140px]">
+          <p className="text-[12px] font-semibold text-slate-500">{name}</p>
+          <p className="mt-0.5 text-[20px] font-bold leading-tight text-slate-900 tabular-nums">
+            {value}
+          </p>
+          <p className="mt-0.5 text-[12px] text-slate-500">
+            {helper}
+            {delta && (
+              <span
+                className={`ml-1.5 font-semibold ${
+                  negative ? "text-rose-600" : "text-emerald-600"
+                }`}
+              >
+                {delta}
+              </span>
+            )}
+          </p>
+        </div>
+      ))}
+    </section>
   );
 }
 
@@ -311,6 +282,9 @@ function contractDeadlineLabel(days) {
   return `Vence en ${days} días`;
 }
 
+// Tabla dentro de una sección (mismas clases que las listas y la ficha).
+const CAJA_TABLA = `${DESPLAZA_TABLA} rounded-xl border border-slate-200`;
+
 function ContractExpiryBoard({ rows, available }) {
   const sorted = [...rows].sort((a, b) => {
     const daysA = getContractDays(a);
@@ -333,52 +307,40 @@ function ContractExpiryBoard({ rows, available }) {
     <Section
       title="Contratos por vencer"
       description="Prioridad operativa: vencidos, próximos vencimientos y acciones antes de que se pase una fecha."
-      icon={BriefcaseBusiness}
       action={
         <SectionLink href="/panel/contratos">Gestionar contratos</SectionLink>
       }
     >
       {available && sorted.length > 0 ? (
-        <div className="space-y-4">
-          <div className="grid grid-cols-3 gap-2">
-            <div className="rounded-xl bg-rose-50 p-3">
-              <p className="text-[9px] font-semibold uppercase tracking-wide text-rose-500">
-                Vencidos
-              </p>
-              <p className="mt-1 text-xl font-bold text-rose-700 tabular-nums">
-                {expired}
-              </p>
-            </div>
-            <div className="rounded-xl bg-amber-50 p-3">
-              <p className="text-[9px] font-semibold uppercase tracking-wide text-amber-600">
-                Próximos 7 días
-              </p>
-              <p className="mt-1 text-xl font-bold text-amber-700 tabular-nums">
-                {critical}
-              </p>
-            </div>
-            <div className="rounded-xl bg-blue-50 p-3">
-              <p className="text-[9px] font-semibold uppercase tracking-wide text-blue-500">
-                Dentro de 30 días
-              </p>
-              <p className="mt-1 text-xl font-bold text-blue-700 tabular-nums">
-                {upcoming}
-              </p>
-            </div>
-          </div>
+        <div className="space-y-3">
+          <p className="flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-slate-600">
+            <span>
+              Vencidos{" "}
+              <b className="font-bold text-rose-700 tabular-nums">{expired}</b>
+            </span>
+            <span>
+              Próximos 7 días{" "}
+              <b className="font-bold text-amber-700 tabular-nums">{critical}</b>
+            </span>
+            <span>
+              Dentro de 30 días{" "}
+              <b className="font-bold text-blue-700 tabular-nums">{upcoming}</b>
+            </span>
+          </p>
 
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[680px] text-left text-xs">
-              <thead className="bg-slate-50 text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-400">
-                <tr>
-                  <th className="px-3 py-2.5">Empleado</th>
-                  <th className="px-3 py-2.5">Contrato</th>
-                  <th className="px-3 py-2.5">Fecha de vencimiento</th>
-                  <th className="px-3 py-2.5">Urgencia</th>
-                  <th className="px-3 py-2.5 text-right">Acción</th>
+          <div className={CAJA_TABLA}>
+            <table className="w-full min-w-[680px]">
+              <thead>
+                <tr className={FILA_ENCABEZADO}>
+                  <th className={TH_NOMBRE}>Empleado</th>
+                  <th className={TH}>Departamento</th>
+                  <th className={TH}>Contrato</th>
+                  <th className={TH}>Fecha de vencimiento</th>
+                  <th className={TH}>Urgencia</th>
+                  <th className={TH_ACCIONES}>Acciones</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody>
                 {sorted.slice(0, 6).map((contract, index) => {
                   const days = getContractDays(contract);
                   const urgent = days != null && days <= 7;
@@ -388,44 +350,43 @@ function ContractExpiryBoard({ rows, available }) {
                       key={`${
                         contract.id || contract.nombre_empleado
                       }-${index}`}
-                      className="hover:bg-slate-50/70"
+                      className={FILA}
                     >
-                      <td className="px-3 py-3">
-                        <p className="font-semibold text-slate-700">
-                          {contract.nombre_empleado || "Empleado"}
-                        </p>
-                        <p className="mt-0.5 text-[10px] text-slate-400">
-                          {contract.departamento || "Sin departamento"}
-                        </p>
+                      <td className={CELDA_NOMBRE}>
+                        {contract.nombre_empleado || "Empleado"}
                       </td>
-                      <td className="px-3 py-3 text-slate-600">
+                      <td>
+                        {contract.departamento || (
+                          <span className={VACIO}>Sin departamento</span>
+                        )}
+                      </td>
+                      <td>
                         {contract.tipo_contrato || contract.tipo || "Contrato"}
                       </td>
-                      <td className="px-3 py-3 font-semibold text-slate-700 tabular-nums">
+                      <td>
                         {formatDateDMY(
                           contract.fecha_vencimiento || contract.fecha_fin,
                         )}
                       </td>
-                      <td className="px-3 py-3">
+                      <td>
                         <span
-                          className={`inline-flex rounded-full px-2 py-1 text-[10px] font-bold ${
-                            urgent
-                              ? "bg-rose-50 text-rose-700"
-                              : warning
-                              ? "bg-amber-50 text-amber-700"
-                              : "bg-blue-50 text-blue-700"
-                          }`}
+                          className={etiqueta(
+                            urgent ? "error" : warning ? "aviso" : "info",
+                          )}
                         >
                           {contractDeadlineLabel(days)}
                         </span>
                       </td>
-                      <td className="px-3 py-3 text-right">
-                        <Link
-                          href="/panel/contratos"
-                          className="inline-flex items-center gap-1 font-semibold text-blue-600 hover:text-blue-700"
-                        >
-                          Revisar <ArrowRight className="size-3" />
-                        </Link>
+                      <td className={CELDA_ACCIONES}>
+                        <AccionesFila
+                          acciones={[
+                            {
+                              accion: "ver",
+                              etiqueta: "Revisar",
+                              href: "/panel/contratos",
+                            },
+                          ]}
+                        />
                       </td>
                     </tr>
                   );
@@ -460,7 +421,6 @@ function AbsenceOverview({ rows }) {
     <Section
       title="Ausencias y próximos regresos"
       description="Quién continúa fuera, desde cuándo y qué día debe reincorporarse."
-      icon={CalendarRange}
       action={
         <SectionLink href="/panel/permisos">
           Ver calendario completo
@@ -468,53 +428,48 @@ function AbsenceOverview({ rows }) {
       }
     >
       {visible.length ? (
-        <div className="divide-y divide-slate-100">
-          {visible.map((permission, index) => {
-            const pending = isPendingPermission(permission);
-            return (
-              <div
-                key={`${permission.id_permiso || index}`}
-                className="grid gap-2 py-3 first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1.2fr)_minmax(150px,.8fr)_auto] sm:items-center"
-              >
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-semibold text-slate-700">
-                    {employeeName(permission)}
-                  </p>
-                  <p className="mt-0.5 truncate text-[10px] text-slate-400">
-                    {permission.departamento ||
-                      permission.nombre_empresa ||
-                      "Sin departamento"}
-                  </p>
-                </div>
-                <div>
-                  <span
-                    className={`inline-flex rounded-full px-2 py-1 text-[10px] font-bold ${
-                      pending
-                        ? "bg-amber-50 text-amber-700"
-                        : "bg-blue-50 text-blue-700"
-                    }`}
-                  >
-                    {permission.tipo || "Permiso"}
-                    {pending ? " · Pendiente" : " · En curso"}
-                  </span>
-                  <p className="mt-1 text-[10px] text-slate-500 tabular-nums">
-                    {formatDateDMY(permission.inicio)} →{" "}
-                    {formatDateDMY(permission.fin)}
-                  </p>
-                </div>
-                <div className="sm:text-right">
-                  <p className="text-[9px] font-semibold uppercase tracking-wide text-slate-400">
-                    Regresa
-                  </p>
-                  <p className="mt-0.5 text-xs font-bold text-blue-700 tabular-nums">
-                    {permission.regresa
-                      ? formatDateDMY(permission.regresa)
-                      : "Por confirmar"}
-                  </p>
-                </div>
-              </div>
-            );
-          })}
+        <div className={CAJA_TABLA}>
+          <table className="w-full min-w-[680px]">
+            <thead>
+              <tr className={FILA_ENCABEZADO}>
+                <th className={TH_NOMBRE}>Empleado</th>
+                <th className={TH}>Departamento</th>
+                <th className={TH}>Tipo</th>
+                <th className={TH}>Del</th>
+                <th className={TH}>Al</th>
+                <th className={TH}>Regresa</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map((permission, index) => {
+                const pending = isPendingPermission(permission);
+                return (
+                  <tr key={`${permission.id_permiso || index}`} className={FILA}>
+                    <td className={CELDA_NOMBRE}>{employeeName(permission)}</td>
+                    <td>
+                      {permission.departamento ||
+                        permission.nombre_empresa || (
+                          <span className={VACIO}>Sin departamento</span>
+                        )}
+                    </td>
+                    <td>
+                      <span className={etiqueta(pending ? "aviso" : "info")}>
+                        {permission.tipo || "Permiso"}
+                        {pending ? " · Pendiente" : " · En curso"}
+                      </span>
+                    </td>
+                    <td>{formatDateDMY(permission.inicio)}</td>
+                    <td>{formatDateDMY(permission.fin)}</td>
+                    <td className="font-semibold text-blue-700">
+                      {permission.regresa
+                        ? formatDateDMY(permission.regresa)
+                        : "Por confirmar"}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       ) : (
         <EmptyState positive>
@@ -528,10 +483,10 @@ function AbsenceOverview({ rows }) {
 function EmptyState({ children, positive = false }) {
   return (
     <div
-      className={`flex min-h-24 items-center justify-center rounded-xl border border-dashed px-4 text-center text-xs ${
+      className={`flex min-h-20 items-center justify-center rounded-xl border border-dashed px-4 text-center text-[13px] ${
         positive
           ? "border-emerald-200 bg-emerald-50/60 text-emerald-700"
-          : "border-slate-200 bg-slate-50/60 text-slate-400"
+          : "border-slate-200 bg-slate-50/60 text-slate-500"
       }`}
     >
       {positive && <CheckCircle2 className="mr-2 size-4" />}
@@ -540,77 +495,59 @@ function EmptyState({ children, positive = false }) {
   );
 }
 
-function OperationalStatusStrip({ items, value, onChange }) {
-  const tones = {
-    slate: "text-slate-700",
-    emerald: "text-emerald-700",
-    amber: "text-amber-700",
-    rose: "text-rose-700",
-    violet: "text-violet-700",
-    blue: "text-blue-700",
-  };
+// Colores de la franja (los mismos tonos que Asistencias).
+const STATUS_COLORS = {
+  present: "#22c55e",
+  late: "#f59e0b",
+  absent: "#ef4444",
+  vacation: "#8b5cf6",
+  permission: "#3b82f6",
+};
 
+// Antes: 6 tarjetas de estadísticas. Ahora la franja estándar (ResumenFranja): la plantilla es la cifra principal y
+// cada estado es un segmento que filtra la lista de abajo (clic otra vez para quitar el filtro).
+function OperationalStatusStrip({ items, value, onChange, title, comparing }) {
+  const [plantilla, ...estados] = items;
+  const ayudas = items
+    .filter((item) => item.key !== "all" && item.helperVisible)
+    .map((item) => item.helper);
   return (
-    <div className="grid auto-cols-[132px] grid-flow-col gap-2 overflow-x-auto pb-1 sm:auto-cols-auto sm:grid-flow-row sm:grid-cols-3 xl:grid-cols-6 [scrollbar-width:thin]">
-      {items.map(
-        ({ key, label, value: count, helper, icon: Icon, tone, delta }) => (
-          <button
-            key={key}
-            type="button"
-            aria-pressed={value === key}
-            onClick={() => onChange(key)}
-            className={`min-h-[86px] rounded-2xl border bg-white p-3 text-left shadow-sm transition ${
-              value === key
-                ? "border-blue-500 ring-1 ring-blue-500"
-                : "border-slate-200 hover:border-blue-200 hover:shadow-md"
-            }`}
-          >
-            <span className="flex items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-400">
-              {label}
-              <Icon className={`size-4 ${tones[tone]}`} />
-            </span>
-            <span
-              className={`mt-2 flex items-center gap-2 text-2xl font-bold leading-none tabular-nums ${tones[tone]}`}
-            >
-              {count ?? "—"}
-              {delta}
-            </span>
-            <span className="mt-1 block truncate text-[10px] text-slate-400">
-              {helper}
-            </span>
-          </button>
-        ),
+    <ResumenFranja
+      cifra={plantilla.value ?? "—"}
+      etiqueta={
+        <span className="inline-flex flex-col gap-0.5">
+          <span>{title}</span>
+          <span className="inline-flex items-center gap-1.5 font-normal text-gray-500">
+            {plantilla.label} · {plantilla.helper}
+            {plantilla.delta}
+          </span>
+        </span>
+      }
+      titulo={comparing ? "Las variaciones son contra el periodo anterior" : null}
+      segmentos={estados.map((item) => ({
+        id: item.key,
+        dato: item.key,
+        label: item.label,
+        n: item.value ?? 0,
+        color: STATUS_COLORS[item.key],
+        activo: value === item.key,
+        onClick: () => onChange(value === item.key ? "all" : item.key),
+        extra: item.delta,
+      }))}
+    >
+      {ayudas.length > 0 && (
+        <span className="text-xs text-gray-500">{ayudas.join(" · ")}</span>
       )}
-    </div>
+    </ResumenFranja>
   );
 }
 
 const PERSON_STATUS = {
-  present: {
-    label: "Presente",
-    badge: "bg-emerald-50 text-emerald-700",
-    icon: UserCheck,
-  },
-  late: {
-    label: "Tardanza",
-    badge: "bg-amber-50 text-amber-700",
-    icon: AlarmClock,
-  },
-  absent: {
-    label: "Falta",
-    badge: "bg-rose-50 text-rose-700",
-    icon: UserMinus,
-  },
-  vacation: {
-    label: "Vacaciones",
-    badge: "bg-violet-50 text-violet-700",
-    icon: CalendarDays,
-  },
-  permission: {
-    label: "Permiso",
-    badge: "bg-blue-50 text-blue-700",
-    icon: CalendarCheck2,
-  },
+  present: { label: "Presente", tono: "exito" },
+  late: { label: "Tardanza", tono: "aviso" },
+  absent: { label: "Falta", tono: "error" },
+  vacation: { label: "Vacaciones", tono: "violeta" },
+  permission: { label: "Permiso", tono: "info" },
 };
 
 function OperationalRoster({ rows, filter, expectedCount = 0 }) {
@@ -635,54 +572,45 @@ function OperationalRoster({ rows, filter, expectedCount = 0 }) {
   }
 
   return (
-    <div className="max-h-[430px] overflow-auto [scrollbar-gutter:stable]">
-      <table className="w-full min-w-[760px] text-left text-xs">
-        <thead className="sticky top-0 z-10 bg-slate-50 text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-400">
-          <tr>
-            <th className="px-3 py-2.5">Empleado</th>
-            <th className="px-3 py-2.5">Estado</th>
-            <th className="px-3 py-2.5">Entrada / inicio</th>
-            <th className="px-3 py-2.5">Salida / regreso</th>
-            <th className="px-3 py-2.5">Unidad</th>
+    <div className={`${CAJA_TABLA} max-h-[430px] overflow-y-auto`}>
+      <table className="w-full min-w-[820px]">
+        <thead>
+          <tr className={FILA_ENCABEZADO}>
+            <th className={TH_NOMBRE}>Empleado</th>
+            <th className={TH}>Departamento</th>
+            <th className={TH}>Estado</th>
+            <th className={TH}>Entrada / inicio</th>
+            <th className={TH}>Salida / regreso</th>
+            <th className={TH}>Unidad</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">
+        <tbody>
           {visibleRows.map((row, index) => {
             const status = PERSON_STATUS[row.status] || PERSON_STATUS.present;
-            const StatusIcon = status.icon;
             return (
-              <tr
-                key={`${row.key}-${index}`}
-                className="bg-white hover:bg-slate-50/70"
-              >
-                <td className="px-3 py-2.5">
-                  <p className="font-semibold text-slate-700">{row.name}</p>
-                  <p className="mt-0.5 text-[10px] text-slate-400">
-                    {row.department || "Sin departamento"}
-                  </p>
+              <tr key={`${row.key}-${index}`} className={FILA}>
+                <td className={CELDA_NOMBRE}>{row.name}</td>
+                <td>
+                  {row.department || (
+                    <span className={VACIO}>Sin departamento</span>
+                  )}
                 </td>
-                <td className="px-3 py-2.5">
-                  <span
-                    className={`inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-[10px] font-bold ${status.badge}`}
-                  >
-                    <StatusIcon className="size-3" /> {status.label}
-                  </span>
+                <td>
+                  <span className={etiqueta(status.tono)}>{status.label}</span>
                 </td>
-                <td className="px-3 py-2.5 font-semibold text-slate-700 tabular-nums">
+                <td>
                   {row.start || "—"}
-                  <span className="mt-0.5 block text-[9px] font-normal text-slate-400">
-                    {row.startLabel}
-                  </span>
+                  {row.startLabel && (
+                    <span className={SECUNDARIO}> · {row.startLabel}</span>
+                  )}
                 </td>
-                <td className="px-3 py-2.5 font-semibold text-slate-700 tabular-nums">
+                <td>
                   {row.end || "—"}
-                  <span className="mt-0.5 block text-[9px] font-normal text-slate-400">
-                    {row.endLabel}
-                  </span>
+                  {row.endLabel && (
+                    <span className={SECUNDARIO}> · {row.endLabel}</span>
+                  )}
                 </td>
-                <td className="px-3 py-2.5 text-slate-500">
-                  {row.unit || "—"}
-                </td>
+                <td>{row.unit || <span className={VACIO}>—</span>}</td>
               </tr>
             );
           })}
@@ -694,29 +622,26 @@ function OperationalRoster({ rows, filter, expectedCount = 0 }) {
 
 function AttentionCard({ item }) {
   const styles = {
-    amber: "border-amber-200 bg-amber-50/70 text-amber-700",
+    amber: "border-amber-200 bg-amber-50/70 text-amber-800",
     rose: "border-rose-200 bg-rose-50/70 text-rose-700",
-    violet: "border-violet-200 bg-violet-50/70 text-violet-700",
-    blue: "border-blue-200 bg-blue-50/70 text-blue-700",
+    violet: "border-violet-200 bg-violet-50/70 text-violet-800",
+    blue: "border-blue-200 bg-blue-50/70 text-blue-800",
   };
   const Icon = item.icon;
 
   return (
     <Link
       href={item.href}
-      className={`group flex min-h-[76px] items-center gap-3 rounded-2xl border p-3 transition hover:-translate-y-0.5 hover:shadow-md ${
+      className={`group flex items-center gap-3 rounded-xl border px-3 py-2.5 text-[13px] transition hover:shadow-sm ${
         styles[item.tone]
       }`}
     >
-      <span className="grid size-9 shrink-0 place-content-center rounded-xl bg-white/80">
-        <Icon className="size-4.5" />
-      </span>
+      <Icon className="size-4 shrink-0" />
       <div className="min-w-0 flex-1">
-        <p className="text-xl font-bold leading-none tabular-nums">
-          {item.count}
+        <p className="truncate font-semibold">
+          <span className="tabular-nums">{item.count}</span> {item.label}
         </p>
-        <p className="mt-1 truncate text-xs font-semibold">{item.label}</p>
-        <p className="truncate text-[10px] opacity-75">{item.hint}</p>
+        <p className="truncate text-[12px] opacity-80">{item.hint}</p>
       </div>
       <ArrowRight className="size-4 shrink-0 opacity-50 transition group-hover:translate-x-0.5" />
     </Link>
@@ -729,17 +654,15 @@ function HorizontalBars({ items, percent = false }) {
     : Math.max(1, ...items.map((item) => Number(item.value) || 0));
 
   return (
-    <div className="space-y-3.5">
+    <div className="space-y-3">
       {items.slice(0, 8).map((item, index) => {
         const value = Number(item.value) || 0;
         const width = clamp((value / max) * 100);
         return (
           <div key={`${item.name}-${index}`}>
-            <div className="mb-1.5 flex items-center justify-between gap-3 text-xs">
-              <span className="truncate font-medium text-slate-600">
-                {item.name}
-              </span>
-              <span className="shrink-0 font-bold text-slate-800 tabular-nums">
+            <div className="mb-1 flex items-center justify-between gap-3 text-[13px]">
+              <span className="truncate text-slate-700">{item.name}</span>
+              <span className="shrink-0 font-semibold text-slate-800 tabular-nums">
                 {value}
                 {percent ? "%" : ""}
               </span>
@@ -767,34 +690,33 @@ function IncidentRanking({ items }) {
     .slice(0, 5);
 
   return (
-    <div className="divide-y divide-slate-100">
-      {ranked.map((item, index) => (
-        <div
-          key={`${item.departamento}-${index}`}
-          className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0"
-        >
-          <span
-            className={`grid size-7 shrink-0 place-content-center rounded-lg text-[11px] font-bold ${
-              index === 0
-                ? "bg-rose-50 text-rose-600"
-                : "bg-slate-100 text-slate-500"
-            }`}
-          >
-            {index + 1}
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-semibold text-slate-700">
-              {item.departamento || item.nombre || "Sin departamento"}
-            </p>
-            <p className="mt-0.5 text-[10px] text-slate-400">
-              {item.faltas || 0} faltas · {item.tardanzas || 0} tardanzas
-            </p>
-          </div>
-          <span className="text-sm font-bold text-rose-600 tabular-nums">
-            {item.total}
-          </span>
-        </div>
-      ))}
+    <div className={CAJA_TABLA}>
+      <table className="w-full">
+        <thead>
+          <tr className={FILA_ENCABEZADO}>
+            <th className={TH}>#</th>
+            <th className={TH}>Departamento</th>
+            <th className={TH}>Faltas</th>
+            <th className={TH}>Tardanzas</th>
+            <th className={`${TH} text-right`}>Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {ranked.map((item, index) => (
+            <tr key={`${item.departamento}-${index}`} className={FILA}>
+              <td className={index === 0 ? "font-bold text-rose-600" : "text-slate-500"}>
+                {index + 1}
+              </td>
+              <td className="font-semibold text-slate-800">
+                {item.departamento || item.nombre || "Sin departamento"}
+              </td>
+              <td>{item.faltas || 0}</td>
+              <td>{item.tardanzas || 0}</td>
+              <td className="text-right font-bold text-rose-600">{item.total}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -802,52 +724,53 @@ function IncidentRanking({ items }) {
 function CompactList({ rows, type }) {
   const isDocument = type === "document";
   return (
-    <div className="divide-y divide-slate-100">
-      {rows.map((row, index) => {
-        const days = row.dias_restantes ?? row.diasRestantes;
-        return (
-          <div
-            key={`${row.id || row.nombre_empleado}-${index}`}
-            className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0"
-          >
-            <span
-              className={`grid size-8 shrink-0 place-content-center rounded-xl ${
-                days != null && days <= 7
-                  ? "bg-rose-50 text-rose-600"
-                  : "bg-amber-50 text-amber-600"
-              }`}
-            >
-              {isDocument ? (
-                <FileCheck2 className="size-4" />
-              ) : (
-                <BriefcaseBusiness className="size-4" />
-              )}
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-semibold text-slate-700">
-                {row.nombre_empleado || "Empleado"}
-              </p>
-              <p className="truncate text-[10px] text-slate-400">
-                {isDocument
-                  ? row.documento || "Documento"
-                  : row.tipo_contrato || row.tipo || "Contrato"}
-                {row.fecha_vencimiento
-                  ? ` · ${formatDateDMY(row.fecha_vencimiento)}`
-                  : ""}
-              </p>
-            </div>
-            <span
-              className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-bold ${
-                days != null && days <= 7
-                  ? "bg-rose-50 text-rose-700"
-                  : "bg-amber-50 text-amber-700"
-              }`}
-            >
-              {days == null ? row.estado || "Vigente" : `${days} días`}
-            </span>
-          </div>
-        );
-      })}
+    <div className={CAJA_TABLA}>
+      <table className="w-full min-w-[560px]">
+        <thead>
+          <tr className={FILA_ENCABEZADO}>
+            <th className={TH_NOMBRE}>Empleado</th>
+            <th className={TH}>{isDocument ? "Documento" : "Contrato"}</th>
+            <th className={TH}>Vence</th>
+            <th className={TH}>Días</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, index) => {
+            const days = row.dias_restantes ?? row.diasRestantes;
+            return (
+              <tr
+                key={`${row.id || row.nombre_empleado}-${index}`}
+                className={FILA}
+              >
+                <td className={CELDA_NOMBRE}>
+                  {row.nombre_empleado || "Empleado"}
+                </td>
+                <td>
+                  {isDocument
+                    ? row.documento || "Documento"
+                    : row.tipo_contrato || row.tipo || "Contrato"}
+                </td>
+                <td>
+                  {row.fecha_vencimiento ? (
+                    formatDateDMY(row.fecha_vencimiento)
+                  ) : (
+                    <span className={VACIO}>—</span>
+                  )}
+                </td>
+                <td>
+                  <span
+                    className={etiqueta(
+                      days != null && days <= 7 ? "error" : "aviso",
+                    )}
+                  >
+                    {days == null ? row.estado || "Vigente" : `${days} días`}
+                  </span>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -856,101 +779,81 @@ function EventList({ rows, kind }) {
   const isBirthday = kind === "birthday";
 
   return (
-    <div className="divide-y divide-slate-100">
-      {rows.map((row, index) => {
-        const originalDate = isBirthday
-          ? row.fecha_nacimiento
-          : row.fecha_ingreso;
+    <div className={CAJA_TABLA}>
+      <table className="w-full">
+        <thead>
+          <tr className={FILA_ENCABEZADO}>
+            <th className={TH}>Día</th>
+            <th className={TH}>Empleado</th>
+            <th className={TH}>{isBirthday ? "Empresa" : "Antigüedad"}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, index) => {
+            const originalDate = isBirthday
+              ? row.fecha_nacimiento
+              : row.fecha_ingreso;
 
-        const eventDate = row.fecha_evento || originalDate;
+            const eventDate = row.fecha_evento || originalDate;
 
-        const years = isBirthday
-          ? null
-          : getAnniversaryYears(originalDate, eventDate);
+            const years = isBirthday
+              ? null
+              : getAnniversaryYears(originalDate, eventDate);
 
-        const eventDay = dayjs(eventDate).format("DD");
-        const eventMonth = dayjs(eventDate)
-          .locale("es")
-          .format("MMM")
-          .replace(".", "")
-          .toUpperCase();
+            const eventDay = dayjs(eventDate).format("DD");
+            const eventMonth = dayjs(eventDate)
+              .locale("es")
+              .format("MMM")
+              .replace(".", "")
+              .toUpperCase();
 
-        return (
-          <div
-            key={`${kind}-${row.id_empleado || index}`}
-            className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0"
-          >
-            <span
-              className={`flex size-11 shrink-0 flex-col items-center justify-center rounded-xl font-bold ${
-                isBirthday
-                  ? "bg-amber-50 text-amber-700"
-                  : "bg-blue-50 text-blue-700"
-              }`}
-            >
-              <span className="text-xs leading-none">{eventDay}</span>
-              <span className="mt-0.5 text-[8px] leading-none">
-                {eventMonth}
-              </span>
-            </span>
-
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-semibold text-slate-700">
-                {row.nombre_empleado}
-              </p>
-
-              <p className="truncate text-[10px] text-slate-400">
-                {isBirthday
-                  ? row.nombre_empresa
-                  : `${years} año${years === 1 ? "" : "s"} · ${fmtDayMonthDeMX(
-                      eventDate,
-                    )}`}
-              </p>
-            </div>
-          </div>
-        );
-      })}
+            return (
+              <tr key={`${kind}-${row.id_empleado || index}`} className={FILA}>
+                <td
+                  className={`font-semibold ${
+                    isBirthday ? "text-amber-700" : "text-blue-700"
+                  }`}
+                >
+                  {eventDay} {eventMonth}
+                </td>
+                <td className="font-semibold text-slate-800">
+                  {row.nombre_empleado}
+                </td>
+                <td>
+                  {isBirthday
+                    ? row.nombre_empresa || <span className={VACIO}>—</span>
+                    : `${years} año${years === 1 ? "" : "s"} · ${fmtDayMonthDeMX(
+                        eventDate,
+                      )}`}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
   );
 }
 
 function RotationSummary({ data }) {
   const net = Number(data.plantillaNeta) || 0;
+  const cifras = [
+    { label: "Altas", value: `+${data.altas || 0}`, tone: "text-emerald-700" },
+    { label: "Bajas", value: data.bajas || 0, tone: "text-rose-700" },
+    { label: "Rotación", value: `${data.rotacionPct ?? 0}%`, tone: "text-slate-900" },
+    { label: "Plantilla neta", value: `${net >= 0 ? "+" : ""}${net}`, tone: "text-blue-700" },
+  ];
   return (
-    <div className="grid grid-cols-2 gap-2.5">
-      <div className="rounded-xl bg-emerald-50 p-3">
-        <p className="text-[10px] font-semibold uppercase text-emerald-600">
-          Altas
-        </p>
-        <p className="mt-1 text-xl font-bold text-emerald-700 tabular-nums">
-          +{data.altas || 0}
-        </p>
-      </div>
-      <div className="rounded-xl bg-rose-50 p-3">
-        <p className="text-[10px] font-semibold uppercase text-rose-600">
-          Bajas
-        </p>
-        <p className="mt-1 text-xl font-bold text-rose-700 tabular-nums">
-          {data.bajas || 0}
-        </p>
-      </div>
-      <div className="rounded-xl bg-slate-50 p-3">
-        <p className="text-[10px] font-semibold uppercase text-slate-400">
-          Rotación
-        </p>
-        <p className="mt-1 text-xl font-bold text-slate-800 tabular-nums">
-          {data.rotacionPct ?? 0}%
-        </p>
-      </div>
-      <div className="rounded-xl bg-blue-50 p-3">
-        <p className="text-[10px] font-semibold uppercase text-blue-500">
-          Plantilla neta
-        </p>
-        <p className="mt-1 text-xl font-bold text-blue-700 tabular-nums">
-          {net >= 0 ? "+" : ""}
-          {net}
-        </p>
-      </div>
-    </div>
+    <dl className="grid grid-cols-2 gap-x-8 gap-y-4">
+      {cifras.map((cifra) => (
+        <div key={cifra.label}>
+          <dt className="text-[13px] text-slate-500">{cifra.label}</dt>
+          <dd className={`mt-0.5 text-[20px] font-bold leading-tight tabular-nums ${cifra.tone}`}>
+            {cifra.value}
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -975,7 +878,7 @@ function Heatmap({ data }) {
           {days.map((day, index) => (
             <span
               key={`${day}-${index}`}
-              className="text-center text-[10px] font-semibold text-slate-400"
+              className="text-center text-[12px] font-semibold text-slate-500"
             >
               {day}
             </span>
@@ -988,7 +891,7 @@ function Heatmap({ data }) {
             style={{ gridTemplateColumns: columns }}
           >
             <span
-              className="truncate text-[11px] font-medium text-slate-600"
+              className="truncate text-[13px] text-slate-700"
               title={unit}
             >
               {unit}
@@ -998,7 +901,7 @@ function Heatmap({ data }) {
               return (
                 <span
                   key={`${rowIndex}-${columnIndex}`}
-                  className={`grid h-7 place-content-center rounded-md text-[9px] font-bold ${color(
+                  className={`grid h-7 place-content-center rounded-md text-[11px] font-bold tabular-nums ${color(
                     value,
                   )}`}
                   title={`${unit}: ${Math.round(value)}%`}
@@ -1026,18 +929,15 @@ function QuickActions() {
   // Módulos por empresa: solo accesos a lo que la empresa tiene activo (p. ej. Permisos).
   const { activos, opciones } = useModulosActivos();
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+    <div className="flex flex-wrap gap-2">
       {QUICK_ACTIONS.filter(({ href }) => (!demoCompartida || paginasDemo.has(href)) && rutaPermitida(href, activos, opciones)).map(({ href, label, icon: Icon }) => (
         <Link
           key={href}
           href={href}
-          className="group flex min-h-14 items-center gap-2.5 rounded-xl border border-slate-200 bg-white p-3 text-xs font-semibold text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
+          className={`${BOTON_TEXTO} ${VARIANTE_TEXTO.secundario}`}
         >
-          <span className="grid size-8 shrink-0 place-content-center rounded-lg bg-slate-50 text-slate-500 transition group-hover:bg-white group-hover:text-blue-600">
-            <Icon className="size-4" />
-          </span>
+          <Icon strokeWidth={1.9} className="text-[#2563eb]" />
           {label}
-          <ArrowRight className="ml-auto size-3.5 opacity-30" />
         </Link>
       ))}
     </div>
@@ -1047,13 +947,9 @@ function QuickActions() {
 function DashboardSkeleton() {
   return (
     <div className="mx-auto w-full max-w-[1480px] animate-pulse space-y-4">
+      <div className="h-16 rounded-2xl bg-slate-100" />
+      <div className="h-10 rounded-2xl bg-slate-100" />
       <div className="h-20 rounded-2xl bg-slate-100" />
-      <div className="h-24 rounded-2xl bg-slate-100" />
-      <div className="grid gap-3 sm:grid-cols-3 xl:grid-cols-6">
-        {Array.from({ length: 6 }).map((_, index) => (
-          <div key={index} className="h-24 rounded-2xl bg-slate-100" />
-        ))}
-      </div>
       <div className="h-80 rounded-2xl bg-slate-100" />
     </div>
   );
@@ -1149,12 +1045,46 @@ export default function DashboardRH() {
     ? null
     : response?.data || (response && !hasOwn(response, "ok") ? response : null);
 
+  // Encabezado estándar (EncabezadoPagina) con las vistas como Pestanas y «Actualizar» a la derecha.
+  const pageHeader = (
+    <EncabezadoPagina
+      titulo="Inicio"
+      descripcion={
+        activeView === "inicio"
+          ? "Operación diaria del personal, ausencias, regresos y contratos que requieren atención."
+          : activeView === "ausencias"
+          ? "Calendario completo de vacaciones, permisos, incapacidades y regresos."
+          : "Indicadores estadísticos de asistencia, puntualidad e incidencias."
+      }
+      acciones={
+        <>
+          <div className="max-w-full overflow-x-auto [scrollbar-width:none]">
+            <Pestanas
+              etiqueta="Vistas de Inicio"
+              opciones={DASHBOARD_VIEWS}
+              valor={activeView}
+              onElegir={changeView}
+            />
+          </div>
+          <BotonTexto
+            accion="actualizar"
+            etiqueta="Actualizar"
+            Icono={RefreshCw}
+            onClick={() => mutate()}
+            disabled={isValidating}
+            className={isValidating ? "[&_svg]:animate-spin" : ""}
+          />
+        </>
+      }
+    />
+  );
+
   if (!isAuthChecked || (isLoading && !data)) return <DashboardSkeleton />;
 
   if (error || responseFailed || !data) {
     return (
-      <div className="mx-auto w-full max-w-[1480px] space-y-4">
-        <DashboardViewTabs value={activeView} onChange={changeView} />
+      <div className={PAGE_CLASS} data-vista="dashboard" data-estilo="estandar">
+        {pageHeader}
         <DashboardFilters
           value={filters}
           onChange={updateFilters}
@@ -1168,20 +1098,19 @@ export default function DashboardRH() {
           resetCustom={activeView === "ausencias" ? monthRange : {}}
           resetCompare={activeView === "kpis"}
         />
-        <div className="rounded-2xl border border-rose-200 bg-white p-6 text-center shadow-sm">
-          <span className="mx-auto grid size-12 place-content-center rounded-2xl bg-rose-50 text-rose-600">
-            <ShieldAlert className="size-6" />
-          </span>
-          <h1 className="mt-3 text-base font-semibold text-slate-900">
+        <div className="rounded-xl border border-rose-200 bg-rose-50/40 p-6 text-center">
+          <ShieldAlert className="mx-auto size-6 text-rose-600" />
+          <h2 className="mt-2 text-[15px] font-bold text-slate-900">
             No fue posible actualizar Inicio
-          </h1>
-          <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">
+          </h2>
+          <p className="mx-auto mt-1 max-w-md text-[13px] text-slate-500">
             Revisa la conexión o restablece los filtros. La unidad de negocio
             ahora se envía con su identificador correcto.
           </p>
           <div className="mt-4 flex justify-center gap-2">
             <Button
               variant="outline"
+              className="h-9 rounded-xl text-[13px]"
               onClick={() =>
                 updateFilters({
                   preset:
@@ -1203,7 +1132,7 @@ export default function DashboardRH() {
             </Button>
             <Button
               onClick={() => mutate()}
-              className="gap-1.5 bg-blue-600 hover:bg-blue-700"
+              className="h-9 gap-1.5 rounded-xl bg-blue-600 text-[13px] hover:bg-blue-700"
             >
               <RefreshCw className="size-4" /> Reintentar
             </Button>
@@ -1387,6 +1316,7 @@ export default function DashboardRH() {
           : "Con entrada registrada",
       icon: UserCheck,
       tone: "emerald",
+      helperVisible: true,
       delta: (
         <Delta
           current={present}
@@ -1444,6 +1374,7 @@ export default function DashboardRH() {
         : "Sin pendientes",
       icon: CalendarCheck2,
       tone: "blue",
+      helperVisible: true,
       delta: (
         <Delta
           current={otherPermissions.length}
@@ -1572,47 +1503,10 @@ export default function DashboardRH() {
   }));
 
   return (
-    <main className="mx-auto w-full max-w-[1480px] space-y-4 pb-8">
+    <main className={PAGE_CLASS} data-vista="dashboard" data-estilo="estandar">
       <SystemMessageRenderer tipo="interna" contexto="dashboard" />
 
-      <header className="rounded-2xl border border-blue-100 bg-white p-4 shadow-sm sm:p-5">
-        <div className="flex items-start gap-3">
-          <span className="hidden size-11 shrink-0 place-content-center rounded-2xl bg-blue-600 text-white shadow-sm sm:grid">
-            <Home className="size-5" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
-                Inicio
-              </h1>
-              <span className="rounded-full border border-blue-100 bg-white/80 px-2 py-0.5 text-[10px] font-semibold text-blue-600">
-                ADAMIA
-              </span>
-            </div>
-            <p className="mt-1 text-xs text-slate-500 sm:text-sm">
-              {activeView === "inicio"
-                ? "Operación diaria del personal, ausencias, regresos y contratos que requieren atención."
-                : activeView === "ausencias"
-                ? "Calendario completo de vacaciones, permisos, incapacidades y regresos."
-                : "Indicadores estadísticos de asistencia, puntualidad e incidencias."}
-            </p>
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => mutate()}
-            disabled={isValidating}
-            className="shrink-0 gap-1.5 bg-white/80"
-          >
-            <RefreshCw
-              className={`size-3.5 ${isValidating ? "animate-spin" : ""}`}
-            />
-            <span className="hidden sm:inline">Actualizar</span>
-          </Button>
-        </div>
-      </header>
-
-      <DashboardViewTabs value={activeView} onChange={changeView} />
+      {pageHeader}
 
       <DashboardFilters
         value={filters}
@@ -1629,8 +1523,8 @@ export default function DashboardRH() {
       />
 
       {isValidating && (
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-blue-100 bg-blue-50 px-3 py-2 text-xs font-medium text-blue-700">
-          <RefreshCw className="size-3.5 animate-spin" />
+        <div className="flex items-center justify-center gap-2 rounded-xl border border-blue-100 bg-blue-50 px-3 py-2 text-[13px] font-medium text-blue-700">
+          <RefreshCw className="size-4 animate-spin" />
           Actualizando resultados para los filtros seleccionados…
         </div>
       )}
@@ -1645,22 +1539,23 @@ export default function DashboardRH() {
                 : "transition-opacity"
             }
           >
-            <div className="mb-2 flex items-center justify-between">
-              <h2 className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-400">
-                {showingToday
-                  ? "Estado del personal hoy"
-                  : "Estado del personal en el periodo"}
-              </h2>
-              {filters.compare !== false && hasOwn(data, "periodoAnterior") && (
-                <span className="text-[10px] text-slate-400">
-                  vs. periodo anterior
-                </span>
-              )}
-            </div>
+            <h2 className="sr-only">
+              {showingToday
+                ? "Estado del personal hoy"
+                : "Estado del personal en el periodo"}
+            </h2>
             <OperationalStatusStrip
               items={statusItems}
               value={peopleFilter}
               onChange={setPeopleFilter}
+              title={
+                showingToday
+                  ? "Estado del personal hoy"
+                  : "Estado del personal en el periodo"
+              }
+              comparing={
+                filters.compare !== false && hasOwn(data, "periodoAnterior")
+              }
             />
           </section>
 
@@ -1685,10 +1580,10 @@ export default function DashboardRH() {
             />
           </Section>
 
-          <section>
-            <div className="mb-2 flex items-center gap-2">
-              <Sparkles className="size-3.5 text-violet-500" />
-              <h2 className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-400">
+          <section className="border-t border-slate-100 pt-5">
+            <div className="mb-3 flex items-center gap-2">
+              <Sparkles className="size-4 text-violet-500" />
+              <h2 className="text-[15px] font-bold text-slate-900">
                 Requiere atención
               </h2>
             </div>
@@ -1699,15 +1594,13 @@ export default function DashboardRH() {
                 ))}
               </div>
             ) : (
-              <div className="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3 text-emerald-700">
-                <span className="grid size-9 shrink-0 place-content-center rounded-xl bg-white/80">
-                  <CheckCircle2 className="size-4.5" />
-                </span>
+              <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2.5 text-[13px] text-emerald-700">
+                <CheckCircle2 className="size-4 shrink-0" />
                 <div>
-                  <p className="text-xs font-semibold">
+                  <p className="font-semibold">
                     Sin pendientes críticos en la información disponible
                   </p>
-                  <p className="mt-0.5 text-[10px] opacity-75">
+                  <p className="mt-0.5 text-[12px] opacity-80">
                     {dataSourcesAvailable < 4
                       ? "Se muestran únicamente las fuentes integradas por el backend."
                       : "Todos los indicadores operativos están al corriente."}
@@ -1728,45 +1621,41 @@ export default function DashboardRH() {
 
       {activeView === "kpis" && (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <AnalyticsMetric
-              label="Asistencia"
-              value={
-                attendancePct != null
-                  ? `${Math.round(Number(attendancePct) * 10) / 10}%`
-                  : "—"
-              }
-              helper="Cumplimiento del periodo"
-              icon={UserCheck}
-              delta={
-                hasOwn(previousData, "asistenciaPromedioPct")
+          <CompactFigures
+            label="Indicadores del periodo"
+            items={[
+              {
+                label: "Asistencia",
+                value:
+                  attendancePct != null
+                    ? `${Math.round(Number(attendancePct) * 10) / 10}%`
+                    : "—",
+                helper: "Cumplimiento del periodo",
+                delta: hasOwn(previousData, "asistenciaPromedioPct")
                   ? "vs. periodo anterior"
-                  : null
-              }
-            />
-            <AnalyticsMetric
-              label="Puntualidad"
-              value={punctualityPct != null ? `${punctualityPct}%` : "—"}
-              helper="Entradas registradas a tiempo"
-              icon={AlarmClock}
-            />
-            <AnalyticsMetric
-              label="Ausentismo"
-              value={absenteeismPct != null ? `${absenteeismPct}%` : "—"}
-              helper={`${absent} falta${absent === 1 ? "" : "s"} en el periodo`}
-              icon={UserMinus}
-              negative={absenteeismPct > 5}
-            />
-            <AnalyticsMetric
-              label="Tardanzas"
-              value={late}
-              helper="Incidencias registradas"
-              icon={ShieldAlert}
-              negative={late > 0}
-            />
-          </div>
+                  : null,
+              },
+              {
+                label: "Puntualidad",
+                value: punctualityPct != null ? `${punctualityPct}%` : "—",
+                helper: "Entradas registradas a tiempo",
+              },
+              {
+                label: "Ausentismo",
+                value: absenteeismPct != null ? `${absenteeismPct}%` : "—",
+                helper: `${absent} falta${absent === 1 ? "" : "s"} en el periodo`,
+                negative: absenteeismPct > 5,
+              },
+              {
+                label: "Tardanzas",
+                value: late,
+                helper: "Incidencias registradas",
+                negative: late > 0,
+              },
+            ]}
+          />
 
-          <div className="grid gap-4 lg:grid-cols-3">
+          <div className="grid gap-x-8 gap-y-5 lg:grid-cols-3">
             <Section
               title="Tendencia de asistencia"
               description="Personas presentes por día; las incidencias se resumen por separado."
@@ -1821,7 +1710,7 @@ export default function DashboardRH() {
 
           {(departmentAttendance.length > 0 ||
             departmentIncidents.length > 0) && (
-            <div className="grid gap-4 lg:grid-cols-2">
+            <div className="grid gap-x-8 gap-y-5 lg:grid-cols-2">
               {departmentAttendance.length > 0 && (
                 <Section
                   title="Asistencia por departamento"
@@ -1877,7 +1766,7 @@ export default function DashboardRH() {
           )}
 
           {(headcount.length > 0 || rotationAvailable) && (
-            <div className="grid gap-4 lg:grid-cols-3">
+            <div className="grid gap-x-8 gap-y-5 lg:grid-cols-3">
               {headcount.length > 0 && (
                 <Section
                   title="Distribución de la plantilla"
@@ -1917,33 +1806,32 @@ export default function DashboardRH() {
 
       {activeView === "ausencias" && (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <AnalyticsMetric
-              label="Ausencias autorizadas"
-              value={approvedPermissions.length}
-              helper="Dentro del mes consultado"
-              icon={CalendarCheck2}
-            />
-            <AnalyticsMetric
-              label="Vacaciones"
-              value={approvedVacationPermissions.length}
-              helper="Periodos aprobados"
-              icon={CalendarDays}
-            />
-            <AnalyticsMetric
-              label="Otros permisos"
-              value={approvedOtherPermissions.length}
-              helper="Permisos e incapacidades"
-              icon={CalendarRange}
-            />
-            <AnalyticsMetric
-              label="Pendientes"
-              value={pendingPermissions.length}
-              helper="Solicitudes por resolver"
-              icon={ShieldAlert}
-              negative={pendingPermissions.length > 0}
-            />
-          </div>
+          <CompactFigures
+            label="Ausencias del mes"
+            items={[
+              {
+                label: "Ausencias autorizadas",
+                value: approvedPermissions.length,
+                helper: "Dentro del mes consultado",
+              },
+              {
+                label: "Vacaciones",
+                value: approvedVacationPermissions.length,
+                helper: "Periodos aprobados",
+              },
+              {
+                label: "Otros permisos",
+                value: approvedOtherPermissions.length,
+                helper: "Permisos e incapacidades",
+              },
+              {
+                label: "Pendientes",
+                value: pendingPermissions.length,
+                helper: "Solicitudes por resolver",
+                negative: pendingPermissions.length > 0,
+              },
+            ]}
+          />
 
           <PermisosCalendario
             desde={range.fechaInicio}
@@ -1980,7 +1868,7 @@ export default function DashboardRH() {
       )}
 
       {activeView === "inicio" && (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-x-8 gap-y-5 lg:grid-cols-2">
           <Section
             title={`Cumpleaños de ${monthLabel}`}
             description={`Celebraciones del personal durante ${monthLabel}.`}
@@ -2012,13 +1900,10 @@ export default function DashboardRH() {
       )}
 
       {activeView === "inicio" && (
-        <section>
-          <div className="mb-2 flex items-center gap-2">
-            <Sparkles className="size-3.5 text-blue-500" />
-            <h2 className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-400">
-              Accesos rápidos
-            </h2>
-          </div>
+        <section className="border-t border-slate-100 pt-5">
+          <h2 className="mb-3 text-[15px] font-bold text-slate-900">
+            Accesos rápidos
+          </h2>
           <QuickActions />
         </section>
       )}

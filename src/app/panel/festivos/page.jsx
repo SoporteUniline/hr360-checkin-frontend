@@ -3,15 +3,19 @@
 import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/Combobox";
-import { CalendarDays, Plus } from "lucide-react";
+import { Plus, RotateCcw } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import useUnidadesNegocio from "@/hooks/useUnidadesNegocio";
 import FestivosTable from "./FestivosTable";
 import FestivoFormDialog from "./FestivoFormDialog";
 import FestivoDeleteDialog from "./FestivoDeleteDialog";
 import AccesosRapidos from "@/components/AccesosRapidos";
-import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
-import { FiltrosGrid, CampoFiltro } from "@/components/filtros/CampoFiltro";
+import { EncabezadoPagina } from "@/components/formulario";
+import { BOTON_LIMPIAR, FILA_FILTROS } from "@/components/tabla/estandar/estilos";
+
+// Días festivos, ESTÁNDAR DE LISTAS ADAMIA (01/12/2026, docs/estandar-listas.md): EncabezadoPagina con «Nuevo festivo»,
+// fila de filtros sin tarjeta (Unidad de negocio y Limpiar) y la tabla (FestivosTable) con BarraTabla arriba.
+const COMBO_FILTRO = "min-w-[250px] [&_button]:h-9 [&_button]:w-full [&_button]:rounded-xl [&_button]:border-gray-200 [&_button]:font-semibold [&_button]:text-gray-700";
 
 export default function Festivos() {
   const [festivos, setFestivos] = useState([]);
@@ -37,42 +41,41 @@ export default function Festivos() {
   const key = id_empresa ? `/checador/holidays/${id_empresa}` : null;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5" data-estilo="adamia">
       <EncabezadoPagina
-        icono={CalendarDays}
         titulo="Días festivos"
-        subtitulo="Catálogo por empresa (crear, editar y eliminar)."
-        acciones={
+        descripcion="Catálogo por empresa (crear, editar y eliminar)."
+        acciones={(
           <Button
-            className="bg-brand font-semibold text-white gap-2"
+            className="rounded-xl"
+            data-accion="nuevo"
             onClick={() => {
               setEditFestivo(null);
               setOpenFormModal(true);
             }}
           >
-            <Plus className="h-4 w-4" /> Nuevo
+            <Plus aria-hidden="true" /> Nuevo festivo
           </Button>
-        }
+        )}
       />
 
-      {/* Fila de filtros homologada */}
-      <div className="rounded-xl border border-gray-200 bg-white p-4">
-        <FiltrosGrid columnas={3}>
-          <CampoFiltro etiqueta="Unidad de negocio">
-            <div className="[&_button]:h-[38px] [&_button]:w-full [&_button]:rounded-md [&_button]:border-gray-200 [&_button]:text-[13px] [&_button]:font-medium">
-              <Combobox
-                options={[
-                  { value: "all", label: "Todas las unidades de negocio" },
-                  ...unidadOptions,
-                ]}
-                value={unidadActiva}
-                onChange={(value) => setUnidadActiva(value || "all")}
-                placeholder="Seleccionar unidad de negocio"
-                emptyText="No hay unidades disponibles."
-              />
-            </div>
-          </CampoFiltro>
-        </FiltrosGrid>
+      {/* Fila de filtros (sin tarjeta). */}
+      <div role="search" aria-label="Filtros de días festivos" className={FILA_FILTROS}>
+        <div className={COMBO_FILTRO} role="group" aria-label="Unidad de negocio">
+          <Combobox
+            options={[
+              { value: "all", label: "Todas las unidades de negocio" },
+              ...unidadOptions,
+            ]}
+            value={unidadActiva}
+            onChange={(value) => setUnidadActiva(value || "all")}
+            placeholder="Seleccionar unidad de negocio"
+            emptyText="No hay unidades disponibles."
+          />
+        </div>
+        <Button variant="ghost" className={BOTON_LIMPIAR} disabled={unidadActiva === "all"} onClick={() => setUnidadActiva("all")}>
+          <RotateCcw className="mr-1.5 h-4 w-4" aria-hidden="true" /> Limpiar
+        </Button>
       </div>
 
       <FestivosTable

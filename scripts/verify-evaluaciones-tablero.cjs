@@ -150,16 +150,18 @@ function responder(p, method, body) {
 async function revisarMovil(page, nombre, ancho) {
   const r = await page.evaluate(() => {
     const doc = document.documentElement;
-    const nuevos = [...document.querySelectorAll(".ev-base-card, .ev-kpis, .ev-heat, .ev-ai-box, .ev-evidence, .ev-privacy, .ev-ai-answer, .ev-bar-row")];
-    const textos = nuevos.flatMap((n) => [...n.querySelectorAll("p, li, span, strong, small, em, button, label")]).filter((n) => n.textContent.trim() && n.offsetParent);
-    const chicos = textos.filter((n) => parseFloat(getComputedStyle(n).fontSize) < 13).map((n) => `${n.tagName}:${n.textContent.trim().slice(0, 30)}`);
-    const botones = nuevos.flatMap((n) => [...n.querySelectorAll("button")]).filter((b) => b.offsetParent);
-    const bajos = botones.filter((b) => b.getBoundingClientRect().height < 44).map((b) => b.textContent.trim().slice(0, 30));
+    // (01/12/2026, homologación) Bloques nuevos marcados con data-ev-*; el estándar pide texto ≥ 12 px (etiquetas de
+    // estado 12 px, datos 13 px) y botones de ícono de 32 px como mínimo (los de texto, 36 px).
+    const nuevos = [...document.querySelectorAll("[data-ev-tabla], [data-ev-cifras], [data-ev-calor], [data-ev-ia], [data-ev-evidencia], [data-ev-privacidad], [data-ev-barra-calificacion]")];
+    const textos = nuevos.flatMap((n) => [...n.querySelectorAll("p, li, span, strong, small, em, button, label, dt, dd")]).filter((n) => n.textContent.trim() && n.offsetParent);
+    const chicos = textos.filter((n) => parseFloat(getComputedStyle(n).fontSize) < 12).map((n) => `${n.tagName}:${n.textContent.trim().slice(0, 30)}`);
+    const botones = nuevos.flatMap((n) => [...n.querySelectorAll("button, a[title]")]).filter((b) => b.offsetParent);
+    const bajos = botones.filter((b) => b.getBoundingClientRect().height < 32).map((b) => b.textContent.trim().slice(0, 30) || b.getAttribute("aria-label"));
     return { scroll: doc.scrollWidth - doc.clientWidth, chicos, bajos };
   });
   assert.ok(r.scroll <= 1, `${nombre} @${ancho}: scroll horizontal de ${r.scroll}px`);
-  assert.deepEqual(r.chicos, [], `${nombre} @${ancho}: texto < 13px`);
-  assert.deepEqual(r.bajos, [], `${nombre} @${ancho}: botón < 44px`);
+  assert.deepEqual(r.chicos, [], `${nombre} @${ancho}: texto < 12px`);
+  assert.deepEqual(r.bajos, [], `${nombre} @${ancho}: botón < 32px`);
 }
 
 (async () => {
@@ -214,11 +216,12 @@ async function revisarMovil(page, nombre, ancho) {
       // 1. Plantillas base.
       profile = "hr";
       await ir("/plantillas", "Plantillas base listas para usar");
-      await page.locator(".ev-base-card").nth(3).waitFor();
-      assert.equal(await page.locator(".ev-base-card").count(), 4);
+      // (01/12/2026, homologación) Las plantillas base ya son filas de la tabla estándar (no tarjetas).
+      await page.locator("[data-plantilla-base]:visible").nth(3).waitFor();
+      assert.equal(await page.locator("[data-plantilla-base]:visible").count(), 4);
       await page.screenshot({ path: path.join(capturas, `plantillas-base-${ancho}.png`), fullPage: true });
       await revisarMovil(page, "plantillas", ancho);
-      await page.locator(".ev-base-card").first().getByRole("button", { name: "Usar esta plantilla" }).click();
+      await page.getByRole("button", { name: "Usar esta plantilla" }).first().click();
       await page.waitForURL(/plantillas\/8/);
       assert.ok(calls.some((c) => c.p === "/template-library/operativo/copy" && c.method === "POST"));
 

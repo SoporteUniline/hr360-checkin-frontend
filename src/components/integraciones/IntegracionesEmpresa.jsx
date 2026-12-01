@@ -3,11 +3,15 @@
 // Solo el dueño de la cuenta (la ruta es «dueno» en src/lib/permisos/permisos.mjs y el servidor responde 403 SOLO_DUENO
 // a cualquier otro). Crear (la llave se muestra una vez), listar, revocar con confirmación, bitácora reciente y enlace a
 // la documentación. Backend: /api/checador/integraciones (docs/api-integracion.md).
+// (01/12/2026, homologación: docs/homologacion.md) A todo el ancho, secciones planas (título 15 px, texto 13 px), «Crear
+// llave» y «Ver documentación» como BotonTexto (36 px), avisos en AvisoFicha y las llaves y la bitácora en tablas del
+// estándar (ListaLlaves.jsx). Las ventanas (nueva llave, llave creada, revocar) se quedan igual.
 import { useState } from "react";
-import Link from "next/link";
 import useSWR from "swr";
 import { useSnackbar } from "notistack";
-import { BookOpen, KeyRound, Plug, Plus } from "lucide-react";
+import { BookOpen, Plus } from "lucide-react";
+import { AvisoFicha } from "@/components/ficha/estandar/Ficha";
+import { BotonTexto } from "@/components/tabla/estandar/Acciones";
 import axios from "@/lib/axios";
 import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
 import { SelectorEmpresa, useEmpresaNomina } from "@/components/nomina/comun";
@@ -66,42 +70,39 @@ export default function IntegracionesEmpresa() {
   const base = urlBaseApi(process.env.NEXT_PUBLIC_RUTA_BACKEND);
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-5 p-1">
-      <EncabezadoPagina icono={Plug} titulo="Integraciones" subtitulo="Llaves de API para conectar otros sistemas a tu empresa." />
-      {/* El selector va en su propia fila: junto al título aplastaba el subtítulo en el teléfono. */}
-      {empresa.empresas.length > 1 ? <div className="flex justify-end"><SelectorEmpresa {...empresa} /></div> : null}
+    <div className="w-full space-y-5 p-1 text-[13px] text-slate-700" data-vista="integraciones">
+      <EncabezadoPagina titulo="Integraciones" subtitulo="Llaves de API para conectar otros sistemas a tu empresa."
+        acciones={empresa.empresas.length > 1 ? <SelectorEmpresa {...empresa} /> : null} />
 
-      <section aria-labelledby="int-como" className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-[1fr_auto] sm:items-center">
+      {noConfigurada ? <AvisoFicha>Las llaves de API aún no están activadas en este servidor. Avísale a soporte de ADAMIA.</AvisoFicha> : null}
+      {errorCarga ? <AvisoFicha tono="error">{errorDe(errorCarga, "No se pudieron cargar las llaves.")}</AvisoFicha> : null}
+
+      <section aria-labelledby="int-como" className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 space-y-1">
-          <h2 id="int-como" className="text-sm font-bold text-slate-900">API de ADAMIA v1</h2>
-          <p className="text-[13px] text-slate-600">
+          <h2 id="int-como" className="m-0 text-[15px] font-bold text-slate-900">API de ADAMIA v1</h2>
+          <p className="m-0 text-[13px] text-slate-600">
             Consulta, crea y actualiza empleados y consulta asistencias de <b>{nombreEmpresa || "tu empresa"}</b>. Cada llave solo ve esta empresa y solo lo que le permitas. Límite: {catalogo.data?.limite_por_minuto ?? LIMITE_POR_MINUTO} peticiones por minuto.
           </p>
           <code className="block break-all font-mono text-[13px] text-slate-500">{base}</code>
         </div>
-        <div className="flex flex-col gap-2 sm:items-end">
-          <button type="button" onClick={() => setNueva(true)} disabled={!empresa.idEmpresa || noConfigurada} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-4 text-sm font-semibold text-white hover:bg-[#1d4ed8] disabled:opacity-60">
-            <Plus className="size-4" aria-hidden="true" />Crear llave
-          </button>
-          <Link href={RUTA_DOCS} target="_blank" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50">
-            <BookOpen className="size-4" aria-hidden="true" />Ver documentación
-          </Link>
+        <div className="flex shrink-0 flex-wrap gap-2">
+          <BotonTexto Icono={BookOpen} href={RUTA_DOCS} target="_blank">Ver documentación</BotonTexto>
+          <BotonTexto variante="primario" Icono={Plus} onClick={() => setNueva(true)} disabled={!empresa.idEmpresa || noConfigurada}>Crear llave</BotonTexto>
         </div>
       </section>
 
-      {noConfigurada ? <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-[13px] text-amber-900">Las llaves de API aún no están activadas en este servidor. Avísale a soporte de ADAMIA.</p> : null}
-      {errorCarga ? <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{errorDe(errorCarga, "No se pudieron cargar las llaves.")}</p> : null}
-
-      <section aria-labelledby="int-llaves" className="space-y-2">
-        <h2 id="int-llaves" className="flex items-center gap-2 text-sm font-bold text-slate-800">
-          <KeyRound className="size-4 text-slate-500" aria-hidden="true" />Llaves {lista.length ? <span className="font-medium text-slate-500">({activas} {activas === 1 ? "activa" : "activas"})</span> : null}
+      <section aria-labelledby="int-llaves" className="space-y-3 border-t border-slate-100 pt-5">
+        <h2 id="int-llaves" className="m-0 text-[15px] font-bold text-slate-900">
+          Llaves {lista.length ? <span className="font-normal text-slate-500">({activas} {activas === 1 ? "activa" : "activas"})</span> : null}
         </h2>
-        {llaves.isLoading || (!llaves.data && !llaves.error) ? <p role="status" className="text-[13px] text-slate-500">Cargando llaves…</p> : <ListaLlaves llaves={lista} alRevocar={setRevocar} />}
+        {llaves.isLoading || (!llaves.data && !llaves.error) ? <p role="status" className="m-0 text-[13px] text-slate-500">Cargando llaves…</p> : <ListaLlaves llaves={lista} alRevocar={setRevocar} />}
       </section>
 
-      <section aria-labelledby="int-bitacora" className="space-y-2">
-        <h2 id="int-bitacora" className="text-sm font-bold text-slate-800">Uso reciente</h2>
-        <p className="text-[13px] text-slate-500">Últimas 30 peticiones. Se guarda método, ruta, resultado y tiempo; nunca los datos enviados. Se conserva {catalogo.data?.retencion_bitacora_dias ?? 90} días.</p>
+      <section aria-labelledby="int-bitacora" className="space-y-3 border-t border-slate-100 pt-5">
+        <div>
+          <h2 id="int-bitacora" className="m-0 text-[15px] font-bold text-slate-900">Uso reciente</h2>
+          <p className="m-0 mt-1 text-[13px] text-slate-500">Últimas 30 peticiones. Se guarda método, ruta, resultado y tiempo; nunca los datos enviados. Se conserva {catalogo.data?.retencion_bitacora_dias ?? 90} días.</p>
+        </div>
         <Bitacora filas={bitacora.data?.data ?? []} cargando={bitacora.isLoading} />
       </section>
 

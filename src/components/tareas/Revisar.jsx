@@ -14,6 +14,8 @@ import { Avatar, FotoSegura, botonSecundario, campo, colorCalificacion, fechaDia
 
 const get = (url) => axios.get(url).then((r) => r.data);
 
+// (01/12/2026) Homologado en parte (docs/homologacion.md): texto de 13 px, título 15 px en 700 y sin pesos 800. La lista
+// «Por revisar» con su panel de revisión se queda como estaba (escoger y revisar a la vez).
 function Panel({ idEnvio, alTerminar }) {
   const { persona, hoy, revisarEnvio } = useTareas();
   const { data, error } = useSWR(`/checador/tareas/envios/${idEnvio}`, get);
@@ -30,8 +32,8 @@ function Panel({ idEnvio, alTerminar }) {
   const [abierta, setAbierta] = useState(null);
   const [comentario, setComentario] = useState("");
   const [enviando, setEnviando] = useState(false);
-  if (error) return <p role="alert" className="text-sm text-red-700">No se pudo abrir este checklist.</p>;
-  if (!envio) return <p role="status" className="text-sm text-slate-500">Abriendo…</p>;
+  if (error) return <p role="alert" className="text-[13px] text-red-700">No se pudo abrir este checklist.</p>;
+  if (!envio) return <p role="status" className="text-[13px] text-slate-500">Abriendo…</p>;
   const { finales, cambios } = aplicarCorrecciones(preguntas, base, correcciones);
   const calif = calificarRespuestas(preguntas, finales);
   const p = persona(envio.id_empleado) ?? { nombre: "", ini: "?" };
@@ -47,11 +49,11 @@ function Panel({ idEnvio, alTerminar }) {
       <div className="flex flex-wrap items-start gap-3">
         <Avatar persona={p} tam="size-10" />
         <div className="min-w-0 flex-1">
-          <h3 className="text-lg font-extrabold text-[#080d36]">{envio.checklist_nombre ?? "Checklist"}{p.sucursal ? ` · ${p.sucursal}` : ""}</h3>
+          <h3 className="text-[15px] font-bold text-slate-900">{envio.checklist_nombre ?? "Checklist"}{p.sucursal ? ` · ${p.sucursal}` : ""}</h3>
           <p className="text-[13px] text-slate-600">Lo envió <b>{p.nombre}</b> {fechaDia(envio.fecha, hoy).toLowerCase()} {envio.a_tiempo ? <span className="font-semibold text-green-700">(a tiempo)</span> : <span className="font-semibold text-amber-700">(tarde)</span>}</p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-center">
-          <p className={`text-2xl font-extrabold tabular-nums ${colorCalificacion(calif)}`} data-calificacion>{calif ?? "—"}%</p>
+          <p className={`text-[20px] font-bold tabular-nums ${colorCalificacion(calif)}`} data-calificacion>{calif ?? "—"}%</p>
           <p className="text-[11.5px] text-slate-500">{cambios.length ? <>con tus correcciones · <s>{envio.calificacion_persona}%</s></> : "calificación"}</p>
         </div>
       </div>
@@ -65,13 +67,13 @@ function Panel({ idEnvio, alTerminar }) {
           return (
             <li key={pg.id} className={`space-y-2 px-3.5 py-3 ${puntaje != null && puntaje < 100 ? "bg-red-50/50" : ""}`}>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                <span className="flex min-w-0 flex-[1_1_240px] items-center gap-2 text-sm">
+                <span className="flex min-w-0 flex-[1_1_240px] items-center gap-2 text-[13px]">
                   <IconoTipo tipo={pg.tipo} className="size-4 shrink-0 text-slate-400" />
                   <span className="font-medium">{i + 1}. {pg.texto}</span>
                   {esCalificable(pg) ? <span className="text-[11px] font-semibold text-slate-400">peso {pg.peso}</span> : null}
                 </span>
-                <span className="text-sm">
-                  {cambio ? <><s className="text-slate-400">{cambio.antes}</s> → <b className="text-[#080d36]">{cambio.despues}</b></> : <b className="text-[#080d36]">{pg.tipo === "foto" || pg.tipo === "firma" ? (llave ? "" : "Sin contestar") : textoRespuesta(pg, rBase)}</b>}
+                <span className="text-[13px]">
+                  {cambio ? <><s className="text-slate-400">{cambio.antes}</s> → <b className="text-slate-900">{cambio.despues}</b></> : <b className="text-slate-900">{pg.tipo === "foto" || pg.tipo === "firma" ? (llave ? "" : "Sin contestar") : textoRespuesta(pg, rBase)}</b>}
                 </span>
                 {llave ? <FotoSegura llave={llave} alt={pg.tipo === "firma" ? `Firma: ${pg.texto}` : `Foto: ${pg.texto}`} className={pg.tipo === "firma" ? "h-12 rounded-md border border-slate-200 bg-white object-contain" : "h-12 w-16 rounded-md object-cover"} /> : null}
                 {esCalificable(pg) ? <ChipPuntaje valor={puntaje} /> : null}
@@ -91,7 +93,7 @@ function Panel({ idEnvio, alTerminar }) {
             </li>
           );
         })}
-        {envio.nota ? <li className="bg-slate-50 px-3.5 py-2.5 text-sm"><b>Nota de {nombre}:</b> {envio.nota}</li> : null}
+        {envio.nota ? <li className="bg-slate-50 px-3.5 py-2.5 text-[13px]"><b>Nota de {nombre}:</b> {envio.nota}</li> : null}
       </ol>
 
       <label className="block text-[12.5px] font-semibold text-slate-700">Comentario para {nombre} (obligatorio si lo regresas)
@@ -99,7 +101,7 @@ function Panel({ idEnvio, alTerminar }) {
       </label>
       <div className="flex flex-wrap justify-end gap-2">
         <button type="button" className={botonSecundario} disabled={!comentario.trim() || enviando} onClick={() => revisar(false)}>Regresar para corregir</button>
-        <button type="button" disabled={enviando} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-green-600 px-4 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-50" onClick={() => revisar(true)}><Check className="size-4" /> {enviando ? "Guardando…" : `Aprobar con ${calif ?? 0}%`}</button>
+        <button type="button" disabled={enviando} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-green-600 px-4 text-[13px] font-semibold text-white hover:bg-green-700 disabled:opacity-50" onClick={() => revisar(true)}><Check className="size-4" /> {enviando ? "Guardando…" : `Aprobar con ${calif ?? 0}%`}</button>
       </div>
     </div>
   );
@@ -113,10 +115,10 @@ export default function Revisar({ alCambiar }) {
   const [elegido, setElegido] = useState(null);
   const [aviso, setAviso] = useState("");
   const actual = pendientes.find((e) => e.id === elegido) ?? pendientes[0];
-  const avisoEl = aviso ? <p role="status" className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">{aviso}</p> : null;
-  if (isLoading) return <p role="status" className="text-sm text-slate-500">Cargando…</p>;
+  const avisoEl = aviso ? <p role="status" className="rounded-lg bg-green-50 px-3 py-2 text-[13px] text-green-800">{aviso}</p> : null;
+  if (isLoading) return <p role="status" className="text-[13px] text-slate-500">Cargando…</p>;
   if (!pendientes.length) return (
-    <div className="space-y-3">{avisoEl}<div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center"><p className="font-semibold">No hay checklists por revisar</p><p className="text-sm text-slate-500">Cuando alguien envíe uno, aparece aquí.</p></div></div>
+    <div className="space-y-3">{avisoEl}<div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center"><p className="font-semibold">No hay checklists por revisar</p><p className="text-[13px] text-slate-500">Cuando alguien envíe uno, aparece aquí.</p></div></div>
   );
   return (
     <div className="space-y-3">
@@ -129,10 +131,10 @@ export default function Revisar({ alCambiar }) {
                 className={`flex w-full items-center gap-2.5 rounded-xl border bg-white p-3 text-left ${e.id === actual?.id ? "border-brand ring-2 ring-blue-100" : "border-slate-200 hover:border-blue-300"}`}>
                 <Avatar persona={persona(e.id_empleado) ?? { nombre: e.persona, ini: "?" }} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13.5px] font-semibold">{e.checklist}</span>
+                  <span className="block truncate text-[13px] font-semibold">{e.checklist}</span>
                   <span className="block text-[12px] text-slate-500">{e.persona} · {fechaDia(e.fecha, hoy)}{e.a_tiempo ? "" : " · tarde"}</span>
                 </span>
-                <span className={`text-sm font-bold tabular-nums ${colorCalificacion(e.calificacion)}`}>{e.calificacion}%</span>
+                <span className={`text-[13px] font-bold tabular-nums ${colorCalificacion(e.calificacion)}`}>{e.calificacion}%</span>
               </button>
             </li>
           ))}

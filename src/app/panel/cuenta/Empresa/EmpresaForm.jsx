@@ -3,6 +3,8 @@
 // Pestaña «Mi empresa»: a la izquierda el logo (y lo que la página ponga en `lateral`, como el
 // acceso a Módulos); a la derecha los datos en secciones: datos generales, contacto, redes sociales y registro automático
 // de asistencias, con barra «Sin cambios» / «Guardar». Mismos campos y mismo guardado: PUT /empresas/:id.
+// (01/12/2026, homologación: docs/estandar-editar.md) Secciones planas, campos de 36 px y 13 px (también el giro y la zona
+// horaria), el interruptor sin caja gris y la barra de guardar pegada abajo.
 import React, { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import {
@@ -14,7 +16,6 @@ import {
 } from "@/components/ui/form";
 import { useSnackbar } from "notistack";
 import axios from "axios";
-import { Building2, ImageIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/context/AuthContext";
 import useSWR, { mutate } from "swr";
@@ -149,9 +150,9 @@ export default function EmpresaForm({ idEmpresa, lateral = null }) {
   };
 
   return (
-    <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">
-      <div className="min-w-0 space-y-5">
-        <Tarjeta titulo="Logo" descripcion="La imagen de tu empresa." icono={ImageIcon}>
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-10">
+      <div className="min-w-0 space-y-6">
+        <Tarjeta titulo="Logo" descripcion="La imagen de tu empresa.">
           <ImageEmpresa empresa={data} />
         </Tarjeta>
         {lateral}
@@ -162,7 +163,6 @@ export default function EmpresaForm({ idEmpresa, lateral = null }) {
           <Tarjeta
             titulo="Información de la empresa"
             descripcion="Datos generales, contacto y preferencias."
-            icono={Building2}
             // Formulario largo: en escritorio «Guardar» también arriba, sin tener que bajar (como la ficha del empleado).
             acciones={<div className="hidden md:block"><BarraGuardar arriba hayCambios={hayCambios} guardando={formState.isSubmitting} /></div>}
             pie={<BarraGuardar hayCambios={hayCambios} guardando={formState.isSubmitting} />}
@@ -202,8 +202,9 @@ export default function EmpresaForm({ idEmpresa, lateral = null }) {
 
                   <FormItem>
                     <FormLabel className={claseEtiqueta} htmlFor="giro_autocomplete">Giro</FormLabel>
-                    {/* 44 px en teléfono también para el selector de giro (react-select). */}
-                    <div className="[&_[class*=-control]]:min-h-11 sm:[&_[class*=-control]]:min-h-10">
+                    {/* Selector de giro (react-select) de 36 px, como los demás campos. data-compacto: la caja (control) mide 36 px; el
+                        <input> de adentro de react-select es más bajo y no es el objetivo (scripts/lib/reglasDiseno.mjs). */}
+                    <div data-compacto className="text-[13px] [&_[class*=-control]]:min-h-9 [&_[class*=-control]]:rounded-xl [&_[class*=-control]]:border-slate-200">
                       <AutocompleteInput
                         form={form}
                         name="giro"
@@ -228,7 +229,7 @@ export default function EmpresaForm({ idEmpresa, lateral = null }) {
                         form.clearErrors("zona_horaria");
                       }}
                       disabled={loading}
-                      className="min-h-11 bg-white font-normal sm:min-h-10"
+                      className="h-9 min-h-9 rounded-xl border-slate-200 bg-white px-3 text-[13px] font-normal shadow-none"
                     />
                     <FormMessage>{formState.errors.zona_horaria?.message}</FormMessage>
                   </FormItem>
@@ -322,7 +323,7 @@ export default function EmpresaForm({ idEmpresa, lateral = null }) {
               </Grupo>
 
               <Grupo titulo="Registro automático de asistencias">
-                <div className="flex items-start gap-3 rounded-lg border border-slate-200 bg-slate-50/60 p-4">
+                <div className="flex items-start gap-3">
                   <Switch
                     id="cron_asistencias_activo"
                     checked={!!cronActivo}
@@ -337,14 +338,14 @@ export default function EmpresaForm({ idEmpresa, lateral = null }) {
                   <div className="flex min-w-0 flex-col gap-1">
                     <label
                       htmlFor="cron_asistencias_activo"
-                      className="cursor-pointer select-none text-sm font-semibold text-[#080d36]"
+                      className="cursor-pointer select-none text-[13px] font-semibold text-slate-900"
                     >
                       {cronActivo ? "Activo" : "Inactivo"}
                     </label>
-                    <p className="text-[12.5px] leading-relaxed text-slate-600">
+                    <p className="m-0 text-[13px] leading-relaxed text-slate-600">
                       Cuando está <strong>activo</strong>, el sistema genera y cierra automáticamente los registros de asistencia cada día para todos los empleados de esta empresa.
                     </p>
-                    <p className="text-[12.5px] font-medium leading-relaxed text-amber-700">
+                    <p className="m-0 text-[13px] font-medium leading-relaxed text-amber-700">
                       Desactívalo mientras das de alta a tus empleados y vuelve a activarlo cuando estés listo para comenzar el registro diario.
                     </p>
                   </div>

@@ -7,29 +7,14 @@ import { useAuth } from "@/context/AuthContext";
 import usePanelEmpleadoData from "@/hooks/usePanelEmpleadoData";
 import usePanelEmpleadoDetalle from "@/hooks/usePanelEmpleadoDetalle";
 import { Input } from "@/components/ui/input";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import ErrorPage from "@/components/ErrorPage";
 import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
-import {
-  Users,
-  FileText,
-  Calendar,
-  Clock,
-  Briefcase,
-  Plane,
-  Search,
-  Loader2,
-  Menu,
-  FolderOpen,
-  UserCircle2,
-  Pencil,
-  ReceiptText,
-  FileWarning,
-  Gift,
-} from "lucide-react";
-import { EstadoBadge } from "@/lib/estados";
+import { Users, Search, Loader2, Menu, UserCircle2 } from "lucide-react";
+import { EncabezadoFicha, FranjaDatos, PestanasFicha } from "@/components/ficha/estandar/Ficha";
+import { BotonTexto } from "@/components/tabla/estandar/Acciones";
+import { tonoEstadoEmpleado } from "@/lib/empleado/detalleEmpleado.mjs";
 import {
   Sheet,
   SheetContent,
@@ -57,10 +42,13 @@ import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import useUnidadesNegocio from "@/hooks/useUnidadesNegocio";
 import { useModulosActivos } from "@/components/modulos/useModulos";
 
-// Estilo homologado de los triggers de tabs (Adamia): texto gris → azul activo,
-// subrayado azul de 2px solo en el tab activo, sin fondos ni sombras.
-const TAB_TRIGGER_CLASS =
-  "rounded-none border-0 border-b-2 border-transparent bg-transparent px-3 py-2.5 text-[12.5px] font-semibold text-slate-500 shadow-none data-[state=active]:border-brand data-[state=active]:bg-transparent data-[state=active]:text-brand data-[state=active]:shadow-none";
+// (01/12/2026, homologación) Detalle de la persona con el estándar de fichas (docs/estandar-fichas.md):
+// EncabezadoFicha → FranjaDatos → PestanasFicha (subrayado) y el contenido de cada pestaña, sin tarjeta alrededor.
+// Mismo tono de estado que la ficha de empleado (empleados/[id]/DetalleEmpleado.jsx).
+const tonoEstado = (estado) => {
+  const t = tonoEstadoEmpleado(estado);
+  return t === "error" ? "neutro" : t;
+};
 
 /**
  * Página principal del Panel de Empleados
@@ -223,8 +211,24 @@ export default function PanelEmpleadoPage() {
   const idEmpleadoActual =
     datosEmpleado?.informacion_general?.id_empleado || empleadoSeleccionado;
 
+  // Pestañas (las mismas de antes; Vacaciones, Finiquitos y Aguinaldos según el módulo activo).
+  const pestanas = [
+    { id: "general", texto: "General" },
+    { id: "permisos", texto: "Permisos" },
+    { id: "asistencias", texto: "Asistencias" },
+    { id: "entradas", texto: "Entradas/Salidas" },
+    { id: "contratos", texto: "Contratos" },
+    conModulo("vacaciones") ? { id: "vacaciones", texto: "Vacaciones" } : null,
+    { id: "documentos", texto: "Documentos" },
+    conModulo("nomina") ? { id: "finiquitos", texto: "Finiquitos" } : null,
+    { id: "actas", texto: "Actas" },
+    conModulo("nomina") ? { id: "aguinaldos", texto: "Aguinaldos" } : null,
+    { id: "activos", texto: "Activos asignados" },
+    { id: "uniformes", texto: "Uniformes entregados" },
+  ].filter(Boolean);
+
   return (
-    <div className="flex h-[calc(100vh-4rem)] flex-col bg-slate-50">
+    <div className="flex h-[calc(100vh-4rem)] flex-col bg-white" data-vista="panel-empleado" data-estilo="estandar">
       {/* Encabezado estándar Adamia; el hamburger móvil vive en `acciones` */}
       <div className="px-3 pt-3 sm:px-4 sm:pt-4 lg:px-6">
         <EncabezadoPagina
@@ -242,6 +246,8 @@ export default function PanelEmpleadoPage() {
                   variant="outline"
                   size="icon"
                   className="h-8 w-8 lg:hidden"
+                  aria-label="Lista de empleados"
+                  data-tamano="icon"
                 >
                   <Menu className="h-4 w-4" />
                 </Button>
@@ -301,12 +307,12 @@ export default function PanelEmpleadoPage() {
         </aside>
 
         {/* Contenido principal */}
-        <div className="flex-1 overflow-y-auto p-3 sm:p-4 lg:p-6 lg:pt-4">
+        <div className="min-w-0 flex-1 overflow-y-auto px-4 pb-8 pt-5 lg:px-8">
           {isLoadingDetalle ? (
             <div className="flex h-full items-center justify-center">
               <div className="flex flex-col items-center gap-4">
-                <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                <p className="text-sm text-muted-foreground">
+                <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                <p className="text-[13px] text-slate-500">
                   Cargando información...
                 </p>
               </div>
@@ -314,223 +320,94 @@ export default function PanelEmpleadoPage() {
           ) : !datosEmpleado ? (
             <div className="flex h-full flex-col items-center justify-center text-center">
               <Users className="mb-3 h-10 w-10 text-gray-300" />
-              <h3 className="mb-1 text-sm font-bold text-slate-900">
+              <h3 className="mb-1 text-[15px] font-bold text-slate-900">
                 Selecciona un empleado
               </h3>
-              <p className="text-sm text-slate-500">
+              <p className="text-[13px] text-slate-500">
                 Elige un empleado del directorio para ver su expediente completo
               </p>
             </div>
           ) : (
             <>
-              {/* Header del empleado */}
-              <div className="mb-4 rounded-[10px] border border-slate-200 bg-white p-4">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-                  <div className="flex min-w-0 flex-1 items-center gap-3">
-                    {/* Avatar: foto real si existe, si no iniciales */}
-                    {fotoUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={fotoUrl}
-                        alt={
-                          datosEmpleado.informacion_general?.nombre_completo ||
-                          "Empleado"
-                        }
-                        className="h-14 w-14 flex-shrink-0 rounded-full object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-full bg-brand text-lg font-bold text-white">
-                        {obtenerIniciales(
-                          datosEmpleado.informacion_general?.nombre_completo
-                        )}
-                      </div>
-                    )}
-                    {/* Nombre y meta */}
-                    <div className="min-w-0">
-                      <h2 className="truncate text-lg font-extrabold tracking-tight text-slate-900">
-                        {datosEmpleado.informacion_general?.nombre_completo}
-                      </h2>
-                      <p className="truncate text-[12.5px] text-slate-500">
-                        {datosEmpleado.informacion_general?.puesto ||
-                          "Sin asignar"}{" "}
-                        ·{" "}
-                        {datosEmpleado.informacion_general?.empresa ||
-                          "Sin empresa"}
-                      </p>
-                    </div>
-                  </div>
-                  {/* Quick facts */}
-                  <div className="flex flex-shrink-0 items-center gap-5 sm:gap-6">
-                    <div>
-                      <div className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
-                        Núm
-                      </div>
-                      <div className="text-[12.5px] font-semibold text-slate-900">
-                        EMP-
-                        {String(
-                          datosEmpleado.informacion_general?.id_empleado || 0
-                        ).padStart(3, "0")}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
-                        Ingreso
-                      </div>
-                      <div className="text-[12.5px] font-semibold text-slate-900">
-                        {formatearFecha(
-                          datosEmpleado.informacion_general?.fecha_ingreso
-                        )}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
-                        Estado
-                      </div>
-                      <EstadoBadge
-                        estado={estadoEmpleado || "N/A"}
-                        className="text-[10.5px]"
-                      />
-                    </div>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="gap-1.5"
+              {/* Encabezado de la persona (estándar de fichas): nombre, estado, puesto y Editar; datos clave en franja */}
+              <div className="space-y-5" data-ficha-panel-empleado>
+                <EncabezadoFicha
+                  titulo={datosEmpleado.informacion_general?.nombre_completo}
+                  subtitulo={`${datosEmpleado.informacion_general?.puesto || "Sin asignar"} · ${datosEmpleado.informacion_general?.empresa || "Sin empresa"}`}
+                  foto={fotoUrl}
+                  iniciales={obtenerIniciales(datosEmpleado.informacion_general?.nombre_completo)}
+                  estado={{ texto: estadoEmpleado || "N/A", tono: tonoEstado(estadoEmpleado) }}
+                  acciones={
+                    <BotonTexto
+                      accion="editar"
+                      variante="primario"
+                      data-accion="editar"
                       onClick={() =>
                         router.push(
                           `/panel/empleados?id=${idEmpleadoActual}&modo=editar`
                         )
                       }
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                      Editar
-                    </Button>
-                  </div>
-                </div>
-              </div>
+                    />
+                  }
+                />
+                <FranjaDatos
+                  datos={[
+                    {
+                      etiqueta: "Núm",
+                      valor: `EMP-${String(datosEmpleado.informacion_general?.id_empleado || 0).padStart(3, "0")}`,
+                      destacado: true,
+                    },
+                    {
+                      etiqueta: "Ingreso",
+                      valor: formatearFecha(datosEmpleado.informacion_general?.fecha_ingreso),
+                    },
+                    {
+                      etiqueta: "Puesto",
+                      valor: datosEmpleado.informacion_general?.puesto || "Sin asignar",
+                    },
+                    {
+                      etiqueta: "Empresa",
+                      valor: datosEmpleado.informacion_general?.empresa || "Sin empresa",
+                    },
+                  ]}
+                />
 
-              {/* Tabs */}
-              <div className="rounded-[10px] border border-slate-200 bg-white">
-                <Tabs value={tabActivo} onValueChange={setTabActivo}>
-                  <div className="overflow-x-auto rounded-t-[10px] border-b border-slate-200 bg-white">
-                    <TabsList className="h-auto min-w-max rounded-none bg-transparent p-0">
-                      <TabsTrigger
-                        value="general"
-                        className={TAB_TRIGGER_CLASS}
-                      >
-                        <FileText className="mr-1.5 h-3.5 w-3.5 flex-shrink-0" />
-                        General
-                      </TabsTrigger>
-                      <TabsTrigger
-                        value="permisos"
-                        className={TAB_TRIGGER_CLASS}
-                      >
-                        <Calendar className="mr-1.5 h-3.5 w-3.5 flex-shrink-0" />
-                        Permisos
-                      </TabsTrigger>
-                      <TabsTrigger
-                        value="asistencias"
-                        className={TAB_TRIGGER_CLASS}
-                      >
-                        <Calendar className="mr-1.5 h-3.5 w-3.5 flex-shrink-0" />
-                        Asistencias
-                      </TabsTrigger>
-                      <TabsTrigger
-                        value="entradas"
-                        className={TAB_TRIGGER_CLASS}
-                      >
-                        <Clock className="mr-1.5 h-3.5 w-3.5 flex-shrink-0" />
-                        Entradas/Salidas
-                      </TabsTrigger>
-                      <TabsTrigger
-                        value="contratos"
-                        className={TAB_TRIGGER_CLASS}
-                      >
-                        <Briefcase className="mr-1.5 h-3.5 w-3.5 flex-shrink-0" />
-                        Contratos
-                      </TabsTrigger>
-                      {conModulo("vacaciones") && (
-                      <TabsTrigger
-                        value="vacaciones"
-                        className={TAB_TRIGGER_CLASS}
-                      >
-                        <Plane className="mr-1.5 h-3.5 w-3.5 flex-shrink-0" />
-                        Vacaciones
-                      </TabsTrigger>
-                      )}
-                      <TabsTrigger
-                        value="documentos"
-                        className={TAB_TRIGGER_CLASS}
-                      >
-                        <FolderOpen className="mr-1.5 h-3.5 w-3.5 flex-shrink-0" />
-                        Documentos
-                      </TabsTrigger>
+                {/* Pestañas (subrayado, como la ficha de empleado) */}
+                <PestanasFicha
+                  pestanas={pestanas}
+                  valor={tabActivo}
+                  onElegir={setTabActivo}
+                  etiqueta="Secciones del empleado"
+                />
 
-                      {conModulo("nomina") && (
-                      <TabsTrigger
-                        value="finiquitos"
-                        className={TAB_TRIGGER_CLASS}
-                      >
-                        <ReceiptText className="mr-1.5 h-3.5 w-3.5 flex-shrink-0" />
-                        Finiquitos
-                      </TabsTrigger>
-                      )}
-
-                      <TabsTrigger value="actas" className={TAB_TRIGGER_CLASS}>
-                        <FileWarning className="mr-1.5 h-3.5 w-3.5 flex-shrink-0" />
-                        Actas
-                      </TabsTrigger>
-
-                      {conModulo("nomina") && (
-                      <TabsTrigger
-                        value="aguinaldos"
-                        className={TAB_TRIGGER_CLASS}
-                      >
-                        <Gift className="mr-1.5 h-3.5 w-3.5 flex-shrink-0" />
-                        Aguinaldos
-                      </TabsTrigger>
-                      )}
-                      <TabsTrigger
-                        value="activos"
-                        className={TAB_TRIGGER_CLASS}
-                      >
-                        Activos asignados
-                      </TabsTrigger>
-                      <TabsTrigger
-                        value="uniformes"
-                        className={TAB_TRIGGER_CLASS}
-                      >
-                        Uniformes entregados
-                      </TabsTrigger>
-                    </TabsList>
-                  </div>
-
-                  <div className="p-3 sm:p-4 lg:p-5">
-                    <TabsContent value="activos" className="mt-0">
-                      <ExpedienteResources
-                        key={`activos-${idEmpleadoActual}`}
-                        employee={{
-                          ...datosEmpleado?.informacion_general,
-                          id_empleado: idEmpleadoActual,
-                        }}
-                        companyId={empleadoActual?.id_empresa || idEmpresa}
-                        type="asset"
-                      />
-                    </TabsContent>
-                    <TabsContent value="uniformes" className="mt-0">
-                      <ExpedienteResources
-                        key={`uniformes-${idEmpleadoActual}`}
-                        employee={{
-                          ...datosEmpleado?.informacion_general,
-                          id_empleado: idEmpleadoActual,
-                        }}
-                        companyId={empleadoActual?.id_empresa || idEmpresa}
-                        type="uniform"
-                      />
-                    </TabsContent>
-                    <TabsContent value="general" className="mt-0">
-                      <PanelEmpleadoGeneral datosEmpleado={datosEmpleado} />
-                    </TabsContent>
-                    <TabsContent value="permisos" className="mt-0">
+                <div className="min-w-0" data-pestana-contenido={tabActivo}>
+                  {tabActivo === "activos" && (
+                    <ExpedienteResources
+                      key={`activos-${idEmpleadoActual}`}
+                      employee={{
+                        ...datosEmpleado?.informacion_general,
+                        id_empleado: idEmpleadoActual,
+                      }}
+                      companyId={empleadoActual?.id_empresa || idEmpresa}
+                      type="asset"
+                    />
+                  )}
+                  {tabActivo === "uniformes" && (
+                    <ExpedienteResources
+                      key={`uniformes-${idEmpleadoActual}`}
+                      employee={{
+                        ...datosEmpleado?.informacion_general,
+                        id_empleado: idEmpleadoActual,
+                      }}
+                      companyId={empleadoActual?.id_empresa || idEmpresa}
+                      type="uniform"
+                    />
+                  )}
+                  {tabActivo === "general" && (
+                    <PanelEmpleadoGeneral datosEmpleado={datosEmpleado} />
+                  )}
+                  {tabActivo === "permisos" && (
+                    <>
                       <CuentaHorasEmpleado
                         idEmpleado={idEmpleadoActual}
                         dadoDeBaja={/baja/i.test(estadoEmpleado)}
@@ -539,47 +416,44 @@ export default function PanelEmpleadoPage() {
                         datosEmpleado={datosEmpleado}
                         festivosSet={festivosSet}
                       />
-                    </TabsContent>
-                    <TabsContent value="asistencias" className="mt-0">
-                      <PanelEmpleadoAsistencias datosEmpleado={datosEmpleado} />
-                    </TabsContent>
-                    <TabsContent value="entradas" className="mt-0">
-                      <PanelEmpleadoEntradasSalidas
-                        datosEmpleado={datosEmpleado}
-                      />
-                    </TabsContent>
-                    <TabsContent value="contratos" className="mt-0">
-                      <PanelEmpleadoContratos datosEmpleado={datosEmpleado} />
-                    </TabsContent>
-                    <TabsContent value="vacaciones" className="mt-0">
-                      <PanelEmpleadoVacaciones datosEmpleado={datosEmpleado} />
-                    </TabsContent>
-                    <TabsContent value="documentos" className="mt-0">
-                      <PanelEmpleadoDocumentos datosEmpleado={datosEmpleado} />
-                    </TabsContent>
-
-                    <TabsContent value="finiquitos" className="mt-0">
-                      <PanelEmpleadoFiniquitos
-                        idEmpleado={idEmpleadoActual}
-                        idEmpresa={idEmpresa}
-                      />
-                    </TabsContent>
-
-                    <TabsContent value="actas" className="mt-0">
-                      <PanelEmpleadoActas
-                        idEmpleado={idEmpleadoActual}
-                        idEmpresa={idEmpresa}
-                      />
-                    </TabsContent>
-
-                    <TabsContent value="aguinaldos" className="mt-0">
-                      <PanelEmpleadoAguinaldos
-                        idEmpleado={idEmpleadoActual}
-                        idEmpresa={idEmpresa}
-                      />
-                    </TabsContent>
-                  </div>
-                </Tabs>
+                    </>
+                  )}
+                  {tabActivo === "asistencias" && (
+                    <PanelEmpleadoAsistencias datosEmpleado={datosEmpleado} />
+                  )}
+                  {tabActivo === "entradas" && (
+                    <PanelEmpleadoEntradasSalidas
+                      datosEmpleado={datosEmpleado}
+                    />
+                  )}
+                  {tabActivo === "contratos" && (
+                    <PanelEmpleadoContratos datosEmpleado={datosEmpleado} />
+                  )}
+                  {tabActivo === "vacaciones" && (
+                    <PanelEmpleadoVacaciones datosEmpleado={datosEmpleado} />
+                  )}
+                  {tabActivo === "documentos" && (
+                    <PanelEmpleadoDocumentos datosEmpleado={datosEmpleado} />
+                  )}
+                  {tabActivo === "finiquitos" && (
+                    <PanelEmpleadoFiniquitos
+                      idEmpleado={idEmpleadoActual}
+                      idEmpresa={idEmpresa}
+                    />
+                  )}
+                  {tabActivo === "actas" && (
+                    <PanelEmpleadoActas
+                      idEmpleado={idEmpleadoActual}
+                      idEmpresa={idEmpresa}
+                    />
+                  )}
+                  {tabActivo === "aguinaldos" && (
+                    <PanelEmpleadoAguinaldos
+                      idEmpleado={idEmpleadoActual}
+                      idEmpresa={idEmpresa}
+                    />
+                  )}
+                </div>
               </div>
             </>
           )}
@@ -611,14 +485,14 @@ const SidebarContent = ({
     {/* Header */}
     <div className="border-b border-slate-200 bg-white px-3 py-3">
       <div className="mb-2 flex items-baseline justify-between">
-        <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+        <span className="text-[13px] font-bold text-slate-900">
           Directorio
         </span>
-        <span className="text-[11px] text-slate-400">{empleados.length}</span>
+        <span className="text-[13px] tabular-nums text-slate-400">{empleados.length}</span>
       </div>
 
       <div className="flex flex-col gap-2">
-        <div className="[&_button]:h-8 [&_button]:rounded-md [&_button]:text-[12.5px] [&_button]:font-normal">
+        <div className="[&_button]:h-9 [&_button]:rounded-xl [&_button]:text-[13px] [&_button]:font-normal">
           <Combobox
             options={unidadOptions}
             value={unidadActiva}
@@ -628,12 +502,12 @@ const SidebarContent = ({
         </div>
 
         <div className="relative">
-          <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <Input
             placeholder="Buscar empleado..."
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
-            className="h-8 rounded-md pl-8 text-[12.5px]"
+            className="h-9 rounded-xl pl-9 text-[13px]"
           />
         </div>
       </div>
@@ -661,7 +535,7 @@ const SidebarContent = ({
               )}
               <div className="flex items-center gap-2.5">
                 <div
-                  className={`flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${
+                  className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-[12px] font-bold ${
                     activo
                       ? "bg-brand text-white"
                       : "bg-slate-100 text-slate-600"
@@ -671,13 +545,13 @@ const SidebarContent = ({
                 </div>
                 <div className="min-w-0">
                   <div
-                    className={`truncate text-[12.5px] font-semibold ${
+                    className={`truncate text-[13px] font-semibold ${
                       activo ? "text-[#1d4ed8]" : "text-slate-800"
                     }`}
                   >
                     {emp.nombre_completo}
                   </div>
-                  <div className="truncate text-[10.5px] text-slate-400">
+                  <div className="truncate text-[12px] text-slate-400">
                     {emp.puesto || "Sin asignar"}
                   </div>
                 </div>

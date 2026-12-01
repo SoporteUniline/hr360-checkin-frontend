@@ -1,11 +1,31 @@
 "use client";
 
+// Candidatos y Contrataciones (y la pestaña Candidatos del detalle de una vacante) con el estándar de listas ADAMIA
+// (docs/estandar-listas.md, 01/12/2026): ResumenFranja por etapa (filtra), fila de filtros, TARJETA_TABLA con
+// BarraTabla (Exportar, 10/50/100 y paginación arriba) y AccionesFila. En celular (<768 px) queda la lista de tarjetas.
 import { useMemo, useState } from "react";
-import { Download, ArrowUpRight, Users } from "lucide-react";
+import { FileSpreadsheet, RotateCcw, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import ResumenFranja from "@/components/tabla/estandar/ResumenFranja";
+import BarraTabla from "@/components/tabla/estandar/BarraTabla";
+import { AccionesFila } from "@/components/tabla/estandar/Acciones";
+import {
+  BOTON_BARRA,
+  BOTON_LIMPIAR,
+  CELDA_ACCIONES,
+  CELDA_NOMBRE,
+  DESPLAZA_TABLA,
+  FILA_CLIC,
+  FILA_ENCABEZADO,
+  FILA_FILTROS,
+  SECUNDARIO,
+  TARJETA_TABLA,
+  TH,
+  TH_ACCIONES,
+  TH_NOMBRE,
+} from "@/components/tabla/estandar/estilos";
 import { STAGES, matches, formatDate, downloadCsv } from "@/lib/reclutamiento/model";
-import { Badge, EmptyState, FilterTabs, Pagination, Person, SearchInput } from "./RecruitmentUI";
-import s from "./reclutamiento.module.css";
+import { Badge, Buscador, COLOR_ETAPA, EmptyState, FiltroSelect, Person } from "./RecruitmentUI";
 
 export default function CandidatesView({
   data,
@@ -24,6 +44,7 @@ export default function CandidatesView({
     sort: "recent",
     days: "all",
   });
+  const [limit, setLimit] = useState(10);
   const { search, stage, vacancy, page, sort, days = "all" } = externalFilters || localFilters;
   const setFilters = onFiltersChange || setLocalFilters;
   const setField = (key) => (value) => setFilters((current) => ({ ...current, [key]: value }));
@@ -69,13 +90,17 @@ export default function CandidatesView({
         ? a.submittedAt.localeCompare(b.submittedAt)
         : b.submittedAt.localeCompare(a.submittedAt)
     );
-  const currentPage = Math.min(page, Math.max(1, Math.ceil(filtered.length / 8)));
-  const rows = filtered.slice((currentPage - 1) * 8, currentPage * 8);
+  const currentPage = Math.min(page, Math.max(1, Math.ceil(filtered.length / limit)));
+  const rows = filtered.slice((currentPage - 1) * limit, currentPage * limit);
   const stages = hiring ? STAGES.filter((item) => ["offer", "hired"].includes(item.id)) : STAGES;
   const resetFilter = (setter, value) => {
     setter(value);
     setPage(1);
   };
+  const filtrando = Boolean(search) || stage !== "all" || vacancy !== "all";
+  const limpiar = () =>
+    setFilters((current) => ({ ...current, search: "", stage: "all", vacancy: "all", days: "all", sort: "recent", page: 1 }));
+  const tab = hiring ? "hiring" : "profile";
   const exportRows = () =>
     downloadCsv(
       hiring ? "contrataciones.csv" : "candidatos.csv",
@@ -91,194 +116,226 @@ export default function CandidatesView({
         candidate.hiring.startDate || "",
       ])
     );
+  const segmentos = stages.map((item) => ({
+    id: item.id,
+    label: item.label,
+    n: all.filter((candidate) => candidate.stage === item.id).length,
+    color: COLOR_ETAPA[item.id],
+    activo: stage === item.id,
+    onClick: () => resetFilter(setStage, stage === item.id ? "all" : item.id),
+  }));
+  const origen = (candidate) =>
+    candidate.origin === "whatsapp"
+      ? `WhatsApp · ${candidate.whatsapp?.ratingLabel || candidate.ratingLabel || ""}`.replace(/ · $/, "")
+      : candidate.source;
+  const fecha = (candidate) =>
+    hiring
+      ? candidate.hiring.startDate
+        ? formatDate(candidate.hiring.startDate)
+        : "Por definir"
+      : formatDate(candidate.submittedAt);
   return (
-    <div className={s.stack}>
-      <div className={s.between}>
-        <span className={s.small}>
-          {hiring ? "Ofertas e incorporaciones" : "Expedientes y respuestas"} · {all.length}{" "}
-          registros
-        </span>
-        <select
-          aria-label="Periodo de candidatos"
-          className={s.select}
-          style={{ width: "auto" }}
-          value={days}
-          onChange={(event) =>
-            setFilters((current) => ({ ...current, days: event.target.value, page: 1 }))
-          }
+    <div className="space-y-5" data-vista={hiring ? "lista-contrataciones" : "lista-candidatos"}>
+      <ResumenFranja
+        cifra={all.length}
+        etiqueta={hiring ? <>Ofertas e<br />incorporaciones</> : <>Expedientes<br />y respuestas</>}
+        segmentos={segmentos}
+      >
+        <button
+          type="button"
+          onClick={() => resetFilter(setStage, "all")}
+          aria-pressed={stage === "all"}
+          className={`inline-flex items-center gap-1.5 rounded-md px-1 text-xs font-semibold transition-colors ${
+            stage === "all" ? "text-brand shadow-[0_1.5px_0_0_#2563eb]" : "text-gray-600 hover:text-gray-900"
+          }`}
         >
-          <option value="all">Todas las fechas</option>
-          <option value="7">Últimos 7 días</option>
-          <option value="30">Últimos 30 días</option>
-          <option value="90">Últimos 90 días</option>
-        </select>
-      </div>
+          Todos <b className="font-bold tabular-nums text-gray-900">{all.length}</b>
+        </button>
+      </ResumenFranja>
       {hiring && (
-        <div className={s.formHint}>
-          <strong>De la oferta al primer día.</strong> Aquí aparecen las personas en Oferta y las
-          contrataciones completadas. Abre un perfil para revisar los requisitos de ingreso.
-        </div>
+        <p className="m-0 text-[13px] text-slate-500">
+          <strong className="font-semibold text-slate-700">De la oferta al primer día.</strong> Aquí aparecen las
+          personas en Oferta y las contrataciones completadas. Abre un perfil para revisar los requisitos de ingreso.
+        </p>
       )}
-      <div className={s.between}>
-        <FilterTabs
-          label="Etapas de candidatos"
-          value={stage}
-          onChange={(value) => resetFilter(setStage, value)}
-          items={[
-            { id: "all", label: "Todos", count: all.length },
-            ...stages.map((item) => ({
-              ...item,
-              count: all.filter((candidate) => candidate.stage === item.id).length,
-            })),
-          ]}
-        />
-      </div>
-      <div className={s.filters}>
-        <SearchInput
+      <div role="search" aria-label={hiring ? "Filtros de contrataciones" : "Filtros de candidatos"} className={FILA_FILTROS}>
+        <Buscador
           value={search}
           onChange={(value) => resetFilter(setSearch, value)}
           label="Buscar en todos los candidatos"
           placeholder="Buscar nombre, correo o vacante…"
         />
+        <FiltroSelect
+          label="Periodo de candidatos"
+          value={days}
+          activo={days !== "all"}
+          onChange={(value) => setFilters((current) => ({ ...current, days: value, page: 1 }))}
+          opciones={[
+            { id: "all", texto: "Todas las fechas" },
+            { id: "7", texto: "Últimos 7 días" },
+            { id: "30", texto: "Últimos 30 días" },
+            { id: "90", texto: "Últimos 90 días" },
+          ]}
+        />
         {!vacancyId && (
-          <select
-            className={s.select}
-            style={{ width: "auto", maxWidth: "100%" }}
-            aria-label="Filtrar por vacante"
+          <FiltroSelect
+            label="Filtrar por vacante"
             value={vacancy}
-            onChange={(event) => resetFilter(setVacancy, event.target.value)}
-          >
-            <option value="all">Todas las vacantes</option>
-            {data.vacancies.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.title}
-              </option>
-            ))}
-          </select>
+            activo={vacancy !== "all"}
+            onChange={(value) => resetFilter(setVacancy, value)}
+            opciones={[
+              { id: "all", texto: "Todas las vacantes" },
+              ...data.vacancies.map((item) => ({ id: item.id, texto: item.title })),
+            ]}
+          />
         )}
-        <select
-          className={s.select}
-          style={{ width: "auto" }}
-          aria-label="Orden de candidatos"
+        <FiltroSelect
+          label="Orden de candidatos"
           value={sort}
-          onChange={(event) => resetFilter(setSort, event.target.value)}
+          onChange={(value) => resetFilter(setSort, value)}
+          opciones={[
+            { id: "recent", texto: "Más recientes" },
+            { id: "oldest", texto: "Más antiguos" },
+            { id: "name", texto: "Nombre A–Z" },
+          ]}
+        />
+        <Button
+          variant="ghost"
+          onClick={limpiar}
+          disabled={!filtrando && days === "all" && sort === "recent"}
+          className={BOTON_LIMPIAR}
         >
-          <option value="recent">Más recientes</option>
-          <option value="oldest">Más antiguos</option>
-          <option value="name">Nombre A–Z</option>
-        </select>
-        <Button variant="outline" size="sm" onClick={exportRows} disabled={!filtered.length}>
-          <Download size={14} />
-          Descargar
+          <RotateCcw className="mr-1.5 h-4 w-4" aria-hidden="true" /> Limpiar
         </Button>
       </div>
-      {!filtered.length ? (
-        <EmptyState
-          icon={Users}
-          title={
-            search || stage !== "all" || vacancy !== "all"
-              ? "Sin resultados con estos filtros"
-              : hiring
-              ? "Tus próximas contrataciones estarán aquí"
-              : "Aquí comienza tu próximo equipo"
-          }
-          description={
-            search || stage !== "all" || vacancy !== "all"
-              ? "Prueba con otro nombre o limpia los filtros para ver a todos."
-              : hiring
-              ? "Cuando avances a una persona a Oferta podrás preparar su ingreso."
-              : "Publica una vacante y comparte su enlace: las postulaciones de la página y de WhatsApp aparecen aquí."
-          }
-        >
-          {(search || stage !== "all" || vacancy !== "all") && (
-            <Button
-              variant="outline"
-              onClick={() => {
-                setSearch("");
-                setStage("all");
-                setVacancy("all");
-                setPage(1);
-              }}
-            >
-              Limpiar filtros
+      <section className={TARJETA_TABLA} aria-label={hiring ? "Contrataciones" : "Candidatos"}>
+        <BarraTabla
+          page={currentPage}
+          limit={limit}
+          total={filtered.length}
+          onPageChange={setPage}
+          onLimitChange={setLimit}
+          izquierda={
+            <Button variant="outline" onClick={exportRows} disabled={!filtered.length} className={BOTON_BARRA}>
+              <FileSpreadsheet className="mr-2 h-4 w-4" aria-hidden="true" /> Exportar
             </Button>
-          )}
-        </EmptyState>
-      ) : (
-        <div className={s.panel}>
-          <table className={s.table}>
-            <thead>
-              <tr>
-                <th>Candidato</th>
-                <th>Vacante</th>
-                <th>Etapa</th>
-                <th>{hiring ? "Ingreso" : "Postulación"}</th>
-                <th>
-                  <span className="sr-only">Acciones</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((candidate) => (
-                <tr key={candidate.id}>
-                  <td>
-                    <button onClick={() => onOpen(candidate.id, hiring ? "hiring" : "profile")}>
-                      <Person candidate={candidate} />
-                    </button>
-                  </td>
-                  <td>
-                    {vacancyById.get(candidate.vacancyId)?.title || "Vacante sin acceso"}
-                    {candidate.origin === "whatsapp" && (
-                      <span className={s.small} style={{ display: "block" }}>
-                        WhatsApp · {candidate.whatsapp?.ratingLabel || candidate.ratingLabel}
-                      </span>
-                    )}
-                  </td>
-                  <td>
-                    <Badge stage={candidate.stage} />
-                  </td>
-                  <td>
-                    {hiring
-                      ? candidate.hiring.startDate
-                        ? formatDate(candidate.hiring.startDate)
-                        : "Por definir"
-                      : formatDate(candidate.submittedAt)}
-                  </td>
-                  <td>
-                    <button
-                      className={s.iconButton}
-                      aria-label={`Abrir expediente de ${candidate.name}`}
-                      onClick={() => onOpen(candidate.id, hiring ? "hiring" : "profile")}
-                    >
-                      <ArrowUpRight size={16} />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <div className={s.candidateCards}>
-            {rows.map((candidate) => (
-              <button
-                key={candidate.id}
-                onClick={() => onOpen(candidate.id, hiring ? "hiring" : "profile")}
+          }
+        />
+        {!filtered.length ? (
+          <EmptyState
+            icon={Users}
+            title={
+              filtrando
+                ? "Sin resultados con estos filtros"
+                : hiring
+                ? "Tus próximas contrataciones estarán aquí"
+                : "Aquí comienza tu próximo equipo"
+            }
+            description={
+              filtrando
+                ? "Prueba con otro nombre o limpia los filtros para ver a todos."
+                : hiring
+                ? "Cuando avances a una persona a Oferta podrás preparar su ingreso."
+                : "Publica una vacante y comparte su enlace: las postulaciones de la página y de WhatsApp aparecen aquí."
+            }
+          >
+            {filtrando && (
+              <Button
+                variant="outline"
+                className="rounded-xl"
+                onClick={() => {
+                  setSearch("");
+                  setStage("all");
+                  setVacancy("all");
+                  setPage(1);
+                }}
               >
-                <Person candidate={candidate} />
-                <span className={s.small}>{vacancyById.get(candidate.vacancyId)?.title}</span>
-                <span className={s.between} style={{ width: "100%" }}>
-                  <Badge stage={candidate.stage} />
-                  <span className={s.small}>
-                    {hiring && candidate.hiring.startDate
-                      ? `Ingreso ${formatDate(candidate.hiring.startDate)}`
-                      : formatDate(candidate.submittedAt)}
-                  </span>
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-      <Pagination page={currentPage} total={filtered.length} size={8} onChange={setPage} />
+                Limpiar filtros
+              </Button>
+            )}
+          </EmptyState>
+        ) : (
+          <>
+            <div className={`hidden md:block ${DESPLAZA_TABLA}`}>
+              <table className="w-full border-collapse">
+                <thead>
+                  <tr className={FILA_ENCABEZADO}>
+                    <th scope="col" className={TH_NOMBRE}>Candidato</th>
+                    <th scope="col" className={TH}>Contacto</th>
+                    {!vacancyId && <th scope="col" className={TH}>Vacante</th>}
+                    <th scope="col" className={TH}>Origen</th>
+                    <th scope="col" className={TH}>Etapa</th>
+                    <th scope="col" className={TH}>{hiring ? "Ingreso" : "Postulación"}</th>
+                    <th scope="col" className={TH_ACCIONES}><span className="sr-only">Acciones</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((candidate) => (
+                    <tr
+                      key={candidate.id}
+                      data-candidato={candidate.id}
+                      className={FILA_CLIC}
+                      onClick={(event) => {
+                        if (!event.target.closest("button, a")) onOpen(candidate.id, tab);
+                      }}
+                    >
+                      <td className={CELDA_NOMBRE}>
+                        <button type="button" className="text-left hover:text-[#2563eb]" onClick={() => onOpen(candidate.id, tab)}>
+                          {candidate.name}
+                        </button>
+                      </td>
+                      <td>
+                        {candidate.origin === "whatsapp"
+                          ? candidate.phone
+                          : candidate.email || candidate.phone || <span className={SECUNDARIO}>Sin contacto</span>}
+                      </td>
+                      {!vacancyId && (
+                        <td>{vacancyById.get(candidate.vacancyId)?.title || <span className={SECUNDARIO}>Vacante sin acceso</span>}</td>
+                      )}
+                      <td>{origen(candidate)}</td>
+                      <td><Badge stage={candidate.stage} /></td>
+                      <td>{fecha(candidate)}</td>
+                      <td className={CELDA_ACCIONES}>
+                        <AccionesFila
+                          acciones={[
+                            {
+                              accion: "ver",
+                              etiqueta: `Abrir expediente de ${candidate.name}`,
+                              onClick: () => onOpen(candidate.id, tab),
+                            },
+                          ]}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <ul className="m-0 flex list-none flex-col p-0 md:hidden" aria-label={hiring ? "Contrataciones" : "Candidatos"}>
+              {rows.map((candidate) => (
+                <li key={candidate.id} className="border-t border-gray-100 first:border-t-0">
+                  <button
+                    type="button"
+                    onClick={() => onOpen(candidate.id, tab)}
+                    className="flex w-full flex-col gap-1.5 px-4 py-3 text-left text-[13px] text-slate-700"
+                  >
+                    <Person candidate={candidate} />
+                    <span className={SECUNDARIO}>{vacancyById.get(candidate.vacancyId)?.title}</span>
+                    <span className="flex w-full items-center justify-between gap-2">
+                      <Badge stage={candidate.stage} />
+                      <span className="tabular-nums text-slate-500">
+                        {hiring && candidate.hiring.startDate
+                          ? `Ingreso ${formatDate(candidate.hiring.startDate)}`
+                          : formatDate(candidate.submittedAt)}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
     </div>
   );
 }

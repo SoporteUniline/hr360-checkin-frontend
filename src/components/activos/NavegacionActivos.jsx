@@ -21,13 +21,14 @@ export default function NavegacionActivos() {
   if (!ctx) return null;
   const seccion = pathname.slice(RAIZ_ACTIVOS.length).split("/")[1] || "";
   const empresa = `empresa=${encodeURIComponent(ctx.company?.id ?? search.get("empresa") ?? "")}`;
+  // (01/12/2026) Pestañas con las medidas del estándar (Pestanas de tabla/estandar/Segmentado): 36 px y 13 px.
   const pestana = (activa) =>
-    `rounded-lg px-4 py-2 text-sm font-semibold transition ${
-      activa ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"
+    `inline-flex h-9 items-center whitespace-nowrap rounded-lg px-4 text-[13px] transition-colors ${
+      activa ? "bg-white font-semibold text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,.08)]" : "font-medium text-slate-600 hover:text-slate-900"
     }`;
   return (
     <nav aria-label="Activos y uniformes" className="mb-5 flex flex-wrap items-center justify-between gap-3">
-      <div className="inline-flex gap-1 rounded-xl bg-slate-100 p-1">
+      <div className="inline-flex gap-1 rounded-[10px] bg-[#e8ebf3] p-1">
         {PESTANAS.map((p) => {
           const activa = p.activa(seccion);
           return (
@@ -40,8 +41,8 @@ export default function NavegacionActivos() {
       <Link
         href={`${RAIZ_ACTIVOS}/ajustes/categorias?tipo=activos&${empresa}`}
         aria-current={seccion === "ajustes" ? "page" : undefined}
-        className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 text-sm font-semibold ${
-          seccion === "ajustes" ? "border-blue-300 bg-blue-50 text-blue-800" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+        className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-3.5 text-[13px] font-semibold ${
+          seccion === "ajustes" ? "border-blue-200 bg-blue-50 text-[#1d4ed8]" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
         }`}
       >
         <Settings size={16} aria-hidden="true" /> Ajustes

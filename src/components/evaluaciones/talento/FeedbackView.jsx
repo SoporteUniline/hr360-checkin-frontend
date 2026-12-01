@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useEvaluationQuery } from "../EvaluationContext";
 import { Heading, Panel, Badge, Empty, Modal, Button, QueryState, Textarea, Segments, Notice } from "../ui";
+import { CONTROL } from "@/components/formulario/estandar";
 import { VISIBILIDAD, textoVisibilidad } from "@/lib/evaluaciones/talento.mjs";
 import { useTalento, useCompaneros, fecha, SelectPersona, Elegir } from "./comun";
 
@@ -45,7 +46,7 @@ export function FeedbackView() {
           <div className="tl-form">
             <div className="tl-full"><SelectPersona label="¿A quién?" value={reco.toEmployeeId} onChange={(v) => setReco({ ...reco, toEmployeeId: v })} people={companeros} excluir={yo} /></div>
             <label className="tl-full">Competencia (opcional)
-              <select className="ev-input" value={reco.competency} onChange={(e) => setReco({ ...reco, competency: e.target.value })}>
+              <select className={CONTROL} value={reco.competency} onChange={(e) => setReco({ ...reco, competency: e.target.value })}>
                 <option value="">Sin competencia</option>
                 {competencias.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
@@ -62,7 +63,7 @@ export function FeedbackView() {
             {!fb.requestId && <div className="tl-full"><SelectPersona label="¿Para quién?" value={fb.toEmployeeId} onChange={(v) => setFb({ ...fb, toEmployeeId: v })} people={companeros} excluir={yo} /></div>}
             <div className="tl-full"><Elegir label="¿Quién lo ve?" value={fb.visibility} onChange={(v) => setFb({ ...fb, visibility: v })} items={VISIBILIDAD} /></div>
             <label className="tl-full">Competencia (opcional)
-              <select className="ev-input" value={fb.competency} onChange={(e) => setFb({ ...fb, competency: e.target.value })}>
+              <select className={CONTROL} value={fb.competency} onChange={(e) => setFb({ ...fb, competency: e.target.value })}>
                 <option value="">Sin competencia</option>
                 {competencias.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
@@ -84,7 +85,7 @@ export function FeedbackView() {
 
       <Modal open={!!ocultar} onOpenChange={() => setOcultar(null)} title="Ocultar reconocimiento" description="Deja de verse en el muro y en el perfil. Queda registrado quién y por qué."
         footer={<><Button variant="outline" onClick={() => setOcultar(null)}>Cancelar</Button><Button onClick={async () => { if (await enviar("POST", `/recognitions/${ocultar.id}/hide`, { reason: ocultar.reason }, "Reconocimiento oculto")) setOcultar(null); }}>Ocultar</Button></>}>
-        {ocultar && <label className="tl-label">Motivo<input className="ev-input" maxLength={300} value={ocultar.reason} onChange={(e) => setOcultar({ ...ocultar, reason: e.target.value })} /></label>}
+        {ocultar && <label className="tl-label">Motivo<input className={CONTROL} maxLength={300} value={ocultar.reason} onChange={(e) => setOcultar({ ...ocultar, reason: e.target.value })} /></label>}
       </Modal>
     </div>
   );
@@ -120,7 +121,7 @@ function Bandeja({ box, onResponder }) {
     <QueryState query={q}>
       {!(q.data || []).length ? <Empty title={vacios[box]} description="" /> : (
         <Panel>
-          <div className="ev-pad">
+          <div className="min-w-0">
             <ul className="tl-list">
               {q.data.map((f) => (
                 <li key={f.id}>

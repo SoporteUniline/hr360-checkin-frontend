@@ -19,6 +19,10 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import HeaderMultiFilter from "@/components/tabla/HeaderMultiFilter";
 import ActiveFilterChips from "@/components/tabla/ActiveFilterChips";
 import { ArrowUpDown, ArrowUp, ArrowDown, ChevronDown } from "lucide-react";
+import BarraTabla from "@/components/tabla/estandar/BarraTabla";
+import {
+  BOTON_BARRA, DESPLAZA_TABLA, FILA_ENCABEZADO, TARJETA_TABLA, TH, TH_ACCIONES, TH_NOMBRE,
+} from "@/components/tabla/estandar/estilos";
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -37,9 +41,6 @@ export const COLUMNAS_ENTRADAS = [
   { key: "hrs_registro", label: "Hrs registro" },
   { key: "estado", label: "Estado" },
 ];
-
-// Clases base para los th (header sticky dentro del contenedor con scroll)
-const TH_STICKY = "sticky top-0 z-10 bg-gray-50";
 
 export default function EntradasSalidasTable({
   registros,
@@ -60,6 +61,8 @@ export default function EntradasSalidasTable({
   filterOptionsRows,
   page = 1,
   limit = 10,
+  total = 0,
+  onLimitChange,
   onHeaderFilteringMetaChange,
   sortConfig,
   setSortConfig,
@@ -354,19 +357,22 @@ export default function EntradasSalidasTable({
 
   return (
     <>
-      <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden mb-6">
-        <div className="px-6 py-4 border-b border-gray-100 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex justify-end">
-            <Button
-              onClick={handleExportExcel}
-              variant="outline"
-              className="border-gray-300 text-gray-700 hover:bg-gray-100"
-            >
+      {/* (01/12/2026) Homologado (docs/homologacion.md): TARJETA_TABLA con BarraTabla arriba (Exportar a la izquierda;
+          10/50/100 y «1–10 de N» a la derecha), encabezados TH, filas FILA de 13 px y acciones fijas a la derecha. */}
+      <div className={TARJETA_TABLA}>
+        <BarraTabla
+          page={page}
+          limit={limit}
+          total={total}
+          onPageChange={setPage}
+          onLimitChange={onLimitChange}
+          izquierda={
+            <Button onClick={handleExportExcel} variant="outline" size="sm" className={BOTON_BARRA}>
               <FileSpreadsheet className="mr-2 h-4 w-4" />
               Exportar Excel
             </Button>
-          </div>
-        </div>
+          }
+        />
         <ActiveFilterChips
           groups={[
             {
@@ -401,19 +407,19 @@ export default function EntradasSalidasTable({
           onClearAll={clearAllTableFilters}
         />
 
-        <div className="overflow-x-auto">
+        <div className={DESPLAZA_TABLA}>
           <Table>
             <TableHeader>
-              <TableRow className="bg-slate-50/80 hover:bg-slate-50/80 [&_th]:text-[10px] [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-[0.05em] [&_th]:text-slate-500 [&_button]:text-[10px] [&_button]:font-semibold [&_button]:uppercase [&_button]:tracking-[0.05em]">
+              <TableRow className={`${FILA_ENCABEZADO} [&_button]:font-semibold`}>
                 {colVisible("empleado") && (
                   <TableHead
-                    className={`${TH_STICKY} text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500`}
+                    className={TH_NOMBRE}
                   >
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
                         onClick={() => handleSort("empleado")}
-                        className="flex items-center uppercase"
+                        className="flex items-center"
                       >
                         Empleado
                         {renderSortIcon("empleado")}
@@ -430,7 +436,7 @@ export default function EntradasSalidasTable({
                 )}
                 {empresaActiva === "all" && colVisible("unidad") && (
                   <TableHead
-                    className={`${TH_STICKY} text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500`}
+                    className={`${TH}`}
                   >
                     <HeaderMultiFilter
                       selected={unidadSeleccionada}
@@ -442,13 +448,13 @@ export default function EntradasSalidasTable({
                 )}
                 {colVisible("departamento") && (
                   <TableHead
-                    className={`${TH_STICKY} text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500`}
+                    className={`${TH}`}
                   >
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
                         onClick={() => handleSort("departamento")}
-                        className="flex items-center uppercase"
+                        className="flex items-center"
                       >
                         Departamento
                         {renderSortIcon("departamento")}
@@ -467,7 +473,7 @@ export default function EntradasSalidasTable({
                 {colVisible("fecha_entrada") && (
                   <TableHead
                     onClick={() => handleSort("fechaEntrada")}
-                    className={`${TH_STICKY} text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500 text-center cursor-pointer select-none`}
+                    className={`${TH} text-center cursor-pointer select-none`}
                   >
                     <div className="flex items-center justify-center">
                       Fecha de entrada
@@ -478,7 +484,7 @@ export default function EntradasSalidasTable({
                 {colVisible("hora_entrada") && (
                   <TableHead
                     onClick={() => handleSort("horaEntrada")}
-                    className={`${TH_STICKY} text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500 text-center cursor-pointer select-none`}
+                    className={`${TH} text-center cursor-pointer select-none`}
                   >
                     <div className="flex items-center justify-center">
                       Hora entrada
@@ -489,7 +495,7 @@ export default function EntradasSalidasTable({
                 {colVisible("hora_salida") && (
                   <TableHead
                     onClick={() => handleSort("horaSalida")}
-                    className={`${TH_STICKY} text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500 text-center cursor-pointer select-none`}
+                    className={`${TH} text-center cursor-pointer select-none`}
                   >
                     <div className="flex items-center justify-center">
                       Hora salida
@@ -499,14 +505,14 @@ export default function EntradasSalidasTable({
                 )}
                 {colVisible("entrada_corregida") && (
                   <TableHead
-                    className={`${TH_STICKY} text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500 text-center`}
+                    className={`${TH} text-center`}
                   >
                     Entrada corregida
                   </TableHead>
                 )}
                 {colVisible("salida_corregida") && (
                   <TableHead
-                    className={`${TH_STICKY} text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500 text-center`}
+                    className={`${TH} text-center`}
                   >
                     Salida corregida
                   </TableHead>
@@ -514,7 +520,7 @@ export default function EntradasSalidasTable({
                 {colVisible("hrs_registro") && (
                   <TableHead
                     onClick={() => handleSort("horasRegistro")}
-                    className={`${TH_STICKY} text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500 text-center cursor-pointer select-none`}
+                    className={`${TH} text-center cursor-pointer select-none`}
                   >
                     <div className="flex items-center justify-center">
                       Hrs registro
@@ -524,7 +530,7 @@ export default function EntradasSalidasTable({
                 )}
                 {colVisible("estado") && (
                   <TableHead
-                    className={`${TH_STICKY} text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500 text-center`}
+                    className={`${TH} text-center`}
                   >
                     <HeaderMultiFilter
                       selected={estadoSeleccionado}
@@ -534,7 +540,7 @@ export default function EntradasSalidasTable({
                     />
                   </TableHead>
                 )}
-                <TableHead className="sticky right-0 top-0 z-20 bg-slate-50/95 text-center text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500">
+                <TableHead className={TH_ACCIONES}>
                   Acciones
                 </TableHead>
               </TableRow>

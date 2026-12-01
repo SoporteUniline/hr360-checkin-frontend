@@ -1,5 +1,12 @@
 "use client";
 
+// Documentos generados con el ESTÁNDAR DE LISTAS ADAMIA (01/12/2026, docs/estandar-listas.md y docs/homologacion.md):
+// EncabezadoPagina («+ Generar documento») → ResumenFranja (total del servidor; Borrador · Emitido · Firmado · Anulado
+// cuentan lo de la página, como las 4 tarjetas de antes, y FILTRAN por estatus) → fila de filtros (buscador, Estatus,
+// Limpiar) → TARJETA_TABLA con BarraTabla arriba (10/50/100 con el `limit` de siempre del servidor; antes 20 fijo y
+// paginación abajo) y una línea por documento con Ver documento y Eliminar (AccionesFila). La ventana del documento
+// (PDF, firma digital) y la de eliminar no cambian.
+
 import { Suspense, useEffect, useState } from "react";
 import useSWR, { mutate } from "swr";
 import { useAuth } from "@/context/AuthContext";
@@ -37,19 +44,23 @@ import { Badge } from "@/components/ui/badge";
 import {
   FileText,
   Search,
-  Eye,
-  Trash2,
   Download,
   Plus,
-  User,
-  Calendar,
+  RotateCcw,
   FileSignature,
   CheckCircle2,
   Copy,
   ExternalLink,
   Loader2,
 } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { EncabezadoPagina } from "@/components/formulario";
+import ResumenFranja from "@/components/tabla/estandar/ResumenFranja";
+import BarraTabla from "@/components/tabla/estandar/BarraTabla";
+import { AccionesFila, BotonTexto } from "@/components/tabla/estandar/Acciones";
+import {
+  BOTON_LIMPIAR, BUSCADOR, BUSCADOR_CAMPO, BUSCADOR_ICONO, CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA, FILA_ENCABEZADO,
+  FILA_FILTROS, SECUNDARIO, SELECT_FILTRO, SIN_DATOS, TARJETA_TABLA, TH, TH_ACCIONES, TH_NOMBRE, etiqueta,
+} from "@/components/tabla/estandar/estilos";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSnackbar } from "notistack";
 import { htmlToPdf } from "@/lib/htmlToPdf";
@@ -57,11 +68,12 @@ import { nombreArchivoPdf } from "@/lib/nombreArchivo.mjs";
 import { empresasDocumentales } from "@/lib/plantillasAdamia";
 
 /* ─── Constantes ─── */
+// Estatus con el tono de la etiqueta estándar y el color de su segmento en la franja (colores de Asistencias).
 const ESTATUSES = [
-  { value: "borrador", label: "Borrador",  color: "bg-yellow-50 text-yellow-700 border-yellow-200" },
-  { value: "emitido",  label: "Emitido",   color: "bg-blue-50 text-blue-700 border-blue-200" },
-  { value: "firmado",  label: "Firmado",   color: "bg-green-50 text-green-700 border-green-200" },
-  { value: "anulado",  label: "Anulado",   color: "bg-red-50 text-red-700 border-red-200" },
+  { value: "borrador", label: "Borrador", tono: "aviso", franja: "#eab308" },
+  { value: "emitido",  label: "Emitido",  tono: "info",  franja: "#3b82f6" },
+  { value: "firmado",  label: "Firmado",  tono: "exito", franja: "#22c55e" },
+  { value: "anulado",  label: "Anulado",  tono: "error", franja: "#ef4444" },
 ];
 
 // Nombre del PDF: plantilla, folio y número de empleado (nombre_documento
@@ -78,61 +90,24 @@ function getEstatusInfo(e) {
   return ESTATUSES.find((s) => s.value === e) || ESTATUSES[0];
 }
 
-/* ─── Fila de documento ─── */
+/* ─── Fila de documento (una línea, estándar de listas) ─── */
 function DocRow({ doc, onView, onDelete }) {
   const est = getEstatusInfo(doc.estatus);
   return (
-    <motion.tr
-      layout
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="hover:bg-gray-50/80 transition-colors"
-    >
-      <td className="px-4 py-3">
-        <div className="flex items-center gap-2">
-          <div className="bg-blue-50 p-1.5 rounded-md shrink-0">
-            <FileText className="w-3.5 h-3.5 text-[#2563EB]" />
-          </div>
-          <div>
-            <p className="text-sm font-medium text-gray-900">{doc.nombre_documento}</p>
-            <p className="text-[11px] font-mono text-gray-400">{doc.folio}</p>
-          </div>
-        </div>
+    <tr className={FILA} data-documento={doc.id_documento}>
+      <td className={CELDA_NOMBRE}><span className="block max-w-[280px] truncate" title={doc.nombre_documento}>{doc.nombre_documento}</span></td>
+      <td className={`font-mono ${SECUNDARIO}`}>{doc.folio}</td>
+      <td>{doc.nombre_empleado}</td>
+      <td><span className="block max-w-[220px] truncate" title={doc.nombre_plantilla}>{doc.nombre_plantilla}</span></td>
+      <td><span className={etiqueta(est.tono)}>{est.label}</span></td>
+      <td>{doc.fecha_creacion}</td>
+      <td className={CELDA_ACCIONES}>
+        <AccionesFila acciones={[
+          { accion: "ver", etiqueta: "Ver documento", onClick: () => onView(doc) },
+          { accion: "eliminar", onClick: () => onDelete(doc) },
+        ]} />
       </td>
-      <td className="px-4 py-3">
-        <div className="flex items-center gap-1.5">
-          <User className="w-3.5 h-3.5 text-gray-400" />
-          <span className="text-sm text-gray-700">{doc.nombre_empleado}</span>
-        </div>
-      </td>
-      <td className="px-4 py-3">
-        <span className="text-xs text-gray-500 bg-gray-50 border border-gray-100 rounded px-2 py-0.5">
-          {doc.nombre_plantilla}
-        </span>
-      </td>
-      <td className="px-4 py-3">
-        <span className={`text-xs font-medium px-2 py-0.5 rounded-full border ${est.color}`}>
-          {est.label}
-        </span>
-      </td>
-      <td className="px-4 py-3">
-        <div className="flex items-center gap-1 text-xs text-gray-400">
-          <Calendar className="w-3 h-3" />
-          {doc.fecha_creacion}
-        </div>
-      </td>
-      <td className="px-4 py-3">
-        <div className="flex items-center gap-1">
-          <Button size="icon" variant="ghost" className="h-7 w-7 text-gray-400 hover:text-[#2563EB]" onClick={() => onView(doc)}>
-            <Eye className="w-3.5 h-3.5" />
-          </Button>
-          <Button size="icon" variant="ghost" className="h-7 w-7 text-gray-400 hover:text-red-500" onClick={() => onDelete(doc)}>
-            <Trash2 className="w-3.5 h-3.5" />
-          </Button>
-        </div>
-      </td>
-    </motion.tr>
+    </tr>
   );
 }
 
@@ -150,7 +125,7 @@ function DocumentosPorEmpresa() {
   if (!dataUser) return <p className="p-5 text-sm text-slate-500">Cargando sesión...</p>;
   if (!empresas.some((e) => e.id === empresa)) return <p role="alert" className="p-5 text-sm text-red-700">La empresa solicitada no está disponible en tu sesión.</p>;
   return <div className="space-y-5">
-    {empresas.length > 1 ? <select aria-label="Empresa de los documentos" className="h-10 w-full rounded-md border bg-white px-3 text-sm sm:max-w-sm" value={empresa} onChange={(e) => setElegida(e.target.value)}>{empresas.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}</select> : null}
+    {empresas.length > 1 ? <select aria-label="Empresa de los documentos" className="h-9 w-full rounded-xl border border-gray-200 bg-white px-3 text-[13px] font-semibold text-gray-700 sm:max-w-sm" value={empresa} onChange={(e) => setElegida(e.target.value)}>{empresas.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}</select> : null}
     <DocumentosContent key={empresa} empresa={empresa} />
   </div>;
 }
@@ -162,7 +137,7 @@ function DocumentosContent({ empresa }) {
   const [search, setSearch] = useState("");
   const [estatus, setEstatus] = useState("todos");
   const [page, setPage] = useState(1);
-  const limit = 20;
+  const [limit, setLimit] = useState(10);
 
   const [viewingDoc, setViewingDoc] = useState(null);
   const [deletingDoc, setDeletingDoc] = useState(null);
@@ -184,7 +159,6 @@ function DocumentosContent({ empresa }) {
 
   const docs = data?.data || [];
   const total = data?.total || 0;
-  const totalPages = Math.ceil(total / limit);
 
   /* ─── Ver documento ─── */
   const handleView = async (doc) => {
@@ -379,42 +353,34 @@ function DocumentosContent({ empresa }) {
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* ── Header ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Documentos generados</h1>
-          <p className="text-sm text-gray-500 mt-0.5">Historial de todos los documentos emitidos</p>
-        </div>
-        <Button
-          className="bg-[#2563EB] hover:bg-blue-700 text-white gap-2 self-start sm:self-auto"
-          onClick={() => router.push("/panel/gestion-documental/generar")}
-        >
-          <Plus className="w-4 h-4" />
-          Generar documento
-        </Button>
-      </div>
+    <div className="space-y-5" data-vista="documentos-generados" data-estilo="adamia">
+      {/* ── Encabezado ── */}
+      <EncabezadoPagina
+        titulo="Documentos generados"
+        descripcion="Historial de todos los documentos emitidos"
+        acciones={<BotonTexto accion="generar" Icono={Plus} variante="primario" onClick={() => router.push("/panel/gestion-documental/generar")} data-accion="generar">Generar documento</BotonTexto>}
+      />
 
-      {/* ── Stats ── */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        {ESTATUSES.map((s) => (
-          <div key={s.value} className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
-            <p className="text-xs text-gray-500 mb-1">{s.label}</p>
-            <p className="text-2xl font-bold text-gray-900">
-              {docs.filter((d) => d.estatus === s.value).length}
-            </p>
-          </div>
-        ))}
-      </div>
+      {/* ── Franja de indicadores: total del servidor; cada estatus (los de esta página, como las tarjetas de antes) filtra ── */}
+      <ResumenFranja
+        cifra={total}
+        etiqueta={<>Documentos<br />generados</>}
+        cargando={isLoading && !data}
+        segmentos={ESTATUSES.map((s) => ({
+          id: s.value, label: s.label, n: docs.filter((d) => d.estatus === s.value).length, color: s.franja,
+          activo: estatus === s.value, onClick: () => { setEstatus(estatus === s.value ? "todos" : s.value); setPage(1); },
+        }))}
+      />
 
       {/* ── Filtros ── */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-          <Input className="pl-9" placeholder="Buscar por folio, nombre o empleado..." value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
-        </div>
+      <div role="search" aria-label="Filtros de documentos" className={FILA_FILTROS} data-filtros-documentos>
+        <label className={BUSCADOR}>
+          <span className="sr-only">Buscar por folio, nombre o empleado</span>
+          <Search aria-hidden="true" className={BUSCADOR_ICONO} />
+          <Input type="search" className={BUSCADOR_CAMPO} placeholder="Buscar por folio, nombre o empleado..." value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
+        </label>
         <Select value={estatus} onValueChange={(v) => { setEstatus(v); setPage(1); }}>
-          <SelectTrigger className="w-full sm:w-44">
+          <SelectTrigger aria-label="Estatus" className={SELECT_FILTRO}>
             <SelectValue placeholder="Todos los estatus" />
           </SelectTrigger>
           <SelectContent>
@@ -424,77 +390,51 @@ function DocumentosContent({ empresa }) {
             ))}
           </SelectContent>
         </Select>
+        <Button variant="ghost" onClick={() => { setSearch(""); setEstatus("todos"); setPage(1); }} disabled={!search && estatus === "todos"} data-accion="limpiar" className={BOTON_LIMPIAR}>
+          <RotateCcw className="mr-1.5 h-4 w-4" aria-hidden="true" /> Limpiar
+        </Button>
       </div>
 
-      {/* ── Tabla ── */}
       {error && (
-        <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg px-4 py-3 text-sm">
+        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-[13px] text-red-700">
           Error al cargar los documentos
         </div>
       )}
 
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-gray-100 bg-gray-50/80">
-              <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Documento</th>
-              <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Empleado</th>
-              <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Plantilla</th>
-              <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Estatus</th>
-              <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Fecha</th>
-              <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Acciones</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-50">
-            {isLoading
-              ? Array.from({ length: 6 }).map((_, i) => (
-                  <tr key={i}>
-                    {Array.from({ length: 6 }).map((_, j) => (
-                      <td key={j} className="px-4 py-3">
-                        <div className="h-4 bg-gray-100 rounded animate-pulse" />
-                      </td>
-                    ))}
-                  </tr>
-                ))
-              : docs.length === 0
-              ? (
-                <tr>
-                  <td colSpan={6} className="text-center py-16 text-gray-400">
-                    <div className="flex flex-col items-center gap-3">
-                      <div className="bg-gray-50 p-4 rounded-xl">
-                        <FileText className="w-8 h-8 text-gray-300" />
-                      </div>
-                      <p>No hay documentos generados todavía</p>
-                      <Button variant="outline" size="sm" className="gap-2 border-[#2563EB] text-[#2563EB]" onClick={() => router.push("/panel/gestion-documental/generar")}>
-                        <Plus className="w-4 h-4" /> Generar el primero
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              )
-              : (
-                <AnimatePresence>
-                  {docs.map((doc) => (
-                    <DocRow key={doc.id_documento} doc={doc} onView={handleView} onDelete={setDeletingDoc} />
-                  ))}
-                </AnimatePresence>
-              )
-            }
-          </tbody>
-        </table>
-      </div>
-
-      {/* Paginación */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between text-sm text-gray-500">
-          <span>{total} documentos en total</span>
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Anterior</Button>
-            <span className="px-2">{page} / {totalPages}</span>
-            <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>Siguiente</Button>
+      {/* ── Tabla con BarraTabla arriba (la paginación de abajo se quitó) ── */}
+      <section aria-label="Documentos generados" className={TARJETA_TABLA} data-tabla-documentos>
+        <BarraTabla page={page} limit={limit} total={total} onPageChange={setPage} onLimitChange={setLimit} />
+        {isLoading ? (
+          <p role="status" className={SIN_DATOS}>Cargando documentos…</p>
+        ) : docs.length === 0 ? (
+          <div className={`flex flex-col items-center gap-2 px-6 ${SIN_DATOS}`} data-lista-vacia>
+            <span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-xl bg-blue-50 text-brand"><FileText className="h-5 w-5" /></span>
+            <p className="m-0 text-[13px] text-slate-500">No hay documentos generados todavía</p>
+            <BotonTexto accion="generar" Icono={Plus} className="mt-2" onClick={() => router.push("/panel/gestion-documental/generar")}>Generar el primero</BotonTexto>
           </div>
-        </div>
-      )}
+        ) : (
+          <div className={DESPLAZA_TABLA}>
+            <table className="w-full border-collapse">
+              <thead>
+                <tr className={FILA_ENCABEZADO}>
+                  <th scope="col" className={TH_NOMBRE}>Documento</th>
+                  <th scope="col" className={TH}>Folio</th>
+                  <th scope="col" className={TH}>Empleado</th>
+                  <th scope="col" className={TH}>Plantilla</th>
+                  <th scope="col" className={TH}>Estatus</th>
+                  <th scope="col" className={TH}>Fecha</th>
+                  <th scope="col" className={TH_ACCIONES}><span className="sr-only">Acciones</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {docs.map((doc) => (
+                  <DocRow key={doc.id_documento} doc={doc} onView={handleView} onDelete={setDeletingDoc} />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
       {/* ── Modal ver documento ── */}
       <Dialog open={Boolean(viewingDoc)} onOpenChange={(open) => !open && setViewingDoc(null)}>

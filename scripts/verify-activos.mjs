@@ -1,6 +1,9 @@
 // Verificación en navegador del módulo único «Activos y uniformes»: una entrada en el menú,
 // pestañas Inicio · Inventario · Personas, Ajustes, filtro Activos | Uniformes y redirección de las rutas
 // viejas. Backend simulado (nada sale a internet). Uso: npm run build && node scripts/verify-activos.mjs
+// (01/12/2026, homologación; docs/homologacion.md) También revisa el estándar: ResumenFranja en Inicio (cada segmento
+// abre su pantalla), listas con BarraTabla arriba y AccionesFila, ficha del artículo y de la persona (EncabezadoFicha,
+// FranjaDatos, «⋯» con los movimientos) y la barra de guardar pegada abajo en «Nueva entrega».
 import assert from "node:assert/strict";
 import { createHmac, randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
@@ -76,7 +79,17 @@ try {
   // Menú lateral: una sola entrada (antes 24).
   assert.equal(await page.getByRole("link", { name: "Inventario de activos" }).count(), 0);
   assert.equal(await page.getByRole("link", { name: "Prendas y existencias" }).count(), 0);
+  // Inicio homologado: franja de pendientes (1 acuse por confirmar) y cifras compactas, sin tarjetas grandes.
+  await page.locator("[data-resumen-franja]").waitFor();
+  assert.match(await page.locator('[data-segmento="acuses"]').innerText(), /Acuses por confirmar\s*1/);
+  assert.equal(await page.locator("[data-cifras] [data-dato]").count(), 4);
   if (process.env.CAPTURAS) await page.screenshot({ path: process.env.CAPTURAS + "/activos-inicio.png" });
+  await page.locator('[data-segmento="acuses"]').click();
+  await page.getByRole("heading", { name: "Resguardos" }).waitFor({ timeout: 15000 });
+  assert.match(page.url(), /\/panel\/activos\/resguardos\?empresa=10/);
+  await page.locator("tr", { hasText: "E-501" }).getByRole("link", { name: "Ver resguardo" }).waitFor();
+  await page.goto(`${base}/panel/activos?empresa=10`, { waitUntil: "domcontentloaded" });
+  await page.getByRole("heading", { name: "Activos y uniformes" }).waitFor({ timeout: 30000 });
 
   // Inventario: activos por defecto; el filtro cambia a uniformes sin volver a descargar todo.
   await nav.getByRole("link", { name: "Inventario" }).click();
@@ -87,7 +100,25 @@ try {
   await page.getByText("Camisa polo").first().waitFor({ timeout: 15000 });
   assert.match(page.url(), /\/panel\/activos\/inventario\?.*tipo=uniformes/);
   assert.equal(lecturas.length, antes, "cambiar de tipo no vuelve a descargar el inventario");
+  // Lista estándar: BarraTabla arriba («1–1 de 1»), sin paginación abajo, y Ver · Editar en la columna fija.
+  assert.equal((await page.locator("[data-barra-tabla] [data-rango]").innerText()).trim(), "1–1 de 1");
+  assert.equal(await page.locator("[data-lista-activos] [data-barra-tabla]").count(), 1, "una sola barra (arriba)");
+  assert.equal(await page.locator("[data-lista-activos] tbody").getByText(/^\d+ \/ \d+$/).count(), 0, "sin paginación abajo");
+  assert.equal(await page.locator("tr", { hasText: "Camisa polo" }).getByRole("link", { name: "Editar", exact: true }).count(), 1);
   if (process.env.CAPTURAS) await page.screenshot({ path: process.env.CAPTURAS + "/activos-inventario.png" });
+
+  // Ficha del artículo: encabezado con estado, franja de datos y los movimientos en «⋯».
+  await page.locator("tr", { hasText: "Camisa polo" }).getByRole("link", { name: "Ver", exact: true }).click();
+  await page.getByRole("heading", { name: "Camisa polo" }).waitFor({ timeout: 15000 });
+  assert.match(page.url(), /\/panel\/activos\/inventario\/201\?/);
+  assert.equal(await page.locator("[data-estado]").innerText(), "Existencia baja");
+  await page.locator('[data-dato="disponible"]').waitFor();
+  await page.getByRole("button", { name: "Más acciones" }).click();
+  for (const accion of ["Entrada", "Enviar a revisión", "Baja / ajuste", "Trasladar", "Archivar"])
+    await page.getByRole("menuitem", { name: accion }).waitFor();
+  await page.getByRole("menuitem", { name: "Trasladar" }).click();
+  await page.getByRole("dialog").getByText("Trasladar existencias").waitFor();
+  await page.keyboard.press("Escape");
 
   // Personas → Ana → Entregar
   await nav.getByRole("link", { name: "Personas" }).click();
@@ -96,10 +127,22 @@ try {
   await page.getByRole("heading", { name: "Ana Ruiz" }).waitFor({ timeout: 15000 });
   assert.equal(await nav.getByRole("link", { name: "Personas" }).getAttribute("aria-current"), "page");
   await page.getByRole("link", { name: "Recibir devolución" }).waitFor();
+  // Ficha de la persona: franja de datos y «Tallas del empleado» en «⋯» (abre el mismo diálogo).
+  await page.locator('[data-dato="a-su-cargo"]').waitFor();
+  await page.getByRole("button", { name: "Más acciones" }).click();
+  await page.getByRole("menuitem", { name: "Tallas del empleado" }).click();
+  await page.getByRole("dialog").getByText("Tallas registradas para preparar sus entregas.").waitFor();
+  await page.keyboard.press("Escape");
   if (process.env.CAPTURAS) await page.screenshot({ path: process.env.CAPTURAS + "/activos-persona.png" });
   await page.getByRole("link", { name: "Entregar", exact: true }).click();
   await page.getByRole("heading", { name: "Nueva entrega" }).waitFor({ timeout: 15000 });
   assert.match(page.url(), /\/panel\/activos\/entregar\?.*empleado=31/);
+  // Formulario a página completa: barra de guardar pegada abajo con Cancelar y «Confirmar entrega».
+  const barra = page.locator("[data-barra-formulario]");
+  await barra.waitFor();
+  assert.equal(await barra.evaluate((el) => getComputedStyle(el).position), "sticky");
+  await barra.getByRole("button", { name: "Confirmar entrega" }).waitFor();
+  await barra.getByRole("button", { name: "Cancelar" }).waitFor();
 
   // Ajustes: categorías por tipo, ubicaciones y paquetes.
   await nav.getByRole("link", { name: "Ajustes" }).click();
@@ -121,7 +164,7 @@ try {
   }
   assert.deepEqual(errores, []);
   exito = true;
-  console.log("OK activos y uniformes: una entrada, pestañas Inicio · Inventario · Personas, filtro sin recargar, entregar desde la persona, Ajustes y rutas viejas redirigidas");
+  console.log("OK activos y uniformes: una entrada, pestañas Inicio · Inventario · Personas, franja de pendientes, listas estándar, fichas del artículo y la persona, filtro sin recargar, entregar desde la persona, Ajustes y rutas viejas redirigidas");
 } finally {
   await browser.close();
   next.kill();

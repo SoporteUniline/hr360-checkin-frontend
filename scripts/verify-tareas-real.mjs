@@ -55,6 +55,12 @@ try {
 
   // 2) Proyecto y tareas.
   await pg.getByRole("navigation", { name: "Secciones de tareas" }).getByRole("link", { name: "Proyectos", exact: true }).click();
+  // Marco homologado (01/12/2026): EncabezadoPagina (h1 «Tareas») y pestañas subrayadas de 14 px con la activa marcada.
+  await pg.getByRole("heading", { level: 1, name: "Tareas" }).waitFor({ timeout: 15000 });
+  const pestanaActiva = pg.getByRole("navigation", { name: "Secciones de tareas" }).locator('a[aria-current="page"]');
+  await pg.waitForURL("**/panel/tareas/proyectos", { timeout: 15000 });
+  assert.equal((await pestanaActiva.innerText()).trim(), "Proyectos", "la pestaña activa es Proyectos");
+  assert.equal(await pestanaActiva.evaluate((el) => getComputedStyle(el).fontSize), "14px", "pestañas de 14 px (como PestanasFicha)");
   await pg.getByRole("button", { name: "Nuevo proyecto" }).first().click();
   await pg.getByLabel("Nombre").fill("Apertura sucursal Norte");
   await pg.getByRole("button", { name: "Crear proyecto" }).click();

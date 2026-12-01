@@ -515,7 +515,7 @@ export default function BandejaWhatsapp() {
   if (isAuthChecked && dataUser && !permitido) {
     return (
       <div className="grid gap-4 p-5">
-        <h1 className="text-[21px] font-extrabold text-[#111B21]">Chats de WhatsApp</h1>
+        <h1 className="text-[21px] font-bold text-[#111B21]">Chats de WhatsApp</h1>
         <p role="alert" className="rounded-xl border border-gray-200 bg-white p-6 text-sm text-gray-700">Esta sección es para el equipo de reclutamiento de la empresa.</p>
       </div>
     );
@@ -537,7 +537,7 @@ export default function BandejaWhatsapp() {
       <div data-bandeja-completa="" className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-white">
         {dialogos}
         <div className="flex min-h-[60px] shrink-0 flex-wrap items-center gap-3 px-4 py-2">
-          <h1 className="min-w-0 flex-1 text-[21px] font-extrabold text-[#111B21]">Chats</h1>
+          <h1 className="min-w-0 flex-1 text-[21px] font-bold text-[#111B21]">Chats</h1>
           <SelectorEmpresa empresas={empresas} idEmpresa={idEmpresa} onCambiar={cambiarEmpresa} />
         </div>
         {errorEstado ? (
@@ -578,7 +578,7 @@ export default function BandejaWhatsapp() {
       {/* ——— Columna de chats ——— */}
       <section aria-label="Chats" className={`flex min-h-0 w-full min-w-0 flex-col border-[#E2E8F0] bg-white lg:w-[360px] lg:shrink-0 lg:border-r xl:w-[400px] ${columnaOculta ? "max-lg:hidden" : ""}`}>
         <header className="flex min-h-[60px] shrink-0 items-center gap-1.5 pl-4 pr-2 lg:pr-3">
-          <h1 className="min-w-0 flex-1 truncate text-[21px] font-extrabold text-[#111B21]">Chats</h1>
+          <h1 className="min-w-0 flex-1 truncate text-[21px] font-bold text-[#111B21]">Chats</h1>
           <ChipAgente encendido={agenteEncendido} onClick={() => setAgenteAbierto(true)} />
           <Link href={`${pathname}?vista=entrevistas`} scroll={false} aria-label="Entrevistas" title="Entrevistas" aria-current={vista === "entrevistas" ? "page" : undefined}
             className={`${BOTON_ICONO} ${vista === "entrevistas" ? "bg-[#D9FDD3] text-[#0B5C2E]" : ""}`}>

@@ -10,21 +10,23 @@ import { formatearMinutos } from "@/lib/asistencia/jornada.mjs";
 
 const horas = (m) => formatearMinutos(Number(m) || 0);
 
+// (01/12/2026) Homologado (docs/homologacion.md, «Tableros»): fila compacta de cifras en una sola franja (sin tarjetas
+// grandes): título 12 px, cifra 20 px en negrita, nota 12 px. Mismos colores de estado y mismos enlaces.
 function Tarjeta({ clave, titulo, valor, extra = null, nota, tono = "normal" }) {
   return (
-    <div data-tarjeta-total={clave} className="flex min-w-0 flex-col rounded-2xl bg-suave px-4 py-4 lg:px-[18px]">
-      <span data-chico className="text-[15px] text-texto-apagado">{titulo}</span>
-      <span data-valor className={cn("mt-1 font-titulo text-[28px] font-bold leading-tight tabular-nums lg:text-[30px]",
-        tono === "error" ? "text-peligro-texto" : tono === "aviso" ? "text-estado-aviso-texto" : "text-navy")}>
+    <div data-tarjeta-total={clave} className="flex min-w-0 flex-col px-4 py-3">
+      <span className="text-[12px] font-semibold text-slate-500">{titulo}</span>
+      <span data-valor className={cn("mt-0.5 text-[20px] font-bold leading-tight tabular-nums",
+        tono === "error" ? "text-peligro-texto" : tono === "aviso" ? "text-estado-aviso-texto" : "text-slate-900")}>
         {valor}
-        {extra ? <span className="ml-1 text-[18px] text-texto-apagado">{extra}</span> : null}
+        {extra ? <span className="ml-1 text-[13px] font-semibold text-slate-500">{extra}</span> : null}
       </span>
-      <span data-chico className="mt-0.5 text-[15px] text-texto-apagado">{nota}</span>
+      <span className="mt-0.5 text-[12px] text-slate-500">{nota}</span>
     </div>
   );
 }
 
-const ENLACE = "inline-flex min-h-12 items-center font-semibold text-brand no-underline hover:text-brand-hover lg:min-h-0";
+const ENLACE = "inline-flex items-center font-semibold text-[#2563eb] no-underline hover:underline";
 
 /**
  * Props: totales (totalesReporte), rutaAutorizar (a Asistencias con el periodo), alVerConAlertas () => void.
@@ -32,7 +34,7 @@ const ENLACE = "inline-flex min-h-12 items-center font-semibold text-brand no-un
 export default function TarjetasTotales({ totales, rutaAutorizar, alVerConAlertas }) {
   const t = totales;
   return (
-    <section aria-label="Totales del periodo" data-tarjetas-totales className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6 xl:gap-3.5">
+    <section aria-label="Totales del periodo" data-tarjetas-totales className="grid grid-cols-2 divide-slate-100 overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm md:grid-cols-3 xl:grid-cols-6 xl:divide-x">
       <Tarjeta clave="trabajadas" titulo="Horas trabajadas" valor={horas(t.trabajado)} nota={`de ${horas(t.programado)} programadas`} />
       <Tarjeta clave="doble" titulo="Extra al doble" valor={horas(t.dobles)} nota="autorizadas" />
       <Tarjeta clave="triple" titulo="Extra al triple" valor={horas(t.triples)} tono={t.triples > 0 ? "error" : "normal"}

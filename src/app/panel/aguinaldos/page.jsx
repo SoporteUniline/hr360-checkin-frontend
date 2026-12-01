@@ -21,7 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -32,19 +32,15 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import TablePagination from "@/components/TablePagination";
 import useAguinaldosData from "@/hooks/useAguinaldosData";
 import { aguinaldosApi } from "@/lib/aguinaldosApi";
 import {
   AlertTriangle,
   Calculator,
   Download,
-  Eye,
-  Pencil,
   Plus,
   Save,
   Search,
-  Trash2,
 } from "lucide-react";
 import dayjs from "dayjs";
 import { NOTA_BRUTO, corteAguinaldoPorOmision, formulaAguinaldo } from "@/lib/calculos/calculosLft.mjs";
@@ -68,7 +64,17 @@ import HeaderMultiFilter from "@/components/tabla/HeaderMultiFilter";
 import ActiveFilterChips from "@/components/tabla/ActiveFilterChips";
 import { Combobox } from "@/components/Combobox";
 import useUnidadesNegocio from "@/hooks/useUnidadesNegocio";
-import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
+import { EncabezadoPagina } from "@/components/formulario";
+import BarraTabla from "@/components/tabla/estandar/BarraTabla";
+import { Pestanas } from "@/components/tabla/estandar/Segmentado";
+import { AccionesFila } from "@/components/tabla/estandar/Acciones";
+import {
+  CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA_CLIC, FILA_ENCABEZADO, SIN_DATOS, TARJETA_TABLA, TH, TH_ACCIONES,
+  TH_NOMBRE, VACIO, etiqueta,
+} from "@/components/tabla/estandar/estilos";
+
+// Tono de etiqueta del estado de un cálculo guardado (estándar de listas).
+const TONO_ESTADO_CALCULO = { Pagado: "exito", Cancelado: "error", Pendiente: "aviso" };
 
 export default function PageAguinaldos() {
   const { dataUser } = useAuth();
@@ -1662,49 +1668,47 @@ export default function PageAguinaldos() {
   };
 
   return (
-    <div className={`${styles.aguTheme} space-y-6`}>
-      {/* Encabezado compacto homologado (Adamia) */}
-      <div>
-        <EncabezadoPagina
-          icono={Calculator}
-          titulo="Aguinaldos"
-          subtitulo="Calcula, guarda y consulta los aguinaldos del personal."
-        />
-      </div>
+    <div className={`${styles.aguTheme} space-y-5`} data-vista="lista-aguinaldos" data-estilo="adamia">
+      {/* ESTÁNDAR DE LISTAS ADAMIA (01/12/2026, docs/estandar-listas.md): EncabezadoPagina con las pestañas
+          Guardados / Calculadora (antes TabsList) y «Nuevo cálculo»; la lista de guardados en TARJETA_TABLA con
+          BarraTabla arriba (antes TablePagination abajo) y AccionesFila fija a la derecha. */}
+      <EncabezadoPagina
+        titulo="Aguinaldos"
+        descripcion="Calcula, guarda y consulta los aguinaldos del personal."
+        acciones={(
+          <>
+            <Pestanas
+              opciones={[{ id: "tabla", texto: "Guardados" }, { id: "calculadora", texto: "Calculadora" }]}
+              valor={tab}
+              onElegir={setTab}
+              etiqueta="Vistas de aguinaldos"
+            />
+            {tab === "tabla" ? (
+              <Button
+                onClick={() => {
+                  resetFormulario();
+                  setTab("calculadora");
+                }}
+                className="rounded-xl"
+                data-accion="nuevo-calculo"
+              >
+                <Plus aria-hidden="true" /> Nuevo cálculo
+              </Button>
+            ) : null}
+          </>
+        )}
+      />
 
-      {/* Tabs */}
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList className="grid w-full grid-cols-2 bg-gray-100 rounded-lg p-1">
-          <TabsTrigger
-            value="tabla"
-            className="flex items-center gap-2 px-4 py-2 data-[state=active]:bg-white data-[state=active]:text-[#2563EB] data-[state=active]:shadow-sm data-[state=active]:font-semibold rounded-md transition-all"
-          >
-            <Eye className="h-4 w-4" /> Guardados
-          </TabsTrigger>
-          <TabsTrigger
-            value="calculadora"
-            className="flex items-center gap-2 px-4 py-2 data-[state=active]:bg-white data-[state=active]:text-[#2563EB] data-[state=active]:shadow-sm data-[state=active]:font-semibold rounded-md transition-all"
-          >
-            <Calculator className="h-4 w-4" /> Calculadora
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent value="tabla" className="space-y-3 mt-3">
-          <div className="flex items-center justify-between">
-            <div className="text-sm text-muted-foreground">
-              Resultados: {total}
-            </div>
-            <Button
-              onClick={() => {
-                resetFormulario();
-                setTab("calculadora");
-              }}
-              className="bg-[#2563EB] hover:bg-[#1d4ed8] text-white shadow-sm"
-            >
-              <Plus className="h-4 w-4 mr-2" /> Nuevo Cálculo
-            </Button>
-          </div>
-
-          <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <TabsContent value="tabla" className="mt-0">
+          <section className={TARJETA_TABLA} aria-label="Cálculos de aguinaldo guardados" data-tabla-aguinaldos>
+            <BarraTabla
+              page={page}
+              limit={limit}
+              total={headerFilterMeta.active ? headerFilterMeta.total : total}
+              onPageChange={setPage}
+              onLimitChange={setLimit}
+            />
             <ActiveFilterChips
               groups={[
                 {
@@ -1734,11 +1738,11 @@ export default function PageAguinaldos() {
               ]}
               onClearAll={clearAllHeaderFilters}
             />
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-gray-50 border-b">
-                  <tr>
-                    <th className="text-left px-3 py-2 text-xs font-semibold uppercase text-gray-700">
+            <div className={DESPLAZA_TABLA}>
+              <table className="w-full border-collapse" data-tabla-aguinaldos-estandar>
+                <thead>
+                  <tr className={FILA_ENCABEZADO}>
+                    <th scope="col" className={TH_NOMBRE}>
                       <HeaderMultiFilter
                         selected={idSeleccionado}
                         onChange={setIdSeleccionado}
@@ -1747,7 +1751,7 @@ export default function PageAguinaldos() {
                       />
                     </th>
                     {!mostrarEmpresa && (
-                      <th className="text-left px-3 py-2 text-xs font-semibold uppercase text-gray-700">
+                      <th scope="col" className={TH}>
                         <HeaderMultiFilter
                           selected={empresaSeleccionada}
                           onChange={setEmpresaSeleccionada}
@@ -1756,7 +1760,7 @@ export default function PageAguinaldos() {
                         />
                       </th>
                     )}
-                    <th className="text-left px-3 py-2 text-xs font-semibold uppercase text-gray-700">
+                    <th scope="col" className={TH}>
                       <HeaderMultiFilter
                         selected={anioSeleccionado}
                         onChange={setAnioSeleccionado}
@@ -1764,19 +1768,11 @@ export default function PageAguinaldos() {
                         placeholder="Año"
                       />
                     </th>
-                    <th className="text-left px-3 py-2 text-xs font-semibold uppercase text-gray-700">
-                      Fecha cálculo
-                    </th>
-                    <th className="text-left px-3 py-2 text-xs font-semibold uppercase text-gray-700">
-                      Fecha corte
-                    </th>
-                    <th className="text-left px-3 py-2 text-xs font-semibold uppercase text-gray-700">
-                      Empleados
-                    </th>
-                    <th className="text-left px-3 py-2 text-xs font-semibold uppercase text-gray-700">
-                      Total
-                    </th>
-                    <th className="text-left px-3 py-2 text-xs font-semibold uppercase text-gray-700">
+                    <th scope="col" className={TH}>Fecha cálculo</th>
+                    <th scope="col" className={TH}>Fecha corte</th>
+                    <th scope="col" className={`${TH} text-right`}>Empleados</th>
+                    <th scope="col" className={`${TH} text-right`}>Total</th>
+                    <th scope="col" className={TH}>
                       <HeaderMultiFilter
                         selected={estadoSeleccionado}
                         onChange={setEstadoSeleccionado}
@@ -1784,91 +1780,50 @@ export default function PageAguinaldos() {
                         placeholder="Estado"
                       />
                     </th>
-                    <th className="text-left px-3 py-2 text-xs font-semibold uppercase text-gray-700">
-                      Acciones
-                    </th>
+                    <th scope="col" className={TH_ACCIONES}><span className="sr-only">Acciones</span></th>
                   </tr>
                 </thead>
                 <tbody>
-                  {(displayedRows || []).map((calc) => {
-                    const estClass =
-                      calc.estado === "Pagado"
-                        ? "bg-green-100 text-green-800"
-                        : calc.estado === "Cancelado"
-                          ? "bg-red-100 text-red-800"
-                          : "bg-yellow-100 text-yellow-800";
-                    return (
-                      <tr
-                        key={calc.id_calculo}
-                        className="border-b border-gray-100 hover:bg-gray-50"
-                      >
-                        <td className="px-3 py-2 font-semibold">
-                          #{calc.id_calculo}
-                        </td>
-                        {!mostrarEmpresa && (
-                          <td className="px-3 py-2">{calc?.nombre_empresa}</td>
+                  {(displayedRows || []).map((calc) => (
+                    <tr
+                      key={calc.id_calculo}
+                      data-calculo={calc.id_calculo}
+                      className={FILA_CLIC}
+                      onClick={() => setViewRow(calc)}
+                    >
+                      <td className={CELDA_NOMBRE}>#{calc.id_calculo}</td>
+                      {!mostrarEmpresa && (
+                        <td>{calc?.nombre_empresa || <span className={VACIO}>—</span>}</td>
+                      )}
+                      <td>{calc.año_fiscal}</td>
+                      <td>{dayjs(calc.fecha_calculo).format("DD/MM/YYYY")}</td>
+                      <td>{dayjs(calc.fecha_corte).format("DD/MM/YYYY")}</td>
+                      <td className="text-right">{calc.total_empleados}</td>
+                      <td className="text-right font-semibold text-slate-800">
+                        $
+                        {Number(calc.total_general || 0).toLocaleString(
+                          "es-MX",
+                          { minimumFractionDigits: 2 },
                         )}
-                        <td className="px-3 py-2">{calc.año_fiscal}</td>
-                        <td className="px-3 py-2">
-                          {dayjs(calc.fecha_calculo).format("DD/MM/YYYY")}
-                        </td>
-                        <td className="px-3 py-2">
-                          {dayjs(calc.fecha_corte).format("DD/MM/YYYY")}
-                        </td>
-                        <td className="px-3 py-2">
-                          {calc.total_empleados} empleados
-                        </td>
-                        <td className="px-3 py-2 font-bold">
-                          $
-                          {Number(calc.total_general || 0).toLocaleString(
-                            "es-MX",
-                            { minimumFractionDigits: 2 },
-                          )}
-                        </td>
-                        <td className="px-3 py-2">
-                          <span
-                            className={`${styles.tag} ${
-                              styles[
-                                "tag-" +
-                                  (calc.estado?.toLowerCase() || "pendiente")
-                              ]
-                            }`}
-                          >
-                            {calc.estado || "Pendiente"}
-                          </span>
-                        </td>
-                        <td className="px-3 py-2">
-                          <div className="flex items-center gap-2">
-                            {/* Orden estándar ADAMIA: Editar (azul) -> Ver (verde) -> Eliminar (rojo) */}
-                            <button
-                              onClick={() => abrirDialogEstado(calc)}
-                              className="p-2 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors"
-                              title="Editar"
-                            >
-                              <Pencil className="h-4 w-4 text-[#2563EB]" />
-                            </button>
-                            <button
-                              onClick={() => setViewRow(calc)}
-                              className="p-2 bg-green-50 rounded-lg hover:bg-green-100 transition-colors"
-                              title="Ver"
-                            >
-                              <Eye className="h-4 w-4 text-green-600" />
-                            </button>
-                            <button
-                              onClick={() => eliminarCalculo(calc)}
-                              className="p-2 bg-red-50 rounded-lg hover:bg-red-100 transition-colors"
-                              title="Eliminar"
-                            >
-                              <Trash2 className="h-4 w-4 text-red-600" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                      </td>
+                      <td>
+                        <span className={etiqueta(TONO_ESTADO_CALCULO[calc.estado] || "aviso")} data-estado-calculo={calc.estado || "Pendiente"}>
+                          {calc.estado || "Pendiente"}
+                        </span>
+                      </td>
+                      <td className={CELDA_ACCIONES}>
+                        {/* Ver (detalle), Editar (cambiar estado) y Eliminar: los mismos de siempre. */}
+                        <AccionesFila acciones={[
+                          { accion: "ver", onClick: () => setViewRow(calc) },
+                          { accion: "editar", etiqueta: "Editar", onClick: () => abrirDialogEstado(calc) },
+                          { accion: "eliminar", onClick: () => eliminarCalculo(calc) },
+                        ]} />
+                      </td>
+                    </tr>
+                  ))}
                   {(!displayedRows || displayedRows.length === 0) && (
                     <tr>
-                      <td className="p-6 text-center text-gray-500" colSpan={9}>
+                      <td className={SIN_DATOS} colSpan={9}>
                         No hay cálculos de aguinaldos guardados
                       </td>
                     </tr>
@@ -1876,15 +1831,7 @@ export default function PageAguinaldos() {
                 </tbody>
               </table>
             </div>
-          </div>
-
-          <TablePagination
-            page={page}
-            limit={limit}
-            total={headerFilterMeta.active ? headerFilterMeta.total : total}
-            onPageChange={setPage}
-            onLimitChange={setLimit}
-          />
+          </section>
         </TabsContent>
 
         <TabsContent value="calculadora" className="space-y-4 mt-3">

@@ -19,19 +19,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import TablePagination from "@/components/TablePagination";
 import useFiniquitosData from "@/hooks/useFiniquitosData";
 import useEmpleadosActivosFiniquito from "@/hooks/useEmpleadosActivosFiniquito";
 import { finiquitosApi } from "@/lib/finiquitosApi";
 import styles from "./finiquitos-theme.module.css";
-import {
-  Plus,
-  Trash2,
-  Calculator,
-  Eye,
-  AlertTriangle,
-  Pencil,
-} from "lucide-react";
+import { Plus, AlertTriangle } from "lucide-react";
 import FiniquitoViewDialog from "./FiniquitoViewDialog";
 import FiniquitoPreparation from "./FiniquitoPreparation";
 import dayjs from "dayjs";
@@ -39,7 +31,13 @@ import AccesosRapidos from "@/components/AccesosRapidos";
 import HeaderMultiFilter from "@/components/tabla/HeaderMultiFilter";
 import ActiveFilterChips from "@/components/tabla/ActiveFilterChips";
 import useUnidadesNegocio from "@/hooks/useUnidadesNegocio";
-import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
+import { EncabezadoPagina } from "@/components/formulario";
+import BarraTabla from "@/components/tabla/estandar/BarraTabla";
+import { AccionesFila } from "@/components/tabla/estandar/Acciones";
+import {
+  CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA_CLIC, FILA_ENCABEZADO, SIN_DATOS, TARJETA_TABLA, TH, TH_ACCIONES,
+  TH_NOMBRE, VACIO, etiqueta,
+} from "@/components/tabla/estandar/estilos";
 import { useSearchParams } from "next/navigation";
 import { inicioPeriodoAguinaldo, incluye20Dias } from "@/lib/calculos/calculosLft.mjs";
 
@@ -723,16 +721,28 @@ export default function PageFiniquitosLiquidaciones() {
   };
 
   return (
-    <div className={`${styles.finTheme} space-y-6`}>
-      {/* Encabezado compacto homologado (Adamia) */}
+    <div className={`${styles.finTheme} space-y-5`} data-vista="lista-finiquitos" data-estilo="adamia">
+      {/* ESTÁNDAR DE LISTAS ADAMIA (01/12/2026, docs/estandar-listas.md): EncabezadoPagina con «Nuevo finiquito»
+          (antes en una fila aparte con «Resultados: N») → tabla en TARJETA_TABLA con BarraTabla arriba (antes
+          TablePagination abajo), una línea por finiquito y AccionesFila fija a la derecha. */}
       {tab === "tabla" && (
-        <div>
-          <EncabezadoPagina
-            icono={Calculator}
-            titulo="Finiquitos y liquidaciones"
-            subtitulo="Calcula, guarda y consulta finiquitos y liquidaciones."
-          />
-        </div>
+        <EncabezadoPagina
+          titulo="Finiquitos y liquidaciones"
+          descripcion="Calcula, guarda y consulta finiquitos y liquidaciones."
+          acciones={(
+            <Button
+              onClick={() => {
+                resetFormulario();
+                setAlertMsg("");
+                setTab("calculadora");
+              }}
+              className="rounded-xl"
+              data-accion="nuevo-finiquito"
+            >
+              <Plus aria-hidden="true" /> Nuevo finiquito
+            </Button>
+          )}
+        />
       )}
 
       {!!alertMsg && (
@@ -744,219 +754,165 @@ export default function PageFiniquitosLiquidaciones() {
         </div>
       )}
       {tab === "tabla" && (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="text-sm text-muted-foreground">
-              Resultados: {total}
-            </div>
-            <Button
-              onClick={() => {
-                resetFormulario();
-                setAlertMsg("");
-                setTab("calculadora");
-              }}
-              className="bg-[#2563EB] hover:bg-[#1d4ed8] text-white shadow-sm"
-            >
-              <Plus className="h-4 w-4 mr-2" /> Nuevo Finiquito
-            </Button>
-          </div>
-
-          <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-            <ActiveFilterChips
-              groups={[
-                {
-                  category: "ID",
-                  values: idSeleccionado,
-                  options: idOptions,
-                  onChange: setIdSeleccionado,
-                },
-                {
-                  category: "Unidad de negocio",
-                  values: empresaSeleccionada,
-                  options: empresaOptions,
-                  onChange: setEmpresaSeleccionada,
-                },
-                {
-                  category: "Empleado",
-                  values: empleadoSeleccionado,
-                  options: empleadoOptions,
-                  onChange: setEmpleadoSeleccionado,
-                },
-                {
-                  category: "Tipo",
-                  values: tipoSeleccionado,
-                  options: tipoOptions,
-                  onChange: setTipoSeleccionado,
-                },
-                {
-                  category: "Estado de pago",
-                  values: estadoSeleccionado,
-                  options: estadoOptions,
-                  onChange: setEstadoSeleccionado,
-                },
-              ]}
-              onClearAll={clearAllHeaderFilters}
-            />
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-gray-50 border-b">
-                  <tr>
-                    <th className="text-left px-3 py-2 text-xs font-semibold uppercase text-gray-700">
-                      <HeaderMultiFilter
-                        selected={idSeleccionado}
-                        onChange={setIdSeleccionado}
-                        options={idOptions}
-                        placeholder="ID"
-                      />
-                    </th>
-                    {!mostrarEmpresa && (
-                      <th className="text-left px-3 py-2 text-xs font-semibold uppercase text-gray-700">
-                        <HeaderMultiFilter
-                          selected={empresaSeleccionada}
-                          onChange={setEmpresaSeleccionada}
-                          options={empresaOptions}
-                          placeholder="Unidad de negocio"
-                        />
-                      </th>
-                    )}
-                    <th className="text-left px-3 py-2 text-xs font-semibold uppercase text-gray-700">
-                      <HeaderMultiFilter
-                        selected={empleadoSeleccionado}
-                        onChange={setEmpleadoSeleccionado}
-                        options={empleadoOptions}
-                        placeholder="Empleado"
-                      />
-                    </th>
-                    <th className="text-left px-3 py-2 text-xs font-semibold uppercase text-gray-700">
-                      Fecha baja
-                    </th>
-                    <th className="text-left px-3 py-2 text-xs font-semibold uppercase text-gray-700">
-                      <HeaderMultiFilter
-                        selected={tipoSeleccionado}
-                        onChange={setTipoSeleccionado}
-                        options={tipoOptions}
-                        placeholder="Tipo"
-                      />
-                    </th>
-                    <th className="text-left px-3 py-2 text-xs font-semibold uppercase text-gray-700">
-                      Total
-                    </th>
-                    <th className="text-left px-3 py-2 text-xs font-semibold uppercase text-gray-700">
-                      <HeaderMultiFilter
-                        selected={estadoSeleccionado}
-                        onChange={setEstadoSeleccionado}
-                        options={estadoOptions}
-                        placeholder="Estado de pago"
-                      />
-                    </th>
-                    <th className="text-left px-3 py-2 text-xs font-semibold uppercase text-gray-700">
-                      Acciones
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(displayedRows || []).map((f) => {
-                    const tipoBadge = f.es_liquidacion
-                      ? "Liquidación"
-                      : "Finiquito";
-                    const tipoClass = f.es_liquidacion
-                      ? styles["tag-liquidacion"]
-                      : styles["tag-finiquito"];
-                    const estClass =
-                      (f.estado || "") === "Pagado"
-                        ? styles["tag-pagado"]
-                        : styles["tag-pendiente"];
-                    return (
-                      <tr
-                        key={f.id_finiquito}
-                        className="border-b border-gray-100 hover:bg-gray-50"
-                      >
-                        <td className="px-3 py-2 font-semibold">
-                          #{f.id_finiquito}
-                        </td>
-                        {!mostrarEmpresa && (
-                          <td className="px-3 py-2">
-                            {f.nombre_empresa || "-"}
-                          </td>
-                        )}
-                        <td className="px-3 py-2">{f.nombre_completo}</td>
-                        <td className="px-3 py-2">
-                          {f.fecha_baja
-                            ? dayjs(f.fecha_baja).format("DD/MM/YYYY")
-                            : ""}
-                        </td>
-                        <td className="px-3 py-2">
-                          <span className={`${styles.tag} ${tipoClass}`}>
-                            {tipoBadge}
-                          </span>
-                          {!f.version_calculo && (
-                            <span
-                              className="ml-1 block text-[11px] text-amber-700"
-                              title="Calculado con la versión anterior del cálculo; se muestra tal como se guardó."
-                            >
-                              Versión anterior
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-3 py-2 font-bold">
-                          $
-                          {Number(f.total_pagar || 0).toLocaleString("es-MX", {
-                            minimumFractionDigits: 2,
-                          })}
-                        </td>
-                        <td className="px-3 py-2">
-                          <span className={`${styles.tag} ${estClass}`}>
-                            {f.estado || "Pendiente"}
-                          </span>
-                        </td>
-                        <td className="px-3 py-2">
-                          <div className="flex items-center gap-2">
-                            <button
-                              onClick={() => editarFiniquito(f)}
-                              className="p-2 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors"
-                              title="Editar"
-                            >
-                              <Pencil className="h-4 w-4 text-[#2563EB]" />
-                            </button>
-                            <button
-                              onClick={() => setViewRow(f)}
-                              className="p-2 bg-green-50 rounded-lg hover:bg-green-100 transition-colors"
-                              title="Ver"
-                            >
-                              <Eye className="h-4 w-4 text-green-600" />
-                            </button>
-                            <button
-                              onClick={() => eliminarFiniquito(f)}
-                              className="p-2 bg-red-50 rounded-lg hover:bg-red-100 transition-colors"
-                              title="Eliminar"
-                            >
-                              <Trash2 className="h-4 w-4 text-red-600" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                  {(!displayedRows || displayedRows.length === 0) && (
-                    <tr>
-                      <td className="p-6 text-center text-gray-500" colSpan={8}>
-                        No hay finiquitos guardados
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <TablePagination
+        <section className={TARJETA_TABLA} aria-label="Finiquitos y liquidaciones guardados" data-tabla-finiquitos>
+          <BarraTabla
             page={page}
             limit={limit}
             total={headerFilterMeta.active ? headerFilterMeta.total : total}
             onPageChange={setPage}
             onLimitChange={setLimit}
           />
-        </div>
+          <ActiveFilterChips
+            groups={[
+              {
+                category: "ID",
+                values: idSeleccionado,
+                options: idOptions,
+                onChange: setIdSeleccionado,
+              },
+              {
+                category: "Unidad de negocio",
+                values: empresaSeleccionada,
+                options: empresaOptions,
+                onChange: setEmpresaSeleccionada,
+              },
+              {
+                category: "Empleado",
+                values: empleadoSeleccionado,
+                options: empleadoOptions,
+                onChange: setEmpleadoSeleccionado,
+              },
+              {
+                category: "Tipo",
+                values: tipoSeleccionado,
+                options: tipoOptions,
+                onChange: setTipoSeleccionado,
+              },
+              {
+                category: "Estado de pago",
+                values: estadoSeleccionado,
+                options: estadoOptions,
+                onChange: setEstadoSeleccionado,
+              },
+            ]}
+            onClearAll={clearAllHeaderFilters}
+          />
+          <div className={DESPLAZA_TABLA}>
+            <table className="w-full border-collapse" data-tabla-finiquitos-estandar>
+              <thead>
+                <tr className={FILA_ENCABEZADO}>
+                  <th scope="col" className={TH_NOMBRE}>
+                    <HeaderMultiFilter
+                      selected={empleadoSeleccionado}
+                      onChange={setEmpleadoSeleccionado}
+                      options={empleadoOptions}
+                      placeholder="Empleado"
+                    />
+                  </th>
+                  <th scope="col" className={TH}>
+                    <HeaderMultiFilter
+                      selected={idSeleccionado}
+                      onChange={setIdSeleccionado}
+                      options={idOptions}
+                      placeholder="ID"
+                    />
+                  </th>
+                  {!mostrarEmpresa && (
+                    <th scope="col" className={TH}>
+                      <HeaderMultiFilter
+                        selected={empresaSeleccionada}
+                        onChange={setEmpresaSeleccionada}
+                        options={empresaOptions}
+                        placeholder="Unidad de negocio"
+                      />
+                    </th>
+                  )}
+                  <th scope="col" className={TH}>Fecha baja</th>
+                  <th scope="col" className={TH}>
+                    <HeaderMultiFilter
+                      selected={tipoSeleccionado}
+                      onChange={setTipoSeleccionado}
+                      options={tipoOptions}
+                      placeholder="Tipo"
+                    />
+                  </th>
+                  <th scope="col" className={`${TH} text-right`}>Total</th>
+                  <th scope="col" className={TH}>
+                    <HeaderMultiFilter
+                      selected={estadoSeleccionado}
+                      onChange={setEstadoSeleccionado}
+                      options={estadoOptions}
+                      placeholder="Estado de pago"
+                    />
+                  </th>
+                  <th scope="col" className={TH_ACCIONES}><span className="sr-only">Acciones</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {(displayedRows || []).map((f) => (
+                  <tr
+                    key={f.id_finiquito}
+                    data-finiquito={f.id_finiquito}
+                    className={FILA_CLIC}
+                    onClick={() => setViewRow(f)}
+                  >
+                    <td className={CELDA_NOMBRE}>{f.nombre_completo || <span className={VACIO}>—</span>}</td>
+                    <td>#{f.id_finiquito}</td>
+                    {!mostrarEmpresa && (
+                      <td>{f.nombre_empresa || <span className={VACIO}>—</span>}</td>
+                    )}
+                    <td>
+                      {f.fecha_baja
+                        ? dayjs(f.fecha_baja).format("DD/MM/YYYY")
+                        : <span className={VACIO}>—</span>}
+                    </td>
+                    <td>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className={etiqueta(f.es_liquidacion ? "violeta" : "info")}>
+                          {f.es_liquidacion ? "Liquidación" : "Finiquito"}
+                        </span>
+                        {!f.version_calculo && (
+                          <span
+                            className={etiqueta("aviso")}
+                            title="Calculado con la versión anterior del cálculo; se muestra tal como se guardó."
+                          >
+                            Versión anterior
+                          </span>
+                        )}
+                      </span>
+                    </td>
+                    <td className="text-right font-semibold text-slate-800">
+                      $
+                      {Number(f.total_pagar || 0).toLocaleString("es-MX", {
+                        minimumFractionDigits: 2,
+                      })}
+                    </td>
+                    <td>
+                      <span className={etiqueta((f.estado || "") === "Pagado" ? "exito" : "aviso")} data-estado-finiquito={f.estado || "Pendiente"}>
+                        {f.estado || "Pendiente"}
+                      </span>
+                    </td>
+                    <td className={CELDA_ACCIONES}>
+                      {/* Ver (detalle, firma y pago), Editar (recalcular en la calculadora) y Eliminar: los de siempre. */}
+                      <AccionesFila acciones={[
+                        { accion: "ver", onClick: () => setViewRow(f) },
+                        { accion: "editar", onClick: () => editarFiniquito(f) },
+                        { accion: "eliminar", onClick: () => eliminarFiniquito(f) },
+                      ]} />
+                    </td>
+                  </tr>
+                ))}
+                {(!displayedRows || displayedRows.length === 0) && (
+                  <tr>
+                    <td className={SIN_DATOS} colSpan={8}>
+                      No hay finiquitos guardados
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
       )}
       {tab === "calculadora" && (
         <FiniquitoPreparation

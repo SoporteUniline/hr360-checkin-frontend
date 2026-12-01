@@ -28,7 +28,6 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
 } from "@/components/ui/dialog";
 import {
   AlertDialog,
@@ -41,19 +40,15 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import {
-  FolderOpen,
   UploadCloud,
   FileText,
   ImageIcon,
   File,
-  Trash2,
-  ExternalLink,
   Loader2,
   Search,
   AlertCircle,
   CheckCircle2,
   X,
-  Clock,
   Shield,
   Settings2,
   Plus,
@@ -70,6 +65,30 @@ import { mensajeError, textoGuarda } from "@/lib/expediente/presentacion.mjs";
 import { docGeneradosApi } from "@/lib/gestionDocumentalApi";
 import { MENSAJE_ARCHIVO_PESADO } from "@/lib/errorSubida.mjs";
 import { TEXTO_PREPARANDO, usePrepararFoto } from "@/lib/imagenes/usePrepararFoto";
+import { AccionesFila, BotonAccion, BotonTexto } from "@/components/tabla/estandar/Acciones";
+import { AvisoFicha, FranjaDatos, SeccionFicha } from "@/components/ficha/estandar/Ficha";
+import {
+  BOTON_LIMPIAR,
+  BUSCADOR,
+  BUSCADOR_CAMPO,
+  BUSCADOR_ICONO,
+  CELDA_ACCIONES,
+  CELDA_NOMBRE,
+  DESPLAZA_TABLA,
+  ETIQUETA,
+  FILA,
+  FILA_ENCABEZADO,
+  FILA_FILTROS,
+  SECUNDARIO,
+  SELECT_FILTRO,
+  SIN_DATOS,
+  TARJETA_TABLA,
+  TH,
+  TH_ACCIONES,
+  TH_NOMBRE,
+  VACIO,
+  etiqueta,
+} from "@/components/tabla/estandar/estilos";
 
 // ─── Constantes ───────────────────────────────────────────────────────────────
 const TIPOS_ACEPTADOS = {
@@ -124,6 +143,15 @@ const FIRMA_BADGE = {
   },
 };
 
+// Tono de la etiqueta de estatus (estándar: etiqueta() de tabla/estandar/estilos.js).
+const TONO_ESTATUS = {
+  VIGENTE: "exito",
+  NO_VENCE: "neutro",
+  POR_VENCER: "aviso",
+  VENCIDO: "error",
+};
+const TONO_FIRMA = { PENDIENTE: "aviso", FIRMADO: "exito" };
+
 function EstadoFirma({ doc }) {
   if (doc.origen !== "GENERADO") return null;
 
@@ -131,15 +159,30 @@ function EstadoFirma({ doc }) {
   if (!estado) return null;
 
   return (
-    <span
-      className={cn(
-        "inline-flex items-center rounded-full border px-2 py-0.5 text-[10.5px] font-semibold whitespace-nowrap",
-        estado.cls
-      )}
-    >
+    <span className={etiqueta(TONO_FIRMA[doc.estatus_firma])} data-estado={doc.estatus_firma}>
       {estado.label}
     </span>
   );
+}
+
+// Categoría con su color propio (lo elige la empresa en «Categorías»), en la misma píldora de 12 px del estándar.
+function EtiquetaCategoria({ doc }) {
+  if (!doc.categoria_nombre) return <span className={VACIO}>—</span>;
+  return (
+    <span
+      className={ETIQUETA}
+      style={{ backgroundColor: `${doc.categoria_color}20`, color: doc.categoria_color }}
+    >
+      {doc.categoria_nombre}
+    </span>
+  );
+}
+
+// Ícono del tipo de archivo, sin caja (16 px).
+function IconoMime({ mimetype }) {
+  const m = typeof mimetype === "string" ? mimetype : "";
+  const Icono = m.includes("pdf") ? FileText : m.startsWith("image/") ? ImageIcon : File;
+  return <Icono className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />;
 }
 
 // ─── Componente principal ─────────────────────────────────────────────────────
@@ -323,23 +366,27 @@ export default function PanelEmpleadoDocumentos({
 
   if (!idEmpleado || !idEmpresa) return null;
 
+  const filtrosActivos = busqueda !== "" || estatusFiltro !== "TODOS" || tabFiltro !== "todos";
+  const limpiarFiltros = () => {
+    setBusqueda("");
+    setEstatusFiltro("TODOS");
+    setTabFiltro("todos");
+  };
+  // Acciones de cada documento (las mismas de antes: ver, bitácora y eliminar/archivar si no es generado).
+  const accionesDoc = (doc) => [
+    { accion: "ver", etiqueta: "Ver documento", onClick: () => verDocumento(doc) },
+    { accion: "historial", etiqueta: "Bitácora", onClick: () => verBitacora(doc) },
+    { accion: "eliminar", onClick: () => setDocAEliminar(doc), oculto: doc.origen === "GENERADO" },
+  ];
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-5" data-documentos-empleado>
       {renderCampos("inicio", true)}
-      {/* (28/11/2026) Expediente por etapas: Ingreso, Durante la relación y Salida, lista de ley y exportar. */}
-      <Link
-        href={`/panel/expediente/${idEmpleado}?empresa=${idEmpresa}`}
-        data-ir-expediente
-        className="flex min-h-12 items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-base font-bold text-[#1D4ED8] hover:bg-blue-100"
-      >
-        <span>Ver expediente por etapas: lista de ley, ingreso y salida, y exportar en ZIP</span>
-        <ChevronRight className="h-5 w-5 shrink-0" aria-hidden="true" />
-      </Link>
       {/* ── Notificación flotante ── */}
       {notif && (
         <div
           className={cn(
-            "fixed bottom-6 right-4 left-4 sm:left-auto sm:w-auto z-[60] flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg text-sm font-medium animate-in slide-in-from-bottom-4",
+            "fixed bottom-6 right-4 left-4 sm:left-auto sm:w-auto z-[60] flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg text-[13px] font-medium animate-in slide-in-from-bottom-4",
             notif.tipo === "success"
               ? "bg-green-600 text-white"
               : "bg-red-600 text-white",
@@ -355,478 +402,251 @@ export default function PanelEmpleadoDocumentos({
             type="button"
             onClick={() => setNotif(null)}
             className="flex-shrink-0"
+            aria-label="Cerrar aviso"
           >
             <X className="w-4 h-4 opacity-70 hover:opacity-100" />
           </button>
         </div>
       )}
 
-      {/* ── Banner de error de configuración ── */}
+      {/* ── Error de carga ── */}
       {errorCarga && (
-        <div className="flex items-start gap-3 bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-lg text-sm">
-          <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
-          <div>
-            <p className="font-semibold mb-0.5">
-              Error al cargar el expediente
-            </p>
-            <p className="text-xs text-red-700">{errorCarga}</p>
-            <button
-              type="button"
-              onClick={cargarTodo}
-              className="mt-2 text-xs font-medium underline hover:no-underline"
-            >
-              Reintentar
-            </button>
-          </div>
-        </div>
+        <AvisoFicha tono="error" accion={{ texto: "Reintentar", onClick: cargarTodo }}>
+          <b className="font-semibold">Error al cargar el expediente.</b> {errorCarga}
+        </AvisoFicha>
       )}
 
-      {/* ── Header del módulo ── */}
-      <div className="bg-white border border-slate-200 rounded-[10px] p-3 sm:p-4">
-        {/* Título + botones siempre en la misma fila */}
-        <div className="flex items-center gap-2.5">
-          <div className="bg-brand p-2 rounded-lg flex-shrink-0">
-            <FolderOpen className="w-4 h-4 text-white" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <h3 className="text-[12.5px] font-bold text-slate-900 leading-tight">
-              Expediente digital
-            </h3>
-            <p className="text-[11px] text-slate-400 hidden sm:block">
-              Documentos del empleado
-            </p>
-          </div>
-          <div className="flex items-center gap-1.5 flex-shrink-0">
-            {/* En móvil solo icono, en desktop texto completo */}
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setModalCats(true)}
-              className="h-8 w-8 sm:w-auto sm:px-3 p-0 sm:gap-1.5"
-            >
-              <Settings2 className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline text-xs">Categorías</span>
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => setModalSubir(true)}
-              className="h-8 w-8 sm:w-auto sm:px-3 p-0 sm:gap-1.5 bg-blue-600 hover:bg-blue-700 text-white"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline text-xs">Cargar</span>
-            </Button>
-          </div>
+      {/* ── Encabezado de la sección: título, Categorías y Cargar; cifras en franja ── */}
+      <SeccionFicha
+        primera
+        titulo="Expediente digital"
+        subtitulo="Documentos del empleado"
+        data-seccion="expediente-digital"
+        acciones={(
+          <>
+            <BotonTexto accion="categorias" etiqueta="Categorías" Icono={Settings2} onClick={() => setModalCats(true)} data-accion="categorias" />
+            <BotonTexto accion="subir" etiqueta="Cargar" Icono={Plus} variante="primario" onClick={() => setModalSubir(true)} data-accion="cargar" />
+          </>
+        )}
+      >
+        <div className="space-y-3">
+          {stats && (
+            <FranjaDatos
+              data-kpis-documentos
+              datos={[
+                { etiqueta: "Cargados", valor: stats.total, destacado: true },
+                { etiqueta: "Vigentes", valor: stats.vigentes, destacado: true },
+                { etiqueta: "Por vencer", valor: stats.por_vencer, destacado: true },
+                { etiqueta: "Vencidos", valor: stats.vencidos, destacado: true },
+                { etiqueta: "Obligatorios", valor: stats.obligatorios, destacado: true },
+                stats.obligatorios > 0 ? { etiqueta: "Completitud", valor: `${stats.completitud_pct}%`, destacado: true, dato: "completitud" } : null,
+              ]}
+            />
+          )}
+          {/* (28/11/2026) Expediente por etapas: Ingreso, Durante la relación y Salida, lista de ley y exportar. */}
+          <Link
+            href={`/panel/expediente/${idEmpleado}?empresa=${idEmpresa}`}
+            data-ir-expediente
+            className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#2563eb] hover:underline"
+          >
+            Ver expediente por etapas: lista de ley, ingreso y salida, y exportar en ZIP
+            <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+          </Link>
         </div>
-
-        {/* ── KPIs: scroll horizontal en móvil, 5 columnas en desktop ── */}
-        {stats && (
-          <div className="mt-3 -mx-1 px-1 overflow-x-auto">
-            <div className="flex gap-2 sm:grid sm:grid-cols-5">
-              {[
-                { label: "Cargados", value: stats.total },
-                { label: "Vigentes", value: stats.vigentes },
-                { label: "Por vencer", value: stats.por_vencer },
-                { label: "Vencidos", value: stats.vencidos },
-                { label: "Obligat.", value: stats.obligatorios },
-              ].map(({ label, value }) => (
-                <div
-                  key={label}
-                  className="min-w-[72px] sm:min-w-0 flex-shrink-0 bg-white rounded-[10px] border border-slate-200 px-2 py-2"
-                >
-                  <div className="text-[10.5px] text-slate-500 uppercase font-semibold tracking-wide leading-tight truncate">
-                    {label}
-                  </div>
-                  <div className="text-lg font-extrabold tabular-nums text-slate-900 leading-tight">
-                    {value}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* ── Barra de completitud ── */}
-        {stats && stats.obligatorios > 0 && (
-          <div className="mt-3">
-            <div className="flex justify-between text-xs text-slate-500 mb-1">
-              <span>Completitud</span>
-              <span className="font-semibold text-slate-700">
-                {stats.completitud_pct}%
-              </span>
-            </div>
-            <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
-              <div
-                className="h-full rounded-full bg-brand transition-all"
-                style={{ width: `${stats.completitud_pct}%` }}
-              />
-            </div>
-          </div>
-        )}
-      </div>
+      </SeccionFicha>
 
       {renderCampos("encabezado", true)}
 
-      {/* ── Banners de alerta ── */}
+      {/* ── Avisos de vencimiento ── */}
       {stats?.vencidos > 0 && (
-        <div className="flex items-start gap-2 bg-red-50 border border-red-200 text-red-800 px-3 py-2.5 rounded-lg text-sm font-medium">
-          <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
-          <span>
-            {stats.vencidos} documento{stats.vencidos !== 1 ? "s" : ""} vencido
-            {stats.vencidos !== 1 ? "s" : ""} — requiere acción inmediata.
-          </span>
-        </div>
+        <AvisoFicha tono="error" accion={{ texto: "Ver alertas", onClick: () => setTabFiltro("alertas") }}>
+          {stats.vencidos} documento{stats.vencidos !== 1 ? "s" : ""} vencido
+          {stats.vencidos !== 1 ? "s" : ""} — requiere acción inmediata.
+        </AvisoFicha>
       )}
       {stats?.por_vencer > 0 && (
-        <div className="flex items-start gap-2 bg-yellow-50 border border-yellow-200 text-yellow-800 px-3 py-2.5 rounded-lg text-sm font-medium">
-          <Clock className="w-4 h-4 flex-shrink-0 mt-0.5" />
-          <span>
-            {stats.por_vencer} documento{stats.por_vencer !== 1 ? "s" : ""} por
-            vencer en los próximos 30 días.
-          </span>
-        </div>
+        <AvisoFicha accion={{ texto: "Ver alertas", onClick: () => setTabFiltro("alertas") }}>
+          {stats.por_vencer} documento{stats.por_vencer !== 1 ? "s" : ""} por
+          vencer en los próximos 30 días.
+        </AvisoFicha>
       )}
 
-      {/* ── Filtros de categoría (chips con scroll horizontal en móvil) ── */}
-      <div className="overflow-x-auto pb-1 -mx-1 px-1">
-        <div className="flex gap-1.5 w-max sm:w-auto sm:flex-wrap">
-          <button
-            type="button"
-            onClick={() => setTabFiltro("todos")}
-            className={cn(
-              "px-3 py-1 rounded-full text-xs font-medium border transition-colors whitespace-nowrap",
-              tabFiltro === "todos"
-                ? "bg-blue-600 text-white border-[#2563EB]"
-                : "border-slate-200 text-slate-600 hover:border-[#2563EB] hover:text-blue-600",
-            )}
-          >
-            Todos ({documentos.length})
-          </button>
-          {alertasCount > 0 && (
-            <button
-              type="button"
-              onClick={() => setTabFiltro("alertas")}
-              className={cn(
-                "px-3 py-1 rounded-full text-xs font-medium border transition-colors whitespace-nowrap",
-                tabFiltro === "alertas"
-                  ? "bg-red-600 text-white border-red-600"
-                  : "border-red-200 text-red-600 hover:bg-red-50",
-              )}
-            >
-              <TriangleAlert className="w-3 h-3 inline mr-1 -mt-0.5" />
-              Alertas ({alertasCount})
-            </button>
-          )}
-          {categorias.map((cat) => {
-            const count = documentos.filter(
-              (d) => String(d.categoria_id) === String(cat.id),
-            ).length;
-            return (
-              <button
-                type="button"
-                key={cat.id}
-                onClick={() => setTabFiltro(String(cat.id))}
-                className={cn(
-                  "px-3 py-1 rounded-full text-xs font-medium border transition-colors whitespace-nowrap",
-                  tabFiltro === String(cat.id)
-                    ? "text-white border-transparent"
-                    : "border-slate-200 text-slate-600 hover:opacity-80",
-                )}
-                style={
-                  tabFiltro === String(cat.id)
-                    ? { backgroundColor: cat.color, borderColor: cat.color }
-                    : {}
-                }
-              >
-                {cat.nombre} ({count})
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* ── Filtros secundarios ── */}
-      <div className="flex flex-col gap-2">
-        {/* Búsqueda (fila completa siempre) */}
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+      {/* ── Filtros: buscador, categoría (antes chips), estatus, limpiar y recargar ── */}
+      <div className={FILA_FILTROS} data-filtros-documentos>
+        <div className={BUSCADOR}>
+          <Search className={BUSCADOR_ICONO} />
           <Input
             placeholder="Buscar documento..."
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
-            className="pl-9"
+            className={`${BUSCADOR_CAMPO} h-9 text-[13px]`}
           />
         </div>
-        {/* Select + botón refresh en la misma fila en móvil también */}
-        <div className="flex gap-2">
-          <Select value={estatusFiltro} onValueChange={setEstatusFiltro}>
-            <SelectTrigger className="flex-1 sm:w-52 sm:flex-none">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {ESTATUS_OPTS.map((o) => (
-                <SelectItem key={o.value} value={o.value}>
-                  {o.label}
+        <Select value={tabFiltro} onValueChange={setTabFiltro}>
+          <SelectTrigger className={SELECT_FILTRO} aria-label="Categoría" data-filtro="categoria">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="todos">Todas las categorías ({documentos.length})</SelectItem>
+            {alertasCount > 0 && (
+              <SelectItem value="alertas">
+                <TriangleAlert className="w-3.5 h-3.5 text-red-600" /> Alertas ({alertasCount})
+              </SelectItem>
+            )}
+            {categorias.map((cat) => {
+              const count = documentos.filter(
+                (d) => String(d.categoria_id) === String(cat.id),
+              ).length;
+              return (
+                <SelectItem key={cat.id} value={String(cat.id)}>
+                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: cat.color }} aria-hidden="true" />
+                  {cat.nombre} ({count})
                 </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            onClick={cargarTodo}
-            title="Recargar"
-            className="flex-shrink-0"
-          >
-            <RefreshCw className={cn("w-4 h-4", cargando && "animate-spin")} />
+              );
+            })}
+          </SelectContent>
+        </Select>
+        <Select value={estatusFiltro} onValueChange={setEstatusFiltro}>
+          <SelectTrigger className={SELECT_FILTRO} aria-label="Estatus" data-filtro="estatus">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {ESTATUS_OPTS.map((o) => (
+              <SelectItem key={o.value} value={o.value}>
+                {o.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {filtrosActivos && (
+          <Button type="button" variant="ghost" onClick={limpiarFiltros} className={`${BOTON_LIMPIAR} h-9 text-[13px]`}>
+            Limpiar
           </Button>
-        </div>
+        )}
+        <div className="flex-1" />
+        <BotonAccion
+          accion="recargar"
+          etiqueta="Recargar"
+          Icono={RefreshCw}
+          onClick={cargarTodo}
+          className={cargando ? "[&_svg]:animate-spin" : ""}
+        />
       </div>
 
       {renderCampos("filtros", true)}
 
-      {/* ── Lista de documentos ── */}
-      <div className="bg-white border border-slate-200 rounded-[10px] overflow-hidden">
-        <div className="p-0">
-          {cargando ? (
-            <div className="flex items-center justify-center py-16">
-              <Loader2 className="w-6 h-6 animate-spin text-blue-600" />
-            </div>
-          ) : documentosFiltrados.length === 0 ? (
-            <div className="text-center py-16">
-              <FolderOpen className="w-12 h-12 mx-auto mb-3 text-gray-300" />
-              <p className="text-sm font-medium text-slate-500">
-                No hay documentos
-              </p>
-              <p className="text-xs text-slate-400 mt-1">
-                {busqueda || estatusFiltro !== "TODOS" || tabFiltro !== "todos"
-                  ? "Prueba con otros filtros"
-                  : 'Sube el primer documento con el botón "Cargar"'}
-              </p>
-            </div>
-          ) : (
-            <>
-              {/* ── Vista MÓVIL: tarjetas ── */}
-              <div className="block md:hidden divide-y divide-gray-100">
-                {documentosFiltrados.map((doc) => (
-                  <div
-                    key={doc.id}
-                    className={cn(
-                      "px-3 py-3",
-                      doc.estatus === "VENCIDO" &&
-                        "bg-red-50/50 border-l-2 border-l-red-400",
-                      doc.estatus === "POR_VENCER" &&
-                        "bg-amber-50/50 border-l-2 border-l-amber-400",
-                    )}
-                  >
-                    {/* Fila 1: icono + nombre + botones */}
-                    <div className="flex items-center gap-2">
-                      <ArchivoIcono mimetype={doc.archivo_mime} />
-                      <p className="flex-1 min-w-0 font-semibold text-sm text-slate-900 truncate">
+      {/* ── Lista de documentos: tabla estándar (celular: renglones compactos) ── */}
+      <div className={TARJETA_TABLA} data-tabla-documentos>
+        {cargando ? (
+          <div className="flex items-center justify-center py-12">
+            <Loader2 className="w-5 h-5 animate-spin text-[#2563eb]" />
+          </div>
+        ) : documentosFiltrados.length === 0 ? (
+          <div className={SIN_DATOS}>
+            <p className="font-semibold text-slate-500">No hay documentos</p>
+            <p className="mt-1 text-[13px]">
+              {filtrosActivos
+                ? "Prueba con otros filtros"
+                : 'Sube el primer documento con el botón "Cargar"'}
+            </p>
+          </div>
+        ) : (
+          <>
+            {/* ── Vista MÓVIL: un renglón por documento ── */}
+            <ul className="divide-y divide-slate-100 md:hidden">
+              {documentosFiltrados.map((doc) => (
+                <li key={doc.id} className="px-4 py-3 text-[13px] text-slate-700">
+                  <div className="flex items-center gap-2">
+                    <IconoMime mimetype={doc.archivo_mime} />
+                    <p className="min-w-0 flex-1 truncate font-semibold text-slate-800">
+                      {doc.nombre_documento}
+                      {doc.obligatorio && (
+                        <Shield className="ml-1 inline h-3.5 w-3.5 text-[#2563eb]" aria-label="Obligatorio" />
+                      )}
+                    </p>
+                    <AccionesFila acciones={accionesDoc(doc)} />
+                  </div>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <EtiquetaCategoria doc={doc} />
+                    <span className={etiqueta(TONO_ESTATUS[doc.estatus])} data-estado={doc.estatus}>
+                      {ESTATUS_BADGE[doc.estatus]?.label}
+                    </span>
+                    <EstadoFirma doc={doc} />
+                    <span className={SECUNDARIO}>
+                      Cargado {dayjs(doc.created_at).format("DD/MM/YY")}
+                      {doc.vence && doc.fecha_vencimiento
+                        ? ` · Vence ${dayjs(doc.fecha_vencimiento).format("DD/MM/YY")}`
+                        : ""}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+
+            {/* ── Vista ESCRITORIO: tabla ── */}
+            <div className={`hidden md:block ${DESPLAZA_TABLA}`}>
+              <table className="w-full">
+                <thead>
+                  <tr className={FILA_ENCABEZADO}>
+                    <th className={TH_NOMBRE}>Documento</th>
+                    <th className={TH}>Categoría</th>
+                    <th className={TH}>Archivo</th>
+                    <th className={TH}>Cargado</th>
+                    <th className={TH}>Vigencia</th>
+                    <th className={TH}>Estatus</th>
+                    <th className={TH}>Firma</th>
+                    <th className={TH_ACCIONES}>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {documentosFiltrados.map((doc) => (
+                    <tr key={doc.id} className={FILA} data-documento={doc.id}>
+                      <td className={`${CELDA_NOMBRE} max-w-[260px] truncate`}>
                         {doc.nombre_documento}
                         {doc.obligatorio && (
-                          <Shield
-                            className="w-3 h-3 inline ml-1 text-blue-500"
-                            title="Obligatorio"
-                          />
+                          <Shield className="ml-1 inline h-3.5 w-3.5 text-[#2563eb]" aria-label="Obligatorio" />
                         )}
-                      </p>
-                      <div className="flex items-center flex-shrink-0 -mr-1.5">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          className="w-9 h-9 text-slate-400 active:text-blue-600"
-                          onClick={() => verDocumento(doc)}
-                        >
-                          <ExternalLink className="w-4 h-4" />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          className="w-9 h-9 text-slate-400 active:text-slate-700"
-                          onClick={() => verBitacora(doc)}
-                        >
-                          <History className="w-4 h-4" />
-                        </Button>
-                        {doc.origen !== "GENERADO" && (
-<Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          className="w-9 h-9 text-slate-400 active:text-red-500"
-                          onClick={() => setDocAEliminar(doc)}
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-)}
-                      </div>
-                    </div>
-                    {/* Fila 2: categoría + estatus + fechas */}
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1.5 pl-9">
-                      <span
-                        className="text-[11px] font-medium px-2 py-0.5 rounded-full"
-                        style={{
-                          backgroundColor: `${doc.categoria_color}20`,
-                          color: doc.categoria_color,
-                        }}
-                      >
-                        {doc.categoria_nombre}
-                      </span>
-                      <EstadoFirma doc={doc} />
-                      <span
-                        className={cn(
-                          "text-[10.5px] font-bold px-2.5 py-0.5 rounded-full border",
-                          ESTATUS_BADGE[doc.estatus]?.cls,
-                        )}
-                      >
-                        {ESTATUS_BADGE[doc.estatus]?.label}
-                      </span>
-                      <span className="text-[11px] text-slate-400">
-                        Cargado {dayjs(doc.created_at).format("DD/MM/YY")}
-                      </span>
-                      {doc.vence && doc.fecha_vencimiento && (
-                        <span className="text-[11px] text-slate-400">
-                          · Vence{" "}
-                          {dayjs(doc.fecha_vencimiento).format("DD/MM/YY")}
+                      </td>
+                      <td>
+                        <EtiquetaCategoria doc={doc} />
+                      </td>
+                      <td>
+                        <span className="inline-flex max-w-[180px] items-center gap-1.5">
+                          <IconoMime mimetype={doc.archivo_mime} />
+                          <span className="truncate">{doc.archivo_nombre_original || "archivo"}</span>
                         </span>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* ── Vista DESKTOP: tabla ── */}
-              <div className="hidden md:block overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-slate-100 bg-slate-50">
-                      {[
-                        "Documento",
-                        "Categoría",
-                        "Archivo",
-                        "Cargado",
-                        "Vigencia",
-                        "Estatus",
-                        "Acciones",
-                      ].map((col) => (
-                        <th
-                          key={col}
-                          className="px-3 py-2.5 text-left text-[10px] font-bold text-slate-500 uppercase tracking-wide whitespace-nowrap"
-                        >
-                          {col}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {documentosFiltrados.map((doc) => (
-                      <tr
-                        key={doc.id}
-                        className={cn(
-                          "border-b border-gray-50 last:border-0 transition-colors",
-                          doc.estatus === "VENCIDO" && "bg-red-50/60",
-                          doc.estatus === "POR_VENCER" && "bg-yellow-50/50",
+                      </td>
+                      <td>{dayjs(doc.created_at).format("DD/MM/YYYY")}</td>
+                      <td>
+                        {doc.vence && doc.fecha_vencimiento ? (
+                          dayjs(doc.fecha_vencimiento).format("DD/MM/YYYY")
+                        ) : (
+                          <span className={VACIO}>—</span>
                         )}
-                      >
-                        <td className="px-3 py-2.5 font-medium text-slate-900 max-w-[180px] truncate">
-                          {doc.nombre_documento}
-                          {doc.obligatorio && (
-                            <Shield
-                              className="w-3 h-3 inline ml-1 text-blue-500"
-                              title="Obligatorio"
-                            />
-                          )}
-                        </td>
-                        <td className="px-3 py-2.5">
-                          <span
-                            className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full"
-                            style={{
-                              backgroundColor: `${doc.categoria_color}20`,
-                              color: doc.categoria_color,
-                            }}
-                          >
-                            {doc.categoria_nombre}
-                          </span>
-                        </td>
-                        <td className="px-3 py-2.5">
-                          <div className="flex items-center gap-1.5">
-                            <ArchivoIcono mimetype={doc.archivo_mime} />
-                            <span className="text-xs text-slate-500 truncate max-w-[100px]">
-                              {doc.archivo_nombre_original || "archivo"}
-                            </span>
-                          </div>
-                        </td>
-                        <td className="px-3 py-2.5 text-xs text-slate-500 whitespace-nowrap">
-                          {dayjs(doc.created_at).format("DD/MM/YY")}
-                        </td>
-                        <td className="px-3 py-2.5 text-xs whitespace-nowrap">
-                          {doc.vence && doc.fecha_vencimiento ? (
-                            dayjs(doc.fecha_vencimiento).format("DD/MM/YYYY")
-                          ) : (
-                            <span className="text-slate-400">—</span>
-                          )}
-                        </td>
-                        <td className="px-3 py-2.5">
-                          <span
-                            className={cn(
-                              "text-[10.5px] font-bold px-2.5 py-0.5 rounded-full border",
-                              ESTATUS_BADGE[doc.estatus]?.cls,
-                            )}
-                          >
-                            {ESTATUS_BADGE[doc.estatus]?.label}
-                          </span>
+                      </td>
+                      <td>
+                        <span className={etiqueta(TONO_ESTATUS[doc.estatus])} data-estado={doc.estatus}>
+                          {ESTATUS_BADGE[doc.estatus]?.label}
+                        </span>
+                      </td>
+                      <td>
+                        {doc.origen === "GENERADO" && FIRMA_BADGE[doc.estatus_firma] ? (
                           <EstadoFirma doc={doc} />
-                        </td>
-                        <td className="px-3 py-2.5">
-                          <div className="flex items-center gap-0.5">
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              className="w-7 h-7 text-slate-400 hover:text-blue-600"
-                              title="Ver documento"
-                              onClick={() => verDocumento(doc)}
-                            >
-                              <ExternalLink className="w-3.5 h-3.5" />
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              className="w-7 h-7 text-slate-400 hover:text-slate-700"
-                              title="Bitácora"
-                              onClick={() => verBitacora(doc)}
-                            >
-                              <History className="w-3.5 h-3.5" />
-                            </Button>
-                            {doc.origen !== "GENERADO" && (
-<Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              className="w-7 h-7 text-slate-400 hover:text-red-500"
-                              title="Eliminar"
-                              onClick={() => setDocAEliminar(doc)}
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </Button>
-)}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          )}
-        </div>
+                        ) : (
+                          <span className={VACIO}>—</span>
+                        )}
+                      </td>
+                      <td className={CELDA_ACCIONES}>
+                        <AccionesFila acciones={accionesDoc(doc)} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
       </div>
-
       {renderCampos("documentos", true)}
       {renderCampos("fin", true)}
 

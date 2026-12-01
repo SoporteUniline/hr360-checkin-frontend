@@ -4,18 +4,22 @@
 // social, clase de riesgo, entidad), lo que falta y el contador de timbres del mes. Estilo ADAMIA (docs/sistema-diseno.md §0).
 // Backend: /checador/nomina/timbrado (hr360-checkin-backend/docs/timbrado-nomina.md). El .key y la contraseña van al
 // servidor solo para mandarlos al PAC: ADAMIA no los guarda.
+// (01/12/2026, homologación: docs/homologacion.md, «Páginas de configuración») Las tarjetas azul-gris con caja blanca
+// pasaron a secciones planas a todo el ancho (SeccionFicha + Campos/Campo, 13 px), los avisos al trazo de AvisoFicha
+// (AvisoNomina) y los botones a 36 px. Los campos son los CampoFormulario de siempre (piezas homologadas).
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import useSWR from "swr";
 import { useSnackbar } from "notistack";
-import { BadgeCheck, Building2, FileKey2, ImageUp, ListChecks, ReceiptText } from "lucide-react";
+import { BadgeCheck } from "lucide-react";
 import axios from "@/lib/axios";
 import { Button } from "@/components/ui/button";
-import { CampoFormulario, EtiquetaEstado } from "@/components/formulario";
-import SeccionDetalle, { DatoDestacado, DatoDetalle, ListaDetalle } from "@/components/detalle/SeccionDetalle";
-import { SelectorEmpresa, mensajeError, useEmpresaNomina } from "@/components/nomina/comun";
+import { CampoFormulario } from "@/components/formulario";
+import { Campo, Campos, SeccionFicha } from "@/components/ficha/estandar/Ficha";
+import { etiqueta } from "@/components/tabla/estandar/estilos";
+import { BOTON_NOMINA, SelectorEmpresa, mensajeError, useEmpresaNomina } from "@/components/nomina/comun";
 import { ModuloNomina, Cargando } from "@/components/nomina/ModuloNomina";
-import Aviso from "@/components/nomina/AvisoTimbrado";
+import { AvisoNomina as Aviso } from "@/components/nomina/AvisoTimbrado";
 import { dinero, fechaHora, mesTexto, revisarArchivosCsd, vigenciaCsd } from "@/lib/nomina/timbrado.mjs";
 import { RUTA_TIMBRES, esWebp, miles, revisarLogo } from "@/lib/nomina/timbres.mjs";
 import { descargar } from "@/components/nomina/comun";
@@ -71,8 +75,8 @@ function SubirCsd({ idEmpresa, alSubir }) {
         </CampoFormulario>
       </div>
       {rechazo ? <Aviso tono="rojo">{rechazo}</Aviso> : null}
-      <p className="text-texto-apagado">Es el sello digital (CSD) que da el SAT para facturar, no la e.firma. ADAMIA revisa que la contraseña abra la llave y que sea del RFC de la empresa.</p>
-      <Button type="submit" size="lg" className="w-fit" loading={ocupado}>Cargar sello digital</Button>
+      <p className="m-0 text-slate-500">Es el sello digital (CSD) que da el SAT para facturar, no la e.firma. ADAMIA revisa que la contraseña abra la llave y que sea del RFC de la empresa.</p>
+      <Button type="submit" className={`${BOTON_NOMINA} w-fit`} loading={ocupado}>Cargar sello digital</Button>
     </form>
   );
 }
@@ -122,21 +126,23 @@ function LogoRecibo({ idEmpresa, logo, alSubir }) {
     finally { setViendo(false); }
   };
   return (
-    <SeccionDetalle titulo="Logo del recibo" subtitulo="Sale arriba en el PDF de cada recibo timbrado; si no hay, va el nombre de la empresa" icono={ImageUp} data-seccion="logo">
-      <div className="flex shrink-0 items-center justify-center rounded-[14px] border border-borde bg-white p-3" style={{ width: 200, height: 96 }} data-logo-actual>
-        {logo?.url ? <img src={logo.url} alt="Logo actual de la empresa" className="max-h-full max-w-full object-contain" /> : <span className="text-texto-apagado">Sin logo</span>}
+    <SeccionFicha titulo="Logo del recibo" subtitulo="Sale arriba en el PDF de cada recibo timbrado; si no hay, va el nombre de la empresa" data-seccion="logo">
+      <div className="flex flex-col gap-4 md:flex-row md:items-start md:gap-8">
+      <div className="flex shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white p-3" style={{ width: 200, height: 96 }} data-logo-actual>
+        {logo?.url ? <img src={logo.url} alt="Logo actual de la empresa" className="max-h-full max-w-full object-contain" /> : <span className="text-slate-500">Sin logo</span>}
       </div>
       <form onSubmit={subir} className="grid w-full min-w-0 flex-1 gap-3" noValidate data-subir-logo>
         {logo?.url && !logo.apto_pdf ? <Aviso>Tu logo actual está en WebP y no puede ir en el PDF: vuelve a subirlo aquí (se convierte solo).</Aviso> : null}
         <CampoFormulario id="logo-archivo" etiqueta="Imagen del logo (PNG, JPG o WebP, máximo 2 MB)" error={error} ayuda="Es la misma imagen de tu empresa en ADAMIA (Mi empresa): si la cambias aquí, cambia allá.">
           {(p) => <input {...p} type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => { setArchivo(e.target.files?.[0] ?? null); setError(null); }} />}
         </CampoFormulario>
-        <div className="flex flex-wrap gap-2.5">
-          <Button type="submit" variant="outline" loading={ocupado} disabled={!archivo}>Guardar logo</Button>
-          <Button type="button" variant="outline-brand" onClick={vistaPrevia} loading={viendo}>Vista previa del recibo (PDF)</Button>
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" variant="outline" className={BOTON_NOMINA} loading={ocupado} disabled={!archivo}>Guardar logo</Button>
+          <Button type="button" variant="outline-brand" className={BOTON_NOMINA} onClick={vistaPrevia} loading={viendo}>Vista previa del recibo (PDF)</Button>
         </div>
       </form>
-    </SeccionDetalle>
+      </div>
+    </SeccionFicha>
   );
 }
 
@@ -174,13 +180,13 @@ export default function TimbradoNomina() {
   return (
     <ModuloNomina acciones={<SelectorEmpresa {...empresa} />}>
       {sinConfigurar ? (
-        <div data-pagina="timbrado-nomina" className="grid max-w-4xl gap-5 text-cuerpo text-texto"><h2 className="font-titulo text-titulo-seccion font-bold text-navy">Timbrado de recibos</h2><Aviso titulo="Falta configurar el timbrado">{error.response.data.error}</Aviso></div>
+        <div data-pagina="timbrado-nomina" className="space-y-3 text-[13px] text-slate-700"><h2 className="text-[15px] font-bold text-slate-900">Timbrado de recibos</h2><Aviso titulo="Falta configurar el timbrado">{error.response.data.error}</Aviso></div>
       ) : error ? (
         <Aviso tono="rojo">{mensajeError(error, "No se pudo cargar el timbrado.")}</Aviso>
       ) : isLoading || !data ? (
         <Cargando />
       ) : (
-        <div className="grid max-w-5xl gap-5 text-cuerpo text-texto" data-pagina="timbrado-nomina">
+        <div className="space-y-5 text-[13px] text-slate-700" data-pagina="timbrado-nomina">
           {!data.pac.configurado ? (
             <Aviso titulo="Falta configurar la cuenta del PAC">
               <p>El equipo de ADAMIA debe configurar la cuenta de Facturama en el servidor. Mientras tanto puedes dejar listos los datos; la nómina sigue funcionando igual.</p>
@@ -190,25 +196,26 @@ export default function TimbradoNomina() {
             <Aviso tono="azul" titulo="Ambiente de pruebas (sandbox)">Los recibos que se timbren ahora no tienen validez ante el SAT.</Aviso>
           ) : null}
 
-          <SeccionDetalle titulo="Sello digital (CSD)" subtitulo="Con él la empresa firma sus recibos ante el SAT" icono={FileKey2} data-seccion="csd">
-            <DatoDestacado etiqueta="Estado" valor={data.csd.estado === "cargado" ? data.csd.rfc : "Sin cargar"} pastilla={{ tono: v.tono, texto: v.texto }} />
-            <ListaDetalle columnas={2}>
-              <DatoDetalle etiqueta="Vigencia" valor={v.detalle} />
-              <DatoDetalle etiqueta="Número de certificado" valor={data.csd.no_certificado} />
-              <DatoDetalle etiqueta="Cargado" valor={data.csd.cargado_en ? `${fechaHora(data.csd.cargado_en)}${data.csd.cargado_por ? ` · ${data.csd.cargado_por}` : ""}` : null} />
-              <DatoDetalle etiqueta="RFC de la empresa" valor={datos.rfc} />
-            </ListaDetalle>
-          </SeccionDetalle>
-          <section aria-label="Cargar el sello digital" className="rounded-tarjeta bg-suave p-4 lg:p-[22px]">
-            <div className="rounded-seccion bg-white p-4 lg:p-5">
-              <h3 className="mb-3 font-titulo text-[19px] font-bold text-navy">{data.csd.estado === "cargado" ? "Reemplazar el sello digital" : "Cargar el sello digital"}</h3>
-              {datos.rfc ? <SubirCsd idEmpresa={empresa.idEmpresa} alSubir={() => mutate()} /> : (
-                <p>Primero captura el RFC de la empresa en <Link className="font-semibold text-brand underline" href="/panel/nomina/configuracion">Nómina › Configuración</Link>.</p>
-              )}
-            </div>
-          </section>
+          <SeccionFicha primera titulo="Sello digital (CSD)" subtitulo="Con él la empresa firma sus recibos ante el SAT" data-seccion="csd">
+            <Campos columnas={4}>
+              <Campo etiqueta="Estado">
+                <span className="font-semibold" data-valor-destacado>{data.csd.estado === "cargado" ? data.csd.rfc : "Sin cargar"}</span>
+                <span className={`${etiqueta(v.tono)} ml-2`} data-estado={v.tono} data-pastilla-dato>{v.texto}</span>
+              </Campo>
+              <Campo etiqueta="Vigencia" valor={v.detalle} />
+              <Campo etiqueta="Número de certificado" valor={data.csd.no_certificado} vacio="—" />
+              <Campo etiqueta="Cargado" valor={data.csd.cargado_en ? `${fechaHora(data.csd.cargado_en)}${data.csd.cargado_por ? ` · ${data.csd.cargado_por}` : ""}` : null} vacio="—" />
+              <Campo etiqueta="RFC de la empresa" valor={datos.rfc} vacio="—" />
+            </Campos>
+          </SeccionFicha>
 
-          <SeccionDetalle titulo="Datos para timbrar" subtitulo="Lo que el recibo timbrado pide además de los datos fiscales" icono={Building2} data-seccion="datos">
+          <SeccionFicha titulo={data.csd.estado === "cargado" ? "Reemplazar el sello digital" : "Cargar el sello digital"} aria-label="Cargar el sello digital">
+            {datos.rfc ? <SubirCsd idEmpresa={empresa.idEmpresa} alSubir={() => mutate()} /> : (
+              <p className="m-0">Primero captura el RFC de la empresa en <Link className="font-semibold text-[#2563eb] underline" href="/panel/nomina/configuracion">Nómina › Configuración</Link>.</p>
+            )}
+          </SeccionFicha>
+
+          <SeccionFicha titulo="Datos para timbrar" subtitulo="Lo que el recibo timbrado pide además de los datos fiscales" data-seccion="datos">
             <form onSubmit={guardar} className="grid w-full gap-4" noValidate>
               <div className="grid gap-4 md:grid-cols-3">
                 <CampoFormulario id="tim-razon" etiqueta="Razón social" ayuda="Igual que en la constancia de situación fiscal, sin «S.A. de C.V.».">
@@ -231,32 +238,34 @@ export default function TimbradoNomina() {
                   )}
                 </CampoFormulario>
               </div>
-              <p className="text-texto-apagado">RFC, régimen fiscal, código postal y registro patronal se toman de <Link className="font-semibold text-brand underline" href="/panel/nomina/configuracion">Nómina › Configuración</Link>.</p>
-              <Button type="submit" variant="outline" className="w-fit" disabled={!Object.keys(cambios).length} loading={guardando}>Guardar datos para timbrar</Button>
+              <p className="m-0 text-slate-500">RFC, régimen fiscal, código postal y registro patronal se toman de <Link className="font-semibold text-[#2563eb] underline" href="/panel/nomina/configuracion">Nómina › Configuración</Link>.</p>
+              <Button type="submit" variant="outline" className={`${BOTON_NOMINA} w-fit`} disabled={!Object.keys(cambios).length} loading={guardando}>Guardar datos para timbrar</Button>
             </form>
-          </SeccionDetalle>
+          </SeccionFicha>
 
-          <SeccionDetalle titulo="Lo que falta para timbrar" subtitulo="De la empresa (lo de cada persona se ve en cada nómina)" icono={ListChecks} data-seccion="falta">
+          <SeccionFicha titulo="Lo que falta para timbrar" subtitulo="De la empresa (lo de cada persona se ve en cada nómina)" data-seccion="falta">
             {data.faltantes.length || data.avisos.length ? (
-              <ul className="grid w-full gap-2" data-faltantes-empresa>
-                {data.faltantes.map((f) => <li key={f.campo + f.texto} className="flex flex-wrap items-center gap-2"><EtiquetaEstado tono="error">Falta</EtiquetaEstado><span>{f.texto}</span></li>)}
-                {data.avisos.map((a) => <li key={a} className="flex flex-wrap items-center gap-2"><EtiquetaEstado tono="aviso">Revisar</EtiquetaEstado><span>{a}</span></li>)}
+              <ul className="m-0 grid w-full gap-2 p-0" data-faltantes-empresa>
+                {data.faltantes.map((f) => <li key={f.campo + f.texto} className="flex flex-wrap items-center gap-2"><span className={etiqueta("error")} data-estado="error">Falta</span><span>{f.texto}</span></li>)}
+                {data.avisos.map((a) => <li key={a} className="flex flex-wrap items-center gap-2"><span className={etiqueta("aviso")} data-estado="aviso">Revisar</span><span>{a}</span></li>)}
               </ul>
-            ) : <p className="flex items-center gap-2 font-semibold"><BadgeCheck className="size-5 text-brand" aria-hidden="true" /> A la empresa no le falta nada para timbrar.</p>}
-          </SeccionDetalle>
+            ) : <p className="m-0 flex items-center gap-2 font-semibold"><BadgeCheck className="size-4 text-[#2563eb]" aria-hidden="true" /> A la empresa no le falta nada para timbrar.</p>}
+          </SeccionFicha>
 
           <LogoRecibo idEmpresa={empresa.idEmpresa} logo={data.logo} alSubir={() => mutate()} />
 
-          <SeccionDetalle titulo="Timbres del mes" subtitulo="Cada recibo timbrado usa un timbre; una cancelación no lo devuelve" icono={ReceiptText} data-seccion="consumo"
-            accion={<Link href={RUTA_TIMBRES} className="font-semibold text-brand underline" data-ir-timbres>Mis timbres →</Link>}>
-            <DatoDestacado etiqueta={mes ? `Timbres de ${mesTexto(mes.mes)}` : "Timbres"} valor={mes?.timbrados ?? 0} sufijo={`a ${dinero(data.consumo.precio)} c/u`} />
-            <ListaDetalle columnas={2}>
-              <DatoDetalle etiqueta="Saldo de timbres" valor={data.timbres?.disponible ? `${miles(data.timbres.saldo)} timbres` : "—"} data-saldo-config />
-              <DatoDetalle etiqueta="Cancelaciones" valor={String(mes?.cancelados ?? 0)} />
-              <DatoDetalle etiqueta="Importe" valor={`${dinero(mes?.importe ?? 0)}${data.consumo.cobro_activo ? "" : " · todavía no se cobra"}`} />
-              {(data.consumo.meses ?? []).slice(1, 4).map((m) => <DatoDetalle key={m.mes} etiqueta={mesTexto(m.mes)} valor={`${m.timbrados} timbres · ${m.cancelados} cancelados`} />)}
-            </ListaDetalle>
-          </SeccionDetalle>
+          <SeccionFicha titulo="Timbres del mes" subtitulo="Cada recibo timbrado usa un timbre; una cancelación no lo devuelve" data-seccion="consumo"
+            acciones={<Link href={RUTA_TIMBRES} className="text-[13px] font-semibold text-[#2563eb] hover:underline" data-ir-timbres>Mis timbres →</Link>}>
+            <Campos columnas={4}>
+              <Campo etiqueta={mes ? `Timbres de ${mesTexto(mes.mes)}` : "Timbres"}>
+                <span data-valor-destacado><b className="tabular-nums">{mes?.timbrados ?? 0}</b> <span className="text-slate-500">a {dinero(data.consumo.precio)} c/u</span></span>
+              </Campo>
+              <Campo etiqueta="Saldo de timbres" valor={data.timbres?.disponible ? `${miles(data.timbres.saldo)} timbres` : "—"} data-saldo-config />
+              <Campo etiqueta="Cancelaciones" valor={String(mes?.cancelados ?? 0)} />
+              <Campo etiqueta="Importe" valor={`${dinero(mes?.importe ?? 0)}${data.consumo.cobro_activo ? "" : " · todavía no se cobra"}`} />
+              {(data.consumo.meses ?? []).slice(1, 4).map((m) => <Campo key={m.mes} etiqueta={mesTexto(m.mes)} valor={`${m.timbrados} timbres · ${m.cancelados} cancelados`} />)}
+            </Campos>
+          </SeccionFicha>
         </div>
       )}
     </ModuloNomina>

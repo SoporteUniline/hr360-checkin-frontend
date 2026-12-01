@@ -3,6 +3,7 @@
 // cuántos botones tenga cada fila. (27/11/2026) Corregir la entrada o la salida pide «Motivo de la corrección»: sin él
 // «Guardar» no manda nada y el error sale junto al campo; con él, el PUT lleva motivo_correccion y la pantalla.
 // Backend simulado; nada sale a internet.
+// (01/12/2026) También revisa el estándar de listas (franja, filtros, BarraTabla, AccionesFila).
 // Uso: npm run build && node scripts/verify-incidencias-columnas.mjs   (CAPTURAS=carpeta)
 import assert from "node:assert/strict";
 import { createHmac, randomUUID } from "node:crypto";
@@ -64,6 +65,13 @@ try {
   });
   await page.goto(base + "/panel/incidencias", { waitUntil: "domcontentloaded" });
   await page.getByText("Diego Alonso León De Dios").first().waitFor({ timeout: 30000 });
+  // (01/12/2026) Estándar de listas: franja de indicadores, fila de filtros y BarraTabla arriba de la tabla; sin tarjetas.
+  await page.locator("[data-resumen-franja]").waitFor({ timeout: 10000 });
+  assert.equal(await page.locator("[data-filtros-incidencias]").count(), 1, "fila de filtros");
+  assert.equal(await page.locator("[data-tabla-incidencias] [data-barra-tabla]").count(), 1, "BarraTabla arriba de la tabla");
+  assert.match(await page.locator("[data-tabla-incidencias] [data-rango]").innerText(), /1–1 de 1/);
+  assert.equal(await page.locator("[data-tabla-incidencias] button[title='Ver incidencias']").count(), 1, "acciones de fila (AccionesFila)");
+  assert.equal(await page.locator("[data-tabla-incidencias-estandar] tbody tr").first().locator("td").count(), 13, "una línea por empleado, 13 columnas");
   await page.getByText("Diego Alonso León De Dios").first().click();
   await page.getByText(/Incidencias de Diego/).waitFor({ timeout: 10000 });
   await dormir(400);

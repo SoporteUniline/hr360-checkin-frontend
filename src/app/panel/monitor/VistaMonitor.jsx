@@ -54,9 +54,10 @@ const ORDEN_CONTADOR = {
   permiso: "max-lg:order-7",
 };
 const porNombre = (r) => nombreDe(r.dia.registro);
+// (01/12/2026) En escritorio, como los filtros del estándar de listas (36 px, radio 12, 13 px); en celular, 44 px.
 const CAMPO =
   "h-11 rounded-[10px] border border-slate-300 bg-white text-[15px] text-slate-900 focus:border-brand focus:outline-none " +
-  "focus:ring-2 focus:ring-brand/30 lg:h-10 lg:text-sm";
+  "focus:ring-2 focus:ring-brand/30 lg:h-9 lg:rounded-xl lg:border-gray-200 lg:text-[13px] lg:font-semibold lg:text-gray-700";
 
 function Icono({ clave }) {
   const { icono: I, tono } = ICONO[clave];

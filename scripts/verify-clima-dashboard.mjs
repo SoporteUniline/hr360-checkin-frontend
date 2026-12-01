@@ -2,8 +2,9 @@
 // (scripts/lib/clima-simulado.mjs): aviso de confianza, KPIs, dimensiones contra la empresa y la anterior, lectura,
 // pregunta por pregunta, participación y mapa por área, plan de acción (agregar, editar, estado, eliminar), comentarios
 // y evolución; «Plan de acción sugerido» de Adamia AI → acciones con un clic (agregar una, agregar todas, «Ya está en el
-// plan», falta asignar responsable y fecha, Adamia AI apagada). A 1440 y 390 px: sin scroll horizontal de página, tablas con scroll en su caja, objetivos táctiles de
-// 44 px, gráficos con texto alterno y contraste de 4.5:1.
+// plan», falta asignar responsable y fecha, Adamia AI apagada). A 1440 y 390 px: sin scroll horizontal de página, tablas con scroll en su caja, objetivos de
+// 32 px o más (homologación 01/12/2026: botones de ícono de 32 px y con texto de 36 px, docs/homologacion.md), gráficos con
+// texto alterno y contraste de 4.5:1. El plan de acción es una tabla estándar con AccionesFila (Editar/Asignar).
 // Uso: NEXT_PUBLIC_RUTA_BACKEND=https://api.prueba.invalid/api npx next build
 //      && PLAYWRIGHT_MODULE_PATH=… CAPTURAS=<carpeta> node scripts/verify-clima-dashboard.mjs
 import assert from "node:assert/strict";
@@ -71,7 +72,7 @@ async function sinDesborde(pg, nombre) {
   assert.ok(r.ancho <= r.ventana + 1, `${nombre}: la página se desborda (${r.ancho} > ${r.ventana})`);
 }
 
-// Accesibilidad básica del dashboard: gráficos con texto alterno, objetivos táctiles de 44 px y contraste de 4.5:1
+// Accesibilidad básica del dashboard: gráficos con texto alterno, objetivos de 32 px o más (estándar del panel) y contraste de 4.5:1
 // (3:1 en texto grande) del texto HTML contra su fondo real.
 async function accesible(pg, nombre) {
   const r = await pg.evaluate(() => {
@@ -80,7 +81,7 @@ async function accesible(pg, nombre) {
     const chicos = [...raiz.querySelectorAll("button, select, a[href], input")]
       .filter((x) => x.offsetParent !== null)
       .map((x) => ({ t: (x.innerText || x.getAttribute("aria-label") || x.tagName).trim().slice(0, 40), h: x.getBoundingClientRect().height }))
-      .filter((x) => x.h < 44);
+      .filter((x) => x.h < 32);
     const lum = (c) => {
       const [r, g, b] = c.map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
       return 0.2126 * r + 0.7152 * g + 0.0722 * b;
@@ -116,7 +117,7 @@ async function accesible(pg, nombre) {
     return { sinTexto, chicos, bajos };
   });
   assert.equal(r.sinTexto, 0, `${nombre}: gráficos sin aria-label`);
-  assert.deepEqual(r.chicos, [], `${nombre}: objetivos táctiles de menos de 44 px`);
+  assert.deepEqual(r.chicos, [], `${nombre}: objetivos de menos de 32 px`);
   assert.deepEqual(r.bajos, [], `${nombre}: texto con contraste menor a 4.5:1`);
 }
 
@@ -321,7 +322,7 @@ try {
   await captura(pm, "1440-dashboard-primera-medicion");
   console.log("PASS 1440: primera medición sin áreas, como la maqueta");
 
-  // 5) Celular 390: todo apila, sin scroll horizontal de página, tablas con scroll en su caja, objetivos de 44 px.
+  // 5) Celular 390: todo apila, sin scroll horizontal de página, tablas con scroll en su caja, objetivos de 32 px o más.
   // Para el celular: una sugerencia sin agregar (se quita «Reconocimiento mensual…» del plan simulado).
   S.estado.acciones = S.estado.acciones.filter((a) => !/^Reconocimiento mensual por área/.test(a.texto));
   const cel = await sesion({ width: 390, height: 844 });
@@ -366,7 +367,7 @@ try {
   await cel.getByRole("dialog", { name: "Agregar acción" }).waitFor();
   await sinDesborde(cel, "agregar acción 390");
   await captura(cel, "390-agregar-accion", false); // el diálogo es fijo: captura de la pantalla visible
-  console.log("PASS 390: apilado, sin desborde, tablas con scroll en su caja, objetivos táctiles y contraste");
+  console.log("PASS 390: apilado, sin desborde, tablas con scroll en su caja, objetivos de 32 px y contraste");
 
   assert.deepEqual(errores, [], "sin errores de JavaScript en la página");
   exito = true;

@@ -1,6 +1,9 @@
 "use client";
 // Mi cuenta del panel. Las pestañas visitadas siguen montadas (ocultas) para no perder lo escrito al cambiar de
 // pestaña; GuardiaCuenta pregunta antes de salir si algo quedó sin guardar.
+// (01/12/2026, homologación: docs/homologacion.md y docs/estandar-editar.md) A todo el ancho, con las medidas del estándar
+// (TOKENS_ESTANDAR: 13 px, campos y botones de 36 px), pestañas como las de la ficha (14 px, subrayado azul, sin íconos),
+// secciones planas sin tarjetas y la barra de guardar de cada formulario pegada abajo. Mismas pestañas, guardados y guardia.
 import React, { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/context/AuthContext";
@@ -9,24 +12,27 @@ import { Icon } from "@iconify/react";
 import useSWR from "swr";
 import { fetcherWithToken, swr_config } from "@/lib/fetcher";
 import PasswordChange from "./Contrasena";
-import { Building, KeyRound, User, UserCog, LayoutGrid, ChevronRight, Check } from "lucide-react";
-import Link from "next/link";
+import { UserCog, Check } from "lucide-react";
 import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
 import EmpresaInfoForm from "./Empresa/EmpresaForm";
 import ErrorPage from "@/components/ErrorPage";
 import { etiquetaRol, nombreEmpresaActiva } from "@/lib/miCuenta.mjs";
 import { GuardiaCuentaProvider } from "./GuardiaCuenta";
 import { useConfirmarSalida } from "@/components/cambios/CambiosPendientes";
+import { BotonTexto } from "@/components/tabla/estandar/Acciones";
+import { estandarFormulario } from "@/components/formulario";
 
 const PESTANAS = [
-  { valor: "cuenta", texto: "Mi cuenta", icono: User },
-  { valor: "contrasenia", texto: "Seguridad", icono: KeyRound },
-  { valor: "empresa", texto: "Mi empresa", icono: Building },
+  { valor: "cuenta", texto: "Mi cuenta" },
+  { valor: "contrasenia", texto: "Seguridad" },
+  { valor: "empresa", texto: "Mi empresa" },
 ];
 
-// Mismo subrayado de marca que las pestañas de Nómina; anula el fondo, borde y sombra de la pestaña base.
+// Como PestanasFicha de la ficha (14 px, subrayado azul de 2 px, sin íconos); anula el fondo, borde y sombra de la base.
 const clasePestana =
-  "flex-none h-auto min-h-11 rounded-none border-0 border-b-2 border-transparent bg-transparent px-3 py-2 text-[13.5px] font-semibold text-slate-500 shadow-none hover:text-slate-800 focus-visible:ring-[3px] focus-visible:ring-brand/30 data-[state=active]:border-brand data-[state=active]:bg-transparent data-[state=active]:text-brand data-[state=active]:shadow-none sm:px-4";
+  "-mb-px h-auto flex-none rounded-none border-0 border-b-2 border-transparent bg-transparent px-3 pb-2.5 pt-1 text-[14px] font-normal text-slate-500 shadow-none hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-[#2563eb]/30 data-[state=active]:border-[#2563eb] data-[state=active]:bg-transparent data-[state=active]:font-semibold data-[state=active]:text-[#2563eb] data-[state=active]:shadow-none";
+// Medidas del estándar para los Input, Button y FormLabel de shadcn de adentro (docs/estandar-editar.md).
+const MEDIDAS = `${estandarFormulario.TOKENS_ESTANDAR} ${estandarFormulario.SHADCN_ESTANDAR}`;
 
 export default function MyAccountReclutador() {
   const { dataUser } = useAuth();
@@ -67,19 +73,16 @@ export default function MyAccountReclutador() {
 
   const accesoModulos = (
     // Módulos por empresa: se configuran en su propia pantalla.
-    <Link href="/panel/modulos" className="flex min-h-11 items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700 transition-colors hover:border-brand/40 hover:bg-blue-50/40">
-      <LayoutGrid className="size-5 shrink-0 text-brand" aria-hidden="true" />
-      <span className="min-w-0 flex-1">
-        <span className="block font-semibold text-[#080d36]">Módulos de tu empresa</span>
-        <span className="block text-[12.5px] text-slate-500">Prende o apaga lo que usan, o contrata más.</span>
-      </span>
-      <ChevronRight className="size-4 shrink-0 text-slate-400" aria-hidden="true" />
-    </Link>
+    <section className="min-w-0 border-t border-slate-100 pt-5" data-acceso-modulos>
+      <h2 className="m-0 text-[15px] font-bold text-slate-900">Módulos de tu empresa</h2>
+      <p className="m-0 mt-0.5 text-[13px] text-slate-500">Prende o apaga lo que usan, o contrata más.</p>
+      <BotonTexto href="/panel/modulos" className="mt-3">Ir a Módulos</BotonTexto>
+    </section>
   );
 
   return (
     <GuardiaCuentaProvider>
-      <div className="mx-auto w-full max-w-[1280px] space-y-5 p-1">
+      <div className={`w-full space-y-5 p-1 text-[13px] text-slate-700 ${MEDIDAS}`} data-vista="mi-cuenta">
         <EncabezadoPagina
           icono={UserCog}
           titulo="Mi cuenta"
@@ -87,11 +90,10 @@ export default function MyAccountReclutador() {
         />
 
         <Tabs value={pestana} onValueChange={cambiarPestana} className="w-full gap-5">
-          <div className="-mt-1 overflow-x-auto border-b border-slate-200">
+          <div className="-mt-1 overflow-x-auto border-b border-slate-200 [scrollbar-width:none]">
             <TabsList aria-label="Secciones de mi cuenta" className="h-auto w-max min-w-full justify-start gap-1 rounded-none bg-transparent p-0">
-              {PESTANAS.map(({ valor, texto, icono: Icono }) => (
+              {PESTANAS.map(({ valor, texto }) => (
                 <TabsTrigger key={valor} value={valor} className={clasePestana}>
-                  <Icono className="size-4 shrink-0" aria-hidden="true" />
                   {texto}
                 </TabsTrigger>
               ))}
@@ -108,10 +110,10 @@ export default function MyAccountReclutador() {
             {visitadas.has("empresa") ? (
               <>
                 {tieneMultiplesEmpresas && (
-                  <div className="rounded-xl border border-slate-200 bg-white p-4">
-                    <p id="titulo-empresas" className="mb-3 text-[13.5px] font-semibold text-[#080d36]">
+                  <section className="border-b border-slate-100 pb-5">
+                    <h2 id="titulo-empresas" className="m-0 mb-3 text-[15px] font-bold text-slate-900">
                       Selecciona la empresa a editar
-                    </p>
+                    </h2>
                     <div role="group" aria-labelledby="titulo-empresas" className="flex flex-wrap gap-2">
                       {dataUser.empresas_detalle.map((emp) => {
                         const activa = idEmpresaActiva === emp.id_empresa;
@@ -121,10 +123,10 @@ export default function MyAccountReclutador() {
                             type="button"
                             aria-pressed={activa}
                             onClick={() => { if (!activa) confirmarSalida(() => setEmpresaSeleccionada(emp.id_empresa)); }}
-                            className={`inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg border px-3.5 text-sm font-medium transition-colors sm:min-h-10 ${
+                            className={`inline-flex h-9 max-w-full items-center gap-2 rounded-xl border px-3.5 text-[13px] font-semibold transition-colors ${
                               activa
-                                ? "border-brand bg-blue-50 text-brand"
-                                : "border-slate-200 bg-white text-slate-700 hover:border-brand/50 hover:text-brand"
+                                ? "border-[#2563eb] bg-blue-50 text-[#2563eb]"
+                                : "border-slate-200 bg-white text-slate-700 hover:border-[#2563eb]/50 hover:text-[#2563eb]"
                             }`}
                           >
                             {emp.url_imagen ? (
@@ -136,7 +138,7 @@ export default function MyAccountReclutador() {
                         );
                       })}
                     </div>
-                  </div>
+                  </section>
                 )}
                 <EmpresaInfoForm key={idEmpresaActiva} idEmpresa={idEmpresaActiva} lateral={accesoModulos} />
               </>

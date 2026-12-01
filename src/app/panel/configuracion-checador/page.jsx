@@ -22,11 +22,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useAuth } from "@/context/AuthContext";
 import axios from "@/lib/axios";
 
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
@@ -44,19 +40,19 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import {
-  Clock,
-  CheckCircle2,
-  AlertCircle,
-  Timer,
-  AlarmClock,
-  CalendarClock,
-  Loader2,
-  History,
-  TriangleAlert,
-} from "lucide-react";
+import { History, TriangleAlert } from "lucide-react";
+import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
+import { BarraAccionesFormulario, CampoFormulario, SeccionFormulario, estandarFormulario } from "@/components/formulario";
+import { AvisoFicha, SeccionFicha } from "@/components/ficha/estandar/Ficha";
+import { BotonTexto } from "@/components/tabla/estandar/Acciones";
+
+// (01/12/2026, homologación: docs/homologacion.md y docs/estandar-editar.md) Antes: encabezado propio, ancho de 672 px y
+// una tarjeta gris por regla. Ahora: EncabezadoPagina, a todo el ancho, las tres reglas como campos del estándar (36 px,
+// 13 px) en una sección plana, los avisos en AvisoFicha y «Guardar configuración» en la barra pegada abajo. «Aplicar a
+// datos históricos» sigue con su ventana de confirmación. Mismas llamadas y mismas validaciones.
+const MEDIDAS = `${estandarFormulario.TOKENS_ESTANDAR} ${estandarFormulario.SHADCN_ESTANDAR}`;
+const ID_FORM = "form-config-checador";
 
 /* ─────────────────────────────────────────────
    Schema de validación con Zod
@@ -79,24 +75,18 @@ const schema = z.object({
 });
 
 /* ─────────────────────────────────────────────
-   Componente auxiliar: tarjeta de cada regla
+   Componente auxiliar: el campo de cada regla (etiqueta, campo con su unidad y la explicación debajo)
 ───────────────────────────────────────────── */
-function ReglaCard({ icon: Icon, titulo, descripcion, children }) {
+function Regla({ id, titulo, descripcion, unidad, error, children }) {
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-gray-200 bg-gray-50 p-4">
-      <div className="flex items-start gap-3">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-600">
-          <Icon size={18} />
+    <CampoFormulario id={id} etiqueta={titulo} ayuda={descripcion} error={error}>
+      {(p) => (
+        <div className="flex items-center gap-2">
+          {children(p)}
+          <span className="shrink-0 text-slate-500">{unidad}</span>
         </div>
-        <div>
-          <p className="text-sm font-semibold text-gray-800">{titulo}</p>
-          <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">
-            {descripcion}
-          </p>
-        </div>
-      </div>
-      {children}
-    </div>
+      )}
+    </CampoFormulario>
   );
 }
 
@@ -114,6 +104,7 @@ export default function ConfiguracionChecadorPage() {
   // Estado de la acción "Aplicar a datos históricos"
   const [aplicando, setAplicando] = useState(false);
   const [resultadoAplicacion, setResultadoAplicacion] = useState(null);
+  const [confirmarHistorico, setConfirmarHistorico] = useState(false);
 
   const {
     register,
@@ -235,232 +226,82 @@ export default function ConfiguracionChecadorPage() {
   /* ── UI de carga ── */
   if (cargando) {
     return (
-      <div className="max-w-2xl mx-auto p-6 space-y-4">
+      <div className="space-y-4 p-1">
         <Skeleton className="h-8 w-64" />
         <Skeleton className="h-4 w-80" />
-        <Skeleton className="h-48 w-full rounded-xl" />
-        <Skeleton className="h-48 w-full rounded-xl" />
-        <Skeleton className="h-48 w-full rounded-xl" />
+        <Skeleton className="h-40 w-full rounded-xl" />
+        <Skeleton className="h-32 w-full rounded-xl" />
       </div>
     );
   }
 
+  const numero = (campo, extra) => function CampoNumero(p) {
+    return <Input {...p} type="number" {...extra} className={`${p.className} max-w-40`} {...register(campo)} />;
+  };
+
   return (
-    <div className="max-w-2xl mx-auto p-6 space-y-6">
-      {/* Encabezado compacto homologado Adamia */}
-      <div>
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand text-white shadow-[0_8px_18px_rgba(37,99,235,0.3)]">
-            <Clock size={20} />
+    <div className={`space-y-5 p-1 text-[13px] text-slate-700 ${MEDIDAS}`} data-vista="configuracion-checador">
+      <EncabezadoPagina
+        titulo="Configuración del Checador"
+        subtitulo="Reglas de tolerancia y jornada para los registros de entrada y salida"
+        acciones={dataUser?.empresas_detalle?.length > 1 ? (
+          <div className="flex items-center gap-2">
+            <label htmlFor="empresa-checador" className="text-[13px] text-slate-500">Empresa</label>
+            <Select value={String(idEmpresa)} onValueChange={(value) => setIdEmpresa(value)}>
+              <SelectTrigger id="empresa-checador" className="h-9 w-64 rounded-xl border-slate-200 text-[13px] font-medium">
+                <SelectValue placeholder="Selecciona una empresa" />
+              </SelectTrigger>
+              <SelectContent>
+                {dataUser.empresas_detalle.map((empresa) => (
+                  <SelectItem key={String(empresa.id_empresa)} value={String(empresa.id_empresa)}>
+                    {empresa.nombre}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
-          <div>
-            <h1 className="text-xl font-extrabold tracking-tight text-gray-900">
-              Configuración del Checador
-            </h1>
-            <p className="text-[12.5px] text-gray-500">
-              Reglas de tolerancia y jornada para los registros de entrada y
-              salida
-            </p>
-          </div>
-        </div>
-        <div className="mt-3 h-[2.5px] rounded bg-brand" />
-      </div>
-
-      {dataUser?.empresas_detalle?.length > 1 && (
-        <div className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
-          <Label>Empresa</Label>
-          <Select
-            value={String(idEmpresa)}
-            onValueChange={(value) => setIdEmpresa(value)}
-          >
-            <SelectTrigger className="mt-1 h-[38px] w-full rounded-md border-gray-200 text-[13px] font-medium">
-              <SelectValue placeholder="Selecciona una empresa" />
-            </SelectTrigger>
-
-            <SelectContent>
-              {dataUser.empresas_detalle.map((empresa) => (
-                <SelectItem
-                  key={String(empresa.id_empresa)}
-                  value={String(empresa.id_empresa)}
-                >
-                  {empresa.nombre}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      )}
+        ) : null}
+      />
 
       {/* Alerta de resultado */}
-      {alerta && (
-        <Alert
-          className={
-            alerta.tipo === "exito"
-              ? "border-green-200 bg-green-50"
-              : "border-red-200 bg-red-50"
-          }
-        >
-          {alerta.tipo === "exito" ? (
-            <CheckCircle2 className="h-4 w-4 text-green-600" />
-          ) : (
-            <AlertCircle className="h-4 w-4 text-red-600" />
-          )}
-          <AlertDescription
-            className={
-              alerta.tipo === "exito" ? "text-green-700" : "text-red-700"
-            }
-          >
-            {alerta.mensaje}
-          </AlertDescription>
-        </Alert>
-      )}
+      {alerta ? (
+        alerta.tipo === "exito"
+          ? <p role="status" className="m-0 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 font-medium text-green-800">{alerta.mensaje}</p>
+          : <AvisoFicha tono="error">{alerta.mensaje}</AvisoFicha>
+      ) : null}
 
       {/* Formulario */}
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-        {/* Regla 1: Tolerancia de entrada */}
-        <ReglaCard
-          icon={AlarmClock}
-          titulo="Tolerancia de entrada"
-          descripcion="Minutos de gracia después del horario programado antes de que una llegada se considere tarde. Ejemplo: 10 minutos = si el horario es 09:00 y llega a las 09:08, no se marca como tardanza."
-        >
-          <div className="flex items-center gap-3">
-            <div className="flex-1">
-              <Label
-                htmlFor="tolerancia_entrada_min"
-                className="text-xs font-medium text-gray-600"
-              >
-                Minutos de gracia (0 = sin tolerancia)
-              </Label>
-              <Input
-                id="tolerancia_entrada_min"
-                type="number"
-                min={0}
-                max={120}
-                step={1}
-                className="mt-1"
-                {...register("tolerancia_entrada_min")}
-              />
-              {errors.tolerancia_entrada_min && (
-                <p className="text-xs text-red-500 mt-1">
-                  {errors.tolerancia_entrada_min.message}
-                </p>
-              )}
-            </div>
-            <span className="text-sm text-gray-500 pt-6">min</span>
-          </div>
-        </ReglaCard>
-
-        {/* Regla 2: Tolerancia de salida */}
-        <ReglaCard
-          icon={Timer}
-          titulo="Tolerancia de salida"
-          descripcion="Minutos de gracia antes del horario de salida programado. Ejemplo: 5 minutos = si el horario de salida es 18:00, salir a las 17:57 no se marca como salida anticipada."
-        >
-          <div className="flex items-center gap-3">
-            <div className="flex-1">
-              <Label
-                htmlFor="tolerancia_salida_min"
-                className="text-xs font-medium text-gray-600"
-              >
-                Minutos de gracia (0 = sin tolerancia)
-              </Label>
-              <Input
-                id="tolerancia_salida_min"
-                type="number"
-                min={0}
-                max={120}
-                step={1}
-                className="mt-1"
-                {...register("tolerancia_salida_min")}
-              />
-              {errors.tolerancia_salida_min && (
-                <p className="text-xs text-red-500 mt-1">
-                  {errors.tolerancia_salida_min.message}
-                </p>
-              )}
-            </div>
-            <span className="text-sm text-gray-500 pt-6">min</span>
-          </div>
-        </ReglaCard>
-
-        {/* Regla 3: Jornada mínima */}
-        <ReglaCard
-          icon={CalendarClock}
-          titulo="Jornada mínima para jornada completa"
-          descripcion="Horas que debe tener un registro de entrada/salida para contarse como jornada completa en el panel de estadísticas. Ejemplo: 7.5 horas. Usa 0 para desactivar este criterio."
-        >
-          <div className="flex items-center gap-3">
-            <div className="flex-1">
-              <Label
-                htmlFor="jornada_minima_horas"
-                className="text-xs font-medium text-gray-600"
-              >
-                Horas mínimas (0 = desactivado)
-              </Label>
-              <Input
-                id="jornada_minima_horas"
-                type="number"
-                min={0}
-                max={24}
-                step={0.5}
-                className="mt-1"
-                {...register("jornada_minima_horas")}
-              />
-              {errors.jornada_minima_horas && (
-                <p className="text-xs text-red-500 mt-1">
-                  {errors.jornada_minima_horas.message}
-                </p>
-              )}
-            </div>
-            <span className="text-sm text-gray-500 pt-6">hrs</span>
-          </div>
-        </ReglaCard>
-
-        <div className="flex items-center justify-end pt-2">
-          <Button
-            type="submit"
-            disabled={guardando || !isDirty}
-            className="min-w-36 gap-2 bg-brand font-semibold text-white"
-          >
-            {guardando ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Guardando...
-              </>
-            ) : (
-              "Guardar configuración"
-            )}
-          </Button>
-        </div>
+      <form id={ID_FORM} onSubmit={handleSubmit(onSubmit)}>
+        <SeccionFormulario titulo="Reglas de tolerancia y jornada" descripcion="Se aplican a los registros de entrada y salida de esta empresa." columnas={3}>
+          <Regla id="tolerancia_entrada_min" titulo="Tolerancia de entrada (0 = sin tolerancia)" unidad="min"
+            error={errors.tolerancia_entrada_min?.message}
+            descripcion="Minutos de gracia después del horario programado antes de que una llegada se considere tarde. Ejemplo: 10 minutos = si el horario es 09:00 y llega a las 09:08, no se marca como tardanza.">
+            {numero("tolerancia_entrada_min", { min: 0, max: 120, step: 1 })}
+          </Regla>
+          <Regla id="tolerancia_salida_min" titulo="Tolerancia de salida (0 = sin tolerancia)" unidad="min"
+            error={errors.tolerancia_salida_min?.message}
+            descripcion="Minutos de gracia antes del horario de salida programado. Ejemplo: 5 minutos = si el horario de salida es 18:00, salir a las 17:57 no se marca como salida anticipada.">
+            {numero("tolerancia_salida_min", { min: 0, max: 120, step: 1 })}
+          </Regla>
+          <Regla id="jornada_minima_horas" titulo="Jornada mínima para jornada completa (0 = desactivado)" unidad="hrs"
+            error={errors.jornada_minima_horas?.message}
+            descripcion="Horas que debe tener un registro de entrada/salida para contarse como jornada completa en el panel de estadísticas. Ejemplo: 7.5 horas. Usa 0 para desactivar este criterio.">
+            {numero("jornada_minima_horas", { min: 0, max: 24, step: 0.5 })}
+          </Regla>
+        </SeccionFormulario>
       </form>
 
       {/* ── Sección: Aplicar reglas a datos históricos ── */}
-      <Separator />
+      <SeccionFicha titulo="Aplicar reglas a datos históricos"
+        subtitulo="Reclasifica los registros de asistencia pasados de esta empresa usando la tolerancia de entrada guardada actualmente.">
+        <div className="grid gap-3">
+          <AvisoFicha>
+            Solo modifica registros del tipo &quot;Asistencia&quot; o &quot;Retardo&quot; que tengan horario programado. Esta acción es irreversible.
+          </AvisoFicha>
 
-      <div className="rounded-xl border border-amber-200 bg-amber-50 p-5 space-y-4">
-        {/* Encabezado de sección */}
-        <div className="flex items-start gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-600">
-            <History size={18} />
-          </div>
-          <div>
-            <p className="text-sm font-semibold text-amber-800">
-              Aplicar reglas a datos históricos
-            </p>
-            <p className="text-xs text-amber-700 mt-0.5 leading-relaxed">
-              Reclasifica los registros de asistencia pasados de esta empresa
-              usando la tolerancia de entrada guardada actualmente. Solo
-              modifica registros del tipo &quot;Asistencia&quot; o &quot;Retardo&quot; que tengan
-              horario programado. Esta acción es irreversible.
-            </p>
-          </div>
-        </div>
-
-        {/* Resultado de la última aplicación */}
-        {resultadoAplicacion !== null && (
-          <div className="flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 px-3 py-2">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-green-600" />
-            <p className="text-sm text-green-700">
+          {/* Resultado de la última aplicación */}
+          {resultadoAplicacion !== null && (
+            <p role="status" className="m-0 font-medium text-green-700">
               Se actualizaron{" "}
               <span className="font-semibold">
                 {resultadoAplicacion.registros_actualizados.toLocaleString()}
@@ -469,65 +310,51 @@ export default function ConfiguracionChecadorPage() {
               {resultadoAplicacion.registros_actualizados !== 1 ? "s" : ""} de
               asistencia.
             </p>
-          </div>
-        )}
+          )}
 
-        {/* Botón con AlertDialog de confirmación */}
-        <div className="flex justify-end">
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button
-                variant="outline"
-                className="gap-2 border-amber-300 text-amber-700 hover:bg-amber-100 hover:text-amber-800"
-                disabled={aplicando}
-              >
-                {aplicando ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Aplicando...
-                  </>
-                ) : (
-                  <>
-                    <History size={16} />
-                    Aplicar a datos históricos
-                  </>
-                )}
-              </Button>
-            </AlertDialogTrigger>
-
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle className="flex items-center gap-2">
-                  <TriangleAlert className="h-5 w-5 text-amber-500" />
-                  ¿Aplicar a datos históricos?
-                </AlertDialogTitle>
-                <AlertDialogDescription className="space-y-2 text-left">
-                  <span className="block">
-                    Esta acción recorrerá todos los registros de{" "}
-                    <strong>asistencias pasadas</strong> de la empresa y los
-                    reclasificará como &quot;Asistencia&quot; o &quot;Retardo&quot; según la
-                    tolerancia de entrada configurada actualmente.
-                  </span>
-                  <span className="block text-red-600 font-medium">
-                    Esta operación modifica registros existentes y no se puede
-                    deshacer.
-                  </span>
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                <AlertDialogAction
-                  onClick={ejecutarAplicarHistorico}
-                  className="bg-amber-600 hover:bg-amber-700 text-white"
-                >
-                  Sí, aplicar ahora
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+          <BotonTexto Icono={History} className="w-fit" disabled={aplicando} onClick={() => setConfirmarHistorico(true)}>
+            {aplicando ? "Aplicando..." : "Aplicar a datos históricos"}
+          </BotonTexto>
         </div>
-      </div>
+      </SeccionFicha>
+
+      {/* Confirmación (ventana: se queda como estaba) */}
+      <AlertDialog open={confirmarHistorico} onOpenChange={setConfirmarHistorico}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <TriangleAlert className="h-5 w-5 text-amber-500" />
+              ¿Aplicar a datos históricos?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="space-y-2 text-left">
+              <span className="block">
+                Esta acción recorrerá todos los registros de{" "}
+                <strong>asistencias pasadas</strong> de la empresa y los
+                reclasificará como &quot;Asistencia&quot; o &quot;Retardo&quot; según la
+                tolerancia de entrada configurada actualmente.
+              </span>
+              <span className="block text-red-600 font-medium">
+                Esta operación modifica registros existentes y no se puede
+                deshacer.
+              </span>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={ejecutarAplicarHistorico}
+              className="bg-amber-600 hover:bg-amber-700 text-white"
+            >
+              Sí, aplicar ahora
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <BarraAccionesFormulario className="px-1 lg:px-1"
+        aviso={isDirty ? <span className="font-medium text-amber-700">Tienes cambios sin guardar</span> : null}
+        principal={{ texto: guardando ? "Guardando..." : "Guardar configuración", type: "submit", form: ID_FORM, cargando: guardando, deshabilitado: !isDirty, clave: "guardar" }} />
     </div>
   );
 }

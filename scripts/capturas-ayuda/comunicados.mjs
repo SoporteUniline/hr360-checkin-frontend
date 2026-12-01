@@ -137,10 +137,12 @@ try {
     await guardar(page, M, "redactar", { objetivo: page.locator("[data-pantalla='redactar']") });
 
     await page.goto(base + "/panel/comunicados/administrar", { waitUntil: "domcontentloaded" });
-    await page.locator("[data-comunicado='1']").waitFor({ timeout: 60000 });
+    // (01/12/2026) Estándar de listas: renglón de tabla en escritorio ([data-comunicado]) o tarjeta en celular
+    // ([data-comunicado-movil]); el filtro «Por aprobar» es un select.
+    await page.locator("[data-comunicado='1']:visible, [data-comunicado-movil='1']:visible").waitFor({ timeout: 60000 });
     await guardar(page, M, "administrar", { objetivo: page.locator("[data-pantalla='comunicados']") });
-    await page.getByRole("button", { name: /Por aprobar/ }).click();
-    await page.locator("[data-comunicado='5']").getByRole("button", { name: "Aprobar y publicar" }).waitFor({ timeout: 20000 });
+    await page.getByLabel("Filtrar comunicados").selectOption("por_aprobar");
+    await page.locator("[data-comunicado='5']:visible, [data-comunicado-movil='5']:visible").getByRole("button", { name: "Aprobar y publicar" }).waitFor({ timeout: 20000 });
     await guardar(page, M, "por-aprobar", { objetivo: page.locator("[data-pantalla='comunicados']") });
 
     await page.goto(base + "/panel/comunicados/1", { waitUntil: "domcontentloaded" });

@@ -63,7 +63,7 @@ function Renglon({ r, debe, onAbrirDia, formatear }) {
             className="absolute left-3 top-3 size-10 text-[13px] lg:static lg:size-[34px] lg:text-[12px]"
           />
           <span className="flex min-w-0 flex-col">
-            <b data-nombre className="truncate text-[15px] font-semibold leading-tight text-slate-900 lg:text-[14px]">
+            <b data-nombre className="truncate text-[15px] font-semibold leading-tight text-slate-900 lg:text-[13px] lg:text-slate-800">
               <span className="relative z-10">
                 <NombreEmpleado id={reg.id_empleado}>{nombre}</NombreEmpleado>
               </span>
@@ -72,7 +72,7 @@ function Renglon({ r, debe, onAbrirDia, formatear }) {
           </span>
         </span>
       </th>
-      <td data-horario className={cn("order-3 mt-1.5 block p-0 text-[13px] tabular-nums text-slate-600 lg:mt-0 lg:whitespace-nowrap lg:text-[13.5px] lg:text-slate-700", celda)}>
+      <td data-horario className={cn("order-3 mt-1.5 block p-0 text-[13px] tabular-nums text-slate-600 lg:mt-0 lg:whitespace-nowrap lg:text-[13px] lg:text-slate-700", celda)}>
         {horarioVista(r)}
       </td>
       <td
@@ -155,7 +155,7 @@ function Renglon({ r, debe, onAbrirDia, formatear }) {
           className={cn(
             "absolute inset-0 flex items-center justify-end rounded-[14px] pr-3 text-slate-400 group-hover:text-slate-600",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand",
-            "lg:static lg:size-11 lg:justify-center lg:rounded-lg lg:pr-0 lg:hover:bg-slate-100"
+            "lg:static lg:size-8 lg:justify-center lg:rounded-lg lg:pr-0 lg:text-[#2563eb] lg:hover:bg-blue-50 lg:[&_svg]:size-4"
           )}
         >
           <ChevronRight aria-hidden="true" className="size-5" />
@@ -171,10 +171,12 @@ export default function TablaHoy({ grupos, cuentas, onAbrirDia, zona }) {
   return (
     <table
       aria-label="Personas de hoy"
-      className="block w-full border-separate border-spacing-0 lg:table lg:table-fixed lg:overflow-hidden lg:rounded-[16px] lg:border lg:border-slate-200 lg:bg-white"
+      // (01/12/2026) Homologado en parte (docs/homologacion.md): en escritorio, contenedor y encabezados como el estándar de
+      // listas (TARJETA_TABLA, TH: fondo slate-50, sin mayúsculas, texto slate-500) y datos de 13 px. El celular no cambia.
+      className="block w-full border-separate border-spacing-0 lg:table lg:table-fixed lg:overflow-hidden lg:rounded-2xl lg:border lg:border-slate-200 lg:bg-white lg:shadow-sm"
     >
       <thead className="hidden lg:table-header-group">
-        <tr className="text-left text-[13px] font-semibold uppercase tracking-[0.04em] text-slate-600">
+        <tr className="h-10 bg-slate-50 text-left font-semibold text-slate-500 [&>th]:whitespace-nowrap">
           <th scope="col" className="w-[18%] py-3 pl-5 pr-3 font-semibold">
             Persona
           </th>

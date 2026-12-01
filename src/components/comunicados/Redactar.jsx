@@ -4,10 +4,9 @@
 // canales y cuándo (ahora, programar o borrador; y hasta cuándo se ve). Editar = mismo formulario (solo borrador o
 // programado). Backend: POST /checador/comunicados (multipart: `datos` JSON + `fotos` + `pdf`), PUT /:id, GET /:id.
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import useSWR from "swr";
-import { ChevronLeft, FileText, ImagePlus, Trash2, Youtube } from "lucide-react";
+import { FileText, ImagePlus, Trash2, Youtube } from "lucide-react";
 import axios from "@/lib/axios";
 import { SelectorEmpresa } from "@/components/nomina/comun";
 import {
@@ -17,30 +16,18 @@ import {
 import { ACEPTA_FOTOS } from "@/lib/imagenes/aWeb.mjs";
 import { TEXTO_PREPARANDO, usePrepararFoto } from "@/lib/imagenes/usePrepararFoto";
 import SelectorAudiencia, { usePreviaAudiencia } from "./SelectorAudiencia";
-import { MULTIPART, AvisoError, Campo, Interruptor, Mensaje, ariaCampo, botonPrimario, botonSecundario, botonTexto, entrada, get, opcionesSwr, tarjeta, useEmpresa, usePuedeEditar } from "./comun";
+import { BarraAccionesFormulario, CampoFormulario, CLASE_CONTROL, CLASE_TEXTO_LARGO, EncabezadoFormulario, Nota, PaginaFormulario, SeccionFormulario } from "@/components/formulario";
+import { AvisoFicha } from "@/components/ficha/estandar/Ficha";
+import { BOTON_TEXTO, VARIANTE_TEXTO } from "@/components/tabla/estandar/Acciones";
+import { MULTIPART, get, opcionesSwr, useEmpresa, usePuedeEditar } from "./comun";
+import { Canal, Interruptor, Radio } from "./piezasFormulario";
 
-const seccion = `${tarjeta} grid gap-4 p-4 sm:p-5`;
-const tituloSeccion = "text-[15px] font-extrabold text-slate-900";
-
-function Radio({ name, value, actual, alCambiar, titulo, descripcion }) {
-  const id = `${name}-${value}`;
-  return (
-    <label htmlFor={id} className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border p-3 ${actual === value ? "border-[#2563EB] bg-blue-50/60" : "border-slate-200 bg-white"}`}>
-      <input id={id} type="radio" name={name} value={value} checked={actual === value} onChange={() => alCambiar(value)} className="mt-0.5 size-5 accent-[#2563EB]" />
-      <span className="min-w-0"><span className="block text-sm font-bold text-slate-900">{titulo}</span>{descripcion ? <span className="block text-[13px] text-slate-600">{descripcion}</span> : null}</span>
-    </label>
-  );
-}
-
-function Canal({ id, etiqueta, detalle, checked, onChange, disabled, fijo }) {
-  return (
-    <label htmlFor={id} className={`flex min-h-11 items-center gap-3 border-t border-slate-100 py-2 first:border-t-0 ${disabled ? "opacity-60" : "cursor-pointer"}`}>
-      <input id={id} type="checkbox" className="size-5 accent-[#2563EB]" checked={checked} disabled={disabled || fijo} onChange={(e) => onChange?.(e.target.checked)} />
-      <span className="min-w-0 flex-1 text-sm font-semibold text-slate-900">{etiqueta}</span>
-      {detalle ? <span className="text-[13px] text-slate-600">{detalle}</span> : null}
-    </label>
-  );
-}
+// (01/12/2026) Estándar de editar ADAMIA (docs/estandar-editar.md): PaginaFormulario + EncabezadoFormulario («← Comunicados /
+// Nuevo»), secciones planas (SeccionFormulario, título 15 px), campos de 36 px y 13 px (CampoFormulario) y la barra de
+// guardar pegada abajo (BarraAccionesFormulario: «Guardar borrador» secundario y «Publicar…» primario). Las mismas
+// funciones, validaciones y llamadas de antes.
+const BOTON_SECUNDARIO = `${BOTON_TEXTO} ${VARIANTE_TEXTO.secundario}`;
+const ANCHO = "md:col-span-2";
 
 export default function Redactar({ id = null }) {
   const router = useRouter();
@@ -131,132 +118,135 @@ export default function Redactar({ id = null }) {
     } finally { setEnviando(null); }
   };
 
-  const titulo = editando ? (f.titulo ? `Editar: ${f.titulo}` : "Editar comunicado") : "Nuevo comunicado";
-  const acciones = (
-    <div className="flex flex-wrap gap-2">
-      <button type="button" className={botonSecundario} disabled={Boolean(enviando) || preparando || !editable} onClick={() => enviar("borrador")}>{enviando === "borrador" ? "Guardando…" : "Guardar borrador"}</button>
-      <button type="button" className={botonPrimario} disabled={Boolean(enviando) || preparando || !editable} onClick={() => enviar("publicar")} data-publicar>{enviando === "publicar" ? "Publicando…" : textoPublicar(f, previa?.total)}</button>
-    </div>
-  );
+  const titulo = editando ? "Editar comunicado" : "Comunicado nuevo";
+  const bloqueado = Boolean(enviando) || preparando || !editable;
+  const avisoBarra = sucio ? <span className="font-medium text-amber-700">Tienes cambios sin guardar</span> : null;
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-4 p-1" data-pantalla="redactar">
-      <Link href={RUTA_PANEL} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-slate-600 hover:text-slate-900"><ChevronLeft className="size-4" aria-hidden="true" />Comunicados</Link>
-      <header className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <h1 className="break-words text-2xl font-extrabold tracking-tight text-slate-900">{titulo}</h1>
-        <div className="flex flex-wrap items-center gap-2"><SelectorEmpresa {...empresa} />{acciones}</div>
-      </header>
-      <AvisoError error={existente.error} porDefecto="No se pudo cargar el comunicado." />
-      {editando && guardado && !editable ? <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Este comunicado ya se publicó: solo se pueden editar borradores y programados.</p> : null}
-      {!puedeEditar ? <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Tu acceso a Comunicados es de solo consulta: no puedes publicar.</p> : null}
-      <Mensaje mensaje={mensaje} />
+    <PaginaFormulario data-pantalla="redactar"
+      encabezado={(
+        <EncabezadoFormulario
+          volver={{ href: RUTA_PANEL, texto: "Comunicados" }}
+          migas={editando ? (f.titulo || "Comunicado") : "Nuevo"}
+          titulo={titulo}
+          subtitulo={editando ? (f.titulo || "Solo se pueden editar borradores y programados.") : "Escribe el mensaje, elige para quién es y cuándo se publica."}
+          acciones={empresa.empresas.length > 1 ? <SelectorEmpresa {...empresa} /> : null}
+        />
+      )}
+      barra={(
+        <BarraAccionesFormulario
+          etiqueta="Guardar o publicar"
+          aviso={avisoBarra}
+          cancelar={{ clave: "borrador", texto: enviando === "borrador" ? "Guardando…" : "Guardar borrador", onClick: () => enviar("borrador"), deshabilitado: bloqueado }}
+          principal={{ clave: "publicar", texto: enviando === "publicar" ? "Publicando…" : textoPublicar(f, previa?.total), onClick: () => enviar("publicar"), cargando: enviando === "publicar", deshabilitado: bloqueado }}
+        />
+      )}>
+      {existente.error ? <AvisoFicha tono="error">{errorDe(existente.error, "No se pudo cargar el comunicado.")}</AvisoFicha> : null}
+      {editando && guardado && !editable ? <AvisoFicha>Este comunicado ya se publicó: solo se pueden editar borradores y programados.</AvisoFicha> : null}
+      {!puedeEditar ? <AvisoFicha>Tu acceso a Comunicados es de solo consulta: no puedes publicar.</AvisoFicha> : null}
+      {mensaje ? <Nota tono={mensaje.tipo === "ok" ? "info" : "error"} role={mensaje.tipo === "ok" ? "status" : "alert"}>{mensaje.texto}</Nota> : null}
 
-      <div className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
-        <div className="grid content-start gap-4">
-          <section className={seccion} aria-labelledby="sec-contenido">
-            <h2 id="sec-contenido" className={tituloSeccion}>Contenido</h2>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Campo id="c-tipo" etiqueta="Tipo">
-                <select {...ariaCampo("c-tipo", errores.tipo)} className={entrada} value={f.tipo} onChange={(e) => cambiar("tipo", e.target.value)}>
+      <div className="grid gap-x-10 gap-y-6 lg:grid-cols-[1.35fr_1fr]">
+        <div className="flex min-w-0 flex-col gap-6">
+          <SeccionFormulario titulo="Contenido" columnas={2}>
+            <CampoFormulario id="c-tipo" etiqueta="Tipo">
+              {(p) => (
+                <select {...p} value={f.tipo} onChange={(e) => cambiar("tipo", e.target.value)}>
                   {TIPOS_REDACTAR.map((t) => <option key={t.clave} value={t.clave}>{t.texto}</option>)}
                 </select>
-              </Campo>
-              <Campo id="c-fecha-evento" etiqueta="Fecha del evento (opcional)" error={errores.fecha_evento}>
-                <input type="date" {...ariaCampo("c-fecha-evento", errores.fecha_evento)} className={entrada} value={f.fecha_evento} onChange={(e) => cambiar("fecha_evento", e.target.value)} />
-              </Campo>
-            </div>
-            <Campo id="c-titulo" etiqueta="Título" error={errores.titulo}>
-              <input {...ariaCampo("c-titulo", errores.titulo)} className={entrada} value={f.titulo} maxLength={LIMITES.titulo} onChange={(e) => cambiar("titulo", e.target.value)} />
-            </Campo>
-            <Campo id="c-cuerpo" etiqueta="Mensaje" error={errores.cuerpo} ayuda={`${f.cuerpo.length} de ${LIMITES.cuerpo} caracteres · se publica como texto`}>
-              <textarea {...ariaCampo("c-cuerpo", errores.cuerpo, true)} rows={7} className={`${entrada} py-2 leading-relaxed`} value={f.cuerpo} maxLength={LIMITES.cuerpo} onChange={(e) => cambiar("cuerpo", e.target.value)} />
-            </Campo>
-          </section>
+              )}
+            </CampoFormulario>
+            <CampoFormulario id="c-fecha-evento" etiqueta="Fecha del evento (opcional)" error={errores.fecha_evento}>
+              {(p) => <input type="date" {...p} value={f.fecha_evento} onChange={(e) => cambiar("fecha_evento", e.target.value)} />}
+            </CampoFormulario>
+            <CampoFormulario id="c-titulo" etiqueta="Título" error={errores.titulo} className={ANCHO}>
+              {(p) => <input {...p} value={f.titulo} maxLength={LIMITES.titulo} onChange={(e) => cambiar("titulo", e.target.value)} />}
+            </CampoFormulario>
+            <CampoFormulario id="c-cuerpo" etiqueta="Mensaje" error={errores.cuerpo} ayuda={`${f.cuerpo.length} de ${LIMITES.cuerpo} caracteres · se publica como texto`} className={ANCHO}>
+              {(p) => <textarea {...p} className={`${p.className} ${CLASE_TEXTO_LARGO}`} rows={7} value={f.cuerpo} maxLength={LIMITES.cuerpo} onChange={(e) => cambiar("cuerpo", e.target.value)} />}
+            </CampoFormulario>
+          </SeccionFormulario>
 
-          <section className={seccion} aria-labelledby="sec-adjuntos">
-            <h2 id="sec-adjuntos" className={tituloSeccion}>Fotos, documento y video</h2>
+          <SeccionFormulario titulo="Fotos, documento y video" columnas={1}>
             <div className="flex flex-wrap gap-2">
               <input ref={entradaFotos} id="c-fotos" type="file" accept={ACEPTA_FOTOS} multiple className="sr-only" disabled={preparando} onChange={(e) => agregarFotos(e.target.files ?? [])} data-entrada-fotos />
-              <label htmlFor="c-fotos" className={`${botonSecundario} cursor-pointer ${preparando ? "pointer-events-none opacity-60" : ""}`}><ImagePlus className="size-4" aria-hidden="true" />{preparando ? TEXTO_PREPARANDO : `Fotos (hasta ${LIMITES.fotos})`}</label>
+              <label htmlFor="c-fotos" className={`${BOTON_SECUNDARIO} cursor-pointer ${preparando ? "pointer-events-none opacity-60" : ""}`}><ImagePlus aria-hidden="true" />{preparando ? TEXTO_PREPARANDO : `Fotos (hasta ${LIMITES.fotos})`}</label>
               <input ref={entradaPdf} id="c-pdf" type="file" accept="application/pdf,.pdf" className="sr-only" onChange={(e) => { setPdf(e.target.files?.[0] ?? null); setSucio(true); e.target.value = ""; }} data-entrada-pdf />
-              <label htmlFor="c-pdf" className={`${botonSecundario} cursor-pointer`}><FileText className="size-4" aria-hidden="true" />{pdf || pdfGuardado ? "Cambiar PDF" : "PDF"}</label>
+              <label htmlFor="c-pdf" className={`${BOTON_SECUNDARIO} cursor-pointer`}><FileText aria-hidden="true" />{pdf || pdfGuardado ? "Cambiar PDF" : "PDF"}</label>
             </div>
-            {preparando ? <p role="status" className="text-[13px] text-slate-600" data-preparando-foto>{TEXTO_PREPARANDO}</p> : null}
-            {errArchivos.fotos || errorConversion ? <p role="alert" className="text-[13px] text-red-700">{errArchivos.fotos ?? errorConversion}</p> : null}
-            {errArchivos.pdf ? <p role="alert" className="text-[13px] text-red-700">{errArchivos.pdf}</p> : null}
+            {preparando ? <p role="status" className="m-0 text-[13px] text-slate-500" data-preparando-foto>{TEXTO_PREPARANDO}</p> : null}
+            {errArchivos.fotos || errorConversion ? <p role="alert" className="m-0 text-[13px] text-red-600">{errArchivos.fotos ?? errorConversion}</p> : null}
+            {errArchivos.pdf ? <p role="alert" className="m-0 text-[13px] text-red-600">{errArchivos.pdf}</p> : null}
             {fotos.length || fotosGuardadas.length ? (
-              <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5" aria-label="Fotos">
+              <ul className="m-0 grid list-none grid-cols-3 gap-2 p-0 sm:grid-cols-5" aria-label="Fotos">
                 {fotosGuardadas.map((a, i) => (
-                  <li key={`g${a.id ?? i}`} className="relative aspect-square overflow-hidden rounded-lg bg-slate-100">
+                  <li key={`g${a.id ?? i}`} className="relative aspect-square overflow-hidden rounded-xl bg-slate-100">
                     {/* eslint-disable-next-line @next/next/no-img-element -- URL firmada de S3 */}
                     <img src={a.url} alt={a.nombre || `Foto ${i + 1}`} className="size-full object-cover" />
-                    <button type="button" aria-label={`Quitar ${a.nombre || `foto ${i + 1}`}`} onClick={() => { setQuitar((q) => [...q, a.id]); setSucio(true); }} className="absolute right-1 top-1 grid size-11 place-items-center rounded-full bg-white/90 text-red-700 shadow"><Trash2 className="size-4" aria-hidden="true" /></button>
+                    <button type="button" aria-label={`Quitar ${a.nombre || `foto ${i + 1}`}`} onClick={() => { setQuitar((q) => [...q, a.id]); setSucio(true); }} data-tamano="icon" className="absolute right-1 top-1 grid size-8 place-items-center rounded-full bg-white/90 text-red-600 shadow"><Trash2 className="size-4" aria-hidden="true" /></button>
                   </li>
                 ))}
                 {fotos.map((x, i) => (
-                  <li key={x.clave} className="relative aspect-square overflow-hidden rounded-lg bg-slate-100" data-foto-nueva>
+                  <li key={x.clave} className="relative aspect-square overflow-hidden rounded-xl bg-slate-100" data-foto-nueva>
                     {/* eslint-disable-next-line @next/next/no-img-element -- vista previa local (blob:) */}
                     <img src={x.url} alt={`Foto ${fotosGuardadas.length + i + 1}`} className="size-full object-cover" />
-                    <button type="button" aria-label={`Quitar foto ${fotosGuardadas.length + i + 1}`} onClick={() => quitarFoto(x.clave)} className="absolute right-1 top-1 grid size-11 place-items-center rounded-full bg-white/90 text-red-700 shadow"><Trash2 className="size-4" aria-hidden="true" /></button>
+                    <button type="button" aria-label={`Quitar foto ${fotosGuardadas.length + i + 1}`} onClick={() => quitarFoto(x.clave)} data-tamano="icon" className="absolute right-1 top-1 grid size-8 place-items-center rounded-full bg-white/90 text-red-600 shadow"><Trash2 className="size-4" aria-hidden="true" /></button>
                   </li>
                 ))}
               </ul>
             ) : null}
             {pdf || pdfGuardado ? (
-              <div className="flex items-center gap-3 rounded-xl border border-slate-200 p-3" data-pdf-elegido>
-                <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-red-50 text-[13px] font-bold text-red-700">PDF</span>
-                <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{pdf ? pdf.name : pdfGuardado.nombre}</span>{pdf ? <span className="block text-[13px] text-slate-600">{tamanoLegible(pdf.size)}</span> : null}</span>
-                <button type="button" aria-label="Quitar PDF" onClick={() => { if (pdf) setPdf(null); else setQuitar((q) => [...q, pdfGuardado.id]); setSucio(true); }} className="grid size-11 place-items-center rounded-lg text-red-700 hover:bg-red-50"><Trash2 className="size-4" aria-hidden="true" /></button>
+              <div className="flex items-center gap-3 rounded-xl border border-slate-200 px-3 py-2" data-pdf-elegido>
+                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-red-50 text-[12px] font-bold text-red-700" data-chico>PDF</span>
+                <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-semibold text-slate-800">{pdf ? pdf.name : pdfGuardado.nombre}</span>{pdf ? <span className="block text-[12.5px] text-slate-500" data-chico>{tamanoLegible(pdf.size)}</span> : null}</span>
+                <button type="button" aria-label="Quitar PDF" data-tamano="icon" onClick={() => { if (pdf) setPdf(null); else setQuitar((q) => [...q, pdfGuardado.id]); setSucio(true); }} className="grid size-8 place-items-center rounded-lg text-red-600 hover:bg-red-50"><Trash2 className="size-4" aria-hidden="true" /></button>
               </div>
             ) : null}
-            <Campo id="c-youtube" etiqueta="Video de YouTube (opcional)" error={errores.youtube_url} ayuda="Pega el enlace; se ve dentro de la app sin descargar nada.">
-              <input {...ariaCampo("c-youtube", errores.youtube_url, true)} type="url" inputMode="url" placeholder="https://www.youtube.com/watch?v=…" className={entrada} value={f.youtube_url} onChange={(e) => cambiar("youtube_url", e.target.value)} />
-            </Campo>
+            <CampoFormulario id="c-youtube" etiqueta="Video de YouTube (opcional)" error={errores.youtube_url} ayuda="Pega el enlace; se ve dentro de la app sin descargar nada.">
+              {(p) => <input {...p} type="url" inputMode="url" placeholder="https://www.youtube.com/watch?v=…" value={f.youtube_url} onChange={(e) => cambiar("youtube_url", e.target.value)} />}
+            </CampoFormulario>
             {yt ? (
               <div className="flex items-center gap-3 rounded-xl border border-slate-200 p-2" data-youtube-previa={yt}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- miniatura pública de YouTube */}
-                <img src={urlMiniatura(yt)} alt="" className="h-16 w-28 shrink-0 rounded-md object-cover" />
-                <span className="flex min-w-0 items-center gap-2 text-sm text-slate-700"><Youtube className="size-5 shrink-0 text-red-600" aria-hidden="true" />Video listo para verse en el muro</span>
+                <img src={urlMiniatura(yt)} alt="" className="h-16 w-28 shrink-0 rounded-lg object-cover" />
+                <span className="flex min-w-0 items-center gap-2 text-[13px] text-slate-700"><Youtube className="size-5 shrink-0 text-red-600" aria-hidden="true" />Video listo para verse en el muro</span>
               </div>
             ) : null}
             <div className="grid gap-1 border-t border-slate-100 pt-3">
               <Interruptor id="c-reacciones" checked={f.permite_reacciones} onChange={(v) => cambiar("permite_reacciones", v)} etiqueta="Permitir me gusta" />
               <Interruptor id="c-comentarios" checked={f.permite_comentarios} onChange={(v) => cambiar("permite_comentarios", v)} etiqueta="Permitir comentarios" />
             </div>
-          </section>
+          </SeccionFormulario>
         </div>
 
-        <div className="grid content-start gap-4">
-          <section className={seccion} aria-labelledby="sec-nivel">
-            <h2 id="sec-nivel" className={tituloSeccion}>Nivel de importancia</h2>
-            <div className="grid gap-2" role="radiogroup" aria-labelledby="sec-nivel">
+        <div className="flex min-w-0 flex-col gap-6 border-slate-100 max-lg:border-t max-lg:pt-6">
+          <SeccionFormulario titulo="Nivel de importancia" columnas={1}>
+            <div className="grid gap-2" role="radiogroup" aria-label="Nivel de importancia">
               <Radio name="nivel" value="normal" actual={f.nivel} alCambiar={(v) => cambiar("nivel", v)} titulo="Normal" descripcion="Se muestra y se cuenta quién lo vio." />
               <Radio name="nivel" value="confirmacion" actual={f.nivel} alCambiar={(v) => cambiar("nivel", v)} titulo="Requiere confirmación de leído" descripcion="Cada persona toca «Confirmar de leído». Ves quién falta y puedes recordarle." />
             </div>
             {f.nivel === "confirmacion" ? (
               <div className="grid gap-2">
-                <label htmlFor="c-recordar" className="flex min-h-11 cursor-pointer items-start gap-3">
-                  <input id="c-recordar" type="checkbox" className="mt-0.5 size-5 accent-[#2563EB]" checked={f.recordatorio_auto} onChange={(e) => cambiar("recordatorio_auto", e.target.checked)} />
-                  <span className="text-sm text-slate-800">Recordar automáticamente cada 24 h a quien no ha confirmado</span>
+                <label htmlFor="c-recordar" className="flex min-h-9 cursor-pointer items-start gap-3">
+                  <input id="c-recordar" type="checkbox" className="mt-0.5 size-4 accent-[#2563eb]" checked={f.recordatorio_auto} onChange={(e) => cambiar("recordatorio_auto", e.target.checked)} />
+                  <span className="text-[13px] text-slate-800">Recordar automáticamente cada 24 h a quien no ha confirmado</span>
                 </label>
                 {f.recordatorio_auto ? (
-                  <label htmlFor="c-recordatorios" className="flex flex-wrap items-center gap-2 pl-8 text-sm text-slate-700">Máximo
-                    <select id="c-recordatorios" className={`${entrada} w-20`} value={f.recordatorios_max} onChange={(e) => cambiar("recordatorios_max", Number(e.target.value))}>
+                  <label htmlFor="c-recordatorios" className="flex flex-wrap items-center gap-2 pl-7 text-[13px] text-slate-700">Máximo
+                    <select id="c-recordatorios" className={`${CLASE_CONTROL} w-20`} value={f.recordatorios_max} onChange={(e) => cambiar("recordatorios_max", Number(e.target.value))}>
                       {Array.from({ length: LIMITES.recordatorios }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
                     </select>veces
                   </label>
                 ) : null}
               </div>
             ) : null}
-          </section>
+          </SeccionFormulario>
 
-          <section className={seccion} aria-labelledby="sec-para">
-            <h2 id="sec-para" className={tituloSeccion}>Para quién</h2>
+          <SeccionFormulario titulo="Para quién" columnas={1}>
             <SelectorAudiencia audiencia={f.audiencia} alCambiar={(a) => cambiar("audiencia", a)} empresa={empresa.idEmpresa} previa={previa} cargando={cargando} error={errores.audiencia} />
-          </section>
+          </SeccionFormulario>
 
-          <section className={seccion} aria-labelledby="sec-canales">
-            <h2 id="sec-canales" className={tituloSeccion}>Por dónde llega</h2>
+          <SeccionFormulario titulo="Por dónde llega" columnas={1}>
             <div>
               <Canal id="c-canal-app" etiqueta="App del empleado · Muro" detalle="Siempre" checked fijo />
               <Canal id="c-canal-push" etiqueta="Notificación push" checked={f.canales.push} onChange={(v) => cambiarCanal("push", v)} disabled={previa?.push_habilitado === false}
@@ -264,28 +254,26 @@ export default function Redactar({ id = null }) {
               <Canal id="c-canal-correo" etiqueta="Correo electrónico" checked={f.canales.correo} onChange={(v) => cambiarCanal("correo", v)} detalle={previa ? `${Number(previa.con_correo) || 0} personas` : null} />
               <Canal id="c-canal-popup" etiqueta="Aviso emergente" checked={f.canales.popup} onChange={(v) => cambiarCanal("popup", v)} detalle="Al entrar a Mi espacio o al panel" />
             </div>
-            {Number(previa?.sin_canal) > 0 ? <p className="text-[13px] text-slate-600">{Number(previa.sin_canal) === 1 ? "1 persona sin app ni correo aparece" : `Las ${previa.sin_canal} personas sin app ni correo aparecen`} como «sin canal» para avisarles en persona.</p> : null}
-          </section>
+            {Number(previa?.sin_canal) > 0 ? <p className="m-0 text-[13px] text-slate-500">{Number(previa.sin_canal) === 1 ? "1 persona sin app ni correo aparece" : `Las ${previa.sin_canal} personas sin app ni correo aparecen`} como «sin canal» para avisarles en persona.</p> : null}
+          </SeccionFormulario>
 
-          <section className={seccion} aria-labelledby="sec-cuando">
-            <h2 id="sec-cuando" className={tituloSeccion}>Cuándo se publica</h2>
-            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-labelledby="sec-cuando">
+          <SeccionFormulario titulo="Cuándo se publica" columnas={1}>
+            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Cuándo se publica">
               <Radio name="publicar" value="ahora" actual={f.publicar} alCambiar={(v) => cambiar("publicar", v)} titulo="Ahora" />
               <Radio name="publicar" value="programar" actual={f.publicar} alCambiar={(v) => cambiar("publicar", v)} titulo="Programar" />
             </div>
             {f.publicar === "programar" ? (
-              <Campo id="c-publicar-en" etiqueta="Fecha y hora" error={errores.publicar_en}>
-                <input type="datetime-local" {...ariaCampo("c-publicar-en", errores.publicar_en)} className={entrada} value={f.publicar_en} onChange={(e) => cambiar("publicar_en", e.target.value)} />
-              </Campo>
+              <CampoFormulario id="c-publicar-en" etiqueta="Fecha y hora" error={errores.publicar_en}>
+                {(p) => <input type="datetime-local" {...p} value={f.publicar_en} onChange={(e) => cambiar("publicar_en", e.target.value)} />}
+              </CampoFormulario>
             ) : null}
-            <Campo id="c-expira" etiqueta="Quitar del muro después del (opcional)" error={errores.expira_en} ayuda="Deja de verse en el muro; el historial y las confirmaciones se conservan.">
-              <input type="date" {...ariaCampo("c-expira", errores.expira_en, true)} className={entrada} value={f.expira_en} onChange={(e) => cambiar("expira_en", e.target.value)} />
-            </Campo>
-            {f.expira_en ? <button type="button" className={botonTexto} onClick={() => cambiar("expira_en", "")}>No quitarlo</button> : null}
-          </section>
+            <CampoFormulario id="c-expira" etiqueta="Quitar del muro después del (opcional)" error={errores.expira_en} ayuda="Deja de verse en el muro; el historial y las confirmaciones se conservan.">
+              {(p) => <input type="date" {...p} value={f.expira_en} onChange={(e) => cambiar("expira_en", e.target.value)} />}
+            </CampoFormulario>
+            {f.expira_en ? <div><button type="button" className="inline-flex h-9 items-center rounded-lg px-2 text-[13px] font-semibold text-[#2563eb] hover:underline" onClick={() => cambiar("expira_en", "")}>No quitarlo</button></div> : null}
+          </SeccionFormulario>
         </div>
       </div>
-      <div className="flex justify-end border-t border-slate-200 pt-4">{acciones}</div>
-    </div>
+    </PaginaFormulario>
   );
 }

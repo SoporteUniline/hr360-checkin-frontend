@@ -18,7 +18,6 @@ import { useEffect, useMemo, useState } from "react";
 import dayjs from "dayjs";
 import { useAuth } from "@/context/AuthContext";
 import useUnidadesNegocio from "@/hooks/useUnidadesNegocio";
-import { Card, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -45,15 +44,16 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import BarraTabla from "@/components/tabla/estandar/BarraTabla";
+import ResumenFranja from "@/components/tabla/estandar/ResumenFranja";
+import { AccionesFila, BotonTexto } from "@/components/tabla/estandar/Acciones";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import TablePagination from "@/components/TablePagination";
+  BOTON_FILTRO, BOTON_LIMPIAR, BUSCADOR, BUSCADOR_CAMPO, BUSCADOR_ICONO, CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA,
+  FILA_CLIC, FILA_ENCABEZADO, FILA_FILTROS, SIN_DATOS, TARJETA_TABLA, TH, TH_ACCIONES, TH_NOMBRE, VACIO, etiqueta,
+} from "@/components/tabla/estandar/estilos";
+
+// Select nativo con la misma forma que SELECT_FILTRO (36 px, 13 px).
+const SELECT_NATIVO = "h-9 min-w-[170px] cursor-pointer rounded-xl border border-gray-200 bg-white px-3 text-[13px] font-semibold text-gray-700 outline-none focus:border-blue-300";
 import { useSnackbar } from "notistack";
 import axiosWithBase from "@/lib/axios";
 import AccesosRapidos from "@/components/AccesosRapidos";
@@ -63,12 +63,10 @@ import styles from "../vacaciones-theme.module.css";
 import {
   AlertTriangle,
   CalendarDays,
-  Pencil,
   Plus,
   RotateCcw,
   Save,
   Search,
-  Trash2,
 } from "lucide-react";
 import { calculosLftApi } from "@/lib/calculosLftApi";
 import { diasVacacionesPeriodo } from "@/lib/calculos/calculosLft.mjs";
@@ -522,231 +520,159 @@ export default function VacacionesPorPeriodoPage() {
     }
   };
 
-  // Badge por estado del periodo
-  const EstadoBadge = ({ estado }) => {
-    const base =
-      "inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold";
-    if (estado === "Activa")
-      return (
-        <span
-          className={base}
-          style={{ backgroundColor: "#d1fae5", color: "#065f46" }}
-        >
-          Activa
-        </span>
-      );
-    if (estado === "Vencida")
-      return (
-        <span
-          className={base}
-          style={{ backgroundColor: "#fee2e2", color: "#991b1b" }}
-        >
-          Vencida
-        </span>
-      );
-    if (estado === "Usada")
-      return (
-        <span
-          className={base}
-          style={{ backgroundColor: "#fef3c7", color: "#92400e" }}
-        >
-          Usada
-        </span>
-      );
-    return (
-      <span
-        className={base}
-        style={{ backgroundColor: "#f3f4f6", color: "#6b7280" }}
-      >
-        {estado || "—"}
-      </span>
-    );
-  };
+  // Badge por estado del periodo (01/12/2026: etiqueta() estándar con los mismos colores por estado).
+  const TONO_ESTADO = { Activa: "exito", Vencida: "error", Usada: "aviso" };
+  const EstadoBadge = ({ estado }) => (
+    <span className={etiqueta(TONO_ESTADO[estado] ?? "neutro")}>{estado || "—"}</span>
+  );
 
+  const nombreCompleto = (r) =>
+    `${r.nombre} ${r.apellido_paterno || ""} ${r.apellido_materno || ""}`.trim();
+
+  // (01/12/2026) Homologado (docs/homologacion.md): encabezado con la acción, ResumenFranja en lugar de las
+  // pastillas de conteo, una fila de filtros sin tarjeta y TARJETA_TABLA con BarraTabla arriba.
   return (
-    <div className={`${styles.vacacionesTheme} space-y-6`}>
+    <div className={`${styles.vacacionesTheme} space-y-5`}>
+      <EncabezadoPagina
+        icono={CalendarDays}
+        titulo="Vacaciones por periodo"
+        subtitulo="Gestiona periodos de vacaciones por empleado."
+        acciones={<BotonTexto variante="primario" Icono={Plus} onClick={openCreate}>Nuevo</BotonTexto>}
+      />
 
-      <div>
-        <EncabezadoPagina
-          icono={CalendarDays}
-          titulo="Vacaciones por periodo"
-          subtitulo="Gestiona periodos de vacaciones por empleado."
-        />
-      </div>
+      <ResumenFranja
+        cargando={loading}
+        cifra={resumenPeriodos.total}
+        etiqueta={<>Periodos de<br />vacaciones</>}
+        segmentos={[
+          { id: "activas", label: "Activos", n: resumenPeriodos.activas, color: "#22c55e" },
+          { id: "vencidas", label: "Vencidos", n: resumenPeriodos.vencidas, color: "#f43f5e" },
+          {
+            id: "revision",
+            label: "Requieren revisión",
+            n: resumenPeriodos.revision,
+            color: "#f59e0b",
+            enBarra: false,
+            activo: soloRevision,
+            onClick: () => setSoloRevision((v) => !v),
+          },
+        ]}
+      />
 
-      <div className="flex justify-end">
-        <Button
-          onClick={openCreate}
-          className="rounded-xl bg-blue-600 font-semibold text-white shadow-sm hover:bg-blue-700"
+      <div className={FILA_FILTROS}>
+        <div className={BUSCADOR}>
+          <Search className={BUSCADOR_ICONO} />
+          <Input
+            value={filtroColaborador}
+            onChange={(e) => setFiltroColaborador(e.target.value)}
+            placeholder="Buscar colaborador por nombre..."
+            className={BUSCADOR_CAMPO}
+          />
+        </div>
+
+        <select
+          aria-label="Unidad de negocio"
+          value={unidadActiva}
+          onChange={(e) => {
+            const val = e.target.value;
+            setUnidadActiva(val);
+            setPage(1);
+          }}
+          className={SELECT_NATIVO}
         >
-          <Plus className="mr-2 h-4 w-4" />
-          Nuevo
+          <option value="all">Todas las unidades de negocio</option>
+          {unidadOptions.map((unidad, index) => (
+            <option key={`${unidad.value}-${index}`} value={unidad.value}>
+              {unidad.label}
+            </option>
+          ))}
+        </select>
+
+        <select
+          aria-label="Departamento"
+          value={filtroDepartamento}
+          onChange={(e) => setFiltroDepartamento(e.target.value)}
+          className={SELECT_NATIVO}
+        >
+          <option value="all">Todos los departamentos</option>
+          {departamentosFiltro.map((departamento) => (
+            <option key={departamento} value={departamento}>
+              {departamento}
+            </option>
+          ))}
+        </select>
+
+        <select
+          aria-label="Estado"
+          value={filtroEstado}
+          onChange={(e) => setFiltroEstado(e.target.value)}
+          className={SELECT_NATIVO}
+        >
+          <option value="all">Todos los estados</option>
+          <option value="Activa">Activa</option>
+          <option value="Vencida">Vencida</option>
+          <option value="Usada">Usada</option>
+        </select>
+
+        <select
+          aria-label="Año"
+          value={filtroAnio}
+          onChange={(e) => setFiltroAnio(e.target.value)}
+          className={SELECT_NATIVO}
+        >
+          <option value="all">Todos los años</option>
+          {aniosFiltro.map((anio) => (
+            <option key={anio} value={String(anio)}>
+              Año {anio}
+            </option>
+          ))}
+        </select>
+
+        <Button
+          type="button"
+          variant="outline"
+          aria-pressed={soloRevision}
+          onClick={() => setSoloRevision((v) => !v)}
+          className={`${BOTON_FILTRO} ${soloRevision ? "border-amber-300 text-amber-800" : ""}`}
+        >
+          <AlertTriangle className="mr-1.5 h-4 w-4" />
+          Requiere revisión
+        </Button>
+
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={limpiarFiltrosTabla}
+          className={BOTON_LIMPIAR}
+        >
+          <RotateCcw className="mr-1.5 h-4 w-4" />
+          Limpiar
         </Button>
       </div>
 
-      <Card className="p-0 overflow-hidden border-gray-100">
-        <CardHeader className="border-b border-gray-100 bg-white py-4">
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <div className="rounded-lg bg-slate-100 p-2">🏢</div>
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                    Unidad de negocio
-                  </p>
-                  <select
-                    value={unidadActiva}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setUnidadActiva(val);
-                      setPage(1);
-                    }}
-                    className="mt-1 block w-full cursor-pointer bg-transparent font-medium text-slate-700 focus:outline-none"
-                  >
-                    <option value="all">🌍 Todas las unidades de negocio</option>
-                    {unidadOptions.map((unidad, index) => (
-                      <option
-                        key={`${unidad.value}-${index}`}
-                        value={unidad.value}
-                      >
-                        {unidad.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-                  <span className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
-                    Periodos
-                  </span>
-                  <span className="ml-2 text-sm font-extrabold text-slate-800">
-                    {resumenPeriodos.total}
-                  </span>
-                </div>
-                <div className="rounded-xl border border-emerald-100 bg-emerald-50 px-3 py-2">
-                  <span className="text-[10px] font-bold uppercase tracking-wide text-emerald-600">
-                    Activos
-                  </span>
-                  <span className="ml-2 text-sm font-extrabold text-emerald-700">
-                    {resumenPeriodos.activas}
-                  </span>
-                </div>
-                <div className="rounded-xl border border-rose-100 bg-rose-50 px-3 py-2">
-                  <span className="text-[10px] font-bold uppercase tracking-wide text-rose-500">
-                    Vencidos
-                  </span>
-                  <span className="ml-2 text-sm font-extrabold text-rose-700">
-                    {resumenPeriodos.vencidas}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSoloRevision((v) => !v)}
-                  className={`rounded-xl border px-3 py-2 transition ${
-                    soloRevision
-                      ? "border-amber-300 bg-amber-100"
-                      : "border-amber-100 bg-amber-50 hover:border-amber-200"
-                  }`}
-                >
-                  <span className="text-[10px] font-bold uppercase tracking-wide text-amber-600">
-                    Requieren revisión
-                  </span>
-                  <span className="ml-2 text-sm font-extrabold text-amber-700">
-                    {resumenPeriodos.revision}
-                  </span>
-                </button>
-              </div>
-            </div>
-
-            <div className="grid gap-2 border-t border-slate-100 pt-4 md:grid-cols-2 xl:grid-cols-[minmax(260px,1.4fr)_1fr_1fr_1fr_auto_auto]">
-              <label className="relative min-w-0">
-                <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
-                <Input
-                  value={filtroColaborador}
-                  onChange={(e) => setFiltroColaborador(e.target.value)}
-                  placeholder="Buscar colaborador por nombre..."
-                  className="h-10 rounded-xl border-slate-200 bg-slate-50 pl-9 text-sm focus:bg-white"
-                />
-              </label>
-
-              <select
-                value={filtroDepartamento}
-                onChange={(e) => setFiltroDepartamento(e.target.value)}
-                className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 outline-none focus:border-blue-300"
-              >
-                <option value="all">Todos los departamentos</option>
-                {departamentosFiltro.map((departamento) => (
-                  <option key={departamento} value={departamento}>
-                    {departamento}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                value={filtroEstado}
-                onChange={(e) => setFiltroEstado(e.target.value)}
-                className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 outline-none focus:border-blue-300"
-              >
-                <option value="all">Todos los estados</option>
-                <option value="Activa">Activa</option>
-                <option value="Vencida">Vencida</option>
-                <option value="Usada">Usada</option>
-              </select>
-
-              <select
-                value={filtroAnio}
-                onChange={(e) => setFiltroAnio(e.target.value)}
-                className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 outline-none focus:border-blue-300"
-              >
-                <option value="all">Todos los años</option>
-                {aniosFiltro.map((anio) => (
-                  <option key={anio} value={String(anio)}>
-                    Año {anio}
-                  </option>
-                ))}
-              </select>
-
-              <button
-                type="button"
-                onClick={() => setSoloRevision((v) => !v)}
-                className={`h-10 whitespace-nowrap rounded-xl border px-3 text-xs font-bold transition ${
-                  soloRevision
-                    ? "border-amber-300 bg-amber-100 text-amber-800"
-                    : "border-slate-200 bg-white text-slate-600 hover:border-amber-200 hover:text-amber-700"
-                }`}
-              >
-                <AlertTriangle className="mr-1.5 inline h-4 w-4" />
-                Requiere revisión
-              </button>
-
-              <Button
-                type="button"
-                variant="outline"
-                onClick={limpiarFiltrosTabla}
-                className="h-10 rounded-xl border-slate-200"
-              >
-                <RotateCcw className="mr-1.5 h-4 w-4" />
-                Limpiar
-              </Button>
-            </div>
-
-            <div className="text-xs text-slate-500">
+      <div className={TARJETA_TABLA}>
+        <BarraTabla
+          page={page}
+          limit={limit}
+          total={total}
+          onPageChange={setPage}
+          onLimitChange={setLimit}
+          izquierda={
+            <span className="text-[13px] text-slate-500">
               {rowsFiltradas.length === rows.length
                 ? `${rows.length} periodos`
                 : `${rowsFiltradas.length} de ${rows.length} periodos encontrados`}
-            </div>
-          </div>
-        </CardHeader>
+            </span>
+          }
+        />
         {loading ? (
-          <div className="text-center text-slate-400 py-16">Cargando...</div>
+          <div className={SIN_DATOS}>Cargando...</div>
         ) : error ? (
-          <div className="text-center text-red-500 py-16">{error}</div>
+          <div className="py-12 text-center text-sm text-red-500">{error}</div>
         ) : rows.length === 0 ? (
-          <div className="py-16 text-center text-slate-400">Sin registros</div>
+          <div className={SIN_DATOS}>Sin registros</div>
         ) : rowsFiltradas.length === 0 ? (
-          <div className="py-16 text-center">
+          <div className="py-12 text-center text-[13px]">
             <Search className="mx-auto h-8 w-8 text-slate-300" />
             <p className="mt-3 font-semibold text-slate-600">
               No encontramos periodos con estos filtros
@@ -754,112 +680,56 @@ export default function VacacionesPorPeriodoPage() {
             <button
               type="button"
               onClick={limpiarFiltrosTabla}
-              className="mt-2 text-sm font-semibold text-blue-600 hover:text-blue-700"
+              className="mt-2 font-semibold text-[#2563eb] hover:underline"
             >
               Limpiar filtros
             </button>
           </div>
         ) : (
-          <>
-            <div className="overflow-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-slate-50/80">
-                    <TableHead className="text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500">
-                      Empleado
-                    </TableHead>
-                    <TableHead className="text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500">
-                      Departamento
-                    </TableHead>
-                    <TableHead className="text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500">
-                      Periodo
-                    </TableHead>
-                    <TableHead className="text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500">
-                      Años
-                    </TableHead>
-                    <TableHead className="text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500">
-                      Días
-                    </TableHead>
-                    <TableHead className="text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500">
-                      Estado
-                    </TableHead>
-                    <TableHead className="sticky right-0 z-20 bg-slate-50/95 text-right text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500">
-                      Acciones
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {pageRows.map((r) => {
-                    const revisar = requiereRevision(r, rows);
-                    return (
-                    <TableRow
-                      key={r.id}
-                      onClick={() => openEdit(r)}
-                      className="cursor-pointer hover:bg-slate-50/80"
-                    >
-                      <TableCell className="font-semibold">
-                        <div className="flex items-center gap-2">
-                          <span>
-                            {`${r.nombre} ${r.apellido_paterno || ""} ${
-                              r.apellido_materno || ""
-                            }`.trim()}
-                          </span>
-                          {revisar && (
-                            <span className="inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">
-                              Revisar
-                            </span>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell>{r.departamento || "-"}</TableCell>
-                      <TableCell>{`${formatDMY(r.fecha_inicio)} → ${formatDMY(
-                        r.fecha_fin,
-                      )}`}</TableCell>
-                      <TableCell>{r.anios}</TableCell>
-                      <TableCell>{r.dias}</TableCell>
-                      <TableCell>
-                        <EstadoBadge estado={r.estado} />
-                      </TableCell>
-                      <TableCell className="sticky right-0 z-10 bg-white text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openEdit(r);
-                            }}
-                            className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-blue-50 hover:text-blue-600"
-                            title="Editar"
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </button>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setDeleteRow(r);
-                            }}
-                            className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600"
-                            title="Eliminar"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </div>
-            <TablePagination
-              page={page}
-              limit={limit}
-              total={total}
-              onPageChange={setPage}
-              onLimitChange={setLimit}
-            />
-          </>
+          <div className={DESPLAZA_TABLA}>
+            <table className="w-full border-collapse">
+              <thead>
+                <tr className={FILA_ENCABEZADO}>
+                  <th className={TH_NOMBRE}>Empleado</th>
+                  <th className={TH}>Revisión</th>
+                  <th className={TH}>Departamento</th>
+                  <th className={TH}>Inicio</th>
+                  <th className={TH}>Fin</th>
+                  <th className={TH}>Años</th>
+                  <th className={TH}>Días</th>
+                  <th className={TH}>Estado</th>
+                  <th className={TH_ACCIONES}>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pageRows.map((r) => {
+                  const revisar = requiereRevision(r, rows);
+                  return (
+                    <tr key={r.id} onClick={() => openEdit(r)} className={FILA_CLIC}>
+                      <td className={CELDA_NOMBRE}>{nombreCompleto(r)}</td>
+                      <td>{revisar ? <span className={etiqueta("aviso")}>Revisar</span> : <span className={VACIO}>—</span>}</td>
+                      <td>{r.departamento || <span className={VACIO}>—</span>}</td>
+                      <td>{formatDMY(r.fecha_inicio)}</td>
+                      <td>{formatDMY(r.fecha_fin)}</td>
+                      <td>{r.anios}</td>
+                      <td>{r.dias}</td>
+                      <td><EstadoBadge estado={r.estado} /></td>
+                      <td className={CELDA_ACCIONES}>
+                        <AccionesFila
+                          acciones={[
+                            { accion: "editar", onClick: () => openEdit(r) },
+                            { accion: "eliminar", onClick: () => setDeleteRow(r) },
+                          ]}
+                        />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
-      </Card>
+      </div>
 
       {/* Modal de alta/edición */}
       <Dialog

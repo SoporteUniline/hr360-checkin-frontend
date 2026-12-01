@@ -1,5 +1,10 @@
 "use client";
 
+// Usuarios con acceso, ESTÁNDAR DE LISTAS ADAMIA (01/12/2026, docs/estandar-listas.md): EncabezadoPagina con «Nuevo
+// acceso», fila de filtros sin tarjeta (buscador y Limpiar), la tabla estándar con BarraTabla arriba (antes
+// TablePagination abajo) y Editar / Eliminar con AccionesFila fijas a la derecha (deshabilitadas en tu propio acceso,
+// como antes). En celular siguen las tarjetas. La ventana de alta/edición (con EditorPermisos) no cambia.
+
 import Cookies from "js-cookie";
 import axios from "@/lib/axios";
 import useSWR from "swr";
@@ -9,15 +14,6 @@ import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import useDebounce from "@/hooks/useDebounce";
 import AccesosRapidos from "@/components/AccesosRapidos";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Table,
-  TableHeader,
-  TableRow,
-  TableHead,
-  TableBody,
-  TableCell,
-} from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -35,7 +31,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import TablePagination from "@/components/TablePagination";
+import { EncabezadoPagina } from "@/components/formulario";
+import BarraTabla from "@/components/tabla/estandar/BarraTabla";
+import { AccionesFila } from "@/components/tabla/estandar/Acciones";
+import {
+  BOTON_LIMPIAR, BUSCADOR, BUSCADOR_CAMPO, BUSCADOR_ICONO, CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA, FILA_ENCABEZADO,
+  FILA_FILTROS, SECUNDARIO, SIN_DATOS, TARJETA_TABLA, TH, TH_ACCIONES, TH_NOMBRE, etiqueta,
+} from "@/components/tabla/estandar/estilos";
 // (16/12/2026) Rol y permisos por módulo y empresas de cada acceso. Ver src/lib/permisos/permisos.mjs.
 import EditorPermisos, { valorInicial } from "@/components/permisos/EditorPermisos";
 import { plantilla as plantillaPorClave } from "@/lib/permisos/permisos.mjs";
@@ -57,14 +59,23 @@ import {
   RotateCcw,
   Save,
   Search,
-  ShieldCheck,
   Trash2,
   User,
   X,
 } from "lucide-react";
 
-function ResumenPermisos({ p }) {
+// enLinea: en la tabla va en una sola línea (plantilla como etiqueta y el resumen tenue, completo en el `title`).
+function ResumenPermisos({ p, enLinea = false }) {
   if (!p) return <span className="text-[13px] text-gray-400">—</span>;
+  const nombre = plantillaPorClave(p.plantilla)?.nombre ?? "Personalizado";
+  if (enLinea) {
+    return (
+      <span className="flex max-w-[520px] items-center gap-2" title={[nombre, p.resumen].filter(Boolean).join(" · ")}>
+        <span className={`${etiqueta("info")} shrink-0`}>{nombre}</span>
+        {p.resumen ? <span className={`min-w-0 truncate ${SECUNDARIO}`}>{p.resumen}</span> : null}
+      </span>
+    );
+  }
   return (
     <span className="block min-w-0">
       <span className="inline-flex items-center rounded-full bg-blue-50 px-2 py-0.5 text-[13px] font-semibold text-blue-800">
@@ -312,221 +323,139 @@ export default function UserAccessPage() {
   }, [debouncedSearch]);
 
   return (
-    <div className="min-h-screen bg-[#F9FAFB] p-6 space-y-6">
-      {/* Encabezado compacto Adamia */}
-      <div>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <div className="grid h-10 w-10 place-items-center rounded-xl bg-brand shadow-[0_8px_18px_rgba(37,99,235,0.3)]">
-              <ShieldCheck className="h-5 w-5 text-white" />
-            </div>
-            <div>
-              <h1 className="text-xl font-extrabold tracking-tight text-gray-900">
-                Usuarios con acceso
-              </h1>
-              <p className="text-[12.5px] text-gray-500">
-                Administra usuarios que pueden acceder al sistema.
-              </p>
-            </div>
-          </div>
-          <Button
-            onClick={abrirCrear}
-            className="h-[38px] w-full gap-2 rounded-md bg-brand font-bold text-white shadow-[0_8px_20px_rgba(37,99,235,0.32)] hover:opacity-95 sm:w-auto"
-          >
-            <Plus className="h-4 w-4" /> Nuevo acceso
+    <div className="space-y-5" data-estilo="adamia">
+      <EncabezadoPagina
+        titulo="Usuarios con acceso"
+        descripcion="Administra usuarios que pueden acceder al sistema."
+        acciones={(
+          <Button onClick={abrirCrear} className="rounded-xl" data-accion="nuevo-acceso">
+            <Plus aria-hidden="true" /> Nuevo acceso
           </Button>
-        </div>
-        <div className="mt-3 h-[2.5px] rounded bg-brand" />
-      </div>
-
-      {/* Filtros homologados */}
-      <div className="rounded-xl border border-gray-100 bg-white p-3 shadow-sm">
-        <div className="flex flex-col gap-2.5 md:flex-row md:items-end">
-          <div className="w-full md:max-w-sm">
-            <label className="mb-1.5 block text-[11px] font-semibold text-gray-500">
-              Nombre o correo
-            </label>
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-              <Input
-                placeholder="Buscar por nombre o correo"
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                className="h-[38px] rounded-md border-gray-200 bg-white pl-9 text-[13px]"
-              />
-            </div>
-          </div>
-          <div className="w-full md:ml-auto md:w-auto">
-            <Button
-              variant="outline"
-              className="h-[38px] w-full rounded-md border-gray-200 text-[13px] font-semibold text-gray-700 hover:bg-gray-50 md:w-auto"
-              onClick={() => setSearchInput("")}
-            >
-              <RotateCcw className="mr-2 h-4 w-4" /> Limpiar búsqueda
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      {/* Tabla */}
-      <Card className="hidden p-0 overflow-hidden border-gray-100 md:block">
-        <CardContent className="p-0">
-          <div className="overflow-auto">
-            <Table>
-              <TableHeader>
-                <TableRow className="bg-gray-50">
-                  <TableHead className="text-xs font-semibold uppercase text-gray-600">
-                    Nombre
-                  </TableHead>
-                  <TableHead className="text-xs font-semibold uppercase text-gray-600">
-                    Correo
-                  </TableHead>
-                  <TableHead className="text-xs font-semibold uppercase text-gray-600">
-                    Estado
-                  </TableHead>
-                  <TableHead className="text-xs font-semibold uppercase text-gray-600">
-                    Rol y permisos
-                  </TableHead>
-                  <TableHead className="text-right text-xs font-semibold uppercase text-gray-600">
-                    Acciones
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-
-              <TableBody>
-                {isLoading ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={5}
-                      className="text-center py-8 text-sm text-gray-600"
-                    >
-                      Cargando...
-                    </TableCell>
-                  </TableRow>
-                ) : accesos.length === 0 ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={5}
-                      className="text-center py-10 text-sm text-gray-600"
-                    >
-                      {debouncedSearch
-                        ? "No se encontraron resultados para tu búsqueda."
-                        : "No hay usuarios registrados."}
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  accesos.map((acceso) => {
-                    const esMiAcceso = acceso.correo === dataUser?.correo;
-                    const activo =
-                      String(acceso.estado || "").toLowerCase() === "activo";
-
-                    return (
-                      <TableRow
-                        key={acceso.id_acceso}
-                        className="hover:bg-zinc-50"
-                      >
-                        <TableCell className="font-medium text-gray-900">
-                          {acceso.nombre}
-                        </TableCell>
-                        <TableCell className="text-gray-700">
-                          {acceso.correo}
-                        </TableCell>
-                        <TableCell>
-                          <span
-                            className={
-                              activo
-                                ? "inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700"
-                                : "inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-700"
-                            }
-                          >
-                            {acceso.estado || "-"}
-                          </span>
-                        </TableCell>
-                        <TableCell>
-                          <ResumenPermisos p={permisosDe.get(acceso.id_acceso)} />
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex items-center justify-end gap-2">
-                            <button
-                              className="p-2 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors disabled:opacity-50 disabled:pointer-events-none"
-                              title={
-                                esMiAcceso
-                                  ? "No puedes editar tu propio acceso"
-                                  : "Editar"
-                              }
-                              disabled={esMiAcceso}
-                              onClick={() => abrirEditar(acceso)}
-                            >
-                              <Pencil className="h-4 w-4 text-[#2563EB]" />
-                            </button>
-                            <button
-                              className="p-2 bg-red-50 rounded-lg hover:bg-red-100 transition-colors disabled:opacity-50 disabled:pointer-events-none"
-                              title={
-                                esMiAcceso
-                                  ? "No puedes eliminar tu propio acceso"
-                                  : "Eliminar"
-                              }
-                              disabled={esMiAcceso}
-                              onClick={() => confirmarEliminar(acceso)}
-                            >
-                              <Trash2 className="h-4 w-4 text-red-600" />
-                            </button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })
-                )}
-              </TableBody>
-            </Table>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Celular: tarjetas (sin scroll lateral) */}
-      <ul className="space-y-2 md:hidden" aria-label="Usuarios con acceso">
-        {isLoading ? (
-          <li className="rounded-xl border border-gray-100 bg-white p-4 text-center text-sm text-gray-600">Cargando...</li>
-        ) : accesos.length === 0 ? (
-          <li className="rounded-xl border border-gray-100 bg-white p-4 text-center text-sm text-gray-600">
-            {debouncedSearch ? "No se encontraron resultados para tu búsqueda." : "No hay usuarios registrados."}
-          </li>
-        ) : (
-          accesos.map((acceso) => {
-            const activo = String(acceso.estado || "").toLowerCase() === "activo";
-            return (
-              <li key={acceso.id_acceso} className="rounded-xl border border-gray-100 bg-white p-3 shadow-sm">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="break-words text-sm font-semibold text-gray-900">{acceso.nombre}</p>
-                    <p className="break-all text-[13px] text-gray-600">{acceso.correo}</p>
-                  </div>
-                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-[13px] font-semibold ${activo ? "bg-emerald-100 text-emerald-700" : "bg-gray-100 text-gray-700"}`}>
-                    {acceso.estado || "-"}
-                  </span>
-                </div>
-                <div className="mt-2"><ResumenPermisos p={permisosDe.get(acceso.id_acceso)} /></div>
-                <div className="mt-3 grid grid-cols-2 gap-2">
-                  <Button variant="outline" className="min-h-11 gap-2 text-[13px]" onClick={() => abrirEditar(acceso)}>
-                    <Pencil className="h-4 w-4 text-[#2563EB]" /> Editar
-                  </Button>
-                  <Button variant="outline" className="min-h-11 gap-2 border-red-200 text-[13px] text-red-700 hover:bg-red-50" onClick={() => confirmarEliminar(acceso)}>
-                    <Trash2 className="h-4 w-4" /> Eliminar
-                  </Button>
-                </div>
-              </li>
-            );
-          })
         )}
-      </ul>
-
-      <TablePagination
-        page={page}
-        limit={limit}
-        total={total}
-        onPageChange={setPage}
-        onLimitChange={setLimit}
       />
+
+      {/* Filtros (sin tarjeta). */}
+      <div role="search" aria-label="Filtros de usuarios con acceso" className={FILA_FILTROS}>
+        <label className={BUSCADOR}>
+          <span className="sr-only">Buscar por nombre o correo</span>
+          <Search aria-hidden="true" className={BUSCADOR_ICONO} />
+          <Input
+            type="search"
+            placeholder="Buscar por nombre o correo"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            className={BUSCADOR_CAMPO}
+          />
+        </label>
+        <Button variant="ghost" className={BOTON_LIMPIAR} disabled={!searchInput} onClick={() => setSearchInput("")}>
+          <RotateCcw className="mr-1.5 h-4 w-4" aria-hidden="true" /> Limpiar
+        </Button>
+      </div>
+
+      {/* Tabla estándar con BarraTabla arriba (antes TablePagination abajo); en celular, tarjetas dentro de la misma tarjeta. */}
+      <section className={TARJETA_TABLA} aria-label="Usuarios con acceso">
+        <BarraTabla page={page} limit={limit} total={total} onPageChange={setPage} onLimitChange={setLimit} />
+        <div className={`hidden md:block ${DESPLAZA_TABLA}`}>
+          <table className="w-full border-collapse" data-tabla-accesos>
+            <thead>
+              <tr className={FILA_ENCABEZADO}>
+                <th scope="col" className={TH_NOMBRE}>Nombre</th>
+                <th scope="col" className={TH}>Correo</th>
+                <th scope="col" className={TH}>Estado</th>
+                <th scope="col" className={`${TH} w-full`}>Rol y permisos</th>
+                <th scope="col" className={TH_ACCIONES}><span className="sr-only">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {isLoading ? (
+                <tr>
+                  <td colSpan={5} className={SIN_DATOS}>Cargando...</td>
+                </tr>
+              ) : accesos.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className={SIN_DATOS}>
+                    {debouncedSearch
+                      ? "No se encontraron resultados para tu búsqueda."
+                      : "No hay usuarios registrados."}
+                  </td>
+                </tr>
+              ) : (
+                accesos.map((acceso) => {
+                  const esMiAcceso = acceso.correo === dataUser?.correo;
+                  const activo =
+                    String(acceso.estado || "").toLowerCase() === "activo";
+
+                  return (
+                    <tr key={acceso.id_acceso} className={FILA} data-acceso={acceso.id_acceso}>
+                      <td className={CELDA_NOMBRE}>{acceso.nombre}</td>
+                      <td>{acceso.correo}</td>
+                      <td>
+                        <span className={etiqueta(activo ? "exito" : "neutro")}>{acceso.estado || "-"}</span>
+                      </td>
+                      <td>
+                        <ResumenPermisos p={permisosDe.get(acceso.id_acceso)} enLinea />
+                      </td>
+                      <td className={CELDA_ACCIONES}>
+                        <AccionesFila acciones={[
+                          {
+                            accion: "editar",
+                            etiqueta: esMiAcceso ? "No puedes editar tu propio acceso" : "Editar",
+                            disabled: esMiAcceso,
+                            onClick: () => abrirEditar(acceso),
+                          },
+                          {
+                            accion: "eliminar",
+                            etiqueta: esMiAcceso ? "No puedes eliminar tu propio acceso" : "Eliminar",
+                            disabled: esMiAcceso,
+                            onClick: () => confirmarEliminar(acceso),
+                          },
+                        ]} />
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Celular: tarjetas (sin scroll lateral) */}
+        <ul className="m-0 list-none p-0 md:hidden" aria-label="Usuarios con acceso">
+          {isLoading ? (
+            <li className={SIN_DATOS}>Cargando...</li>
+          ) : accesos.length === 0 ? (
+            <li className={SIN_DATOS}>
+              {debouncedSearch ? "No se encontraron resultados para tu búsqueda." : "No hay usuarios registrados."}
+            </li>
+          ) : (
+            accesos.map((acceso) => {
+              const activo = String(acceso.estado || "").toLowerCase() === "activo";
+              return (
+                <li key={acceso.id_acceso} className="border-t border-gray-100 px-4 py-3 first:border-t-0">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="break-words text-sm font-semibold text-gray-900">{acceso.nombre}</p>
+                      <p className="break-all text-[13px] text-gray-600">{acceso.correo}</p>
+                    </div>
+                    <span className={`${etiqueta(activo ? "exito" : "neutro")} shrink-0`}>
+                      {acceso.estado || "-"}
+                    </span>
+                  </div>
+                  <div className="mt-2"><ResumenPermisos p={permisosDe.get(acceso.id_acceso)} /></div>
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    <Button variant="outline" className="min-h-11 gap-2 text-[13px]" onClick={() => abrirEditar(acceso)}>
+                      <Pencil className="h-4 w-4 text-[#2563EB]" /> Editar
+                    </Button>
+                    <Button variant="outline" className="min-h-11 gap-2 border-red-200 text-[13px] text-red-700 hover:bg-red-50" onClick={() => confirmarEliminar(acceso)}>
+                      <Trash2 className="h-4 w-4" /> Eliminar
+                    </Button>
+                  </div>
+                </li>
+              );
+            })
+          )}
+        </ul>
+      </section>
 
       <Dialog open={openForm} onOpenChange={setOpenForm}>
         <DialogContent className="flex max-h-[92dvh] flex-col gap-0 p-0 overflow-hidden sm:max-w-4xl">

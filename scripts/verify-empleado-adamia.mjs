@@ -2,10 +2,11 @@
 // Backend SIMULADO con datos de demostración (scripts/lib/empleado-simulado.mjs; nada sale a internet), a 1920, 1366 y
 // 390 px (ANCHOS=…). Revisa:
 //   · la lista lleva «Nuevo empleado» a /panel/empleados/nuevo?empresa= y el renglón al detalle /panel/empleados/[id];
-//   · alta en PÁGINA COMPLETA por PESTAÑAS: página blanca, título Outfit 34/28 sin franja, secciones #F5F6FB con ícono y
-//     caja blanca, campos «en línea» (solo línea abajo, 40/48 px), «Guardar y ver empleado» azul siempre a la vista y
-//     Cancelar gris con contorno;
-//   · guardar vacío: errores en ROJO (línea roja), aviso arriba, círculo rojo en cada pestaña con errores y se queda en la
+//   · alta en PÁGINA COMPLETA por PESTAÑAS (01/12/2026, estándar de editar; docs/estandar-editar.md): página blanca,
+//     encabezado «← Empleados / Nuevo» con título Outfit 28/22, secciones PLANAS (sin fondo, título 15 px en 700, sin
+//     ícono), campos en caja de 36 px (borde slate-200, radio 12, letra 13 px; 16 en celular), «Guardar y ver empleado»
+//     azul de 36 px siempre a la vista y Cancelar blanco con contorno;
+//   · guardar vacío: errores en ROJO (borde rojo), aviso arriba, círculo rojo en cada pestaña con errores y se queda en la
 //     primera con error; con lo de Personal lleno, SALTA a Trabajo (la primera con error) y la marca;
 //   · cambiar de pestaña CONSERVA lo capturado;
 //   · catálogos con buscador (sin acentos) y «+ Crear» en ventana chica (POST con { nombre, id_empresa }, queda elegido);
@@ -19,7 +20,8 @@
 //     estado, puesto, Dar de baja y Editar de 36 px, «⋯» con Credencial y QR y Cambiar contraseña), franja de datos (2
 //     columnas en celular), avisos (RFC/CURP/NSS, sin rostro, contrato por vencer) con su enlace, pestañas con punto ámbar,
 //     secciones planas con Campo de 13 px (etiqueta slate-500, valor slate-800, «Sin capturar») y contactos en tabla;
-//   · reglas de diseño (scripts/lib/reglasDiseno.mjs) en cada pestaña del alta y en la edición; en la ficha, las del
+//   · reglas de diseño del estándar de editar (scripts/lib/reglasDiseno.mjs, { estandar: true }) en cada pestaña del alta
+//     y en la edición; en la ficha, las del
 //     estándar (revisarEstandar); sin desborde (en 390 las pestañas se desplazan a lo ancho dentro de su fila).
 // Uso (después de «NEXT_PUBLIC_RUTA_BACKEND=https://api.prueba.invalid/api npx next build»):
 //   CAPTURAS=/ruta PLAYWRIGHT_MODULE_PATH=/opt/node22/lib/node_modules/playwright node scripts/verify-empleado-adamia.mjs
@@ -123,19 +125,22 @@ async function sinDesborde(page, donde) {
   assert.ok(r.doc <= r.ventana + 1, `${donde}: desborde horizontal (${r.doc} > ${r.ventana})`);
 }
 
-/** Estilo ADAMIA de la página del formulario. */
-async function revisarPagina(page, movil, donde) {
+/** Estándar de editar (01/12/2026; docs/estandar-editar.md) en la página del formulario. */
+async function revisarPagina(page, movil, donde, { editar = false } = {}) {
   assert.equal((await estilo(page.locator(VISTA))).fondo, BLANCO, `${donde}: página blanca`);
-  assert.equal((await estilo(page.locator("[data-encabezado-pagina]").first())).fondo, "rgba(0, 0, 0, 0)", `${donde}: encabezado sin franja`);
-  const h1 = await estilo(page.locator("[data-encabezado-pagina] h1").first());
-  assert.deepEqual([h1.letra, h1.peso, /outfit/i.test(h1.familia)], [movil ? "28px" : "34px", "700", true], `${donde}: título Outfit de 34/28 en 700`);
+  const enc = page.locator(`${VISTA} [data-encabezado-formulario]`);
+  assert.equal((await estilo(enc)).fondo, "rgba(0, 0, 0, 0)", `${donde}: encabezado sin franja`);
+  assert.match(await enc.locator("nav[aria-label=Ruta]").innerText(), editar ? /Empleados\s*\/\s*\S/ : /Empleados\s*\/\s*Nuevo/, `${donde}: «← Empleados / …»`);
+  const h1 = await estilo(enc.locator("h1"));
+  assert.deepEqual([h1.letra, /outfit/i.test(h1.familia)], [movil ? "22px" : "28px", true], `${donde}: título Outfit de 28/22`);
+  assert.equal(await enc.locator("h1").innerText(), editar ? "Editar empleado" : "Empleado nuevo", `${donde}: título`);
   const sec = await page.locator(`${VISTA} [data-panel-ficha]:not([hidden]) [data-seccion-ficha]`).first().evaluate((el) => {
-    const s = getComputedStyle(el); const i = getComputedStyle(el.querySelector("[data-icono-seccion]")); const c = getComputedStyle(el.querySelector("[data-caja-blanca]"));
-    return [s.backgroundColor, s.borderTopLeftRadius, s.borderTopWidth, i.backgroundColor, i.color, c.backgroundColor, c.borderTopLeftRadius];
+    const s = getComputedStyle(el); const h = getComputedStyle(el.querySelector("h2"));
+    return [s.backgroundColor, s.borderTopLeftRadius, h.fontSize, h.fontWeight, Boolean(el.querySelector("[data-icono-seccion]"))];
   });
-  assert.deepEqual(sec, ["rgb(245, 246, 251)", "20px", "0px", "rgb(234, 239, 255)", AZUL, BLANCO, "14px"], `${donde}: sección #F5F6FB con ícono y caja blanca`);
-  // «Guardar y ver empleado» azul, a la vista (barra fija), y Cancelar gris con contorno.
-  const m = minimos(movil);
+  assert.deepEqual(sec, ["rgba(0, 0, 0, 0)", "0px", "15px", "700", false], `${donde}: sección plana con título de 15 px`);
+  // «Guardar y ver empleado» azul de 36 px, a la vista (barra fija), y Cancelar blanco con contorno.
+  const m = minimos(movil, { estandar: true });
   const barra = page.locator("[data-barra-formulario]");
   const g = barra.getByRole("button", { name: "Guardar y ver empleado" });
   assert.ok(await g.isVisible(), `${donde}: «Guardar y ver empleado» a la vista`);
@@ -172,10 +177,13 @@ try {
     await dormir(700);
     await captura(page, `${sufijo}-alta-personal`);
     await revisarPagina(page, movil, `alta ${sufijo}`);
-    // Campo en línea: sin caja, línea gris de 1 px abajo, 40 px en escritorio / 48 en celular.
-    const linea = await lineaDe(campo(page, "nombre"));
-    assert.deepEqual([linea.arriba, linea.abajo, linea.fondo, linea.radio, Math.round(linea.alto)], ["0px", "1px", "rgba(0, 0, 0, 0)", "0px", movil ? 48 : 40], `alta ${sufijo}: campo en línea`);
-    assert.equal(await page.locator(`${VISTA} [data-control='campo']:not([data-variante='linea']):visible`).count(), 0, `alta ${sufijo}: todos los campos de shadcn en línea`);
+    // Campo en caja (estándar de editar): borde de 1 px slate-200, radio 12, fondo blanco, 36 px, letra 13 (16 en celular).
+    const caja = await lineaDe(campo(page, "nombre"));
+    const letraCampo = await campo(page, "nombre").evaluate((el) => getComputedStyle(el).fontSize);
+    assert.deepEqual([caja.arriba, caja.abajo, [BLANCO, "rgba(0, 0, 0, 0)"].includes(caja.fondo), caja.radio, Math.round(caja.alto), letraCampo], ["1px", "1px", true, "12px", 36, movil ? "16px" : "13px"], `alta ${sufijo}: campo en caja de 36 px`);
+    assert.equal(await page.locator(`${VISTA} [data-variante='linea']:visible`).count(), 0, `alta ${sufijo}: ningún campo «en línea»`);
+    const etiquetaNombre = await page.locator(`${VISTA} [data-slot='form-label']`).first().evaluate((el) => [getComputedStyle(el).fontSize, getComputedStyle(el).fontWeight]);
+    assert.deepEqual(etiquetaNombre, ["13px", "400"], `alta ${sufijo}: etiqueta de 13 px`);
     assert.deepEqual(await page.locator("[data-pestanas-ficha] [role=tab]").allInnerTexts(), ["Personal", "Trabajo", "Checador y acceso", "Pago"], `alta ${sufijo}: pestañas`);
     if (movil) {
       const fila = await page.locator("[data-pestanas-ficha]").evaluate((el) => ({ desplaza: el.scrollWidth > el.clientWidth, ancho: el.getBoundingClientRect().right }));
@@ -184,7 +192,7 @@ try {
     }
     for (const p of ["personal", "trabajo", "checador", "pago"]) {
       await irA(page, p, movil);
-      await revisarDiseno(page, movil, `alta · ${p} ${sufijo}`, VISTA);
+      await revisarDiseno(page, movil, `alta · ${p} ${sufijo}`, VISTA, { estandar: true });
       await sinDesborde(page, `alta · ${p} ${sufijo}`);
       if (p !== "personal") await captura(page, `${sufijo}-alta-${p}`);
     }
@@ -199,12 +207,11 @@ try {
     assert.equal(await page.locator('[data-error-pestana="checador"]').count(), 0, `vacío ${sufijo}: sin círculo en Checador`);
     assert.equal(await campo(page, "nombre").getAttribute("aria-invalid"), "true", `vacío ${sufijo}: nombre con error`);
     const roja = await lineaDe(campo(page, "nombre"));
-    assert.equal(roja.colorAbajo, ROJO, `vacío ${sufijo}: línea roja`);
-    assert.match(roja.sombra, /rgb\(220, 38, 38\)/, `vacío ${sufijo}: línea roja de 2 px`);
+    assert.deepEqual([roja.colorAbajo, roja.abajo], [ROJO, "2px"], `vacío ${sufijo}: borde rojo`);
     assert.equal((await estilo(page.locator('[data-error-pestana="trabajo"]'))).fondo, ROJO, `vacío ${sufijo}: círculo rojo`);
     assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("name")), "nombre", `vacío ${sufijo}: el foco va al primer campo con error`);
     await captura(page, `${sufijo}-alta-errores`);
-    await revisarDiseno(page, movil, `alta con errores ${sufijo}`, VISTA);
+    await revisarDiseno(page, movil, `alta con errores ${sufijo}`, VISTA, { estandar: true });
 
     // 3. Personal completo → Guardar: SALTA a Trabajo (la primera con error) y la marca; Personal ya sin círculo.
     const escribir = (n, v) => campo(page, n).fill(v);
@@ -252,7 +259,7 @@ try {
       assert.equal(await ventana.getByLabel(/Nombre del puesto/).inputValue(), "Puesto Demo Nuevo", `+ Crear ${sufijo}: trae lo escrito`);
       await dormir(400);
       await captura(page, `${sufijo}-alta-crear-puesto`);
-      await revisarDiseno(page, movil, `ventana crear puesto ${sufijo}`, "[role=dialog]");
+      await revisarDiseno(page, movil, `ventana crear puesto ${sufijo}`, "[role=dialog]", { estandar: true });
       await ventana.getByRole("button", { name: "Guardar" }).click();
       await ventana.waitFor({ state: "detached" });
       await esperar(() => back.registro.altasCatalogo.length === 1);
@@ -301,8 +308,8 @@ try {
       assert.equal(await campo(page, n).inputValue(), v, `editar ${sufijo}: ${n} conserva su valor`);
     }
     assert.equal(await lista(page, "estado_civil").getAttribute("data-valor"), "Soltera", `editar ${sufijo}: estado civil`);
-    await revisarPagina(page, movil, `editar ${sufijo}`);
-    await revisarDiseno(page, movil, `editar ${sufijo}`, VISTA);
+    await revisarPagina(page, movil, `editar ${sufijo}`, { editar: true });
+    await revisarDiseno(page, movil, `editar ${sufijo}`, VISTA, { estandar: true });
     await captura(page, `${sufijo}-editar`);
     await campo(page, "nombre").fill("Persona Editada");
     await page.locator("[data-estado-barra='sin-guardar']").waitFor();
@@ -321,14 +328,14 @@ try {
     for (const [n, v] of [["sucursal", "Sucursal Centro"], ["puesto", "Cajera"], ["departamento", "Ventas"], ["id_jefe_inmediato", "16"]]) {
       assert.equal(await lista(page, n).getAttribute("data-valor"), v, `editar ${sufijo}: ${n} conserva su valor`);
     }
-    await revisarDiseno(page, movil, `editar · trabajo ${sufijo}`, VISTA);
+    await revisarDiseno(page, movil, `editar · trabajo ${sufijo}`, VISTA, { estandar: true });
     await sinDesborde(page, `editar · trabajo ${sufijo}`);
     await irA(page, "pago", movil);
     assert.equal(await lista(page, "banco").getAttribute("data-valor"), "BBVA", `editar ${sufijo}: banco`);
     assert.equal(await campo(page, "numero_cuenta").inputValue(), "012345678901234567", `editar ${sufijo}: cuenta`);
-    await revisarDiseno(page, movil, `editar · pago ${sufijo}`, VISTA);
+    await revisarDiseno(page, movil, `editar · pago ${sufijo}`, VISTA, { estandar: true });
     await irA(page, "checador", movil);
-    await revisarDiseno(page, movil, `editar · checador ${sufijo}`, VISTA);
+    await revisarDiseno(page, movil, `editar · checador ${sufijo}`, VISTA, { estandar: true });
     await sinDesborde(page, `editar · checador ${sufijo}`);
     await captura(page, `${sufijo}-editar-checador`);
     // Cancelar sin cambios regresa al detalle.
@@ -447,7 +454,8 @@ try {
       await page.locator(`#panel-emp-${p}:not([hidden])`).waitFor();
       await dormir(500);
       await sinDesborde(page, `detalle · ${p} ${sufijo}`);
-      if (p !== "documentos") await revisarEstandar(page, `detalle · ${p} ${sufijo}`, `#panel-emp-${p}`);
+      // (01/12/2026) Documentos (PanelEmpleadoDocumentos) ya sigue el estándar: sección plana, FranjaDatos y tabla estándar.
+      await revisarEstandar(page, `detalle · ${p} ${sufijo}`, `#panel-emp-${p}`);
       if (p === "organizacion") {
         assert.equal(await page.locator("#panel-emp-organizacion [data-dato='puesto'] dd").innerText(), "Almacenista", `detalle ${sufijo}: puesto`);
         assert.equal(await page.locator("#panel-emp-organizacion [data-seccion='organizacion']").getByRole("link", { name: "Editar" }).getAttribute("href"), "/panel/empleados/16/editar?pestana=trabajo");

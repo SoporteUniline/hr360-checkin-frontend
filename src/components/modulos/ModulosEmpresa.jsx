@@ -2,10 +2,14 @@
 // Ajustes → Módulos. RH / dueño prende o apaga lo que su empresa usa dentro
 // de lo que tiene contratado; lo base aparece fijo («Incluido siempre»); lo que no tiene, con candado y Contratar.
 // Apagar pide confirmación: se oculta para todos y no se borra nada. El servidor valida todo (empresa de la sesión).
+// (01/12/2026, homologación: docs/homologacion.md) A todo el ancho, secciones planas (título 15 px) y cada módulo como un
+// renglón de ajuste (nombre 13 px seminegrita, descripción 13 px) separado por una línea fina, sin tarjetas; interruptor y
+// «Contratar» de 36 px; el error en AvisoFicha. La ventana de «¿Apagar…?» se queda como estaba.
 import { useState } from "react";
 import useSWR from "swr";
 import { useSnackbar } from "notistack";
-import { LayoutGrid, Lock, MessageCircle, CheckCircle2 } from "lucide-react";
+import { Lock, MessageCircle, CheckCircle2 } from "lucide-react";
+import { AvisoFicha } from "@/components/ficha/estandar/Ficha";
 import axios from "@/lib/axios";
 import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
 import { SelectorEmpresa, useEmpresaNomina } from "@/components/nomina/comun";
@@ -18,30 +22,30 @@ import { refrescarModulos } from "./useModulos";
 
 const get = (url) => axios.get(url).then((r) => r.data);
 const errorDe = (e, porDefecto) => e?.response?.data?.error || porDefecto;
-const tarjeta = "flex min-w-0 flex-col gap-3 rounded-2xl border bg-white p-4 sm:flex-row sm:items-start sm:justify-between";
+const renglon = "flex min-w-0 flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between";
 
 export function Interruptor({ encendido, alCambiar, deshabilitado, etiqueta }) {
   return (
     <button
       type="button" role="switch" aria-checked={encendido} aria-label={etiqueta} disabled={deshabilitado} onClick={alCambiar}
-      className="inline-flex min-h-11 shrink-0 items-center gap-2 self-start rounded-full px-1 text-sm font-semibold text-slate-700 disabled:opacity-60"
+      className="inline-flex h-9 shrink-0 items-center gap-2 self-start rounded-full px-1 text-[13px] font-semibold text-slate-700 disabled:opacity-60 sm:self-center"
     >
-      <span className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors ${encendido ? "bg-[#2563EB]" : "bg-slate-300"}`}>
-        <span className={`inline-block size-5 rounded-full bg-white shadow transition-transform ${encendido ? "translate-x-6" : "translate-x-1"}`} />
+      <span className={`relative inline-flex h-6 w-10 items-center rounded-full transition-colors ${encendido ? "bg-[#2563EB]" : "bg-slate-300"}`}>
+        <span className={`inline-block size-4 rounded-full bg-white shadow transition-transform ${encendido ? "translate-x-5" : "translate-x-1"}`} />
       </span>
       <span className="w-16 text-left">{encendido ? "Activo" : "Apagado"}</span>
     </button>
   );
 }
 
-function Tarjeta({ m, children, tono = "border-slate-200" }) {
+function Tarjeta({ m, children }) {
   return (
-    <li className={`${tarjeta} ${tono}`} data-modulo={m.clave}>
+    <li className={renglon} data-modulo={m.clave}>
       <div className="min-w-0">
-        <h3 className="break-words text-[15px] font-bold text-slate-900">{m.nombre}</h3>
-        <p className="mt-0.5 break-words text-[13px] text-slate-600">{m.descripcion}</p>
+        <h3 className="m-0 break-words text-[13px] font-bold text-slate-900">{m.nombre}</h3>
+        <p className="m-0 mt-0.5 break-words text-[13px] text-slate-600">{m.descripcion}</p>
         {/* Base y sin derecho ya lo dicen a la derecha («Incluido siempre», candado). */}
-        {!m.base && m.derecho ? <p className="mt-1.5 text-[12px] font-medium text-slate-500">{ORIGEN[m.origen] ?? ""}{m.origen === "extra" && m.nota ? ` · ${m.nota}` : ""}</p> : null}
+        {!m.base && m.derecho ? <p data-chico className="m-0 mt-1 text-[12px] font-medium text-slate-500">{ORIGEN[m.origen] ?? ""}{m.origen === "extra" && m.nota ? ` · ${m.nota}` : ""}</p> : null}
       </div>
       {children}
     </li>
@@ -73,14 +77,14 @@ export default function ModulosEmpresa() {
 
   const s = seccionesModulos(data?.modulos ?? []);
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-5 p-1">
-      <EncabezadoPagina icono={LayoutGrid} titulo="Módulos" subtitulo="Prende o apaga lo que usa tu empresa. Apagar no borra nada." acciones={<SelectorEmpresa {...empresa} />} />
-      {error ? <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{errorDe(error, "No se pudieron cargar los módulos.")}</p> : null}
-      {isLoading || !data ? (!error ? <p role="status" className="text-sm text-slate-500">Cargando módulos…</p> : null) : (
+    <div className="w-full space-y-5 p-1 text-[13px] text-slate-700" data-vista="modulos">
+      <EncabezadoPagina titulo="Módulos" subtitulo="Prende o apaga lo que usa tu empresa. Apagar no borra nada." acciones={<SelectorEmpresa {...empresa} />} />
+      {error ? <AvisoFicha tono="error">{errorDe(error, "No se pudieron cargar los módulos.")}</AvisoFicha> : null}
+      {isLoading || !data ? (!error ? <p role="status" className="m-0 text-[13px] text-slate-500">Cargando módulos…</p> : null) : (
         <>
-          <section aria-labelledby="mod-tuyos" className="space-y-2">
-            <h2 id="mod-tuyos" className="text-sm font-bold text-slate-800">Tus módulos</h2>
-            <ul className="grid gap-2">
+          <section aria-labelledby="mod-tuyos">
+            <h2 id="mod-tuyos" className="m-0 text-[15px] font-bold text-slate-900">Tus módulos</h2>
+            <ul className="mt-1 divide-y divide-slate-100">
               {s.conDerecho.map((m) => (
                 <Tarjeta key={m.clave} m={m}>
                   <Interruptor
@@ -91,27 +95,27 @@ export default function ModulosEmpresa() {
               ))}
             </ul>
           </section>
-          <section aria-labelledby="mod-base" className="space-y-2">
-            <h2 id="mod-base" className="text-sm font-bold text-slate-800">Base de ADAMIA</h2>
-            <ul className="grid gap-2">
+          <section aria-labelledby="mod-base" className="border-t border-slate-100 pt-5">
+            <h2 id="mod-base" className="m-0 text-[15px] font-bold text-slate-900">Base de ADAMIA</h2>
+            <ul className="mt-1 divide-y divide-slate-100">
               {s.base.map((m) => (
-                <Tarjeta key={m.clave} m={m} tono="border-slate-200 bg-slate-50/60">
-                  <span className="inline-flex min-h-11 shrink-0 items-center gap-1.5 self-start text-sm font-semibold text-emerald-700"><CheckCircle2 className="size-4" aria-hidden="true" />Incluido siempre</span>
+                <Tarjeta key={m.clave} m={m}>
+                  <span className="inline-flex h-9 shrink-0 items-center gap-1.5 self-start text-[13px] font-semibold text-emerald-700 sm:self-center"><CheckCircle2 className="size-4" aria-hidden="true" />Incluido siempre</span>
                 </Tarjeta>
               ))}
             </ul>
           </section>
           {s.sinDerecho.length ? (
-            <section aria-labelledby="mod-contratar" className="space-y-2">
-              <h2 id="mod-contratar" className="text-sm font-bold text-slate-800">Disponibles para contratar</h2>
-              <ul className="grid gap-2">
+            <section aria-labelledby="mod-contratar" className="border-t border-slate-100 pt-5">
+              <h2 id="mod-contratar" className="m-0 text-[15px] font-bold text-slate-900">Disponibles para contratar</h2>
+              <ul className="mt-1 divide-y divide-slate-100">
                 {s.sinDerecho.map((m) => (
-                  <Tarjeta key={m.clave} m={m} tono="border-dashed border-slate-300">
-                    <div className="flex shrink-0 flex-col items-stretch gap-2 sm:items-end">
-                      <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-slate-500"><Lock className="size-4" aria-hidden="true" />No incluido en tu plan</span>
+                  <Tarjeta key={m.clave} m={m}>
+                    <div className="flex shrink-0 flex-wrap items-center gap-3">
+                      <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-slate-500"><Lock className="size-4" aria-hidden="true" />No incluido en tu plan</span>
                       <a href={enlaceWhatsApp(textoContratar(m.nombre, nombreEmpresa))} target="_blank" rel="noopener noreferrer"
-                        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-700">
-                        <MessageCircle className="size-4" aria-hidden="true" />Contratar
+                        className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 text-[13px] font-semibold text-white hover:bg-emerald-700 [&_svg]:size-4">
+                        <MessageCircle aria-hidden="true" />Contratar
                       </a>
                     </div>
                   </Tarjeta>

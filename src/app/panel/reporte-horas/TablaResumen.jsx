@@ -9,12 +9,15 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { ChevronDown, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { NombreEmpleado } from "@/components/empleado/FichaEmpleado";
-import { claseControl } from "@/components/formulario";
 import { cn } from "@/lib/utils";
 import { formatearMinutos } from "@/lib/asistencia/jornada.mjs";
 import { conteoFiltros, filaPersona, filtrarFilas, FILTROS_RAPIDOS, horasCelda, totalesReporte } from "@/lib/reporte-horas/reporte.mjs";
 import HojaDiaPorDia from "./HojaDiaPorDia";
 import { Chip } from "./ResumenLey";
+import {
+  BUSCADOR, BUSCADOR_CAMPO, BUSCADOR_ICONO, CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA, FILA_ENCABEZADO, TARJETA_TABLA,
+  TH, TH_ACCIONES, TH_NOMBRE, VACIO, etiqueta,
+} from "@/components/tabla/estandar/estilos";
 
 const CONSULTA_ESCRITORIO = "(min-width: 1024px)";
 function useEscritorio() {
@@ -30,12 +33,20 @@ function useEscritorio() {
 }
 
 const signo = (m) => (m > 0 ? `+${formatearMinutos(m)}` : m < 0 ? formatearMinutos(m) : "0");
-const TH = "px-3.5 py-3 font-semibold whitespace-nowrap text-texto-apagado";
-const TD = "border-t border-[#EEF0F5] px-3.5 py-3.5 align-middle";
+// (01/12/2026) Homologado (docs/homologacion.md): la tabla de escritorio usa las clases del estándar de listas
+// (TARJETA_TABLA, TH, FILA de 13 px, CELDA_NOMBRE fija, etiqueta()); puesto y área van en su propia columna (una línea por
+// persona). En celular se quedan las tarjetas.
 const NUM = "text-right tabular-nums whitespace-nowrap";
 
-function Alertas({ fila }) {
-  if (!fila.conLey) return <span className="text-texto-secundario">—</span>;
+function Alertas({ fila, compacto = false }) {
+  if (!fila.conLey) return <span className={compacto ? VACIO : "text-texto-secundario"}>—</span>;
+  if (compacto) {
+    return (
+      <span className="inline-flex gap-1.5" data-alertas>
+        {fila.alertas.length ? fila.alertas.map((a) => <span key={a} className={etiqueta("error")}>{a}</span>) : <span className={etiqueta("exito")}>Sin alertas</span>}
+      </span>
+    );
+  }
   return (
     <div className="flex flex-wrap gap-1.5" data-alertas>
       {fila.alertas.length ? fila.alertas.map((a) => <Chip key={a} tono="error">{a}</Chip>) : <Chip tono="exito">Sin alertas</Chip>}
@@ -88,30 +99,30 @@ export default function TablaResumen({ reportes, rapido, alCambiarRapido, alPdfP
   );
 
   const vacio = !visibles.length ? (
-    <p className="m-0 px-5 py-8 text-center text-texto-apagado" data-sin-personas>
+    <p className={cn("m-0 px-5 py-8 text-center", escritorio ? "text-[13px] text-slate-400" : "text-texto-apagado")} data-sin-personas>
       Nadie coincide con {texto.trim() ? `«${texto.trim()}»` : "este filtro"}.
     </p>
   ) : null;
 
   return (
-    <section id="resumen-personas" aria-labelledby="resumen-personas-titulo" data-resumen-personas className="scroll-mt-4 overflow-hidden rounded-[20px] border border-borde">
-      <div className="flex flex-col gap-3 border-b border-borde px-4 py-3.5 lg:flex-row lg:items-center lg:justify-between lg:px-5">
-        <h2 id="resumen-personas-titulo" className="m-0 font-titulo text-[20px] font-bold text-navy">Resumen por persona</h2>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-          <label className="relative block w-full sm:w-[280px]">
+    <section id="resumen-personas" aria-labelledby="resumen-personas-titulo" data-resumen-personas className={cn("scroll-mt-4", TARJETA_TABLA)}>
+      <div className="flex flex-col gap-3 border-b border-slate-100 px-4 py-3 lg:flex-row lg:items-center lg:justify-between lg:px-5">
+        <h2 id="resumen-personas-titulo" className="m-0 text-[15px] font-bold text-slate-900">Resumen por persona</h2>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-3">
+          <label className={cn(BUSCADOR, "block w-full sm:w-[280px]")}>
             <span className="sr-only">Buscar persona</span>
-            <Search aria-hidden="true" className="pointer-events-none absolute left-0 top-1/2 size-[18px] -translate-y-1/2 text-texto-secundario" />
+            <Search aria-hidden="true" className={BUSCADOR_ICONO} />
             <input type="search" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Buscar persona" data-buscar-persona
-              data-variante="linea" className={claseControl(null, "pl-7", "linea")} />
+              className={cn("flex h-9 w-full border border-input bg-background px-3 text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40", BUSCADOR_CAMPO)} />
           </label>
-          <div role="group" aria-label="Filtro rápido" className="flex flex-wrap gap-1.5" data-filtros-rapidos>
+          <div role="group" aria-label="Filtro rápido" className="inline-flex overflow-hidden rounded-xl border border-gray-200" data-filtros-rapidos>
             {FILTROS_RAPIDOS.map((f) => {
               const activo = rapido === f.clave;
               return (
                 <button key={f.clave} type="button" aria-pressed={activo} data-filtro-rapido={f.clave} onClick={() => alCambiarRapido(f.clave)}
-                  className={cn("inline-flex h-12 items-center rounded-full px-4 text-[17px] font-semibold transition-colors lg:h-[38px] lg:text-[15px]",
+                  className={cn("flex h-12 items-center whitespace-nowrap px-3 text-[13px] font-semibold transition-colors lg:h-9",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40",
-                    activo ? "bg-estado-info text-estado-info-texto" : "bg-[#F1F3F8] text-estado-neutro-texto hover:bg-estado-neutro")}>
+                    activo ? "bg-[#2563EB] text-white" : "bg-white text-gray-600 hover:bg-gray-50")}>
                   {f.texto}{f.clave === "todas" ? "" : ` (${conteos[f.clave]})`}
                 </button>
               );
@@ -122,11 +133,11 @@ export default function TablaResumen({ reportes, rapido, alCambiarRapido, alPdfP
       <p className="sr-only" role="status" data-cuantas>{visibles.length === 1 ? "1 persona" : `${visibles.length} personas`}</p>
 
       {escritorio ? (
-        <div className="overflow-x-auto">
-          <table data-tabla-adamia data-tabla-resumen data-chico className="w-full border-collapse text-[15px] text-texto">
-            <thead className="bg-suave">
-              <tr>
-                <th className={`${TH} pl-5 text-left`}>Persona</th>
+        <div className={DESPLAZA_TABLA}>
+          <table data-tabla-adamia data-tabla-resumen className="w-full border-collapse text-[13px]">
+            <thead>
+              <tr className={FILA_ENCABEZADO}>
+                <th className={TH_NOMBRE}>Persona</th>
                 <th className={`${TH} text-right`}>Trabajadas</th>
                 <th className={`${TH} text-right`}>Programadas</th>
                 <th className={`${TH} text-right`}>Diferencia</th>
@@ -134,8 +145,9 @@ export default function TablaResumen({ reportes, rapido, alCambiarRapido, alPdfP
                 <th className={`${TH} text-right`}>Extra triple</th>
                 <th className={`${TH} text-right`}>Por autorizar</th>
                 <th className={`${TH} text-right`}>Comida de más</th>
-                <th className={`${TH} text-left`}>Alertas de ley</th>
-                <th className={TH}><span className="sr-only">Día por día</span></th>
+                <th className={TH}>Alertas de ley</th>
+                <th className={TH}>Puesto · Área</th>
+                <th className={TH_ACCIONES}><span className="sr-only">Día por día</span></th>
               </tr>
             </thead>
             <tbody>
@@ -143,28 +155,27 @@ export default function TablaResumen({ reportes, rapido, alCambiarRapido, alPdfP
                 const abiertaFila = abierta === f.id;
                 return (
                   <Fragment key={f.id}>
-                    <tr data-persona={f.id} className={abiertaFila ? "bg-[#FAFBFE]" : undefined}>
-                      <td className={`${TD} min-w-[200px] pl-5`}>
-                        <div className="whitespace-nowrap font-bold"><NombreEmpleado id={f.idEmpleado}>{f.nombre}</NombreEmpleado></div>
-                        {f.detalle ? <div className="text-texto-apagado">{f.detalle}</div> : null}
-                      </td>
-                      <td className={`${TD} ${NUM} font-bold`}>{f.conLey ? horasCelda(f.trabajado) : "—"}</td>
-                      <td className={`${TD} ${NUM}`}>{f.conLey ? horasCelda(f.programado) : "—"}</td>
-                      <td className={cn(TD, NUM, "font-semibold", f.diferencia > 0 ? "text-estado-aviso-texto" : "text-texto-apagado")} data-diferencia>
+                    <tr data-persona={f.id} className={FILA}>
+                      <td className={CELDA_NOMBRE}><NombreEmpleado id={f.idEmpleado}>{f.nombre}</NombreEmpleado></td>
+                      <td className={`${NUM} font-semibold text-slate-800`}>{f.conLey ? horasCelda(f.trabajado) : "—"}</td>
+                      <td className={NUM}>{f.conLey ? horasCelda(f.programado) : "—"}</td>
+                      <td className={cn(NUM, "font-semibold", f.diferencia > 0 ? "text-estado-aviso-texto" : "text-slate-500")} data-diferencia>
                         {f.conLey ? signo(f.diferencia) : "—"}
                       </td>
-                      <td className={`${TD} ${NUM}`}>{f.conLey ? horasCelda(f.dobles) : "—"}</td>
-                      <td className={cn(TD, NUM, f.triples > 0 && "font-semibold text-peligro-texto")}>{f.conLey ? horasCelda(f.triples) : "—"}</td>
-                      <td className={cn(TD, NUM, f.porAutorizar > 0 && "font-semibold text-estado-aviso-texto")}>{f.conLey ? horasCelda(f.porAutorizar) : "—"}</td>
-                      <td className={`${TD} ${NUM}`}>{horasCelda(f.comidaDeMas)}</td>
-                      <td className={TD}><Alertas fila={f} /></td>
-                      <td className={`${TD} pr-5 text-right`}>
-                        <BotonDias abierta={abiertaFila} onClick={() => alternar(f.id)} idHoja={idHoja(f.id)} />
+                      <td className={NUM}>{f.conLey ? horasCelda(f.dobles) : "—"}</td>
+                      <td className={cn(NUM, f.triples > 0 && "font-semibold text-peligro-texto")}>{f.conLey ? horasCelda(f.triples) : "—"}</td>
+                      <td className={cn(NUM, f.porAutorizar > 0 && "font-semibold text-estado-aviso-texto")}>{f.conLey ? horasCelda(f.porAutorizar) : "—"}</td>
+                      <td className={NUM}>{horasCelda(f.comidaDeMas)}</td>
+                      <td><Alertas fila={f} compacto /></td>
+                      <td>{f.detalle || <span className={VACIO}>—</span>}</td>
+                      <td className={CELDA_ACCIONES}>
+                        <BotonDias abierta={abiertaFila} onClick={() => alternar(f.id)} idHoja={idHoja(f.id)}
+                          className="h-8 rounded-lg px-2.5 text-[13px] font-semibold text-[#2563eb] [&_svg]:size-4" />
                       </td>
                     </tr>
                     {abiertaFila ? (
                       <tr data-hoja-fila={f.id}>
-                        <td colSpan={10} className="bg-[#FAFBFE] px-5 pb-5 pt-1.5">{hoja(f)}</td>
+                        <td colSpan={11} className="bg-slate-50/60 px-5 pb-5 pt-1.5">{hoja(f)}</td>
                       </tr>
                     ) : null}
                   </Fragment>
@@ -172,16 +183,16 @@ export default function TablaResumen({ reportes, rapido, alCambiarRapido, alPdfP
               })}
             </tbody>
             <tfoot>
-              <tr className="bg-suave font-bold" data-total>
-                <td className="px-3.5 py-3.5 pl-5">Total</td>
-                <td className={`px-3.5 py-3.5 ${NUM}`}>{horasCelda(total.trabajado)}</td>
-                <td className={`px-3.5 py-3.5 ${NUM}`}>{horasCelda(total.programado)}</td>
-                <td className={`px-3.5 py-3.5 ${NUM}`}>{signo(total.diferencia)}</td>
-                <td className={`px-3.5 py-3.5 ${NUM}`}>{horasCelda(total.dobles)}</td>
-                <td className={`px-3.5 py-3.5 ${NUM}`}>{horasCelda(total.triples)}</td>
-                <td className={`px-3.5 py-3.5 ${NUM}`}>{horasCelda(total.porAutorizar)}</td>
-                <td className={`px-3.5 py-3.5 ${NUM}`}>{horasCelda(total.comidaDeMas)}</td>
-                <td colSpan={2} />
+              <tr className="border-t border-slate-200 bg-slate-50 font-bold text-slate-800 [&>td]:whitespace-nowrap [&>td]:px-3 [&>td]:py-2.5" data-total>
+                <td>Total</td>
+                <td className={NUM}>{horasCelda(total.trabajado)}</td>
+                <td className={NUM}>{horasCelda(total.programado)}</td>
+                <td className={NUM}>{signo(total.diferencia)}</td>
+                <td className={NUM}>{horasCelda(total.dobles)}</td>
+                <td className={NUM}>{horasCelda(total.triples)}</td>
+                <td className={NUM}>{horasCelda(total.porAutorizar)}</td>
+                <td className={NUM}>{horasCelda(total.comidaDeMas)}</td>
+                <td colSpan={3} />
               </tr>
             </tfoot>
           </table>

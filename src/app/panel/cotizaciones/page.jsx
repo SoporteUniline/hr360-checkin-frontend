@@ -2,14 +2,20 @@
 
 import { useMemo, useState } from "react";
 import useSWR from "swr";
-import { Calculator, Search } from "lucide-react";
-import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
+import { RotateCcw, Search } from "lucide-react";
+import { EncabezadoPagina } from "@/components/formulario";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { fetcherWithToken, swr_config } from "@/lib/fetcher";
-import TablePagination from "@/components/TablePagination";
+import BarraTabla from "@/components/tabla/estandar/BarraTabla";
+import {
+  BOTON_LIMPIAR, BUSCADOR, BUSCADOR_CAMPO, BUSCADOR_ICONO, CELDA_NOMBRE, DESPLAZA_TABLA, FILA, FILA_ENCABEZADO, FILA_FILTROS,
+  SIN_DATOS, TARJETA_TABLA, TH, TH_NOMBRE, VACIO, etiqueta,
+} from "@/components/tabla/estandar/estilos";
+
+// Cotizaciones (admin), ESTÁNDAR DE LISTAS ADAMIA (01/12/2026, docs/estandar-listas.md): EncabezadoPagina → buscador
+// en una fila sin tarjeta → TARJETA_TABLA con BarraTabla arriba (antes TablePagination abajo, dentro de una Card).
+// Sin acciones por fila (no había). Celular: las tarjetas de siempre.
 
 function formatCurrencyMXN(value) {
   return new Intl.NumberFormat("es-MX", {
@@ -29,7 +35,7 @@ function formatDateTime(value) {
 
 export default function CotizacionesAdminPage() {
   const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(20);
+  const [limit, setLimit] = useState(10); // 10/50/100 del estándar (antes 20)
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
 
@@ -52,170 +58,135 @@ export default function CotizacionesAdminPage() {
   };
 
   return (
-    <div className="space-y-5">
-      {/* Encabezado compacto homologado Adamia */}
+    <div className="space-y-5" data-vista="lista-cotizaciones" data-estilo="adamia">
       <EncabezadoPagina
-        icono={Calculator}
         titulo="Cotizaciones"
-        subtitulo="Seguimiento de personas interesadas en ADAMIA desde la landing."
+        descripcion="Seguimiento de personas interesadas en ADAMIA desde la landing."
       />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Listado de cotizaciones</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <div className="relative w-full">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-              <Input
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Buscar por nombre, empresa, correo o teléfono..."
-                className="pl-9"
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") onSearch();
-                }}
-              />
-            </div>
-            <Button
-              onClick={onSearch}
-              className="bg-brand font-semibold text-white hover:opacity-95"
-            >
-              Buscar
-            </Button>
-          </div>
-
-          <div className="space-y-3 md:hidden">
-            {isLoading ? (
-              <div className="rounded-lg border bg-white p-3 text-sm text-gray-500">
-                Cargando cotizaciones...
-              </div>
-            ) : cotizaciones.length === 0 ? (
-              <div className="rounded-lg border bg-white p-3 text-sm text-gray-500">
-                No hay cotizaciones registradas.
-              </div>
-            ) : (
-              cotizaciones.map((row) => (
-                <article
-                  key={row.id}
-                  className="rounded-lg border bg-white p-3"
-                >
-                  <div className="flex items-center justify-between">
-                    <p className="text-sm font-semibold">#{row.id}</p>
-                    <Badge variant="secondary">
-                      {row.estado || "Pendiente"}
-                    </Badge>
-                  </div>
-                  <p className="mt-2 text-sm font-medium">
-                    {row.nombre_contacto || "—"}
-                  </p>
-                  <p className="text-xs text-gray-600">{row.empresa || "—"}</p>
-                  <div className="mt-2 space-y-1 text-xs text-gray-700">
-                    <p>
-                      <strong>Tel:</strong> {row.telefono || "—"}
-                    </p>
-                    <p>
-                      <strong>Correo:</strong> {row.correo || "—"}
-                    </p>
-                    <p>
-                      <strong>Plan:</strong> {row.meses ?? "—"} meses •{" "}
-                      {row.empleados ?? "—"} empleados
-                    </p>
-                    <p>
-                      <strong>Total:</strong>{" "}
-                      {formatCurrencyMXN(row.monto_total)}
-                    </p>
-                    <p>
-                      <strong>Fecha:</strong>{" "}
-                      {formatDateTime(row.fecha_cotizacion)}
-                    </p>
-                  </div>
-                </article>
-              ))
-            )}
-          </div>
-
-          <div className="hidden rounded-lg border overflow-x-auto md:block">
-            <table className="min-w-[1200px] w-full text-sm">
-              <thead className="bg-slate-50">
-                <tr className="text-left text-slate-700">
-                  <th className="px-3 py-2">ID</th>
-                  <th className="px-3 py-2">Nombre</th>
-                  <th className="px-3 py-2">Empresa</th>
-                  <th className="px-3 py-2">Teléfono</th>
-                  <th className="px-3 py-2">Correo</th>
-                  <th className="px-3 py-2">Empleados</th>
-                  <th className="px-3 py-2">Meses</th>
-                  <th className="px-3 py-2">Precio mensual</th>
-                  <th className="px-3 py-2">Total</th>
-                  <th className="px-3 py-2">Descuento</th>
-                  <th className="px-3 py-2">Origen</th>
-                  <th className="px-3 py-2">Estado</th>
-                  <th className="px-3 py-2">Fecha</th>
-                </tr>
-              </thead>
-              <tbody>
-                {isLoading ? (
-                  <tr>
-                    <td className="px-3 py-3 text-gray-500" colSpan={13}>
-                      Cargando cotizaciones...
-                    </td>
-                  </tr>
-                ) : cotizaciones.length === 0 ? (
-                  <tr>
-                    <td className="px-3 py-3 text-gray-500" colSpan={13}>
-                      No hay cotizaciones registradas.
-                    </td>
-                  </tr>
-                ) : (
-                  cotizaciones.map((row) => (
-                    <tr key={row.id} className="border-t">
-                      <td className="px-3 py-2 font-medium">{row.id}</td>
-                      <td className="px-3 py-2">
-                        {row.nombre_contacto || "—"}
-                      </td>
-                      <td className="px-3 py-2">{row.empresa || "—"}</td>
-                      <td className="px-3 py-2">{row.telefono || "—"}</td>
-                      <td className="px-3 py-2">{row.correo || "—"}</td>
-                      <td className="px-3 py-2">{row.empleados ?? "—"}</td>
-                      <td className="px-3 py-2">{row.meses ?? "—"}</td>
-                      <td className="px-3 py-2">
-                        {formatCurrencyMXN(row.precio_mensual)}
-                      </td>
-                      <td className="px-3 py-2">
-                        {formatCurrencyMXN(row.monto_total)}
-                      </td>
-                      <td className="px-3 py-2">
-                        {Number(row.descuento_porcentaje || 0)}%
-                      </td>
-                      <td className="px-3 py-2">
-                        <Badge variant="outline">{row.origen || "Web"}</Badge>
-                      </td>
-                      <td className="px-3 py-2">
-                        <Badge variant="secondary">
-                          {row.estado || "Pendiente"}
-                        </Badge>
-                      </td>
-                      <td className="px-3 py-2">
-                        {formatDateTime(row.fecha_cotizacion)}
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          <TablePagination
-            page={page}
-            limit={limit}
-            total={total}
-            onPageChange={setPage}
-            onLimitChange={setLimit}
+      {/* Filtros (estándar de listas): buscador sin tarjeta; se busca con Enter o «Buscar» (el servidor filtra). */}
+      <div role="search" aria-label="Buscar cotizaciones" className={FILA_FILTROS} data-filtros-cotizaciones>
+        <label className={BUSCADOR}>
+          <span className="sr-only">Buscar por nombre, empresa, correo o teléfono</span>
+          <Search aria-hidden="true" className={BUSCADOR_ICONO} />
+          <Input
+            type="search"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            placeholder="Buscar por nombre, empresa, correo o teléfono..."
+            className={BUSCADOR_CAMPO}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") onSearch();
+            }}
           />
-        </CardContent>
-      </Card>
+        </label>
+        <Button onClick={onSearch} className="rounded-xl" data-accion="buscar">
+          Buscar
+        </Button>
+        <Button
+          variant="ghost"
+          onClick={() => { setSearchInput(""); setSearch(""); setPage(1); }}
+          disabled={!search && !searchInput}
+          className={BOTON_LIMPIAR}
+          data-accion="limpiar"
+        >
+          <RotateCcw className="mr-1.5 h-4 w-4" aria-hidden="true" /> Limpiar
+        </Button>
+      </div>
+
+      <section className={TARJETA_TABLA} aria-label="Cotizaciones" data-tabla-cotizaciones>
+        <BarraTabla page={page} limit={limit} total={total} onPageChange={setPage} onLimitChange={setLimit} />
+
+        {/* Celular: tarjetas de siempre. */}
+        <div className="space-y-3 p-3 md:hidden">
+          {isLoading ? (
+            <div className={SIN_DATOS}>Cargando cotizaciones...</div>
+          ) : cotizaciones.length === 0 ? (
+            <div className={SIN_DATOS}>No hay cotizaciones registradas.</div>
+          ) : (
+            cotizaciones.map((row) => (
+              <article
+                key={row.id}
+                className="rounded-xl border border-slate-200 bg-white p-3 text-[13px] text-slate-700"
+              >
+                <div className="flex items-center justify-between">
+                  <p className="font-semibold text-slate-800">#{row.id}</p>
+                  <span className={etiqueta("neutro")}>{row.estado || "Pendiente"}</span>
+                </div>
+                <p className="mt-2 font-semibold text-slate-800">
+                  {row.nombre_contacto || "—"}
+                </p>
+                <p className="text-slate-500">{row.empresa || "—"}</p>
+                <div className="mt-2 space-y-1">
+                  <p><span className="text-slate-500">Tel:</span> {row.telefono || "—"}</p>
+                  <p><span className="text-slate-500">Correo:</span> {row.correo || "—"}</p>
+                  <p>
+                    <span className="text-slate-500">Plan:</span> {row.meses ?? "—"} meses •{" "}
+                    {row.empleados ?? "—"} empleados
+                  </p>
+                  <p><span className="text-slate-500">Total:</span> {formatCurrencyMXN(row.monto_total)}</p>
+                  <p><span className="text-slate-500">Fecha:</span> {formatDateTime(row.fecha_cotizacion)}</p>
+                </div>
+              </article>
+            ))
+          )}
+        </div>
+
+        <div className={`hidden md:block ${DESPLAZA_TABLA}`}>
+          <table className="w-full border-collapse" data-tabla-cotizaciones-estandar>
+            <thead>
+              <tr className={FILA_ENCABEZADO}>
+                <th scope="col" className={TH_NOMBRE}>Nombre</th>
+                <th scope="col" className={TH}>ID</th>
+                <th scope="col" className={TH}>Empresa</th>
+                <th scope="col" className={TH}>Teléfono</th>
+                <th scope="col" className={TH}>Correo</th>
+                <th scope="col" className={`${TH} text-right`}>Empleados</th>
+                <th scope="col" className={`${TH} text-right`}>Meses</th>
+                <th scope="col" className={`${TH} text-right`}>Precio mensual</th>
+                <th scope="col" className={`${TH} text-right`}>Total</th>
+                <th scope="col" className={`${TH} text-right`}>Descuento</th>
+                <th scope="col" className={TH}>Origen</th>
+                <th scope="col" className={TH}>Estado</th>
+                <th scope="col" className={TH}>Fecha</th>
+              </tr>
+            </thead>
+            <tbody>
+              {isLoading ? (
+                <tr>
+                  <td className={SIN_DATOS} colSpan={13}>
+                    Cargando cotizaciones...
+                  </td>
+                </tr>
+              ) : cotizaciones.length === 0 ? (
+                <tr>
+                  <td className={SIN_DATOS} colSpan={13}>
+                    No hay cotizaciones registradas.
+                  </td>
+                </tr>
+              ) : (
+                cotizaciones.map((row) => (
+                  <tr key={row.id} className={FILA} data-cotizacion={row.id}>
+                    <td className={CELDA_NOMBRE}>{row.nombre_contacto || <span className={VACIO}>—</span>}</td>
+                    <td>{row.id}</td>
+                    <td>{row.empresa || <span className={VACIO}>—</span>}</td>
+                    <td>{row.telefono || <span className={VACIO}>—</span>}</td>
+                    <td>{row.correo || <span className={VACIO}>—</span>}</td>
+                    <td className="text-right">{row.empleados ?? <span className={VACIO}>—</span>}</td>
+                    <td className="text-right">{row.meses ?? <span className={VACIO}>—</span>}</td>
+                    <td className="text-right">{formatCurrencyMXN(row.precio_mensual)}</td>
+                    <td className="text-right font-semibold text-slate-800">{formatCurrencyMXN(row.monto_total)}</td>
+                    <td className="text-right">{Number(row.descuento_porcentaje || 0)}%</td>
+                    <td><span className={etiqueta("info")}>{row.origen || "Web"}</span></td>
+                    <td><span className={etiqueta("neutro")}>{row.estado || "Pendiente"}</span></td>
+                    <td>{formatDateTime(row.fecha_cotizacion)}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   );
 }

@@ -7,6 +7,10 @@
 // botones y campos de 48 px o más, títulos en 700, sin fondos degradados y sin desborde horizontal.
 // (28/11/2026, mockup v3) En escritorio: botones ≥ 38 px, campos ≥ 42 y la etiqueta y el texto de los botones de 15 px
 // (las medidas viven en scripts/lib/reglasDiseno.mjs); en celular, como antes.
+// (01/12/2026, homologación: docs/homologacion.md) La lista es la del estándar (ResumenFranja cuyos segmentos filtran por
+// estado, «Por cobrar» en la leyenda, BarraTabla y «Ver préstamo» a la derecha) y el detalle una ficha del estándar
+// (EncabezadoFicha con las acciones del estado, FranjaDatos, AvisoFicha y secciones planas); se revisan sus medidas con
+// scripts/lib/estandarNomina.mjs.
 // Uso: NEXT_PUBLIC_RUTA_BACKEND=https://api.prueba.invalid/api npm run build && node scripts/verify-prestamos.mjs
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -14,6 +18,7 @@ import { createServer } from "node:net";
 import { createRequire } from "node:module";
 import crypto from "node:crypto";
 import { minimos } from "./lib/reglasDiseno.mjs";
+import { revisarEstandarNomina } from "./lib/estandarNomina.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || "playwright");
@@ -122,8 +127,10 @@ async function rutas(ctx, usuario) {
 }
 
 // Legibilidad del formulario (regla del dueño): letra, alto de botones y campos, títulos 700, sin degradados ni desborde.
-async function revisarFormulario(page, ancho, nombre) {
-  const m = minimos(ancho < 1024);
+// (01/12/2026) El de RH es una página del estándar de editar (docs/estandar-editar.md): { estandar: true } revisa 12 px o
+// más, botones y campos de 36 px y deja el título de la página en 800 (EncabezadoFicha). Mi espacio sigue con las de antes.
+async function revisarFormulario(page, ancho, nombre, opciones = {}) {
+  const m = minimos(ancho < 1024, opciones);
   const r = await page.evaluate(({ m }) => {
     const form = document.querySelector("[data-formulario-prestamo]");
     if (!form) return { falta: true };
@@ -140,7 +147,7 @@ async function revisarFormulario(page, ancho, nombre) {
     const controles = [...form.querySelectorAll("button, input, select, a"), ...document.querySelectorAll("[data-barra-formulario] button, [data-barra-formulario] a")].filter(visible);
     const altoMinimo = (el) => (["INPUT", "SELECT"].includes(el.tagName) ? m.campo : el.dataset.tamano === "icon" ? m.icono : m.boton) - 0.5;
     const bajos = controles.filter((el) => el.getBoundingClientRect().height < altoMinimo(el)).map((el) => `${el.tagName} ${Math.round(el.getBoundingClientRect().height)}px «${(el.textContent || el.getAttribute("aria-label") || "").trim().slice(0, 30)}»`);
-    const titulos = [...document.querySelectorAll("h1, h2, h3")].filter(visible).filter((h) => Number(getComputedStyle(h).fontWeight) > 700).map((h) => h.textContent.trim().slice(0, 30));
+    const titulos = [...document.querySelectorAll("h1, h2, h3")].filter(visible).filter((h) => Number(getComputedStyle(h).fontWeight) > Math.max(...(m.pesosTitulo ?? [700]))).map((h) => h.textContent.trim().slice(0, 30));
     const degradados = [...document.querySelectorAll("body *")].filter((el) => /gradient/.test(getComputedStyle(el).backgroundImage)).map((el) => el.tagName);
     return { chicas, bajos, titulos, degradados, desborde: document.documentElement.scrollWidth > window.innerWidth };
   }, { m });
@@ -167,11 +174,13 @@ try {
   // 1) Lista: KPIs, filtro y la solicitud de Ana primero.
   await page.goto(base + "/panel/nomina/prestamos", { waitUntil: "domcontentloaded" });
   await page.getByRole("link", { name: "Ana Torres" }).waitFor({ timeout: 20000 });
-  await page.getByText("Por cobrar").waitFor();
+  await page.locator("[data-resumen-franja] [data-por-cobrar]").getByText("Por cobrar").waitFor();
   await captura(page, "prestamos-lista");
-  await page.getByRole("button", { name: "Vigentes (1)" }).click();
+  await revisarEstandarNomina(page, "préstamos lista", "[data-modulo-nomina]");
+  assert.equal(await page.getByRole("row", { name: "Préstamo de Ana Torres" }).getByRole("link", { name: "Ver préstamo" }).getAttribute("href"), "/panel/nomina/prestamos/3");
+  await page.locator("[data-resumen-franja]").getByRole("button", { name: /^Vigentes 1/ }).click();
   assert.equal(await page.getByRole("link", { name: "Ana Torres" }).count(), 0, "filtra por estado");
-  await page.getByRole("button", { name: "Todos" }).click();
+  await page.locator("[data-franja-todos]").click();
 
   // Módulo Nómina: las tres secciones como pestañas.
   for (const t of ["Nóminas", "Bonos y descuentos", "Préstamos"]) await page.getByRole("navigation", { name: "Secciones de nómina" }).getByRole("link", { name: t }).waitFor();
@@ -182,7 +191,9 @@ try {
   await page.getByText("Consulta médica").waitFor();
   await page.getByText("Acordado en").waitFor();
   await page.getByText("6 quincenas de $500.00").first().waitFor();
+  await revisarEstandarNomina(page, "préstamo detalle", "[data-ficha-prestamo]");
   await page.getByRole("button", { name: "Aprobar", exact: true }).click();
+  await page.locator("[data-form-prestamo=aprobar]").getByRole("heading", { name: "Aprobar el préstamo" }).waitFor();
   await page.getByLabel("¿En cuántos pagos?").fill("5");
   await page.getByText("5 quincenas de $600.00").waitFor();
   await page.getByRole("button", { name: "Aprobar y enviar acuerdo" }).click();
@@ -224,7 +235,7 @@ try {
   await form.getByText("16 al 28 feb 2027").waitFor();
   assert.equal(await form.locator("#rh-prestamo-pagos-ayuda").textContent(), "quincenas", "la palabra del periodo de la persona");
   await form.getByText(/pasa del tope de la ley para cada quincena/).waitFor();
-  await revisarFormulario(page, 1440, "Registrar préstamo (RH)");
+  await revisarFormulario(page, 1440, "Registrar préstamo (RH)", { estandar: true });
   await captura(page, "prestamos-registrar-1440");
   await form.getByRole("button", { name: "Usar 14 quincenas" }).click();
   assert.equal(await form.getByLabel("¿En cuántos pagos?").inputValue(), "14");
@@ -267,7 +278,7 @@ try {
   await fm.getByLabel("¿En cuántos pagos?").fill("6");
   await fm.getByText("6 quincenas de $833.33 · la última de $833.35").waitFor();
   await pm.locator("[data-barra-formulario]").getByRole("button", { name: "Registrar y enviar a firma" }).waitFor();
-  await revisarFormulario(pm, 390, "Registrar préstamo (RH)");
+  await revisarFormulario(pm, 390, "Registrar préstamo (RH)", { estandar: true });
   await captura(pm, "prestamos-registrar-390");
   await pm.locator("[data-barra-formulario]").getByRole("button", { name: "Cancelar" }).click();
   await pm.getByText("Tienes cambios sin guardar").waitFor();

@@ -6,7 +6,7 @@
 //  - orden fijo (ORDEN) y máximo `max` visibles; el resto va al menú «⋯». «Eliminar» siempre al final.
 import Link from "next/link";
 import {
-  Check, Download, Ellipsis, Eye, History, KeyRound, Pencil, Printer, Share2, Trash2, UserCheck, UserX, X,
+  Check, Download, Ellipsis, Eye, History, KeyRound, Copy, Pencil, Printer, Send, Share2, Upload, UserPlus, Trash2, UserCheck, UserX, X,
 } from "lucide-react";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
@@ -25,9 +25,13 @@ export const ACCIONES = {
   baja: { Icono: UserX, texto: "Dar de baja", tono: "rojo" },
   eliminar: { Icono: Trash2, texto: "Eliminar", tono: "rojo" },
   imprimir: { Icono: Printer, texto: "Imprimir", tono: "azul" },
+  duplicar: { Icono: Copy, texto: "Duplicar", tono: "azul" },
+  asignar: { Icono: UserPlus, texto: "Asignar", tono: "azul" },
+  enviar: { Icono: Send, texto: "Enviar", tono: "azul" },
+  subir: { Icono: Upload, texto: "Subir", tono: "azul" },
   mas: { Icono: Ellipsis, texto: "Más acciones", tono: "azul" },
 };
-const ORDEN = ["aprobar", "rechazar", "ver", "editar", "descargar", "historial", "compartir", "contrasena", "reactivar", "baja", "eliminar"];
+const ORDEN = ["aprobar", "rechazar", "ver", "editar", "duplicar", "asignar", "enviar", "subir", "descargar", "historial", "compartir", "contrasena", "reactivar", "baja", "eliminar"];
 const posicion = (a) => { const i = ORDEN.indexOf(a.accion); return i < 0 ? ORDEN.length - 2 : i; };
 
 export const TONO_ICONO = {

@@ -15,6 +15,7 @@ import { useSnackbar } from "notistack";
 import { companiesFor } from "@/lib/activos/model.mjs";
 import { createApiRepository } from "@/lib/activos/apiRepository";
 import { Button } from "@/components/ui/button";
+import { BotonTexto } from "@/components/tabla/estandar/Acciones";
 import { RotateCcw } from "lucide-react";
 const Context = createContext(null);
 export const useActivos = () => useContext(Context);
@@ -80,10 +81,10 @@ export function ActivosProvider({
       self={self}
       selectorEmpresa={
         companies.length > 1 ? (
-          <label className="grid gap-1 text-xs text-slate-500">
+          <label className="flex items-center gap-2 text-[13px] text-slate-500">
               Empresa
               <select
-                className="rounded-md border bg-white px-3 py-2 text-sm text-slate-800"
+                className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-[16px] font-semibold text-slate-700 md:text-[13px]"
                 value={company.id}
                 onChange={(e) => {
                   setSelected(e.target.value);
@@ -214,21 +215,21 @@ function CompanyProvider({
       ) : (
         <>
           {!compact && (
-            <div className="mb-4 flex flex-wrap items-end justify-end gap-3 text-xs text-slate-500">
+            <div className="mb-4 flex flex-wrap items-center justify-end gap-3 text-[13px] text-slate-500">
               {/* Empresa y «Actualizar» en una sola fila. */}
               {selectorEmpresa}
               <span aria-live="polite">
                 {busy ? "Guardando movimiento…" : ""}
               </span>
-              <Button
-                variant="ghost"
-                size="sm"
+              {/* (01/12/2026) Botón con texto del estándar: 36 px y 13 px. */}
+              <BotonTexto
+                variante="secundario"
+                Icono={RotateCcw}
                 disabled={busy}
                 onClick={refresh}
               >
-                <RotateCcw size={14} />
                 Actualizar
-              </Button>
+              </BotonTexto>
             </div>
           )}
           <fieldset disabled={busy} className="min-w-0 border-0 p-0 m-0">

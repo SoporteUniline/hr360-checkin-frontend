@@ -4,6 +4,7 @@
 import { useState, useEffect } from "react";
 import { useEvaluationQuery } from "../EvaluationContext";
 import { Heading, Panel, Badge, Empty, Modal, Button, QueryState, Textarea, Notice } from "../ui";
+import { CONTROL } from "@/components/formulario/estandar";
 import { FRECUENCIAS } from "@/lib/evaluaciones/talento.mjs";
 import { useTalento, useCompaneros, hoyMx, fecha, SelectPersona } from "./comun";
 
@@ -34,7 +35,7 @@ export function UnoAUnoView() {
             {lista.length > 1 && (
               <label className="tl-label" style={{ maxWidth: 420 }}>
                 Con quién
-                <select className="ev-input" value={actual?.id ?? ""} onChange={(e) => setSerie(Number(e.target.value))}>
+                <select className={CONTROL} value={actual?.id ?? ""} onChange={(e) => setSerie(Number(e.target.value))}>
                   {lista.map((s) => <option key={s.id} value={s.id}>{Number(s.managerId) === yo ? s.employee : `Mi jefe · ${s.manager}`} · {FRECUENCIAS.find((f) => f.value === s.frequency)?.label}</option>)}
                 </select>
               </label>
@@ -48,9 +49,9 @@ export function UnoAUnoView() {
         {nueva && (
           <div className="tl-form">
             <div className="tl-full"><SelectPersona label="Colaborador" value={nueva.employeeId} onChange={(v) => setNueva({ ...nueva, employeeId: v })} people={equipo} /></div>
-            <label>Frecuencia<select className="ev-input" value={nueva.frequency} onChange={(e) => setNueva({ ...nueva, frequency: e.target.value })}>{FRECUENCIAS.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}</select></label>
-            <label>Primera reunión<input className="ev-input" type="date" value={nueva.firstOn} onChange={(e) => setNueva({ ...nueva, firstOn: e.target.value })} /></label>
-            <label>Hora<input className="ev-input" type="time" value={nueva.time} onChange={(e) => setNueva({ ...nueva, time: e.target.value })} /></label>
+            <label>Frecuencia<select className={CONTROL} value={nueva.frequency} onChange={(e) => setNueva({ ...nueva, frequency: e.target.value })}>{FRECUENCIAS.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}</select></label>
+            <label>Primera reunión<input className={CONTROL} type="date" value={nueva.firstOn} onChange={(e) => setNueva({ ...nueva, firstOn: e.target.value })} /></label>
+            <label>Hora<input className={CONTROL} type="time" value={nueva.time} onChange={(e) => setNueva({ ...nueva, time: e.target.value })} /></label>
           </div>
         )}
       </Modal>
@@ -67,7 +68,7 @@ function Serie({ serie }) {
     <div className="tl-split">
       <div>{id ? <Reunion key={id} id={id} /> : <Empty title="Sin reuniones" />}</div>
       <Panel title="Historial" description={`Con ${hist.data?.role === "jefe" ? serie.employee : serie.manager}`}>
-        <div className="ev-pad">
+        <div className="min-w-0">
           <ul className="tl-list">
             {reuniones.map((m) => {
               const [txt, tono] = ESTADO[m.status] ?? [m.status, "gray"];
@@ -102,7 +103,7 @@ function Reunion({ id }) {
   const otro = jefe ? m.employee : m.manager;
   return (
     <Panel title={`1:1 del ${fecha(m.on)} · ${m.time}`} description={`Con ${otro.name}`} actions={<Badge tone={tono}>{txt}</Badge>}>
-      <div className="ev-pad tl">
+      <div className="tl">
         <section>
           <h3>Temas</h3>
           <ul className="tl-list">
@@ -117,7 +118,7 @@ function Reunion({ id }) {
             ))}
           </ul>
           <div className="tl-toolbar" style={{ marginTop: 8 }}>
-            <input className="ev-input" style={{ flex: 1 }} maxLength={300} placeholder="Agregar un tema" aria-label="Nuevo tema" value={tema} onChange={(e) => setTema(e.target.value)} />
+            <input className={CONTROL} style={{ flex: 1 }} maxLength={300} placeholder="Agregar un tema" aria-label="Nuevo tema" value={tema} onChange={(e) => setTema(e.target.value)} />
             <Button variant="outline" disabled={!tema.trim()} onClick={async () => { if (await enviar("POST", `/one-on-one-meetings/${id}/topics`, { text: tema })) setTema(""); }}>Agregar</Button>
           </div>
         </section>
@@ -125,7 +126,7 @@ function Reunion({ id }) {
           <section className="tl-notes">
             <label className="tl-label">Notas compartidas (las ven los dos)<Textarea label="Notas compartidas" maxLength={10000} rows={6} value={notas.shared} onChange={(e) => setNotas({ ...notas, shared: e.target.value })} /></label>
             <label className="tl-label">Mis notas privadas (solo tú)<Textarea label="Notas privadas" maxLength={10000} rows={6} value={notas.private} onChange={(e) => setNotas({ ...notas, private: e.target.value })} /></label>
-            <div className="ev-actions tl-full" style={{ gridColumn: "1 / -1" }}>
+            <div className="flex flex-wrap items-center gap-2 tl-full" style={{ gridColumn: "1 / -1" }}>
               <Button onClick={() => enviar("PATCH", `/one-on-one-meetings/${id}`, { sharedNotes: notas.shared, privateNotes: notas.private, revision: m.revision }, "Notas guardadas")}>Guardar notas</Button>
               {jefe && m.status === "programada" && (
                 <>
@@ -163,14 +164,14 @@ function Reunion({ id }) {
         footer={<><Button variant="outline" onClick={() => setAcuerdo(null)}>Cancelar</Button><Button onClick={async () => { if (await enviar("POST", `/one-on-one-meetings/${id}/agreements`, { ...acuerdo, dueOn: acuerdo.dueOn || null }, "Acuerdo agregado")) setAcuerdo(null); }}>Guardar</Button></>}>
         {acuerdo && (
           <div className="tl-form">
-            <label className="tl-full">Acuerdo<input className="ev-input" maxLength={200} value={acuerdo.text} onChange={(e) => setAcuerdo({ ...acuerdo, text: e.target.value })} /></label>
+            <label className="tl-full">Acuerdo<input className={CONTROL} maxLength={200} value={acuerdo.text} onChange={(e) => setAcuerdo({ ...acuerdo, text: e.target.value })} /></label>
             <label>Responsable
-              <select className="ev-input" value={acuerdo.ownerId} onChange={(e) => setAcuerdo({ ...acuerdo, ownerId: Number(e.target.value) })}>
+              <select className={CONTROL} value={acuerdo.ownerId} onChange={(e) => setAcuerdo({ ...acuerdo, ownerId: Number(e.target.value) })}>
                 <option value={m.employee.id}>{m.employee.name}{Number(m.employee.id) === yo ? " (yo)" : ""}</option>
                 <option value={m.manager.id}>{m.manager.name}{Number(m.manager.id) === yo ? " (yo)" : ""}</option>
               </select>
             </label>
-            <label>Fecha límite<input className="ev-input" type="date" value={acuerdo.dueOn} onChange={(e) => setAcuerdo({ ...acuerdo, dueOn: e.target.value })} /></label>
+            <label>Fecha límite<input className={CONTROL} type="date" value={acuerdo.dueOn} onChange={(e) => setAcuerdo({ ...acuerdo, dueOn: e.target.value })} /></label>
           </div>
         )}
       </Modal>

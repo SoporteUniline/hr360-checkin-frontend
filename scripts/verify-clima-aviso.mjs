@@ -258,6 +258,12 @@ try {
   await duena.getByRole("link", { name: /Pulso de diciembre/ }).waitFor({ timeout: 30000 });
   await duena.getByText(/Taller Norte · Encuesta de clima|Encuesta de clima/).first().waitFor();
   await duena.getByText(CAMBIO).waitFor();
+  // Panel homologado (01/12/2026): tabla estándar con «Contestar» (botón de ícono de 32 px) en la columna de acciones.
+  const tablaPanel = duena.locator("[data-mis-encuestas-tabla]");
+  await tablaPanel.getByText("Por contestar").waitFor();
+  const contestarFila = tablaPanel.getByRole("link", { name: "Contestar" });
+  assert.equal(Math.round((await contestarFila.boundingBox()).height), 32, "Contestar de 32 px en la fila");
+  assert.match(await contestarFila.getAttribute("href"), /\/panel\/mis-encuestas\/31\?empresa=9$/, "Contestar lleva a la encuesta con su empresa");
   await sinDesborde(duena, "1440 mis encuestas del panel");
   await captura(duena, "1440-panel-mis-encuestas");
   console.log("PASS: /mis-encuestas sin sesión → login con next → panel «Mis encuestas» de la dueña");

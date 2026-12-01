@@ -2,7 +2,10 @@
 // básica (PUT /users/:id con { nombre, correo }); foto con vista previa (PUT /users/:id/upload-image); contraseña con
 // mostrar/ocultar, recomendaciones en vivo, la validación de siempre y PUT /users/update-password/:id; la empresa
 // (PUT /empresas/:id, validación de teléfono); «Guardar» solo con cambios; la guardia de salida que guarda todo lo
-// pendiente con «Guardar y salir»; y 1440 y 390 px sin desborde, con objetivos táctiles de 44 px. Backend simulado.
+// pendiente con «Guardar y salir»; y 1440 y 390 px sin desborde. Backend simulado.
+// (01/12/2026, homologación: docs/homologacion.md y docs/estandar-editar.md) Mi cuenta ya va con las medidas del estándar
+// (las mismas en escritorio y celular): 13 px, campos y botones de 36 px, secciones planas; se revisa con
+// revisarDiseno(…, { estandar: true }) en lugar de los objetivos táctiles de 44 px de antes.
 // Uso: NEXT_PUBLIC_RUTA_BACKEND=https://api.prueba.invalid/api NEXT_PUBLIC_RUTA_DOMAIN=https://dev.adamia.com.mx npm run build
 //      && CAPTURAS=/ruta node scripts/verify-mi-cuenta.mjs
 import assert from "node:assert/strict";
@@ -10,6 +13,7 @@ import { createHmac, randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { createRequire } from "node:module";
+import { revisarDiseno } from "./lib/reglasDiseno.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || "playwright");
@@ -83,18 +87,6 @@ const sinDesborde = async (pg, ancho, donde) => {
   const sw = await pg.evaluate(() => document.documentElement.scrollWidth);
   assert.ok(sw <= ancho, `${donde}: sin desborde horizontal (${sw} > ${ancho})`);
 };
-// Botones, pestañas y campos visibles del contenido principal: al menos 44 px de alto en el teléfono.
-const objetivosPequenos = (pg) => pg.evaluate(() => {
-  const raiz = document.querySelector("[role=tabpanel]:not([hidden]):not([data-state=inactive])")?.closest("[data-slot=tabs]") ?? document.body;
-  return [...raiz.querySelectorAll("button, [role=tab], input:not([type=hidden]):not([type=file]):not([hidden]), a[href], [role=combobox], [class*=-control]")]
-    .filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden"; })
-    .filter((el) => !el.closest("[role=switch]") && el.getAttribute("role") !== "switch")
-    // react-select: el objetivo es su caja (control), no el input interno; inputs ocultos del sistema no cuentan.
-    .filter((el) => el.getAttribute("aria-hidden") !== "true" && el.tabIndex !== -1 && !el.id?.startsWith("react-select-"))
-    .map((el) => ({ q: (el.getAttribute("aria-label") || el.textContent || el.name || el.id || el.tagName).trim().slice(0, 40), h: Math.round(el.getBoundingClientRect().height) }))
-    .filter((x) => x.h < 44);
-});
-
 const errores = [];
 const pasos = [];
 let exito = false;
@@ -124,6 +116,7 @@ try {
   assert.equal(await botonGuardar(pg).isDisabled(), true, "Guardar deshabilitado sin cambios");
   assert.equal(await beforeunloadActivo(pg), false, "sin cambios no hay aviso al recargar");
   await sinDesborde(pg, 1440, "1440 mi cuenta");
+  await revisarDiseno(pg, false, "1440 mi cuenta", "[data-vista=mi-cuenta]", { estandar: true });
   // 2 columnas en escritorio: la identidad queda a la izquierda del formulario.
   const cajaId = await identidad.boundingBox();
   const cajaForm = await nombre.boundingBox();
@@ -212,6 +205,7 @@ try {
   assert.equal(await estado(pg), "sin-cambios", "abrir la empresa no marca cambios");
   assert.equal(await botonGuardar(pg).isDisabled(), true);
   await sinDesborde(pg, 1440, "1440 empresa");
+  await revisarDiseno(pg, false, "1440 empresa", "[data-vista=mi-cuenta]", { estandar: true });
   await captura(pg, "1440-mi-empresa");
   await captura(pg, "1440-mi-empresa-pantalla", false); // barra de guardado fija visible sin desplazarse
   const celular = pg.locator('input[name="celular"]');
@@ -261,7 +255,7 @@ try {
   pasos.push("6 guardia guarda todo y sale");
   await ctx.close();
 
-  // 7) Teléfono a 390 px: una columna, sin desborde, objetivos táctiles de 44 px; capturas de cada pestaña.
+  // 7) Teléfono a 390 px: una columna, sin desborde, medidas del estándar (36 px); capturas de cada pestaña.
   const ctxM = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: "es-MX", timezoneId: "America/Mexico_City" });
   await ctxM.addCookies([{ name: "token", value: jwtRh(), url: base }]);
   await rutas(ctxM);
@@ -280,13 +274,12 @@ try {
       await dormir(600);
     } else await dormir(300);
     await sinDesborde(m, 390, `390 ${tab}`);
-    const pequenos = await objetivosPequenos(m);
-    assert.deepEqual(pequenos, [], `390 ${tab}: objetivos de 44 px`);
+    await revisarDiseno(m, true, `390 ${tab}`, "[data-vista=mi-cuenta]", { estandar: true });
     await captura(m, archivo);
   }
   await m.locator('input[name="celular"]').fill("8110000000");
   const alto = (await botonGuardar(m).boundingBox()).height;
-  assert.ok(alto >= 44, `Guardar de 44 px: ${alto}`);
+  assert.ok(alto >= 35.5, `Guardar de 36 px: ${alto}`);
   pasos.push("7 teléfono 390 px");
   await ctxM.close();
 

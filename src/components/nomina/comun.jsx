@@ -4,25 +4,51 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 
-const TONOS = {
-  gris: "bg-gray-100 text-gray-700",
-  azul: "bg-blue-50 text-blue-700",
-  verde: "bg-emerald-50 text-emerald-700",
-  ambar: "bg-amber-50 text-amber-800",
-  rojo: "bg-red-50 text-red-700",
-};
+import { etiqueta } from "@/components/tabla/estandar/estilos";
+
+// (01/12/2026, homologación: docs/homologacion.md) Las etiquetas de estado son las del estándar de listas (12 px,
+// etiqueta(tono) de tabla/estandar/estilos.js). Los nombres de tono de nómina (gris, azul, verde, ambar, rojo) se
+// conservan para no tocar lib/nomina.
+const TONO_ESTANDAR = { gris: "neutro", azul: "info", verde: "exito", ambar: "aviso", rojo: "error" };
+export const tonoEstandar = (tono) => TONO_ESTANDAR[tono] ?? "neutro";
 
 export function Chip({ tono = "gris", children }) {
-  return <span className={`inline-flex w-fit items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${TONOS[tono]}`}>{children}</span>;
+  return <span className={etiqueta(tonoEstandar(tono))}>{children}</span>;
 }
 
-export function Kpi({ titulo, valor, nota, clase = "text-gray-900" }) {
+// Botón con texto del estándar (36 px, 13 px) sobre el Button de shadcn (conserva loading, variant y asChild).
+export const BOTON_NOMINA = "h-9 rounded-xl px-3.5 text-[13px] has-[>svg]:px-3 lg:px-3.5 lg:has-[>svg]:px-3 [&_svg:not([class*='size-'])]:size-4";
+
+// Cifra suelta (se conserva por compatibilidad; las pantallas de nómina usan FranjaCifras).
+export function Kpi({ titulo, valor, nota, clase = "text-slate-900" }) {
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-3">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">{titulo}</p>
-      <p className={`mt-1 text-lg font-extrabold tabular-nums ${clase}`}>{valor}</p>
-      {nota ? <p className="text-[11.5px] text-gray-500">{nota}</p> : null}
+    <div className="min-w-0">
+      <p className="text-[13px] text-slate-500">{titulo}</p>
+      <p className={`mt-0.5 text-[15px] font-bold tabular-nums ${clase}`}>{valor}</p>
+      {nota ? <p className="text-[12px] text-slate-500">{nota}</p> : null}
     </div>
+  );
+}
+
+// Fila compacta de cifras (tableros y fichas de nómina): la FranjaDatos del estándar de fichas con la cifra en 15 px
+// y una nota de 12 px debajo. items: [{ clave, etiqueta, valor, nota?, tono?, atributos? }]. Una línea en escritorio,
+// 2 columnas en celular. Sin tarjetas grandes.
+const TONO_CIFRA = { dinero: "text-[#2563eb]", aviso: "text-amber-700", error: "text-red-700", exito: "text-green-700" };
+export function FranjaCifras({ items = [], className = "", ...resto }) {
+  const lista = items.filter(Boolean);
+  return (
+    <dl className={`grid grid-cols-2 overflow-hidden rounded-2xl border border-slate-200 bg-white lg:flex lg:divide-x lg:divide-slate-100 ${className}`} {...resto}>
+      {lista.map((d, i) => {
+        const borde = `border-slate-100 ${i % 2 === 0 ? "border-r" : ""} ${i < lista.length - 2 ? "border-b" : ""} lg:border-0`;
+        return (
+          <div key={d.clave ?? i} className={`min-w-0 flex-auto px-4 py-3 ${borde}`} data-cifra={d.clave} {...(d.atributos ?? {})}>
+            <dt className="text-[13px] text-slate-500">{d.etiqueta}</dt>
+            <dd className={`mt-0.5 text-[15px] font-bold tabular-nums ${TONO_CIFRA[d.tono] ?? "text-slate-900"}`} data-valor>{d.valor ?? "—"}</dd>
+            {d.nota ? <dd className="mt-0.5 text-[12px] text-slate-500">{d.nota}</dd> : null}
+          </div>
+        );
+      })}
+    </dl>
   );
 }
 

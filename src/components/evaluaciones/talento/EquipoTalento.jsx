@@ -14,8 +14,8 @@ export function EquipoTalento() {
   return (
     <div className="tl" style={{ marginBottom: 22 }}>
       <Panel title="Mi equipo" description={`Objetivos ${q.data.period.key}, 1:1, feedback, reconocimientos y 9-box de tus colaboradores directos.`}
-        actions={<div className="ev-actions"><ActionLink to="objetivos">Objetivos</ActionLink><ActionLink to="uno-a-uno">1:1</ActionLink><ActionLink to="reconocimientos">Feedback</ActionLink></div>}>
-        <div className="ev-pad">
+        actions={<div className="flex flex-wrap items-center gap-2"><ActionLink to="objetivos">Objetivos</ActionLink><ActionLink to="uno-a-uno">1:1</ActionLink><ActionLink to="reconocimientos">Feedback</ActionLink></div>}>
+        <div className="min-w-0">
           <div className="tl-cards">
             {gente.map((p) => (
               <article key={p.employeeId} className="tl-card">

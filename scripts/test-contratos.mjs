@@ -97,8 +97,10 @@ test("catálogo de variables (copia del backend): grupos, etiquetas y accesos r�
 test("vistas de detalle: sin fondos degradados, títulos en 700 (nunca 800) y botones de 48 px", () => {
   const archivos = [
     ...readdirSync(path.join(RAIZ, "src/components/detalle")).map((f) => `src/components/detalle/${f}`),
-    "src/app/panel/contratos/[id]/DetalleContrato.jsx", "src/app/panel/contratos/[id]/DialogosContrato.jsx", "src/app/panel/contratos/revisar-sueldos/page.jsx",
-    "src/components/documentos/EditorContrato.jsx", "src/components/documentos/PlantillasContratoBase.jsx", "src/components/nomina/AvisoSueldosPorRevisar.jsx",
+    "src/app/panel/contratos/[id]/DetalleContrato.jsx", "src/app/panel/contratos/[id]/DialogosContrato.jsx",
+    // (01/12/2026) revisar-sueldos salió de esta lista: se homologó a tablas estándar de 13 px (docs/homologacion.md).
+    // (01/12/2026) AvisoSueldosPorRevisar (nómina) salió de esta lista: se homologó al trazo de AvisoFicha, 13 px.
+    "src/components/documentos/EditorContrato.jsx", "src/components/documentos/PlantillasContratoBase.jsx",
   ];
   for (const f of archivos) {
     const t = readFileSync(path.join(RAIZ, f), "utf8");
