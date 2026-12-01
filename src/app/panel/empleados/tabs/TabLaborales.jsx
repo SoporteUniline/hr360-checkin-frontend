@@ -195,7 +195,8 @@ export default function TabLaborales({ renderCampos = () => null, form, soloLect
               Trabajo: Empresa | Unidad de negocio | Departamento ; Puesto | Fecha de ingreso | Jefe inmediato ;
               Autoriza vacaciones | CC vacaciones (2) ; Autoriza permisos | CC permisos (2).
               Checador: Método de chequeo (2) | Cierre de turno ; Código de empleado | Contraseña | Confirmar (o la
-              contraseña de la app, 2) ; Checar GPS | Asistencia automática (2) ; las áreas a lo ancho. */}
+              contraseña de la app, 2) ; Checar GPS | Asistencia automática (2) ; las áreas a lo ancho.
+              (parte 3) Interruptores, contraseña de la app y áreas sin caja: renglones planos (etiqueta + ayuda + switch). */}
           {ver("trabajo") && (<>
           {renderCampos("inicio")}
           <CampoLista name="id_empresa" form={form} etiqueta="Empresa" obligatorio opciones={empresasOptions} vacio="Seleccionar empresa"
@@ -360,10 +361,10 @@ export default function TabLaborales({ renderCampos = () => null, form, soloLect
           )}
 
           {cambiarContrasena ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4 sm:col-span-2">
+            <div className="flex flex-wrap items-center justify-between gap-3 py-1 sm:col-span-2" data-renglon-plano="contrasena">
               <div>
-                <p className="text-cuerpo font-semibold">Contraseña de la app</p>
-                <p className="text-cuerpo text-texto-secundario">Entra a su app con su correo y esta contraseña.</p>
+                <p className="m-0 text-[13px] font-semibold text-slate-900">Contraseña de la app</p>
+                <p data-chico className="m-0 text-[12.5px] text-slate-700">Entra a su app con su correo y esta contraseña.</p>
               </div>
               {cambiarContrasena}
             </div>
@@ -483,12 +484,12 @@ export default function TabLaborales({ renderCampos = () => null, form, soloLect
             name="checar_gps"
             control={form.control}
             render={({ field }) => (
-              <FormItem className="flex flex-row items-center justify-between gap-4 rounded-lg border p-4">
+              <FormItem className="flex flex-row items-start justify-between gap-4 py-1" data-interruptor="checar_gps">
                 <div className="space-y-0.5">
                   <FormLabel>Checar GPS</FormLabel>
-                  <div className="text-cuerpo text-texto-secundario">
+                  <p data-chico className="m-0 text-[12.5px] text-slate-700">
                     Requerir ubicación GPS al checar entrada/salida
-                  </div>
+                  </p>
                 </div>
                 <FormControl>
                   <Switch
@@ -506,16 +507,16 @@ export default function TabLaborales({ renderCampos = () => null, form, soloLect
             name="enviar_asistencia_automatica"
             control={form.control}
             render={({ field }) => (
-              <FormItem className="flex flex-row items-center justify-between gap-4 rounded-lg border p-4 sm:col-span-2">
+              <FormItem className="flex flex-row items-start justify-between gap-4 py-1 sm:col-span-2" data-interruptor="enviar_asistencia_automatica">
                 <div className="space-y-0.5">
                   <FormLabel>
                     Asistencia Automática
                   </FormLabel>
-                  <div className="text-cuerpo text-texto-secundario">
+                  <p data-chico className="m-0 text-[12.5px] text-slate-700">
                     El sistema generará los registros de entrada y salida
                     basados en su horario sin que el empleado tenga que checar
                     manualmente.
-                  </div>
+                  </p>
                 </div>
                 <FormControl>
                   <Switch
@@ -545,13 +546,13 @@ export default function TabLaborales({ renderCampos = () => null, form, soloLect
           {/* 🔹 Áreas permitidas (solo si usar_reloj_checador = true) */}
           {form.watch("checar_gps") && (
             <div className="sm:col-span-3">
-              <div className="rounded-seccion border border-borde p-4">
-                <FormLabel className="text-base font-semibold block mb-3">
+              <div className="border-t border-slate-100 pt-4" data-areas-checar>
+                <FormLabel className="mb-3 block">
                   Áreas donde el empleado puede checar
                 </FormLabel>
 
                 {areas.length === 0 ? (
-                  <p className="text-cuerpo text-texto-secundario">
+                  <p className="m-0 text-[13px] text-slate-700">
                     No hay áreas registradas todavía. Crea una con «+ Crear nueva área».
                   </p>
                 ) : (
@@ -561,15 +562,12 @@ export default function TabLaborales({ renderCampos = () => null, form, soloLect
                       return (
                         <div
                           key={area.id_area ?? `area-temp-${index}`}
-                          className={`border rounded-lg p-3 flex items-center justify-between ${
-                            asignada
-                              ? "bg-seleccion border-brand"
-                              : "bg-white border-borde"
-                          }`}
+                          data-area-asignada={asignada ? "si" : "no"}
+                          className="flex items-start justify-between gap-3 py-1"
                         >
-                          <div>
-                            <p className="font-medium">{area.nombre_area}</p>
-                            <p data-chico className="text-[15px] text-texto-secundario">
+                          <div className="min-w-0">
+                            <p className="m-0 text-[13px] font-semibold text-slate-900">{area.nombre_area}</p>
+                            <p data-chico className="m-0 text-[12.5px] text-slate-700">
                               {area.latitud}, {area.longitud}
                             </p>
                           </div>
@@ -577,6 +575,7 @@ export default function TabLaborales({ renderCampos = () => null, form, soloLect
                             <Checkbox
                               checked={asignada}
                               onCheckedChange={() => toggleArea(area.id_area)}
+                              aria-label={`Puede checar en ${area.nombre_area}`}
                             />
                           )}
                         </div>

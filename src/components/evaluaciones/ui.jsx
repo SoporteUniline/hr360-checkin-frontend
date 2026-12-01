@@ -7,6 +7,11 @@
 //     derecha); en celular, una tarjeta por registro con «etiqueta: valor».
 //   - Field / Input / Select / Textarea → etiqueta 13 px slate-500 y campo de 36 px (CONTROL del estándar de editar).
 //   - Badge / Status → etiqueta() de las listas.
+//   (01/12/2026, homologación, parte 3; docs/estandar-editar.md) Dentro de un formulario a página completa (asistente de
+//   campaña, responder, editor de plantilla, configuración) los campos van «en línea» como el resto de ADAMIA:
+//   FormularioEv pone la variante y los tokens del estándar (36 px, 13 px). Fuera de él (filtros de las listas) siguen
+//   en caja. variante="caja" en un Input / Select lo deja en caja dentro del formulario (los filtros de una tabla).
+//   REJILLA_3: la grilla de 3 columnas (1 en celular) sin renglones a medias; ANCHO_2 / ANCHO_3 para ocupar 2 o 3.
 import { useState, useId, cloneElement } from "react";
 import { ArrowDown, ArrowUp, FileSpreadsheet, Inbox, Search, AlertTriangle, Info, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -19,7 +24,8 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import EncabezadoPagina from "@/components/formulario/EncabezadoPagina";
-import { AYUDA, CONTROL, ETIQUETA as ETIQUETA_CAMPO, SUBTITULO_SECCION, TEXTO_LARGO, TITULO_SECCION } from "@/components/formulario/estandar";
+import { AYUDA, CONTROL, ETIQUETA as ETIQUETA_CAMPO, SUBTITULO_SECCION, TEXTO_LARGO, TITULO_SECCION, TOKENS_ESTANDAR } from "@/components/formulario/estandar";
+import { EstiloCampos, claseControl, useVarianteCampo } from "@/components/formulario/CampoFormulario";
 import BarraTabla from "@/components/tabla/estandar/BarraTabla";
 import { AccionesFila, BotonAccion, BotonTexto } from "@/components/tabla/estandar/Acciones";
 import {
@@ -46,6 +52,9 @@ export { Button };
 // Clases de acomodo que antes vivían en evaluaciones.css (ev-stack, ev-grid, ev-actions…).
 export const PILA = "flex min-w-0 flex-col gap-4";
 export const REJILLA = "grid grid-cols-1 gap-x-5 gap-y-4 md:grid-cols-2";
+export const REJILLA_3 = "grid grid-cols-1 gap-x-5 gap-y-4 md:grid-cols-3";
+export const ANCHO_2 = "md:col-span-2";
+export const ANCHO_3 = "md:col-span-3";
 export const ACCIONES = "flex flex-wrap items-center gap-2";
 export const RENGLON = "flex items-center justify-between gap-3 py-2 text-[13px]";
 export const OPCION = "flex items-center gap-2.5 py-1.5 text-[13px] text-slate-700 [&_input]:h-4 [&_input]:w-4 [&_input]:accent-[#2563eb]";
@@ -117,38 +126,64 @@ export function Field({ label, hint, children, className = "" }) {
   );
 }
 
-export function Input({ label, className = "", ...props }) {
-  return <input aria-label={label} className={cn(CONTROL, className)} {...props} />;
+// Clases del control: en caja (CONTROL) o en línea (CLASE_CONTROL_LINEA del estándar de editar).
+const claseEv = (variante, extra, className) =>
+  variante === "linea" ? claseControl(null, cn(extra, className), "linea") : cn(CONTROL, extra, className);
+export function Input({ label, className = "", variante = null, ...props }) {
+  const deFormulario = useVarianteCampo();
+  const v = variante ?? deFormulario;
+  return <input aria-label={label} data-variante={v === "linea" ? "linea" : undefined} className={claseEv(v, "", className)} {...props} />;
 }
-export function Select({ label, children, className = "", ...props }) {
+export function Select({ label, children, className = "", variante = null, ...props }) {
+  const deFormulario = useVarianteCampo();
+  const v = variante ?? deFormulario;
   return (
-    <select aria-label={label} className={cn(CONTROL, className)} {...props}>
+    <select aria-label={label} data-variante={v === "linea" ? "linea" : undefined} className={claseEv(v, "", className)} {...props}>
       {children}
     </select>
   );
 }
-export function Textarea({ label, className = "", ...props }) {
+export function Textarea({ label, className = "", variante = null, ...props }) {
   const context = useEvaluations();
+  const deFormulario = useVarianteCampo();
+  const v = variante ?? deFormulario;
   return (
     <textarea
       aria-label={label}
-      className={cn(CONTROL, TEXTO_LARGO, "resize-y", className)}
+      data-variante={v === "linea" ? "linea" : undefined}
+      className={claseEv(v, cn(TEXTO_LARGO, "resize-y"), className)}
       maxLength={context?.capabilities?.limits?.comment || 4000}
       {...props}
     />
   );
 }
-export function Toggle({ label, hint, checked, onChange, disabled = false }) {
+/**
+ * Contenedor de un formulario a página completa del módulo: campos «en línea» y los tokens del estándar de editar (36 px,
+ * 13 px). movil44: en celular los campos y botones quedan de 44 px (pantallas que responde el colaborador).
+ */
+export function FormularioEv({ children, className = "", movil44 = false, ...resto }) {
   return (
-    <label className="flex cursor-pointer items-center justify-between gap-6 border-b border-slate-100 py-3 last:border-b-0">
+    <EstiloCampos variante="linea">
+      <div data-ev-formulario className={cn("flex min-w-0 flex-col gap-6", TOKENS_ESTANDAR,
+        movil44 && "max-md:[--adamia-alto-campo-linea:44px] max-md:[--adamia-alto-boton:44px]", className)} {...resto}>
+        {children}
+      </div>
+    </EstiloCampos>
+  );
+}
+// Interruptor plano (sin caja): etiqueta 13 px negrita, ayuda debajo y el switch a la derecha. separado: una línea fina
+// abajo (listas de interruptores); sin ella, para ponerlo en una celda de la grilla.
+export function Toggle({ label, hint, checked, onChange, disabled = false, separado = true, className = "" }) {
+  return (
+    <label className={cn("flex cursor-pointer items-start justify-between gap-6 py-3", separado && "border-b border-slate-100 last:border-b-0", className)} data-ev-interruptor>
       <div className="min-w-0">
-        <strong className="block text-[13px] font-medium text-slate-800">{label}</strong>
+        <strong className="block text-[13px] font-semibold text-slate-900">{label}</strong>
         {hint && <p className={`${AYUDA} mt-0.5`}>{hint}</p>}
       </div>
       <input
         type="checkbox"
         role="switch"
-        className="h-4 w-4 shrink-0 accent-[#2563eb]"
+        className="mt-0.5 h-4 w-4 shrink-0 accent-[#2563eb]"
         checked={!!checked}
         onChange={(e) => onChange(e.target.checked)}
         disabled={disabled}

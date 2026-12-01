@@ -23,6 +23,7 @@ import {
   ENLACE,
   EDITOR,
   LATERAL,
+  FormularioEv,
 } from "./ui";
 import { BarraAccionesFormulario } from "@/components/formulario";
 import {
@@ -260,7 +261,9 @@ function ResponseEditor({ id, assignment }) {
       />
       {/* (01/12/2026, homologación) Estándar de editar: secciones planas a la izquierda, guía a la derecha y la barra
           de Anterior / Guardar borrador / Siguiente o Enviar pegada abajo (BarraAccionesFormulario). */}
-      <div className={EDITOR}>
+      {/* (01/12/2026, homologación, parte 3) Campos en línea del estándar; en celular quedan de 44 px (lo responde el
+          colaborador). */}
+      <FormularioEv movil44 className={EDITOR}>
         <div className={PILA}>
           <Panel>
             <div className={PILA}>
@@ -444,7 +447,7 @@ function ResponseEditor({ id, assignment }) {
             </small>
           )}
         </aside>
-      </div>
+      </FormularioEv>
       <BarraAccionesFormulario
         className="-mx-4 lg:-mx-8 print:hidden"
         aviso={

@@ -139,7 +139,7 @@ function EncabezadoPlegable({ titulo, descripcion, abierto, alAlternar }) {
       className="flex min-h-9 w-full items-center justify-between gap-3 rounded-lg text-left">
       <span className="min-w-0">
         <span className="block text-[15px] font-bold text-slate-900">{titulo}</span>
-        <span className="block text-[13px] text-slate-500">{descripcion}</span>
+        <span className="block text-[13px] text-slate-700">{descripcion}</span>
       </span>
       {abierto ? <ChevronUp className="size-4 shrink-0 text-slate-500" aria-hidden="true" /> : <ChevronDown className="size-4 shrink-0 text-slate-500" aria-hidden="true" />}
     </button>
@@ -164,7 +164,7 @@ function PanelVariables({ onInsert }) {
             className="overflow-hidden"
           >
             <div className="flex flex-col gap-3">
-              <p className="m-0 text-[13px] text-slate-500">
+              <p className="m-0 text-[13px] text-slate-700">
                 Toca una variable para insertarla automáticamente en el cursor del editor.
               </p>
               {VARIABLES_SISTEMA.map((grupo) => (
@@ -496,64 +496,65 @@ export default function EditorPlantillaPage() {
           principal={{ texto: "Guardar", onClick: handleSave, cargando: saving }}
         />
       )}>
-      <div className="grid grid-cols-1 gap-x-10 gap-y-6 lg:grid-cols-3">
+      {/* (01/12/2026, homologación, parte 3) «Información» arriba a lo ancho, en la grilla de 3 sin renglones a medias:
+          Código | Nombre | Categoría ; Se usa para (contratos) y Descripción a lo ancho. Abajo, los paneles de ayuda a la
+          izquierda y el editor (su superficie se conserva) a la derecha. */}
+      {/* Información */}
+      <SeccionFormulario titulo="Información" columnas={1} className="md:grid-cols-3">
+        <CampoFormulario id="codigo" etiqueta="Código" obligatorio ayuda="Sin espacios. Ej: carta_trabajo">
+          {(p) => (
+            <input
+              {...p}
+              className={`${p.className} font-mono`}
+              placeholder="ej: carta_trabajo"
+              value={form.codigo}
+              onChange={(e) =>
+                setField("codigo", e.target.value.toLowerCase().replace(/\s+/g, "_"))
+              }
+            />
+          )}
+        </CampoFormulario>
+
+        <CampoFormulario id="nombre" etiqueta="Nombre" obligatorio>
+          {(p) => <input {...p} placeholder="ej: Carta de Trabajo" value={form.nombre} onChange={(e) => setField("nombre", e.target.value)} />}
+        </CampoFormulario>
+
+        <CampoFormulario id="categoria" etiqueta="Categoría" obligatorio>
+          {(p) => <Lista {...p} opciones={CATEGORIAS} valor={form.categoria} onCambio={(v) => setField("categoria", v)} />}
+        </CampoFormulario>
+
+        {esContrato ? (
+          <CampoFormulario id="tipo_contrato" etiqueta="Se usa para" className="md:col-span-3" ayuda="Los contratos nuevos de ese tipo usan esta plantilla. Los ya firmados conservan su texto.">
+            {(p) => (
+              <select {...p} value={form.tipo_contrato} onChange={(e) => setField("tipo_contrato", e.target.value)}>
+                <option value="">Elige el tipo de contrato</option>
+                {TIPOS_OPCIONES.map((t) => <option key={t.value} value={t.value}>Contratos: {t.label.toLowerCase()}</option>)}
+              </select>
+            )}
+          </CampoFormulario>
+        ) : null}
+
+        <CampoFormulario id="descripcion" etiqueta="Descripción" className="md:col-span-3">
+          {(p) => (
+            <textarea
+              {...p}
+              className={`${p.className} ${CLASE_TEXTO_LARGO} resize-none`}
+              placeholder="Describe para qué se usa esta plantilla..."
+              rows={2}
+              value={form.descripcion}
+              onChange={(e) => setField("descripcion", e.target.value)}
+            />
+          )}
+        </CampoFormulario>
+      </SeccionFormulario>
+
+      <div className="grid grid-cols-1 gap-x-10 gap-y-6 border-t border-slate-100 pt-6 lg:grid-cols-3">
         {/* ── Panel izquierdo ── */}
         <motion.div
           initial={{ opacity: 0, x: -16 }}
           animate={{ opacity: 1, x: 0 }}
           className="flex min-w-0 flex-col gap-6 lg:col-span-1"
         >
-          {/* Información */}
-          <SeccionFormulario titulo="Información" columnas={1}>
-            <CampoFormulario id="codigo" etiqueta="Código" obligatorio ayuda="Sin espacios. Ej: carta_trabajo">
-              {(p) => (
-                <input
-                  {...p}
-                  className={`${p.className} font-mono`}
-                  placeholder="ej: carta_trabajo"
-                  value={form.codigo}
-                  onChange={(e) =>
-                    setField("codigo", e.target.value.toLowerCase().replace(/\s+/g, "_"))
-                  }
-                />
-              )}
-            </CampoFormulario>
-
-            <CampoFormulario id="nombre" etiqueta="Nombre" obligatorio>
-              {(p) => <input {...p} placeholder="ej: Carta de Trabajo" value={form.nombre} onChange={(e) => setField("nombre", e.target.value)} />}
-            </CampoFormulario>
-
-            <CampoFormulario id="categoria" etiqueta="Categoría" obligatorio>
-              {(p) => <Lista {...p} opciones={CATEGORIAS} valor={form.categoria} onCambio={(v) => setField("categoria", v)} />}
-            </CampoFormulario>
-
-            <CampoFormulario id="descripcion" etiqueta="Descripción">
-              {(p) => (
-                <textarea
-                  {...p}
-                  className={`${p.className} ${CLASE_TEXTO_LARGO} resize-none`}
-                  placeholder="Describe para qué se usa esta plantilla..."
-                  rows={2}
-                  value={form.descripcion}
-                  onChange={(e) => setField("descripcion", e.target.value)}
-                />
-              )}
-            </CampoFormulario>
-          </SeccionFormulario>
-
-          {esContrato ? (
-            <SeccionFormulario titulo="Contrato" columnas={1}>
-              <CampoFormulario id="tipo_contrato" etiqueta="Se usa para" ayuda="Los contratos nuevos de ese tipo usan esta plantilla. Los ya firmados conservan su texto.">
-                {(p) => (
-                  <select {...p} value={form.tipo_contrato} onChange={(e) => setField("tipo_contrato", e.target.value)}>
-                    <option value="">Elige el tipo de contrato</option>
-                    {TIPOS_OPCIONES.map((t) => <option key={t.value} value={t.value}>Contratos: {t.label.toLowerCase()}</option>)}
-                  </select>
-                )}
-              </CampoFormulario>
-            </SeccionFormulario>
-          ) : null}
-
           {/* Datos del contrato (src/components/documentos/EditorContrato: pieza compartida, se deja como está). */}
           {esContrato ? <PanelContrato onInsert={insertarVariable} /> : null}
 
@@ -621,7 +622,7 @@ export default function EditorPlantillaPage() {
               )}
             </div>
 
-            <p className="m-0 text-[13px] text-slate-500">
+            <p className="m-0 text-[13px] text-slate-700">
               Las variables{" "}
               <code className="rounded bg-slate-100 px-1 font-mono">
                 {"{{empleado.nombre}}"}

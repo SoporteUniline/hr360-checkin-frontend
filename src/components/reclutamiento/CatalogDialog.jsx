@@ -98,7 +98,8 @@ export default function CatalogDialog({ data, onSave, onClose, embedded = false 
           </div>
         </div>
         <form
-          className="mt-4 flex flex-wrap items-end gap-3"
+          className="mt-5 grid gap-x-5 gap-y-4 md:grid-cols-3"
+          data-agregar-modalidad=""
           onSubmit={async (event) => {
             event.preventDefault();
             if (!name.trim() || saving) return;
@@ -115,8 +116,10 @@ export default function CatalogDialog({ data, onSave, onClose, embedded = false 
             } else setError(answer?.message || "No se pudo guardar esta modalidad.");
           }}
         >
-          <div className="flex w-full max-w-[320px] flex-col gap-1">
-            <label htmlFor="modalidad-nueva" className="text-[13px] text-slate-500">
+          {/* (01/12/2026, homologación, parte 3; docs/estandar-editar.md) Alta en línea en la grilla de 3: Agregar
+              modalidad (campo en línea, etiqueta negra arriba) | Requiere una sucursal | botón. */}
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <label htmlFor="modalidad-nueva" className="text-[13px] font-semibold text-slate-900">
               Agregar modalidad
             </label>
             <input
@@ -128,10 +131,10 @@ export default function CatalogDialog({ data, onSave, onClose, embedded = false 
               aria-invalid={error ? true : undefined}
               aria-describedby={error ? "modalidad-nueva-error" : undefined}
               onChange={(event) => setName(event.target.value)}
-              className="h-9 w-full rounded-xl border border-slate-200 bg-white px-3 text-[13px] text-slate-800 outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-blue-100 aria-[invalid=true]:border-red-400"
+              className="h-9 w-full rounded-none border-0 border-b border-slate-300 bg-transparent px-0.5 text-[16px] text-slate-900 outline-none placeholder:text-slate-400 focus:border-[#2563eb] focus:shadow-[inset_0_-1px_0_0_#2563eb] aria-[invalid=true]:border-red-600 aria-[invalid=true]:shadow-[inset_0_-1px_0_0_#dc2626] md:text-[13px]"
             />
           </div>
-          <label className="flex h-11 cursor-pointer items-center gap-2 text-[13px] text-slate-700 md:h-9">
+          <label className="flex h-11 cursor-pointer items-center gap-2 text-[13px] font-semibold text-slate-900 md:h-9 md:self-end">
             <input
               type="checkbox"
               className="h-4 w-4 accent-[#2563eb]"
@@ -140,12 +143,14 @@ export default function CatalogDialog({ data, onSave, onClose, embedded = false 
             />
             Requiere una sucursal
           </label>
-          <Button type="submit" variant="outline" className={BOTON} loading={saving} disabled={saving}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Agregar modalidad
-          </Button>
+          <div className="md:self-end">
+            <Button type="submit" variant="outline" className={BOTON} loading={saving} disabled={saving}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Agregar modalidad
+            </Button>
+          </div>
           {error && (
-            <p id="modalidad-nueva-error" role="alert" className="m-0 w-full text-[13px] text-red-600">
+            <p id="modalidad-nueva-error" role="alert" className="m-0 text-[12.5px] font-medium text-red-600 md:col-span-3">
               {error}
             </p>
           )}

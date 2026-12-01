@@ -22,10 +22,13 @@ import {
   Reorder,
   moveItem,
   PILA,
-  REJILLA,
   RENGLON,
   EDITOR,
   LATERAL,
+  REJILLA_3,
+  ANCHO_2,
+  ANCHO_3,
+  FormularioEv,
 } from "./ui";
 import {
   TYPES,
@@ -99,7 +102,11 @@ export function TemplateEditor({ id }) {
         }
       />
       <Errors errors={errors} />
-      <div className="flex min-w-0 flex-col gap-6">
+      {/* (01/12/2026, homologación, parte 3; docs/estandar-editar.md) Campos en línea y grillas de 3 sin renglones a
+          medias: Nombre | Área | Puesto ; Descripción a lo ancho. Categoría: Nombre (2) | Peso. Pregunta: Enunciado a lo
+          ancho ; Tipo | (Mínimo | Máximo o puntos Sí | No) ; Obligatoria | Aporta. Pesos: Peso | Distribución (2) ;
+          escala Nivel | Descripción (2) ; semáforo Nombre | Desde | Hasta. Interruptores planos. */}
+      <FormularioEv>
         <Segments
           value={tab}
           onChange={setTab}
@@ -113,7 +120,7 @@ export function TemplateEditor({ id }) {
           <div className={EDITOR}>
             <div className="flex min-w-0 flex-col gap-6">
               <Panel title="Información de la plantilla">
-                <div className={PILA}>
+                <div className={REJILLA_3}>
                   <Field label="Nombre">
                     <Input
                       label="Nombre de plantilla"
@@ -123,47 +130,45 @@ export function TemplateEditor({ id }) {
                       maxLength={capabilities.limits?.templateName || 160}
                     />
                   </Field>
-                  <Field label="Descripción">
+                  <Field label="Área objetivo">
+                    <Select
+                      label="Área objetivo"
+                      value={template.areaId || ""}
+                      onChange={(e) =>
+                        change({ areaId: e.target.value || null })
+                      }
+                    >
+                      <option value="">Todas</option>
+                      {(state.catalogs.areas || []).map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.name || a.nombre}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                  <Field label="Puesto objetivo">
+                    <Select
+                      label="Puesto objetivo"
+                      value={template.positionId || ""}
+                      onChange={(e) =>
+                        change({ positionId: e.target.value || null })
+                      }
+                    >
+                      <option value="">Todos</option>
+                      {(state.catalogs.positions || []).map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name || p.nombre}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                  <Field label="Descripción" className={ANCHO_3}>
                     <Textarea
                       label="Descripción de plantilla"
                       value={template.description}
                       onChange={(e) => change({ description: e.target.value })}
                     />
                   </Field>
-                  <div className={REJILLA}>
-                    <Field label="Área objetivo">
-                      <Select
-                        label="Área objetivo"
-                        value={template.areaId || ""}
-                        onChange={(e) =>
-                          change({ areaId: e.target.value || null })
-                        }
-                      >
-                        <option value="">Todas</option>
-                        {(state.catalogs.areas || []).map((a) => (
-                          <option key={a.id} value={a.id}>
-                            {a.name || a.nombre}
-                          </option>
-                        ))}
-                      </Select>
-                    </Field>
-                    <Field label="Puesto objetivo">
-                      <Select
-                        label="Puesto objetivo"
-                        value={template.positionId || ""}
-                        onChange={(e) =>
-                          change({ positionId: e.target.value || null })
-                        }
-                      >
-                        <option value="">Todos</option>
-                        {(state.catalogs.positions || []).map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.name || p.nombre}
-                          </option>
-                        ))}
-                      </Select>
-                    </Field>
-                  </div>
                 </div>
               </Panel>
               {template.categories.map((c, ci) => (
@@ -184,8 +189,8 @@ export function TemplateEditor({ id }) {
                   }
                 >
                   <div className="flex flex-col">
-                    <div className={REJILLA}>
-                      <Field label="Nombre de categoría">
+                    <div className={REJILLA_3}>
+                      <Field label="Nombre de categoría" className={ANCHO_2}>
                         <Input
                           label={`Nombre de categoría ${ci + 1}`}
                           value={c.name}
@@ -211,7 +216,7 @@ export function TemplateEditor({ id }) {
                     {c.questions.map((q, qi) => (
                       <div className="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-4" key={q.id}>
                         <div className={RENGLON}>
-                          <strong className="font-semibold text-slate-800">Pregunta {qi + 1}</strong>
+                          <strong className="font-semibold text-slate-900">Pregunta {qi + 1}</strong>
                           <div className="flex items-center gap-0.5">
                             <Reorder
                               label={`pregunta ${ci + 1}.${qi + 1}`}
@@ -236,17 +241,17 @@ export function TemplateEditor({ id }) {
                             />
                           </div>
                         </div>
-                        <Field label="Enunciado">
-                          <Input
-                            label={`Pregunta ${ci + 1}.${qi + 1}`}
-                            value={q.text}
-                            maxLength={500}
-                            onChange={(e) =>
-                              question(ci, qi, { text: e.target.value })
-                            }
-                          />
-                        </Field>
-                        <div className={REJILLA}>
+                        <div className={REJILLA_3}>
+                          <Field label="Enunciado" className={ANCHO_3}>
+                            <Input
+                              label={`Pregunta ${ci + 1}.${qi + 1}`}
+                              value={q.text}
+                              maxLength={500}
+                              onChange={(e) =>
+                                question(ci, qi, { text: e.target.value })
+                              }
+                            />
+                          </Field>
                           <Field label="Tipo de respuesta">
                             <Select
                               label={`Tipo de pregunta ${ci + 1}.${qi + 1}`}
@@ -269,27 +274,7 @@ export function TemplateEditor({ id }) {
                               ))}
                             </Select>
                           </Field>
-                          <div>
-                            <Toggle
-                              label="Respuesta obligatoria"
-                              checked={q.required}
-                              onChange={(required) =>
-                                question(ci, qi, { required })
-                              }
-                            />
-                            {q.type !== "text" && (
-                              <Toggle
-                                label="Aporta a la calificación"
-                                checked={q.scored}
-                                onChange={(scored) =>
-                                  question(ci, qi, { scored })
-                                }
-                              />
-                            )}
-                          </div>
-                        </div>
-                        {q.type === "number" && (
-                          <div className={REJILLA}>
+                          {q.type === "number" && (<>
                             <Field label="Mínimo">
                               <Input
                                 type="number"
@@ -310,10 +295,8 @@ export function TemplateEditor({ id }) {
                                 }
                               />
                             </Field>
-                          </div>
-                        )}
-                        {q.type === "boolean" && q.scored && (
-                          <div className={REJILLA}>
+                          </>)}
+                          {q.type === "boolean" && q.scored && (<>
                             {["yesScore", "noScore"].map((k) => (
                               <Field
                                 key={k}
@@ -334,11 +317,31 @@ export function TemplateEditor({ id }) {
                                 />
                               </Field>
                             ))}
-                          </div>
-                        )}
+                          </>)}
+                          <Toggle
+                            separado={false}
+                            className={`justify-start py-1 md:self-end ${q.type === "text" ? ANCHO_2 : ""}`}
+                            label="Respuesta obligatoria"
+                            checked={q.required}
+                            onChange={(required) =>
+                              question(ci, qi, { required })
+                            }
+                          />
+                          {q.type !== "text" && (
+                            <Toggle
+                              separado={false}
+                              className={`justify-start py-1 md:self-end ${q.type === "number" || (q.type === "boolean" && q.scored) ? ANCHO_2 : ""}`}
+                              label="Aporta a la calificación"
+                              checked={q.scored}
+                              onChange={(scored) =>
+                                question(ci, qi, { scored })
+                              }
+                            />
+                          )}
+                        </div>
                         {q.type === "choice" && (
                           <div>
-                            <p className="m-0 mb-1 text-[13px] text-slate-500">
+                            <p className="m-0 mb-1 text-[13px] font-semibold text-slate-900">
                               Opciones de respuesta{" "}
                               {q.scored ? "· puntuación de 1 a 5" : ""}
                             </p>
@@ -500,7 +503,7 @@ export function TemplateEditor({ id }) {
                 </Notice>
                 {template.categories.map((c, ci) => (
                   <div key={c.id} className="flex flex-col gap-3 border-t border-slate-100 pt-4 first:border-t-0 first:pt-0">
-                    <div className={REJILLA}>
+                    <div className={REJILLA_3}>
                       <Field label={c.name}>
                         <Input
                           label={`Peso ${c.name}`}
@@ -514,7 +517,7 @@ export function TemplateEditor({ id }) {
                           }
                         />
                       </Field>
-                      <Field label="Peso de las preguntas">
+                      <Field label="Peso de las preguntas" className={ANCHO_2}>
                         <Select
                           label={`Distribución ${c.name}`}
                           value={c.questionWeights}
@@ -579,7 +582,7 @@ export function TemplateEditor({ id }) {
             >
               <div className={PILA}>
                 {template.scale.map((s, i) => (
-                  <div key={s.value} className={REJILLA}>
+                  <div key={s.value} className={REJILLA_3}>
                     <Field label={`Nivel ${s.value}`}>
                       <Input
                         label={`Nombre nivel ${s.value}`}
@@ -593,7 +596,7 @@ export function TemplateEditor({ id }) {
                         }
                       />
                     </Field>
-                    <Field label="Descripción">
+                    <Field label="Descripción" className={ANCHO_2}>
                       <Input
                         label={`Descripción nivel ${s.value}`}
                         value={s.description}
@@ -618,7 +621,7 @@ export function TemplateEditor({ id }) {
             >
               <div className={PILA}>
                 {template.bands.map((b, i) => (
-                  <div className={REJILLA} key={i}>
+                  <div className={REJILLA_3} key={i}>
                     <Field label={`Nombre del nivel ${i + 1}`}>
                       <Input
                         label={`Semáforo ${i + 1}`}
@@ -632,7 +635,6 @@ export function TemplateEditor({ id }) {
                         }
                       />
                     </Field>
-                    <div className={REJILLA}>
                       <Field label="Desde">
                         <Input
                           type="number"
@@ -663,7 +665,6 @@ export function TemplateEditor({ id }) {
                           }
                         />
                       </Field>
-                    </div>
                   </div>
                 ))}
               </div>
@@ -713,7 +714,7 @@ export function TemplateEditor({ id }) {
             ))}
           </div>
         )}
-      </div>
+      </FormularioEv>
       {/* (01/12/2026, homologación) Guardar en la barra pegada abajo (estándar de editar). */}
       <BarraAccionesFormulario
         className="-mx-4 lg:-mx-8 print:hidden"

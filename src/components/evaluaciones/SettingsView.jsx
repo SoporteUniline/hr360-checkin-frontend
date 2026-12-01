@@ -16,9 +16,11 @@ import {
   Confirm,
   QueryState,
   PILA,
-  REJILLA,
   FILTROS,
   SearchInput,
+  REJILLA_3,
+  ANCHO_2,
+  FormularioEv,
 } from "./ui";
 import { EstadoWhatsapp } from "./InsightViews";
 const labels = {
@@ -68,10 +70,15 @@ export function SettingsView({ seccion = SECCIONES_CONFIGURACION[0] }) {
           );
         })}
       </nav>
-      {seccion.path === "configuracion" && <InitialSettings />}
-      {seccion.path === "configuracion" && <EstadoWhatsapp />}
-      {seccion.path === "configuracion/niveles" && <Levels />}
-      {seccion.path === "configuracion/acceso" && <Permissions />}
+      {/* (01/12/2026, homologación, parte 3; docs/estandar-editar.md) Campos en línea y grillas de 3 sin renglones a
+          medias: los interruptores en 3 columnas (planos) con «Mínimo de respuestas» en 2 ; Nivel | Orden | botones ;
+          Perfil | Tipo de cuenta | Identificador. */}
+      <FormularioEv>
+        {seccion.path === "configuracion" && <InitialSettings />}
+        {seccion.path === "configuracion" && <EstadoWhatsapp />}
+        {seccion.path === "configuracion/niveles" && <Levels />}
+        {seccion.path === "configuracion/acceso" && <Permissions />}
+      </FormularioEv>
     </>
   );
 }
@@ -91,18 +98,19 @@ function SettingsEditor({ initial }) {
   return (
     <Panel title="Permisos y confidencialidad">
       <div className={PILA}>
-        <div>
+        <div className={`${REJILLA_3} gap-y-2`}>
         {Object.entries(labels).map(([key, label]) => (
           <Toggle
             key={key}
+            separado={false}
+            className="py-1.5"
             label={label}
             hint={hints[key]}
             checked={config[key]}
             onChange={(value) => setConfig((c) => ({ ...c, [key]: value }))}
           />
         ))}
-        </div>
-        <Field label="Mínimo de respuestas para perspectivas anónimas" className="max-w-sm">
+        <Field label="Mínimo de respuestas para perspectivas anónimas" className={ANCHO_2}>
           <Input
             type="number"
             min={3}
@@ -116,6 +124,7 @@ function SettingsEditor({ initial }) {
             }
           />
         </Field>
+        </div>
         <Notice>
           Una campaña existente conserva su configuración. Estos valores se
           aplican a campañas nuevas.
@@ -195,7 +204,7 @@ function Levels() {
             ]}
           />
         </QueryState>
-        <div className={REJILLA}>
+        <div className={REJILLA_3}>
           <Field label={edit.id ? "Editar nivel" : "Nuevo nivel"}>
             <Input
               value={edit.nombre}
@@ -213,8 +222,7 @@ function Levels() {
               }
             />
           </Field>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 md:self-end">
           <Button disabled={busy || !edit.nombre.trim()} onClick={save}>
             Guardar nivel
           </Button>
@@ -226,6 +234,7 @@ function Levels() {
               Cancelar edición
             </Button>
           )}
+          </div>
         </div>
       </Panel>
       <Panel title="Asignar nivel a colaboradores">
@@ -259,6 +268,7 @@ function Levels() {
                 render: (p) => (
                   <Select
                     label={`Nivel de ${p.name}`}
+                    variante="caja"
                     className="w-auto min-w-[180px]"
                     disabled={busy}
                     value={p.levelId ?? ""}
@@ -331,7 +341,7 @@ function Permissions() {
             acciones={(p) => [{ accion: "eliminar", etiqueta: "Revocar", onClick: () => setRemove(p) }]}
           />
         </QueryState>
-        <div className="grid grid-cols-1 gap-x-5 gap-y-4 md:grid-cols-3">
+        <div className={REJILLA_3}>
           <Field label="Perfil">
             <Select value={perfil} onChange={(e) => setPerfil(e.target.value)}>
               <option value="rh">Recursos Humanos</option>

@@ -14,7 +14,6 @@ import {
   CheckCircle2,
   RefreshCw,
   Printer,
-  Building2,
   Search,
 } from "lucide-react";
 import {
@@ -464,45 +463,53 @@ function GenerarDocumentoContent({ empresa, selectorEmpresa = null, plantillaIni
         {paso === 1 && (
           <motion.div key="paso1" initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} className="flex flex-col gap-6">
             <SeccionFormulario titulo="Selecciona un empleado" descripcion="Las variables del documento se llenarán con los datos de este empleado" columnas={1}>
-              {formato?.candidato && <div className="space-y-3"><label className="flex min-h-9 items-center gap-2 text-[13px] text-slate-800"><input type="checkbox" className="size-4 accent-[#2563eb]" checked={sinAlta} onChange={(e) => { setSinAlta(e.target.checked); cambiarEmpleado(""); setNombreCandidato(""); }} /> Candidato sin alta en ADAMIA</label>{esCandidato && <CampoFormulario id="nombre-candidato" etiqueta="Nombre completo del candidato" ayuda="Podrás descargar el PDF. Para guardarlo en un expediente y solicitar firma digital, primero registra a la persona como empleado.">{(c) => <input {...c} value={nombreCandidato} maxLength={200} onChange={(e) => setNombreCandidato(e.target.value)} />}</CampoFormulario>}</div>}
+              {/* (01/12/2026, homologación, parte 3; docs/estandar-editar.md) Campos en línea en la grilla de 3 sin
+                  renglones a medias: «Candidato sin alta» | Nombre del candidato (2) ; Unidad de negocio | Buscar (2). */}
+              {formato?.candidato && <div className="grid gap-x-5 gap-y-4 md:grid-cols-3">
+                <label className={`flex min-h-9 items-center gap-2 text-[13px] font-semibold text-slate-900 md:self-end ${esCandidato ? "" : "md:col-span-3"}`}><input type="checkbox" className="size-4 accent-[#2563eb]" checked={sinAlta} onChange={(e) => { setSinAlta(e.target.checked); cambiarEmpleado(""); setNombreCandidato(""); }} /> Candidato sin alta en ADAMIA</label>
+                {esCandidato && <CampoFormulario id="nombre-candidato" etiqueta="Nombre completo del candidato" className="md:col-span-2" ayuda="Podrás descargar el PDF. Para guardarlo en un expediente y solicitar firma digital, primero registra a la persona como empleado.">{(c) => <input {...c} value={nombreCandidato} maxLength={200} onChange={(e) => setNombreCandidato(e.target.value)} />}</CampoFormulario>}
+              </div>}
               {!esCandidato && <>
-              {!formato && <>
-              {/* Unidad de negocio (Combobox compartido) */}
-              <div className="flex max-w-md flex-col gap-1.5">
-                <span className="flex items-center gap-1.5 text-[13px] text-slate-500">
-                  <Building2 className="size-3.5" aria-hidden="true" />
-                  Unidad de negocio
-                </span>
-                <Combobox
-                  options={unidadOptions.filter((item) => String(item.id_empresa) === empresa)}
-                  value={unidadCalculo}
-                  onChange={(val) => {
-                    setUnidadCalculo(val);
-                  }}
-                  placeholder="Selecciona la unidad de negocio..."
-                />
-                {unidadCalculo && unidadById[unidadCalculo] && (
-                  <p data-chico className="m-0 text-[12.5px] text-slate-500">
-                    Empresa: <span className="font-medium text-slate-700">{unidadById[unidadCalculo].empresa_nombre}</span>
-                  </p>
-                )}
-              </div>
-
-              </>}
+              <div className="grid gap-x-5 gap-y-4 md:grid-cols-3">
+              {!formato && (
+                /* Unidad de negocio (Combobox compartido) */
+                <div className="flex min-w-0 flex-col gap-1.5">
+                  <span className="text-[13px] font-semibold text-slate-900">Unidad de negocio</span>
+                  <Combobox
+                    options={unidadOptions.filter((item) => String(item.id_empresa) === empresa)}
+                    value={unidadCalculo}
+                    onChange={(val) => {
+                      setUnidadCalculo(val);
+                    }}
+                    placeholder="Selecciona la unidad de negocio..."
+                  />
+                  {unidadCalculo && unidadById[unidadCalculo] && (
+                    <p data-chico className="m-0 text-[12.5px] text-slate-700">
+                      Empresa: <span className="font-medium text-slate-900">{unidadById[unidadCalculo].empresa_nombre}</span>
+                    </p>
+                  )}
+                </div>
+              )}
               {/* Buscar */}
-              <div className="relative max-w-md">
-                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
-                <input
-                  type="search"
-                  className={`${CLASE_CONTROL} pl-9`}
-                  placeholder="Buscar empleado por nombre..."
-                  aria-label="Buscar empleado por nombre"
-                  value={searchEmp}
-                  onChange={(e) => setSearchEmp(e.target.value)}
-                />
+              <CampoFormulario id="buscar-empleado-documento" etiqueta="Buscar empleado" className={formato ? "md:col-span-3" : "md:col-span-2"}>
+                {(c) => (
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute left-0.5 top-1/2 size-4 -translate-y-1/2 text-slate-500" aria-hidden="true" />
+                    <input
+                      {...c}
+                      type="search"
+                      className={`${c.className} pl-7`}
+                      placeholder="Buscar empleado por nombre..."
+                      aria-label="Buscar empleado por nombre"
+                      value={searchEmp}
+                      onChange={(e) => setSearchEmp(e.target.value)}
+                    />
+                  </div>
+                )}
+              </CampoFormulario>
               </div>
 
-              <div className="grid max-h-72 grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
+              <div className="grid max-h-72 grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
                 {empleados.map((emp) => {
                   const activo = empleadoId === String(emp.id_empleado);
                   return (
