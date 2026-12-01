@@ -20,7 +20,6 @@ import { CELDA_NOMBRE, DESPLAZA_TABLA, FILA, FILA_ENCABEZADO, SECUNDARIO, TARJET
 import axios from "@/lib/axios";
 import { RUTA_PLANTILLAS } from "@/lib/avisos/avisos.mjs";
 import { API, AUDIENCIAS_AUTO, REGLAS_AUTO, cuandoAuto, errorDe, horaHH, normalizarConfig, publicacionesDelDia, reglasAuto, textoManana } from "@/lib/comunicados/comunicados.mjs";
-import PestanasComunicados from "./PestanasComunicados";
 import { AvisoError, Mensaje, conEmpresa, get, opcionesSwr, useEmpresa, usePuedeEditar } from "./comun";
 
 const HORAS = Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, "0")}:00`);
@@ -83,7 +82,6 @@ export default function Automaticos() {
           </>
         )}
       />
-      <PestanasComunicados />
       <Mensaje mensaje={mensaje} />
       <AvisoError error={auto.error} porDefecto="No se pudieron cargar los automáticos." reintentar={auto.mutate} />
 

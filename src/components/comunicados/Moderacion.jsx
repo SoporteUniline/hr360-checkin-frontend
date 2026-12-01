@@ -31,7 +31,6 @@ import {
   API, FILTROS_MODERACION, QUIEN_PUBLICA, errorDe, fechaHora, normalizarConfig, palabrasDe, quienPublica,
 } from "@/lib/comunicados/comunicados.mjs";
 import EditorPortada from "./EditorPortada";
-import PestanasComunicados from "./PestanasComunicados";
 import { AvisoError, Campo, Interruptor, Mensaje, ariaCampo, botonPrimario, botonSecundario, conEmpresa, entrada, get, opcionesSwr, useEmpresa, usePuedeEditar, useZona } from "./comun";
 
 const autorDe = (c) => c?.autor?.nombre ?? c?.autor_nombre ?? c?.nombre ?? "Empleado";
@@ -171,7 +170,6 @@ export default function Moderacion() {
     <div className="space-y-5" data-pantalla="moderacion" data-estilo="adamia">
       <EncabezadoPagina titulo="Moderar el muro" descripcion="Tú pones las reglas. Todo comentario queda con nombre: no hay anónimos en el muro."
         acciones={<SelectorEmpresa {...empresa} />} />
-      <PestanasComunicados />
 
       <div className={FILA_FILTROS} data-filtros-moderacion>
         {/* Con desplazamiento lateral en celular, para que las pestañas no ensanchen la página. */}

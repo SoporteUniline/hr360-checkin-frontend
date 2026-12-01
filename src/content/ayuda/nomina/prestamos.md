@@ -31,7 +31,7 @@ Los préstamos de ADAMIA son **sin intereses** y se cobran solos en cada nómina
 
 ## Cómo leer la lista de préstamos
 
-1. Entra a **Nómina → Préstamos** (o la pestaña **Préstamos** dentro de Nómina).
+1. En el menú lateral, entra a **Nómina → Préstamos**.
 2. Arriba ves **Por aprobar** («Pedidos desde Mi espacio»), **Por firmar** («Aún no se descuentan»), **Vigentes** y **Por cobrar** (la suma de los saldos vigentes y por firmar).
 3. Filtra con **Todos**, **Por aprobar**, **Por firmar**, **Vigentes** o **Pagados**.
 4. Cada renglón muestra la persona, el folio (P-3) y el motivo, **Prestado**, **Abono por nómina**, **Saldo**, el **Avance** en porcentaje y el **Estado**. Haz clic para abrir su detalle.

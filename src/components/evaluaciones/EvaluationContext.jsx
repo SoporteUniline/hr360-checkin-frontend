@@ -161,6 +161,7 @@ function ScopedProvider({ children, company, employee, selectorEmpresa }) {
         revision,
         notify,
         selectorEmpresa,
+        employee,
         base,
         section,
         href: (to = "") => `${base}${to ? "/" + to : ""}`,

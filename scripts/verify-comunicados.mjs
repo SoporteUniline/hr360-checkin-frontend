@@ -4,7 +4,7 @@
 // comentarios, confirmar de leído, publicar y preferencias).
 // (27/11/2026) Muro del panel: /panel lleva al muro tipo Facebook (portada, «¿Qué quieres comunicar?», fijadas, «Me
 // gusta» y comentarios como RH, seguimiento, menú ⋯), «Muro» es la primera entrada del menú y la tabla quedó en la
-// pestaña «Administrar». En los dos muros, los últimos comentarios y «Escribe un comentario…» debajo de cada publicación.
+// entrada «Administrar» del menú lateral. En los dos muros, los últimos comentarios y «Escribe un comentario…» debajo de cada publicación.
 // Escritorio (1440) y teléfono (390): sin scroll horizontal, objetivos táctiles ≥ 44 px (teléfono) y texto ≥ 13 px en lo
 // nuevo; lo que se manda al servidor; el texto de las personas se muestra como texto (sin HTML).
 // (01/12/2026) Homologación (docs/homologacion.md): Administrar y Moderar siguen el estándar de listas (ResumenFranja,
@@ -331,8 +331,14 @@ async function recorridoPanel(browser, { ancho, alto, sufijo }) {
     assert.deepEqual(entradas.slice(0, 2), ["Muro", "Resumen"], "«Muro» es la primera entrada del menú, arriba de «Resumen»");
     assert.ok(entradas.includes("Administrar") && !entradas.includes("Comunicados"), `grupo Comunicados: ${entradas.join(", ")}`);
   }
-  assert.equal(await muroP.locator("[data-pestana='muro']").getAttribute("aria-current"), "page");
-  assert.deepEqual(await muroP.locator("[data-pestana]").allInnerTexts(), ["Muro", "Administrar", "Automáticos", "Moderar el muro"]);
+  // (01/12/2026, «no quiero tabs cuando tienen vista») Sin pestañas de Comunicados: Muro, Administrar, Automáticos y
+  // Moderar el muro son entradas del menú lateral; «Muro» es la activa.
+  assert.equal(await page.locator("[data-pestanas-comunicados], [data-pestana]").count(), 0, "sin pestañas de Comunicados");
+  if (!movil) {
+    const entradas = (await page.locator('[data-sidebar="content"]').first().locator('[data-sidebar="menu-button"]').allInnerTexts()).map((t) => t.trim());
+    for (const t of ["Muro", "Administrar", "Automáticos", "Moderar el muro"]) assert.ok(entradas.includes(t), `«${t}» en el menú`);
+    assert.equal((await page.locator('[data-sidebar="menu-button"][aria-current="page"]').innerText()).trim(), "Muro");
+  }
   assert.equal(ultimo("GET", "/muro").params.get("empresa"), "7", "con la empresa elegida");
   // Columna centrada (~680 px) con la portada a todo lo ancho arriba y la caja «¿Qué quieres comunicar?» debajo.
   const columna = await muroP.locator("[data-columna-muro]").boundingBox();
@@ -413,13 +419,14 @@ async function recorridoPanel(browser, { ancho, alto, sufijo }) {
   await page.waitForURL("**/panel/muro", { timeout: 30000 });
   await muroP.locator("[data-post='1']").waitFor({ timeout: 30000 });
 
-  // ——— 1. Pestaña «Administrar»: lista con resumen y filtros (lo de antes) ———
-  await muroP.locator("[data-pestana='administrar']").click();
+  // ——— 1. «Administrar» (desde el menú lateral): lista con resumen y filtros (lo de antes) ———
+  if (movil) await page.locator('[data-sidebar="trigger"]').first().click();
+  await page.locator('[data-sidebar="menu-button"]').filter({ hasText: /^\s*Administrar\s*$/ }).first().click();
   await page.waitForURL("**/panel/comunicados/administrar", { timeout: 30000 });
   // Escritorio: un renglón de tabla por comunicado ([data-comunicado]); celular: una tarjeta ([data-comunicado-movil]).
   const fila = (id) => page.locator(movil ? `[data-comunicado-movil='${id}']` : `[data-comunicado='${id}']`);
   await fila(1).waitFor({ timeout: 40000 });
-  assert.equal(await page.locator("[data-pestana='administrar']").getAttribute("aria-current"), "page");
+  if (!movil) assert.equal((await page.locator('[data-sidebar="menu-button"][aria-current="page"]').innerText()).trim(), "Administrar");
   // Estándar de listas: ResumenFranja (cifra = publicados este mes; la leyenda con lo de las 4 tarjetas de antes) y
   // BarraTabla arriba de la lista.
   const franja = page.locator("[data-pantalla='comunicados'] [data-resumen-franja]");

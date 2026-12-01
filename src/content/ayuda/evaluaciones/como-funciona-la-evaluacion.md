@@ -16,7 +16,7 @@ fuentes: [src/app/panel/evaluaciones/[[...secciones]]/page.jsx, src/app/empleado
 
 Esta guía es el mapa del módulo: el ciclo de una campaña y dónde está cada cosa.
 
-![Campañas de evaluación con las pestañas del módulo arriba](/ayuda/capturas/evaluaciones/campanas.webp "Campañas: la primera vista de RH, con las pestañas del módulo")
+![Campañas de evaluación](/ayuda/capturas/evaluaciones/campanas.webp "Campañas: la primera vista de RH")
 
 ## Quién la usa
 
@@ -25,7 +25,7 @@ Esta guía es el mapa del módulo: el ciclo de una campaña y dónde está cada 
 - **Jefes** ven Por responder, Mi equipo, Mis resultados, Objetivos, 1:1 y Feedback. Evalúan a su equipo, aprueban objetivos y llevan sus 1:1.
 - **Colaboradores** ven Por responder, Mis resultados, Objetivos, 1:1 y Feedback. Se autoevalúan, ven sus resultados publicados y confirman de recibido.
 
-Cada quien ve solo las pestañas que le tocan; las decide el servidor según su perfil. **Por responder** le aparece a RH solo cuando tiene evaluaciones asignadas, y **Calibración** a un jefe solo si RH lo designó.
+Cada quien ve solo las vistas que le tocan; las decide el servidor según su perfil. **Por responder** le aparece a RH solo cuando tiene evaluaciones asignadas, y **Calibración** a un jefe solo si RH lo designó.
 
 ## Antes de empezar
 
@@ -48,9 +48,9 @@ Durante todo el año, jefes y colaboradores pueden llevar [objetivos](/ayuda/eva
 ## Cómo moverte entre las vistas
 
 1. Entra a **Evaluación de desempeño** desde el menú (o a **Mis evaluaciones** en Mi espacio). ADAMIA te lleva sola a tu primera vista: **Campañas** si eres RH, **Por responder** si eres jefe o colaborador. Mientras tanto verás «Abriendo evaluaciones…».
-2. Usa las **pestañas** de arriba para cambiar de vista. La pestaña en la que estás se resalta.
-3. Si manejas varias empresas, elige la empresa a la derecha de las pestañas.
-4. Al abrir una evaluación para contestarla o un resultado, la pestaña de donde vienes sigue resaltada.
+2. Si eres RH, cada vista tiene su entrada en el menú lateral, dentro de **Evaluación de desempeño**; la entrada en la que estás se resalta. Jefes y colaboradores cambian de vista con las **pestañas** de arriba.
+3. Si manejas varias empresas, elige la empresa arriba a la derecha.
+4. Al abrir una evaluación para contestarla o un resultado, la vista de donde vienes sigue resaltada.
 
 ## Preguntas frecuentes
 
@@ -78,7 +78,7 @@ Tu perfil no tiene permiso para esa vista. Presiona **Volver**. RH puede revisar
 
 ### …veo «Vista no encontrada»
 
-La dirección no corresponde a ninguna vista del módulo (por ejemplo, un enlace viejo). Usa las pestañas de arriba.
+La dirección no corresponde a ninguna vista del módulo (por ejemplo, un enlace viejo). Usa el menú lateral (o las pestañas de arriba si eres jefe o colaborador).
 
 ## Relacionado
 

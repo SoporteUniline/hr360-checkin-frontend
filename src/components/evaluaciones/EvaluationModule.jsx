@@ -41,7 +41,7 @@ import "./evaluaciones.css";
 // están en src/lib/evaluaciones/vistas.mjs; el menú lee lo mismo.
 
 export function EvaluationShell({ children }) {
-  const { capabilities, href, section, selectorEmpresa } = useEvaluations();
+  const { capabilities, employee, href, section, selectorEmpresa } = useEvaluations();
   // RH solo ve «Por responder» cuando alguien le asignó evaluaciones.
   const suyas = useEvaluationQuery(
     "/my/assignments",
@@ -50,6 +50,10 @@ export function EvaluationShell({ children }) {
   );
   const pestanas = vistasVisibles(capabilities, suyas.pagination?.total > 0);
   const actual = vistaActual(section) || vistaInicio(capabilities);
+  // (01/12/2026, pedido del dueño: «no quiero tabs cuando tienen vista») RH en el panel no ve pestañas: cada vista tiene
+  // su entrada en el menú lateral (grupo EVALUACIÓN DE DESEMPEÑO, mismas vistas y mismos permisos, useMenuEvaluaciones).
+  // Las vistas personales (jefes y colaboradores, y el portal del empleado) no están en el menú: conservan sus pestañas.
+  const conPestanas = employee || !esRH(capabilities);
   // (01/12/2026, homologación) Pestañas del módulo con el subrayado de PestanasFicha; la empresa a la derecha.
   // `ev-module` queda solo como gancho de impresión (evaluaciones.css) y de las pruebas.
   return (
@@ -57,8 +61,8 @@ export function EvaluationShell({ children }) {
       className="ev-module mx-auto w-full min-w-0 max-w-[1560px] bg-white px-4 pb-16 pt-5 text-[13px] text-slate-700 lg:px-8 lg:pt-6"
       data-ev-modulo
     >
-      <div className="mb-6 flex items-end justify-between gap-4 border-b border-slate-200 print:hidden" data-ev-barra>
-        <nav
+      {(conPestanas || selectorEmpresa) && <div className={`mb-6 flex items-end gap-4 print:hidden ${conPestanas ? "justify-between border-b border-slate-200" : "justify-end"}`} data-ev-barra>
+        {conPestanas && <nav
           className="-mb-px flex min-w-0 gap-1 overflow-x-auto [scrollbar-width:none]"
           aria-label="Evaluación de desempeño"
           data-ev-pestanas
@@ -76,11 +80,11 @@ export function EvaluationShell({ children }) {
               </Link>
             );
           })}
-        </nav>
+        </nav>}
         {selectorEmpresa && (
           <div className="flex shrink-0 items-center gap-2 pb-2">{selectorEmpresa}</div>
         )}
-      </div>
+      </div>}
       {children}
     </div>
   );
