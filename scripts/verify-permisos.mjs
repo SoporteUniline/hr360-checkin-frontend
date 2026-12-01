@@ -1,14 +1,19 @@
-// Verificación en navegador de PERMISOS en el estilo ADAMIA (28/11/2026, pedido del dueño: «hazme Permisos con ese
-// estilo»). Backend SIMULADO con datos de demostración (nada sale a internet), a 1920, 1366 y 390 px (ANCHOS=…). Revisa:
-//   · lista: título Outfit sin caja, «+ Nuevo permiso» azul, tarjetas #F5F6FB que FILTRAN (la activa con borde azul),
-//     una barra de filtros de 40 px (48 en celular), buscador por persona/área/empresa, tabla con encabezado suave,
-//     tipo con ícono, estado en etiqueta redonda (ámbar, verde, rojo), Aprobar y Rechazar SOLO en pendientes y «⋯»;
+// Verificación en navegador de PERMISOS con el ESTÁNDAR DE LISTAS ADAMIA (01/12/2026, docs/estandar-listas.md; piezas en
+// src/components/tabla/estandar/). Backend SIMULADO con datos de demostración (nada sale a internet), a 1920, 1366 y
+// 390 px (ANCHOS=…). Revisa:
+//   · lista: título Outfit sin caja, «+ Nuevo permiso» azul, franja de indicadores (ResumenFranja, [data-resumen-franja])
+//     con el total y la leyenda Aprobados · Pendientes · Rechazados · Todos (cifras en el <b> de cada botón) que FILTRA
+//     por estado, fila de filtros con buscador por persona/área/empresa y Formato Tabla · Calendario, BarraTabla arriba
+//     de la tabla ([data-barra-tabla], «1–4 de 4» en [data-rango]); tabla de UNA línea por permiso (renglón ≤ 56 px),
+//     datos de 13 px, encabezados de 12.5 px, Unidad y Departamento en columnas propias, tipo con ícono, estado en
+//     etiqueta redonda (ámbar, verde, rojo), Aprobar y Rechazar SOLO en pendientes y «⋯»;
 //   · aprobar y rechazar desde la lista (PATCH de siempre) y que el renglón cambie de estado;
 //   · picar el renglón abre el detalle /panel/permisos/[id] (tarjetas Persona · Razón y goce · Cuándo · Observaciones);
-//   · aprobar desde el detalle;
+//   · aprobar y rechazar desde el detalle y un folio que no existe (404);
 //   · nuevo: UN solo empleado con lista desplegable con buscador (sin casillas), ?empleado= preseleccionado, errores en
 //     rojo con el foco al primero, por horas, y «Guardar y ver permiso» manda UN arreglo de una persona y lleva al detalle;
-//   · las reglas de diseño (scripts/lib/reglasDiseno.mjs) en lista, formulario y detalle, sin desborde.
+//   · las reglas de diseño (scripts/lib/reglasDiseno.mjs) en formulario y detalle; la lista sigue el estándar de listas
+//     (13 px, etiquetas de 12) y ahí solo se revisa que no haya desborde.
 // Uso (después de «NEXT_PUBLIC_RUTA_BACKEND=https://api.prueba.invalid/api npx next build»):
 //   CAPTURAS=/ruta PLAYWRIGHT_MODULE_PATH=/opt/node22/lib/node_modules/playwright node scripts/verify-permisos.mjs
 import assert from "node:assert/strict";
@@ -139,59 +144,88 @@ try {
     const titulo = await page.locator("[data-encabezado-pagina]").boundingBox();
     assert.ok(titulo.height <= (movil ? 260 : 120), `lista ${sufijo}: el encabezado no roba espacio (${Math.round(titulo.height)} px)`);
     assert.equal((await estilo(page.getByRole("button", { name: "Nuevo permiso" }))).fondo, AZUL, "«+ Nuevo permiso» azul");
-    assert.equal(await page.locator("[data-vista-opcion]").count(), 2, "Tabla y Calendario como selector suave");
-    // Tarjetas: fondo suave, la activa con borde azul y los números del servidor.
-    const tarjeta = (clave) => page.locator(`[data-tarjeta-filtro="${clave}"]`);
-    const todos = await estilo(tarjeta("todos"));
-    assert.deepEqual([todos.fondo, todos.borde, todos.ancho], [SUAVE, AZUL, "2px"], `lista ${sufijo}: «Todos» activa con borde azul`);
-    assert.equal((await estilo(tarjeta("Pendiente"))).borde, "rgba(0, 0, 0, 0)", "las demás sin borde");
-    assert.deepEqual(await page.locator("[data-valor-tarjeta]").allInnerTexts(), ["4", "2", "1", "1"], `lista ${sufijo}: números de las tarjetas`);
-    assert.match((await estilo(page.locator("[data-valor-tarjeta]").first())).familia, /outfit/i, "número en Outfit");
-    // Una sola barra de filtros con todo del mismo alto (Tabla · Calendario es el selector de vista, no un filtro).
-    const altos = await page.locator("[data-filtros-permisos]").evaluate((el) => [...el.querySelectorAll("input, button:not([role=tab])")].filter((x) => x.offsetParent).map((x) => Math.round(x.getBoundingClientRect().height)));
-    assert.ok(altos.length >= 4 && altos.every((a) => a === (movil ? 48 : 40)), `lista ${sufijo}: filtros del mismo tamaño (${altos})`);
-    // Estado en etiqueta redonda con su color, tipo con ícono y sin columna de unidad.
+    assert.equal(await page.locator("[data-filtros-permisos] [role=group][aria-label='Formato de permisos'] button").count(), 2, "Formato Tabla · Calendario en la fila de filtros");
+    // Franja de indicadores: el total y la leyenda (Aprobados · Pendientes · Rechazados · Todos) con los números del servidor.
+    const franja = page.locator("[data-resumen-franja]");
+    assert.equal(await franja.count(), 1, "una sola franja de indicadores");
+    assert.equal(await page.locator("[data-tarjeta-filtro]").count(), 0, "sin las tarjetas de antes");
+    const segmento = (texto) => franja.locator("button[aria-pressed]").filter({ hasText: new RegExp(`^${texto}\\b`) });
+    const cifras = async () => Object.fromEntries(await franja.locator("button[aria-pressed]").evaluateAll((els) => els.map((b) => [b.textContent.replace(/\d|✕ quitar/g, "").trim(), b.querySelector("b")?.textContent.trim()])));
+    const activos = () => franja.locator("button[aria-pressed=true]").evaluateAll((els) => els.map((b) => b.textContent.replace(/\d|✕ quitar/g, "").trim()));
+    assert.deepEqual(await cifras(), { Aprobados: "1", Pendientes: "2", Rechazados: "1", Todos: "4" }, `lista ${sufijo}: números de la franja`);
+    assert.deepEqual(await activos(), ["Todos"], `lista ${sufijo}: «Todos» activo al entrar`);
+    assert.match(await franja.innerText(), /^4\s*Solicitudes/, "cifra principal: el total del periodo");
+    // BarraTabla arriba de la tabla con el rango y la paginación (la de abajo ya no existe).
+    const barra = page.locator("[data-tabla-permisos] > [data-barra-tabla]");
+    assert.equal(await barra.count(), 1, "BarraTabla arriba de la tabla");
+    assert.equal((await barra.locator("[data-rango]").innerText()).trim(), "1–4 de 4", `lista ${sufijo}: rango de la barra`);
+    assert.equal(await barra.getByRole("button", { name: "Exportar Excel" }).count(), 1, "Exportar en la barra");
+    // Tabla: una línea por permiso, datos de 13 px y encabezados de 12.5 px.
     if (tabla) {
-      const ths = await page.locator("[data-tabla-adamia] thead th").allInnerTexts();
-      assert.deepEqual(ths.map((t) => t.trim()).filter(Boolean), ["Empleado", "Tipo", "Fechas", "Días totales", "Días hábiles", "Estado", "Acciones"], "columnas (Acciones solo para el lector de pantalla)");
-      const th = await estilo(page.locator("[data-tabla-adamia] thead tr"));
-      assert.equal(th.fondo, SUAVE, "encabezado de fondo suave");
-      const formatos = await page.locator("[data-tabla-adamia] thead th").evaluateAll((els) => [...new Set(els.map((e) => { const s = getComputedStyle(e); return `${s.fontSize}/${s.fontWeight}/${s.color}`; }))]);
-      assert.equal(formatos.length, 1, `todos los títulos con el mismo formato (${formatos})`);
-      assert.match(formatos[0], /^15px\/600\//, `títulos de 15 px en 600 como el mockup (${formatos})`);
-      if (ancho >= 1366) {
-        const sobra = await page.locator("[data-tabla-permisos] > div").first().evaluate((el) => el.scrollWidth - el.clientWidth);
-        assert.ok(sobra <= 1, `lista ${sufijo}: la tabla cabe sin desplazarse (sobran ${sobra} px)`);
+      const tablaEl = page.locator("[data-tabla-permisos] table");
+      const ths = await tablaEl.locator("thead th").allInnerTexts();
+      assert.deepEqual(ths.map((t) => t.trim()).filter(Boolean),
+        ["Empleado", "Unidad", "Departamento", "Tipo de permiso", "Inicio", "Fin", "Días totales", "Días hábiles", "Estado", "Acciones"], "columnas (Acciones solo para el lector de pantalla)");
+      const formatos = await tablaEl.locator("thead th").evaluateAll((els) => [...new Set(els.map((e) => { const s = getComputedStyle(e); return `${s.fontSize}/${s.fontWeight}`; }))]);
+      assert.deepEqual(formatos, ["12.5px/600"], `encabezados de 12.5 px en 600 (${formatos})`);
+      const renglones = await tablaEl.locator("tbody tr").evaluateAll((els) => els.map((tr) => ({ id: tr.dataset.permiso, alto: tr.getBoundingClientRect().height,
+        letras: [...new Set([...tr.querySelectorAll("td")].map((td) => getComputedStyle(td).fontSize))] })));
+      assert.equal(renglones.length, 4, "4 renglones");
+      for (const r of renglones) {
+        assert.deepEqual(r.letras, ["13px"], `renglón ${r.id}: datos de 13 px (${r.letras})`);
+        assert.ok(r.alto <= 56, `lista ${sufijo}: renglón ${r.id} en una sola línea (${Math.round(r.alto)} px)`);
       }
+      // A 1920 cabe completa; más angosta se desplaza DENTRO de la tarjeta (DESPLAZA_TABLA) con Empleado y «⋯» fijos.
+      const sobra = await page.locator("[data-tabla-permisos] table").evaluate((el) => el.parentElement.scrollWidth - el.parentElement.clientWidth);
+      if (ancho >= 1900) assert.ok(sobra <= 1, `lista ${sufijo}: la tabla cabe sin desplazarse (sobran ${sobra} px)`);
+      const fijas = await page.locator('tr[data-permiso="501"]').evaluate((tr) => [getComputedStyle(tr.cells[0]).position, getComputedStyle(tr.cells[tr.cells.length - 1]).position]);
+      assert.deepEqual(fijas, ["sticky", "sticky"], "Empleado y acciones fijos al desplazar");
       const fila501 = page.locator('tr[data-permiso="501"]');
-      assert.match(await fila501.innerText(), /Persona Uno Demo\s*Ventas · Comercializadora Demo/, "área y empresa chiquitas debajo del nombre");
-      assert.equal(await fila501.locator("svg").first().count(), 1, "tipo con ícono");
+      assert.equal((await fila501.locator("td[data-col=empleado]").innerText()).trim(), "Persona Uno Demo", "nombre solo, sin nada apilado");
+      assert.equal((await fila501.locator("td[data-col=unidad]").innerText()).trim(), "Comercializadora Demo", "Unidad en su columna");
+      assert.equal((await fila501.locator("td[data-col=departamento]").innerText()).trim(), "Ventas", "Departamento en su columna");
+      assert.deepEqual([(await fila501.locator("td[data-col=inicio]").innerText()).trim(), (await fila501.locator("td[data-col=fin]").innerText()).trim()], ["07/12/2026", "09/12/2026"], "Inicio y Fin en columnas");
+      assert.equal(await fila501.locator("td[data-col=tipo] svg").count(), 1, "tipo con ícono");
       assert.equal(await fila501.locator("[data-dias-totales]").innerText(), "3");
       assert.equal(await fila501.locator("[data-dias-habiles]").innerText(), "2", "días hábiles sin el festivo del 8");
+    } else {
+      assert.match(await page.locator('[data-permiso-movil="501"]').innerText(), /Persona Uno Demo\s*Ventas · Comercializadora Demo/, "celular: área y empresa debajo del nombre");
     }
-    const etiqueta = async (id) => estilo(page.locator(`${tabla ? "tr[data-permiso" : "[data-permiso-movil"}="${id}"] [data-estado]`).first());
-    assert.deepEqual([(await etiqueta(501)).fondo, (await etiqueta(503)).fondo, (await etiqueta(504)).fondo],
-      ["rgb(254, 243, 199)", "rgb(220, 252, 231)", "rgb(254, 226, 226)"], "Pendiente ámbar, Aprobado verde, Rechazado rojo");
-    assert.ok(parseFloat((await etiqueta(501)).radio) >= 999, "etiqueta redonda");
     const fila = (id) => page.locator(`${tabla ? "tr[data-permiso" : "[data-permiso-movil"}="${id}"]`);
+    const etiqueta = (id) => fila(id).locator("span.rounded-full", { hasText: /^(Pendiente|Aprobado|Rechazado|Cancelado)$/ });
+    const etiquetas = [];
+    for (const id of [501, 503, 504]) { assert.equal(await etiqueta(id).count(), 1, `etiqueta del ${id}`); etiquetas.push(await estilo(etiqueta(id))); }
+    assert.deepEqual(etiquetas.map((e) => e.fondo), // TONOS del estándar: bg-amber-100, bg-green-100 y bg-red-100 de Tailwind 4 (oklch).
+      ["oklch(0.962 0.059 95.617)", "oklch(0.962 0.044 156.743)", "oklch(0.936 0.032 17.717)"], "Pendiente ámbar, Aprobado verde, Rechazado rojo (TONOS del estándar)");
+    assert.ok(parseFloat(etiquetas[0].radio) >= 999, "etiqueta redonda");
+    assert.equal(etiquetas[0].letra, "12px", "etiqueta de 12 px");
     assert.equal(await fila(503).locator("[data-accion-fila=aprobar]").count(), 0, "un aprobado no se aprueba otra vez");
     assert.equal(await fila(501).locator("[data-accion-fila=aprobar]").count(), 1, "pendiente: Aprobar");
+    if (tabla) assert.equal(Math.round((await estilo(fila(501).locator("[data-accion-fila=aprobar]"))).alto), 32, "Aprobar de 32 px");
     await captura(page, `lista-${sufijo}`);
-    await revisarDiseno(page, movil, `lista ${sufijo}`, "[data-vista='lista-permisos']");
+    const desborde = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+    assert.ok(desborde[0] <= desborde[1] + 1, `lista ${sufijo}: desborde horizontal (${desborde})`);
 
-    // Filtrar con las tarjetas.
-    await tarjeta("Pendiente").click();
-    await esperar(async () => true, "");
-    await page.waitForFunction(() => document.querySelector('[data-tarjeta-filtro="Pendiente"]')?.getAttribute("aria-pressed") === "true");
+    // Filtrar con la franja (otro clic en el activo lo quita).
+    await segmento("Pendientes").click();
+    await page.waitForFunction(() => [...document.querySelectorAll("[data-resumen-franja] button[aria-pressed=true]")].some((b) => b.textContent.startsWith("Pendientes")));
     await dormir(300);
     assert.deepEqual((await idsVisibles(page, !tabla)).sort(), [501, 502], `lista ${sufijo}: Pendientes`);
-    assert.equal((await estilo(tarjeta("Pendiente"))).borde, AZUL, "la activa cambia a Pendientes");
+    assert.deepEqual(await activos(), ["Pendientes"], "el activo cambia a Pendientes");
+    assert.equal((await barra.locator("[data-rango]").innerText()).trim(), "1–2 de 2", "la barra cuenta lo filtrado");
     await captura(page, `lista-pendientes-${sufijo}`);
-    await tarjeta("Rechazado").click();
+    await segmento("Pendientes").click();
+    await dormir(300);
+    assert.equal((await idsVisibles(page, !tabla)).length, 4, "otro clic en el activo lo quita");
+    await segmento("Rechazados").click();
     await dormir(300);
     assert.deepEqual(await idsVisibles(page, !tabla), [504], "Rechazados");
-    await tarjeta("todos").click();
+    await segmento("Aprobados").click();
     await dormir(300);
+    assert.deepEqual(await idsVisibles(page, !tabla), [503], "Aprobados");
+    await segmento("Todos").click();
+    await dormir(300);
+    assert.equal((await idsVisibles(page, !tabla)).length, 4, "Todos");
     // Buscar por persona y por área.
     await page.locator("[data-buscar-permisos]").fill("dos demo");
     await dormir(300);
@@ -199,7 +233,7 @@ try {
     await page.locator("[data-buscar-permisos]").fill("almacen");
     await dormir(300);
     assert.deepEqual(await idsVisibles(page, !tabla), [503], "buscar por área sin acento");
-    assert.deepEqual(await page.locator("[data-valor-tarjeta]").allInnerTexts(), ["1", "0", "1", "0"], "con buscador las tarjetas cuentan lo que coincide");
+    assert.deepEqual(await cifras(), { Aprobados: "1", Pendientes: "0", Rechazados: "0", Todos: "1" }, "con buscador la franja cuenta lo que coincide");
     await page.getByRole("button", { name: "Limpiar" }).click();
     await dormir(300);
     assert.equal((await idsVisibles(page, !tabla)).length, 4, "Limpiar regresa todo");
@@ -208,11 +242,11 @@ try {
     await fila(501).locator("[data-accion-fila=aprobar]").click();
     await esperar(() => pet.estado.length === 1, "PATCH aprobar");
     assert.deepEqual(pet.estado[0], { id: 501, estado: "Aprobado", actualizado_por: 1 }, "aprobar: el mismo PATCH de siempre");
-    await page.waitForFunction((sel) => document.querySelector(sel)?.getAttribute("data-estado") === "exito", `${tabla ? "tr[data-permiso" : "[data-permiso-movil"}="501"] [data-estado]`, { timeout: 10000 });
+    await etiqueta(501).filter({ hasText: /^Aprobado$/ }).waitFor({ timeout: 10000 });
     await fila(502).locator("[data-accion-fila=rechazar]").click();
     await esperar(() => pet.estado.length === 2, "PATCH rechazar");
     assert.deepEqual(pet.estado[1], { id: 502, estado: "Rechazado", actualizado_por: 1 });
-    await page.waitForFunction((sel) => document.querySelector(sel)?.getAttribute("data-estado") === "error", `${tabla ? "tr[data-permiso" : "[data-permiso-movil"}="502"] [data-estado]`, { timeout: 10000 });
+    await etiqueta(502).filter({ hasText: /^Rechazado$/ }).waitFor({ timeout: 10000 });
     // «⋯» con Ver, Editar y Eliminar.
     await fila(503).locator("[data-accion-fila=mas]").click();
     assert.deepEqual((await page.getByRole("menuitem").allInnerTexts()).map((t) => t.trim()), ["Ver", "Editar", "Eliminar"], "menú ⋯");
@@ -329,7 +363,7 @@ try {
 
     assert.deepEqual(errores.filter((m) => !/ResizeObserver|hydrat/i.test(m)), [], `errores en la página (${sufijo})`);
     await ctx.close();
-    console.log(`✔ ${sufijo}: lista (tarjetas que filtran, buscador, etiquetas, aprobar y rechazar), detalle (aprobar y rechazar, 404), nuevo con una sola persona (buscador, errores, por horas, guardar → detalle) y ?empleado=`);
+    console.log(`✔ ${sufijo}: lista estándar (franja que filtra, buscador, etiquetas, aprobar y rechazar), detalle (aprobar y rechazar, 404), nuevo con una sola persona (buscador, errores, por horas, guardar → detalle) y ?empleado=`);
   }
   ok = true;
 } finally {
