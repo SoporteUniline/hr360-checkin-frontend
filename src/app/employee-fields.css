@@ -31,25 +31,47 @@
     --employee-fields-columns: 3;
   }
 
-  .employee-fields > [class~="sm:col-span-2"] {
+  .employee-fields > :is([class~="sm:col-span-2"], [class~="sm:col-span-3"], [class~="col-span-full"]) {
     flex-basis: 100%;
   }
 }
 
 /* (29/11/2026, estilo ADAMIA en la ficha del empleado) Dentro de una sección de la ficha (SeccionFicha, caja blanca con
-   @container) la grilla se acomoda al ANCHO DE LA TARJETA, no de la pantalla, como el contrato: 2 columnas, 3 desde
-   672 px y 4 desde 1024 px (la página va a todo lo ancho). Un campo «sm:col-span-2» (nombre, puesto, dirección) ocupa
-   2 columnas en lugar de todo el renglón. Más aire entre campos: van «en línea» (sin caja). */
+   @container) la grilla se acomoda al ANCHO DE LA TARJETA, no de la pantalla, como el contrato. Más aire entre campos:
+   van «en línea» (sin caja).
+   (01/12/2026, homologación de formularios; docs/estandar-editar.md, maqueta «versión A») Grilla de VERDAD de 3 columnas
+   (1 en celular / tarjeta angosta), como Permisos y el contrato: las columnas quedan alineadas de un renglón a otro (antes
+   era flex y el último renglón se estiraba). Un campo «sm:col-span-2» ocupa 2 columnas y uno «sm:col-span-3» o
+   «col-span-full» todo el renglón; cada pestaña acomoda sus campos para que no queden renglones a medias. */
 [data-seccion-ficha] .employee-fields {
-  --employee-fields-gap: 1.5rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   column-gap: 1.5rem;
   row-gap: 1.25rem;
+  align-items: start;
 }
+[data-seccion-ficha] .employee-fields > * { grid-column: auto; }
+/* Campos personalizados agrupados (CamposEmpleado con agrupar) dentro de la grilla: su propia grilla, a lo ancho. */
+[data-seccion-ficha] .employee-fields > .employee-fields { grid-column: 1 / -1; }
 @container (min-width: 42rem) {
-  [data-seccion-ficha] .employee-fields { --employee-fields-columns: 3; }
-  [data-seccion-ficha] .employee-fields > [class~="sm:col-span-2"] { flex-basis: calc((100% - 3rem) / 3 * 2 + 1.5rem); }
+  [data-seccion-ficha] .employee-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  [data-seccion-ficha] .employee-fields > [class~="sm:col-span-2"] { grid-column: span 2 / span 2; }
+  [data-seccion-ficha] .employee-fields > :is([class~="sm:col-span-3"], [class~="col-span-full"]) { grid-column: 1 / -1; }
 }
-@container (min-width: 64rem) {
-  [data-seccion-ficha] .employee-fields:not(.employee-fields-three) { --employee-fields-columns: 4; }
-  [data-seccion-ficha] .employee-fields:not(.employee-fields-three) > [class~="sm:col-span-2"] { flex-basis: calc((100% - 4.5rem) / 4 * 2 + 1.5rem); }
+
+/* (01/12/2026, homologación de formularios) «Rostro, firma y PIN» (TabReconocimiento): sin la columna de firma (vacía en
+   el alta), documento y reconocimiento van lado a lado en 2 columnas parejas, sin un renglón a medias. */
+[data-reconocimiento-columnas]:has(> [data-columna="firma"]:empty) > [data-columna="reconocimiento"] { grid-column: auto; }
+@container (min-width: 42rem) {
+  [data-reconocimiento-columnas]:has(> [data-columna="firma"]:empty) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* (01/12/2026, homologación de formularios, parte 3) Dentro del formulario, «Rostro, firma y PIN» sin cajas: el marco
+   blanco de las piezas compartidas con la ficha (consentimiento pendiente, Firma y PIN, aviso del rostro ya visto) se
+   quita solo aquí; los recuadros de color de estado se quedan. En la ficha (DetalleEmpleado) no cambian. */
+[data-reconocimiento-columnas] { column-gap: 2rem; }
+[data-reconocimiento-columnas] > [data-columna] > :is(section, div[role="status"]).bg-white {
+  border-color: transparent;
+  border-radius: 0;
+  padding: 0;
 }

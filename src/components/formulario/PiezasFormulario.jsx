@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { useVarianteCampo } from "./CampoFormulario";
+import { AYUDA, CAMPO, ETIQUETA } from "./estandar";
 
 // Piezas chicas de los formularios en página (28/11/2026; docs/sistema-diseno.md). Nacieron en el contrato
 // (src/app/panel/contratos/formulario/campos.jsx, que las reexporta) y las usan también el permiso y el acta.
@@ -23,28 +23,28 @@ export function Lista({ opciones, valor, onCambio, vacio = null, ...props }) {
 }
 
 /**
- * Un dato de solo lectura (etiqueta arriba como la de un campo, valor en negritas). Con campos «en línea»
- * (<EstiloCampos variante="linea">) mide lo mismo que ellos para que el renglón quede parejo. `ayuda`: una línea gris abajo.
+ * Un dato de solo lectura (etiqueta arriba como la de un campo, valor en seminegritas). Mide lo mismo que un campo (36 px)
+ * para que el renglón quede parejo. `ayuda`: una línea abajo. (01/12/2026, estándar de editar: 13 px, etiqueta en
+ * negritas slate-900 y valor slate-900, como Campo de la ficha.)
  */
 export function Dato({ etiqueta, ayuda = null, className = "", children, ...props }) {
-  const linea = useVarianteCampo() === "linea";
   return (
-    <div className={cn("flex min-w-0 flex-col", linea ? "gap-1" : "gap-2", className)} {...props}>
-      <span className="text-etiqueta font-semibold text-texto-apagado">{etiqueta}</span>
-      <span className={cn("flex items-center break-words font-bold text-texto", linea ? "min-h-campo-linea" : "min-h-campo")}>{children}</span>
-      {ayuda ? <span data-chico className="text-ayuda text-texto-secundario">{ayuda}</span> : null}
+    <div className={cn(CAMPO, className)} {...props}>
+      <span className={ETIQUETA}>{etiqueta}</span>
+      <span className="flex min-h-9 items-center break-words text-[13px] text-slate-900">{children}</span>
+      {ayuda ? <span data-chico className={AYUDA}>{ayuda}</span> : null}
     </div>
   );
 }
 
-// Explicación: recuadro gris claro (como el resumen del mockup), sin color decorativo. Aviso y error: colores de estado.
+// Explicación: recuadro gris claro, sin color decorativo. Aviso y error: colores de estado (los de AvisoFicha).
 const TONO_NOTA = {
-  info: "border border-borde bg-fondo-pagina text-texto",
-  aviso: "bg-estado-aviso text-estado-aviso-texto",
-  error: "bg-estado-error text-estado-error-texto",
+  info: "border-slate-200 bg-slate-50 text-slate-700",
+  aviso: "border-amber-200 bg-amber-50 text-amber-900",
+  error: "border-red-200 bg-red-50 text-red-800",
 };
 
 /** Nota: explicación (gris claro), aviso (ámbar) o error (rojo). */
 export function Nota({ tono = "info", className = "", children, ...props }) {
-  return <p className={cn("m-0 rounded-boton px-4 py-3 text-cuerpo", TONO_NOTA[tono] ?? TONO_NOTA.info, className)} {...props}>{children}</p>;
+  return <p className={cn("m-0 rounded-xl border px-4 py-2.5 text-[13px]", TONO_NOTA[tono] ?? TONO_NOTA.info, className)} {...props}>{children}</p>;
 }

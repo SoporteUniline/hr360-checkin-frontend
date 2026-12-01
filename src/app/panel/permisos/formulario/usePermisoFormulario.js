@@ -24,6 +24,7 @@ import { tipoHorasDe } from "@/lib/asistencia/tiposGoce.mjs";
 import { aplicado, camposSolicitud, claseDe, faltaPar, parDesdeSolicitud, parVacio } from "@/lib/asistencia/quePasoMotivo.mjs";
 import { fotoPermiso, ordenarErrores } from "@/lib/permisos/paginaPermiso.mjs";
 import { idCreado } from "@/lib/permisos/detallePermiso.mjs";
+import { ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
 import { datosPermisoHoras, erroresPermisoHoras } from "../CamposPermisoHoras";
 
 const esPorHoras = (item) => item?.modalidad === "horas";
@@ -113,14 +114,14 @@ export default function usePermisoFormulario({ editItem = null, idEmpresa = "all
           `/checador/empleados/activos?empresa=${idEmpresaSeleccionada}&page=1&limit=1000`,
         );
         const list = Array.isArray(respuesta?.data) ? respuesta.data : [];
-        const mapped = list.map((e) => ({
+        const mapped = ordenarEmpleados(list.map((e) => ({
           id: String(e.id_empleado),
           nombre: [e.nombre, e.apellido_paterno, e.apellido_materno]
             .filter(Boolean)
             .join(" "),
           dias_trabajo: e.dias_trabajo || "",
           puesto: e.puesto || e.nombre_puesto || "",
-        }));
+        })), (e) => e.nombre); // A→Z en la lista «Persona»
         setEmpleados(mapped);
         // Prefill: en edición, la persona del permiso; al crear, la de ?empleado= si es de esta empresa.
         if (isEdit && editItem?.id_empleado) {

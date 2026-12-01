@@ -12,7 +12,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -21,7 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -32,19 +31,15 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import TablePagination from "@/components/TablePagination";
 import useAguinaldosData from "@/hooks/useAguinaldosData";
 import { aguinaldosApi } from "@/lib/aguinaldosApi";
 import {
   AlertTriangle,
   Calculator,
   Download,
-  Eye,
-  Pencil,
   Plus,
   Save,
   Search,
-  Trash2,
 } from "lucide-react";
 import dayjs from "dayjs";
 import { NOTA_BRUTO, corteAguinaldoPorOmision, formulaAguinaldo } from "@/lib/calculos/calculosLft.mjs";
@@ -68,7 +63,26 @@ import HeaderMultiFilter from "@/components/tabla/HeaderMultiFilter";
 import ActiveFilterChips from "@/components/tabla/ActiveFilterChips";
 import { Combobox } from "@/components/Combobox";
 import useUnidadesNegocio from "@/hooks/useUnidadesNegocio";
-import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
+import BarraTabla from "@/components/tabla/estandar/BarraTabla";
+import { Pestanas } from "@/components/tabla/estandar/Segmentado";
+import { AccionesFila, BotonTexto } from "@/components/tabla/estandar/Acciones";
+import {
+  BUSCADOR, BUSCADOR_ICONO, CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA, FILA_CLIC, FILA_ENCABEZADO, FILA_FILTROS,
+  SIN_DATOS, TARJETA_TABLA, TH, TH_ACCIONES, TH_NOMBRE, VACIO, etiqueta,
+} from "@/components/tabla/estandar/estilos";
+import { CLASE_CONTROL, EncabezadoPagina, Nota } from "@/components/formulario";
+import { AvisoFicha, FranjaDatos, SeccionFicha } from "@/components/ficha/estandar/Ficha";
+import { compararNombres, ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
+
+// Tono de etiqueta del estado de un cálculo guardado (estándar de listas).
+const TONO_ESTADO_CALCULO = { Pagado: "exito", Cancelado: "error", Pendiente: "aviso" };
+// Calculadora (propuesta de homologación, 01/12/2026): etiqueta 13 px slate-500, ayuda 12.5 px y los campos chicos
+// dentro de la tabla de selección (32 px, 13 px, cifras tabulares a la derecha).
+const ETIQUETA_AGU = "text-[13px] text-slate-500";
+const AYUDA_AGU = "m-0 text-[12.5px] text-slate-500";
+// Recuadro de las tablas de la calculadora (sin sombra: ya van dentro de la hoja).
+const CAJA_TABLA = "overflow-hidden rounded-xl border border-slate-200 bg-white";
+const CONTROL_CELDA = "ml-auto h-8 w-24 rounded-lg border-slate-200 px-2 text-right text-[13px] tabular-nums";
 
 export default function PageAguinaldos() {
   const { dataUser } = useAuth();
@@ -159,7 +173,7 @@ export default function PageAguinaldos() {
     [filterOptionsRows, calculos],
   );
   const uniqueOptions = (values) =>
-    [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    [...new Set(values.filter(Boolean))].sort(compararNombres); // A→Z (español, sin acentos ni mayúsculas)
   const idOptions = useMemo(
     () => uniqueOptions(sourceRows.map((c) => String(c.id_calculo || ""))),
     [sourceRows],
@@ -363,7 +377,7 @@ export default function PageAguinaldos() {
         q: "",
         limit: 1000,
       });
-      setEmpleadosCargados(resp?.data || []);
+      setEmpleadosCargados(ordenarEmpleados(resp?.data || [], (e) => e.nombre_completo)); // A→Z por nombre_completo
     } catch (error) {
       console.error("Error al cargar empleados:", error);
     }
@@ -1662,49 +1676,47 @@ export default function PageAguinaldos() {
   };
 
   return (
-    <div className={`${styles.aguTheme} space-y-6`}>
-      {/* Encabezado compacto homologado (Adamia) */}
-      <div>
-        <EncabezadoPagina
-          icono={Calculator}
-          titulo="Aguinaldos"
-          subtitulo="Calcula, guarda y consulta los aguinaldos del personal."
-        />
-      </div>
+    <div className={`${styles.aguTheme} space-y-5`} data-vista="lista-aguinaldos" data-estilo="adamia">
+      {/* ESTÁNDAR DE LISTAS ADAMIA (01/12/2026, docs/estandar-listas.md): EncabezadoPagina con las pestañas
+          Guardados / Calculadora (antes TabsList) y «Nuevo cálculo»; la lista de guardados en TARJETA_TABLA con
+          BarraTabla arriba (antes TablePagination abajo) y AccionesFila fija a la derecha. */}
+      <EncabezadoPagina
+        titulo="Aguinaldos"
+        descripcion="Calcula, guarda y consulta los aguinaldos del personal."
+        acciones={(
+          <>
+            <Pestanas
+              opciones={[{ id: "tabla", texto: "Guardados" }, { id: "calculadora", texto: "Calculadora" }]}
+              valor={tab}
+              onElegir={setTab}
+              etiqueta="Vistas de aguinaldos"
+            />
+            {tab === "tabla" ? (
+              <Button
+                onClick={() => {
+                  resetFormulario();
+                  setTab("calculadora");
+                }}
+                className="rounded-xl"
+                data-accion="nuevo-calculo"
+              >
+                <Plus aria-hidden="true" /> Nuevo cálculo
+              </Button>
+            ) : null}
+          </>
+        )}
+      />
 
-      {/* Tabs */}
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList className="grid w-full grid-cols-2 bg-gray-100 rounded-lg p-1">
-          <TabsTrigger
-            value="tabla"
-            className="flex items-center gap-2 px-4 py-2 data-[state=active]:bg-white data-[state=active]:text-[#2563EB] data-[state=active]:shadow-sm data-[state=active]:font-semibold rounded-md transition-all"
-          >
-            <Eye className="h-4 w-4" /> Guardados
-          </TabsTrigger>
-          <TabsTrigger
-            value="calculadora"
-            className="flex items-center gap-2 px-4 py-2 data-[state=active]:bg-white data-[state=active]:text-[#2563EB] data-[state=active]:shadow-sm data-[state=active]:font-semibold rounded-md transition-all"
-          >
-            <Calculator className="h-4 w-4" /> Calculadora
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent value="tabla" className="space-y-3 mt-3">
-          <div className="flex items-center justify-between">
-            <div className="text-sm text-muted-foreground">
-              Resultados: {total}
-            </div>
-            <Button
-              onClick={() => {
-                resetFormulario();
-                setTab("calculadora");
-              }}
-              className="bg-[#2563EB] hover:bg-[#1d4ed8] text-white shadow-sm"
-            >
-              <Plus className="h-4 w-4 mr-2" /> Nuevo Cálculo
-            </Button>
-          </div>
-
-          <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <TabsContent value="tabla" className="mt-0">
+          <section className={TARJETA_TABLA} aria-label="Cálculos de aguinaldo guardados" data-tabla-aguinaldos>
+            <BarraTabla
+              page={page}
+              limit={limit}
+              total={headerFilterMeta.active ? headerFilterMeta.total : total}
+              onPageChange={setPage}
+              onLimitChange={setLimit}
+            />
             <ActiveFilterChips
               groups={[
                 {
@@ -1734,11 +1746,11 @@ export default function PageAguinaldos() {
               ]}
               onClearAll={clearAllHeaderFilters}
             />
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-gray-50 border-b">
-                  <tr>
-                    <th className="text-left px-3 py-2 text-xs font-semibold uppercase text-gray-700">
+            <div className={DESPLAZA_TABLA}>
+              <table className="w-full border-collapse" data-tabla-aguinaldos-estandar>
+                <thead>
+                  <tr className={FILA_ENCABEZADO}>
+                    <th scope="col" className={TH_NOMBRE}>
                       <HeaderMultiFilter
                         selected={idSeleccionado}
                         onChange={setIdSeleccionado}
@@ -1747,7 +1759,7 @@ export default function PageAguinaldos() {
                       />
                     </th>
                     {!mostrarEmpresa && (
-                      <th className="text-left px-3 py-2 text-xs font-semibold uppercase text-gray-700">
+                      <th scope="col" className={TH}>
                         <HeaderMultiFilter
                           selected={empresaSeleccionada}
                           onChange={setEmpresaSeleccionada}
@@ -1756,7 +1768,7 @@ export default function PageAguinaldos() {
                         />
                       </th>
                     )}
-                    <th className="text-left px-3 py-2 text-xs font-semibold uppercase text-gray-700">
+                    <th scope="col" className={TH}>
                       <HeaderMultiFilter
                         selected={anioSeleccionado}
                         onChange={setAnioSeleccionado}
@@ -1764,19 +1776,11 @@ export default function PageAguinaldos() {
                         placeholder="Año"
                       />
                     </th>
-                    <th className="text-left px-3 py-2 text-xs font-semibold uppercase text-gray-700">
-                      Fecha cálculo
-                    </th>
-                    <th className="text-left px-3 py-2 text-xs font-semibold uppercase text-gray-700">
-                      Fecha corte
-                    </th>
-                    <th className="text-left px-3 py-2 text-xs font-semibold uppercase text-gray-700">
-                      Empleados
-                    </th>
-                    <th className="text-left px-3 py-2 text-xs font-semibold uppercase text-gray-700">
-                      Total
-                    </th>
-                    <th className="text-left px-3 py-2 text-xs font-semibold uppercase text-gray-700">
+                    <th scope="col" className={TH}>Fecha cálculo</th>
+                    <th scope="col" className={TH}>Fecha corte</th>
+                    <th scope="col" className={`${TH} text-right`}>Empleados</th>
+                    <th scope="col" className={`${TH} text-right`}>Total</th>
+                    <th scope="col" className={TH}>
                       <HeaderMultiFilter
                         selected={estadoSeleccionado}
                         onChange={setEstadoSeleccionado}
@@ -1784,91 +1788,50 @@ export default function PageAguinaldos() {
                         placeholder="Estado"
                       />
                     </th>
-                    <th className="text-left px-3 py-2 text-xs font-semibold uppercase text-gray-700">
-                      Acciones
-                    </th>
+                    <th scope="col" className={TH_ACCIONES}><span className="sr-only">Acciones</span></th>
                   </tr>
                 </thead>
                 <tbody>
-                  {(displayedRows || []).map((calc) => {
-                    const estClass =
-                      calc.estado === "Pagado"
-                        ? "bg-green-100 text-green-800"
-                        : calc.estado === "Cancelado"
-                          ? "bg-red-100 text-red-800"
-                          : "bg-yellow-100 text-yellow-800";
-                    return (
-                      <tr
-                        key={calc.id_calculo}
-                        className="border-b border-gray-100 hover:bg-gray-50"
-                      >
-                        <td className="px-3 py-2 font-semibold">
-                          #{calc.id_calculo}
-                        </td>
-                        {!mostrarEmpresa && (
-                          <td className="px-3 py-2">{calc?.nombre_empresa}</td>
+                  {(displayedRows || []).map((calc) => (
+                    <tr
+                      key={calc.id_calculo}
+                      data-calculo={calc.id_calculo}
+                      className={FILA_CLIC}
+                      onClick={() => setViewRow(calc)}
+                    >
+                      <td className={CELDA_NOMBRE}>#{calc.id_calculo}</td>
+                      {!mostrarEmpresa && (
+                        <td>{calc?.nombre_empresa || <span className={VACIO}>—</span>}</td>
+                      )}
+                      <td>{calc.año_fiscal}</td>
+                      <td>{dayjs(calc.fecha_calculo).format("DD/MM/YYYY")}</td>
+                      <td>{dayjs(calc.fecha_corte).format("DD/MM/YYYY")}</td>
+                      <td className="text-right">{calc.total_empleados}</td>
+                      <td className="text-right font-semibold text-slate-800">
+                        $
+                        {Number(calc.total_general || 0).toLocaleString(
+                          "es-MX",
+                          { minimumFractionDigits: 2 },
                         )}
-                        <td className="px-3 py-2">{calc.año_fiscal}</td>
-                        <td className="px-3 py-2">
-                          {dayjs(calc.fecha_calculo).format("DD/MM/YYYY")}
-                        </td>
-                        <td className="px-3 py-2">
-                          {dayjs(calc.fecha_corte).format("DD/MM/YYYY")}
-                        </td>
-                        <td className="px-3 py-2">
-                          {calc.total_empleados} empleados
-                        </td>
-                        <td className="px-3 py-2 font-bold">
-                          $
-                          {Number(calc.total_general || 0).toLocaleString(
-                            "es-MX",
-                            { minimumFractionDigits: 2 },
-                          )}
-                        </td>
-                        <td className="px-3 py-2">
-                          <span
-                            className={`${styles.tag} ${
-                              styles[
-                                "tag-" +
-                                  (calc.estado?.toLowerCase() || "pendiente")
-                              ]
-                            }`}
-                          >
-                            {calc.estado || "Pendiente"}
-                          </span>
-                        </td>
-                        <td className="px-3 py-2">
-                          <div className="flex items-center gap-2">
-                            {/* Orden estándar ADAMIA: Editar (azul) -> Ver (verde) -> Eliminar (rojo) */}
-                            <button
-                              onClick={() => abrirDialogEstado(calc)}
-                              className="p-2 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors"
-                              title="Editar"
-                            >
-                              <Pencil className="h-4 w-4 text-[#2563EB]" />
-                            </button>
-                            <button
-                              onClick={() => setViewRow(calc)}
-                              className="p-2 bg-green-50 rounded-lg hover:bg-green-100 transition-colors"
-                              title="Ver"
-                            >
-                              <Eye className="h-4 w-4 text-green-600" />
-                            </button>
-                            <button
-                              onClick={() => eliminarCalculo(calc)}
-                              className="p-2 bg-red-50 rounded-lg hover:bg-red-100 transition-colors"
-                              title="Eliminar"
-                            >
-                              <Trash2 className="h-4 w-4 text-red-600" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                      </td>
+                      <td>
+                        <span className={etiqueta(TONO_ESTADO_CALCULO[calc.estado] || "aviso")} data-estado-calculo={calc.estado || "Pendiente"}>
+                          {calc.estado || "Pendiente"}
+                        </span>
+                      </td>
+                      <td className={CELDA_ACCIONES}>
+                        {/* Ver (detalle), Editar (cambiar estado) y Eliminar: los mismos de siempre. */}
+                        <AccionesFila acciones={[
+                          { accion: "ver", onClick: () => setViewRow(calc) },
+                          { accion: "editar", etiqueta: "Editar", onClick: () => abrirDialogEstado(calc) },
+                          { accion: "eliminar", onClick: () => eliminarCalculo(calc) },
+                        ]} />
+                      </td>
+                    </tr>
+                  ))}
                   {(!displayedRows || displayedRows.length === 0) && (
                     <tr>
-                      <td className="p-6 text-center text-gray-500" colSpan={9}>
+                      <td className={SIN_DATOS} colSpan={9}>
                         No hay cálculos de aguinaldos guardados
                       </td>
                     </tr>
@@ -1876,18 +1839,18 @@ export default function PageAguinaldos() {
                 </tbody>
               </table>
             </div>
-          </div>
-
-          <TablePagination
-            page={page}
-            limit={limit}
-            total={headerFilterMeta.active ? headerFilterMeta.total : total}
-            onPageChange={setPage}
-            onLimitChange={setLimit}
-          />
+          </section>
         </TabsContent>
 
-        <TabsContent value="calculadora" className="space-y-4 mt-3">
+        <TabsContent value="calculadora" className="mt-0">
+          {/* PROPUESTA DE HOMOLOGACIÓN (01/12/2026; docs/estandar-editar.md y docs/estandar-fichas.md). Antes: tarjetas
+              (Card) con títulos grandes, campos de 38 px con etiquetas de 11 px, tres tarjetas de cifras y un total de
+              32 px, y dos tablas con estilos propios. Ahora: hoja blanca de orilla a orilla con secciones planas
+              (SeccionFicha, título 15 px), etiquetas y valores de 13 px, campos de 36 px, avisos en Nota/AvisoFicha,
+              cifras en FranjaDatos (el total general destacado una vez), tablas con TH/FILA/etiqueta() y la barra de
+              acciones pegada abajo con BotonTexto (Calcular · Descargar PDF · Guardar). Mismos datos, mismos cálculos y
+              las mismas funciones (calcularAguinaldos, guardarCalculo, PDF individual y masivo). */}
+          <div className="-mx-5 space-y-5 bg-white px-4 pt-5 text-[13px] text-slate-700 lg:px-10" data-calculadora-aguinaldo>
           {/* Loader */}
           {loading && (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
@@ -1903,36 +1866,27 @@ export default function PageAguinaldos() {
             </div>
           )}
 
-          {/* Mensaje de éxito */}
+          {/* Mensaje de éxito / aviso / error (mismo texto de siempre) */}
           {!!alertMsg && (
-            <div
-              className={
-                alertMsg.includes("✅")
-                  ? styles.infoSuccess
-                  : alertMsg.includes("⚠️")
-                    ? styles.infoWarning
-                    : styles.infoDanger
-              }
-            >
-              {alertMsg}
-            </div>
+            alertMsg.includes("✅") ? (
+              <div role="status" className="rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-[13px] text-green-900">
+                {alertMsg}
+              </div>
+            ) : (
+              <AvisoFicha tono={alertMsg.includes("⚠️") ? "aviso" : "error"}>{alertMsg}</AvisoFicha>
+            )
           )}
 
           {/* Configuración */}
-          <Card className="agu-card rounded-xl border-gray-100 bg-white">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Calculator className="h-5 w-5" /> Configuración del Cálculo
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-                <div className="space-y-2">
-                  <label className="block text-[11px] font-semibold text-gray-500">
+          <SeccionFicha primera titulo="Configuración del Cálculo">
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 gap-x-5 gap-y-4 md:grid-cols-2 xl:grid-cols-4">
+                <div className="flex min-w-0 flex-col gap-1.5">
+                  <span className={ETIQUETA_AGU}>
                     Unidad de negocio
-                  </label>
+                  </span>
 
-                  <div className="[&_button]:h-[38px] [&_button]:w-full [&_button]:rounded-md [&_button]:border-gray-200 [&_button]:text-[13px] [&_button]:font-medium">
+                  <div className="[&_button]:h-9 [&_button]:w-full [&_button]:rounded-xl [&_button]:border-slate-200 [&_button]:text-[13px] [&_button]:font-normal">
                     <Combobox
                       options={unidadOptions}
                       value={unidadCalculo}
@@ -1946,13 +1900,14 @@ export default function PageAguinaldos() {
                     />
                   </div>
                 </div>
-                <div className="space-y-2">
-                  <label className="block text-[11px] font-semibold text-gray-500">
-                    Fecha de corte *
+                <div className="flex min-w-0 flex-col gap-1.5">
+                  <label htmlFor="agu-fecha-corte" className={ETIQUETA_AGU}>
+                    Fecha de corte <span className="text-red-600">*</span>
                   </label>
                   <Input
+                    id="agu-fecha-corte"
                     type="date"
-                    className="h-[38px] rounded-md border-gray-200 text-[13px]"
+                    className={CLASE_CONTROL}
                     value={fechaCorte}
                     onChange={async (e) => {
                       const nuevaFecha = e.target.value;
@@ -1972,17 +1927,18 @@ export default function PageAguinaldos() {
                       }
                     }}
                   />
-                  <small className="text-muted-foreground">
+                  <small data-chico className={AYUDA_AGU}>
                     Para el aguinaldo anual deja el 31 de diciembre. Con una
                     fecha anterior se paga proporcional a los días trabajados
                     hasta esa fecha (art. 87). El año fiscal se actualiza solo.
                   </small>
                 </div>
-                <div className="space-y-2">
-                  <label className="block text-[11px] font-semibold text-gray-500">
-                    Año fiscal *
+                <div className="flex min-w-0 flex-col gap-1.5">
+                  <label htmlFor="agu-anio-fiscal" className={ETIQUETA_AGU}>
+                    Año fiscal <span className="text-red-600">*</span>
                   </label>
                   <Input
+                    id="agu-anio-fiscal"
                     type="number"
                     min="2020"
                     max="2030"
@@ -1990,19 +1946,20 @@ export default function PageAguinaldos() {
                     onChange={(e) => setAñoFiscalCalculo(e.target.value)}
                     placeholder="2025"
                     readOnly
-                    className="h-[38px] rounded-md border-gray-200 bg-gray-50 text-[13px] cursor-not-allowed"
+                    className={`${CLASE_CONTROL} cursor-not-allowed bg-slate-50 text-slate-600 tabular-nums`}
                   />
-                  <small className="text-muted-foreground">
+                  <small data-chico className={AYUDA_AGU}>
                     Año fiscal del aguinaldo (se actualiza automáticamente según
                     la fecha de corte)
                   </small>
                 </div>
-                <div className="space-y-2">
-                  <label className="block text-[11px] font-semibold text-gray-500">
+                <div className="flex min-w-0 flex-col gap-1.5">
+                  <label htmlFor="agu-observaciones" className={ETIQUETA_AGU}>
                     Observaciones
                   </label>
                   <Input
-                    className="h-[38px] rounded-md border-gray-200 text-[13px]"
+                    id="agu-observaciones"
+                    className={CLASE_CONTROL}
                     value={observaciones}
                     onChange={(e) => setObservaciones(e.target.value)}
                     placeholder="Ej: Aguinaldo 2025 - Pago anticipado diciembre"
@@ -2010,452 +1967,436 @@ export default function PageAguinaldos() {
                 </div>
               </div>
 
-              <div className={styles.infoInfo}>
+              <Nota>
                 <strong>INFORMACIÓN LEGAL:</strong> Según el Artículo 87 de la
                 LFT, el aguinaldo mínimo es de 15 días de salario por año
                 trabajado. Si el empleado laboró menos de un año, se calcula
                 proporcional.
-              </div>
-              <div className="rounded-md border-l-4 border-red-500 bg-red-50 p-3">
-                <div className="text-sm font-semibold mb-1 text-red-800">
-                  Días no trabajados
-                </div>
-                <div className="text-xs text-red-800">
-                  Los días no trabajados se consultan{" "}
-                  <strong>automáticamente</strong> desde la tabla{" "}
-                  <code>asistencias</code> (donde <code>asistencia = 0</code> o{" "}
-                  <code>NULL</code>) en el rango del año fiscal hasta la fecha
-                  de corte seleccionada. Estos días{" "}
-                  <strong>reducen el cálculo proporcional</strong> de aguinaldo.
-                  <br />
-                  <strong>Fórmula:</strong> Días trabajados netos = Días
-                  trabajados brutos - Días no trabajados
-                  <br />
-                  <strong>Nota:</strong> Los valores se actualizan
-                  automáticamente al cambiar la fecha de corte, el año fiscal o
-                  al seleccionar empleados.
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+              </Nota>
+              <AvisoFicha>
+                <strong className="font-semibold">Días no trabajados.</strong>{" "}
+                Los días no trabajados se consultan{" "}
+                <strong>automáticamente</strong> desde la tabla{" "}
+                <code>asistencias</code> (donde <code>asistencia = 0</code> o{" "}
+                <code>NULL</code>) en el rango del año fiscal hasta la fecha
+                de corte seleccionada. Estos días{" "}
+                <strong>reducen el cálculo proporcional</strong> de aguinaldo.
+                <br />
+                <strong>Fórmula:</strong> Días trabajados netos = Días
+                trabajados brutos - Días no trabajados
+                <br />
+                <strong>Nota:</strong> Los valores se actualizan
+                automáticamente al cambiar la fecha de corte, el año fiscal o
+                al seleccionar empleados.
+              </AvisoFicha>
+            </div>
+          </SeccionFicha>
 
           {/* Selección de empleados */}
           {empleadosCargados.length > 0 && (
-            <Card className="agu-card rounded-xl border-gray-100 bg-white">
-              <CardHeader>
-                <CardTitle>Selección de empleados</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {/* Buscador de empleados */}
-                <div className="space-y-2">
-                  <label className="block text-[11px] font-semibold text-gray-500">
-                    Buscar empleado
-                  </label>
-                  <div className="relative">
-                    <Search className="h-4 w-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <SeccionFicha titulo="Selección de empleados">
+              <div className="space-y-3">
+                {/* Buscador de empleados + seleccionar todos (fila de filtros del estándar) */}
+                <div className={FILA_FILTROS}>
+                  <label className={BUSCADOR}>
+                    <span className="sr-only">Buscar empleado</span>
+                    <Search aria-hidden="true" className={BUSCADOR_ICONO} />
                     <Input
-                      className="h-[38px] rounded-md border-gray-200 pl-9 text-[13px]"
+                      className={`${CLASE_CONTROL} pl-9`}
                       placeholder="Buscar por nombre, puesto o departamento..."
                       value={busquedaEmpleados}
                       onChange={(e) => setBusquedaEmpleados(e.target.value)}
                     />
-                  </div>
+                  </label>
                   {busquedaEmpleados && (
-                    <div className="text-xs text-muted-foreground">
+                    <span className="text-[13px] text-slate-500">
                       Mostrando {empleadosFiltrados.length} de{" "}
                       {empleadosCargados.length} empleados
-                    </div>
+                    </span>
                   )}
-                </div>
-
-                <div className="flex items-center justify-between p-3 bg-gray-50 rounded-md border border-gray-200">
-                  <label className="flex items-center gap-2 cursor-pointer">
+                  <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-[13px] font-semibold text-slate-700 hover:bg-slate-50">
                     <input
                       type="checkbox"
                       checked={selectAll}
                       onChange={toggleSelectAll}
-                      className="w-4 h-4"
+                      className="h-4 w-4 accent-[#2563eb]"
                     />
-                    <strong>Seleccionar / Deseleccionar Todos</strong>
+                    Seleccionar / Deseleccionar Todos
                   </label>
-                  <span className="font-semibold text-blue-600">
+                  <span className="ml-auto text-[13px] font-semibold text-[#2563eb]">
                     {empleadosSeleccionados.length} empleados seleccionados
                   </span>
                 </div>
 
-                <div className="overflow-x-auto rounded-md border border-gray-200 max-h-96 overflow-y-auto">
-                  <table className="w-full text-sm">
-                    <thead className="bg-gray-50 sticky top-0">
-                      <tr>
-                        <th className="text-left p-2 w-12">
-                          <input
-                            type="checkbox"
-                            checked={selectAll}
-                            onChange={toggleSelectAll}
-                            className="w-4 h-4"
-                          />
-                        </th>
-                        <th className="text-left p-2">Empleado</th>
-                        <th className="text-left p-2">Puesto</th>
-                        <th className="text-left p-2">F. ingreso</th>
-                        <th className="text-left p-2">Salario diario</th>
-                        <th className="text-left p-2">Días aguinaldo</th>
-                        <th className="text-left p-2">
-                          Días NO Trabajados
-                          <small className="block text-xs font-normal text-red-600">
-                            (Reducen proporcionales)
-                          </small>
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {empleadosFiltrados.map((emp) => {
-                        const seleccionado = empleadosSeleccionados.find(
-                          (e) => e.id === emp.id,
-                        );
-                        const empData = seleccionado || emp;
-                        return (
-                          <tr key={emp.id} className="border-t">
-                            <td className="p-2">
-                              <input
-                                type="checkbox"
-                                checked={!!seleccionado}
-                                onChange={() => toggleEmpleado(emp)}
-                                className="w-4 h-4"
-                              />
-                            </td>
-                            <td className="p-2">
-                              <strong>{emp.nombre_completo}</strong>
-                            </td>
-                            <td className="p-2">
-                              {emp.puesto || "Sin puesto"}
-                            </td>
-                            <td className="p-2">
-                              {dayjs(emp.fecha_ingreso).format("DD/MM/YYYY")}
-                            </td>
-                            <td className="p-2">
-                              <Input
-                                type="number"
-                                step="0.01"
-                                className="w-24 h-8 text-xs"
-                                value={
-                                  empData.salario_diario ||
-                                  emp.salario_diario ||
-                                  0
-                                }
-                                onChange={(e) => {
-                                  if (seleccionado) {
-                                    actualizarSalario(emp.id, e.target.value);
-                                  } else {
-                                    toggleEmpleado({
-                                      ...emp,
-                                      salario_diario:
-                                        parseFloat(e.target.value) || 0,
-                                    });
+                <div className={`${CAJA_TABLA}`}>
+                  <div className={`${DESPLAZA_TABLA} max-h-96 overflow-y-auto`}>
+                    <table className="w-full border-collapse" data-tabla-seleccion-aguinaldo>
+                      <thead>
+                        <tr className={FILA_ENCABEZADO}>
+                          <th className={`${TH} w-12`}>
+                            <input
+                              type="checkbox"
+                              checked={selectAll}
+                              onChange={toggleSelectAll}
+                              aria-label="Seleccionar todos"
+                              className="h-4 w-4 accent-[#2563eb]"
+                            />
+                          </th>
+                          <th className={TH}>Empleado</th>
+                          <th className={TH}>Puesto</th>
+                          <th className={TH}>F. ingreso</th>
+                          <th className={`${TH} text-right`}>Salario diario</th>
+                          <th className={`${TH} text-right`}>Días aguinaldo</th>
+                          <th className={`${TH} text-right`}>
+                            Días NO Trabajados
+                            <small className="block text-[11.5px] font-normal text-red-600">
+                              (Reducen proporcionales)
+                            </small>
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {empleadosFiltrados.map((emp) => {
+                          const seleccionado = empleadosSeleccionados.find(
+                            (e) => e.id === emp.id,
+                          );
+                          const empData = seleccionado || emp;
+                          return (
+                            <tr key={emp.id} className={`${FILA} [&>td]:!py-1.5`}>
+                              <td>
+                                <input
+                                  type="checkbox"
+                                  checked={!!seleccionado}
+                                  onChange={() => toggleEmpleado(emp)}
+                                  aria-label={`Seleccionar a ${emp.nombre_completo}`}
+                                  className="h-4 w-4 accent-[#2563eb]"
+                                />
+                              </td>
+                              <td className="font-semibold text-slate-800">
+                                {emp.nombre_completo}
+                              </td>
+                              <td>
+                                {emp.puesto || "Sin puesto"}
+                              </td>
+                              <td>
+                                {dayjs(emp.fecha_ingreso).format("DD/MM/YYYY")}
+                              </td>
+                              <td className="text-right">
+                                <Input
+                                  type="number"
+                                  step="0.01"
+                                  className={CONTROL_CELDA}
+                                  value={
+                                    empData.salario_diario ||
+                                    emp.salario_diario ||
+                                    0
                                   }
-                                }}
-                              />
-                            </td>
-                            <td className="p-2">
-                              <Input
-                                type="number"
-                                step="1"
-                                min="15"
-                                className="w-20 h-8 text-xs"
-                                value={
-                                  empData.dias_aguinaldo ||
-                                  emp.aguinaldo_dias ||
-                                  15
-                                }
-                                onChange={(e) => {
-                                  if (seleccionado) {
-                                    actualizarDiasAguinaldo(
-                                      emp.id,
-                                      e.target.value,
-                                    );
-                                  } else {
-                                    toggleEmpleado({
-                                      ...emp,
-                                      dias_aguinaldo:
-                                        parseFloat(e.target.value) || 15,
-                                    });
+                                  onChange={(e) => {
+                                    if (seleccionado) {
+                                      actualizarSalario(emp.id, e.target.value);
+                                    } else {
+                                      toggleEmpleado({
+                                        ...emp,
+                                        salario_diario:
+                                          parseFloat(e.target.value) || 0,
+                                      });
+                                    }
+                                  }}
+                                />
+                              </td>
+                              <td className="text-right">
+                                <Input
+                                  type="number"
+                                  step="1"
+                                  min="15"
+                                  className={`${CONTROL_CELDA} w-20`}
+                                  value={
+                                    empData.dias_aguinaldo ||
+                                    emp.aguinaldo_dias ||
+                                    15
                                   }
-                                }}
-                              />
-                            </td>
-                            <td className="p-2">
-                              <Input
-                                type="number"
-                                step="0.5"
-                                min="0"
-                                className="w-20 h-8 text-xs"
-                                value={empData.dias_no_trabajados || 0}
-                                onChange={(e) => {
-                                  if (seleccionado) {
-                                    actualizarDiasNoTrabajados(
-                                      emp.id,
-                                      e.target.value,
-                                    );
-                                  } else {
-                                    toggleEmpleado({
-                                      ...emp,
-                                      dias_no_trabajados:
-                                        parseFloat(e.target.value) || 0,
-                                    });
-                                  }
-                                }}
-                                title="Días donde asistencia = 0 o NULL en el rango del año fiscal. Estos días reducen el cálculo proporcional de aguinaldo."
-                              />
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
+                                  onChange={(e) => {
+                                    if (seleccionado) {
+                                      actualizarDiasAguinaldo(
+                                        emp.id,
+                                        e.target.value,
+                                      );
+                                    } else {
+                                      toggleEmpleado({
+                                        ...emp,
+                                        dias_aguinaldo:
+                                          parseFloat(e.target.value) || 15,
+                                      });
+                                    }
+                                  }}
+                                />
+                              </td>
+                              <td className="text-right">
+                                <Input
+                                  type="number"
+                                  step="0.5"
+                                  min="0"
+                                  className={`${CONTROL_CELDA} w-20`}
+                                  value={empData.dias_no_trabajados || 0}
+                                  onChange={(e) => {
+                                    if (seleccionado) {
+                                      actualizarDiasNoTrabajados(
+                                        emp.id,
+                                        e.target.value,
+                                      );
+                                    } else {
+                                      toggleEmpleado({
+                                        ...emp,
+                                        dias_no_trabajados:
+                                          parseFloat(e.target.value) || 0,
+                                      });
+                                    }
+                                  }}
+                                  title="Días donde asistencia = 0 o NULL en el rango del año fiscal. Estos días reducen el cálculo proporcional de aguinaldo."
+                                />
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
-
-                <div className="flex justify-end">
-                  <Button
-                    onClick={calcularAguinaldos}
-                    disabled={empleadosSeleccionados.length === 0}
-                    className="h-[38px] rounded-md bg-brand font-bold text-white shadow-[0_8px_20px_rgba(37,99,235,0.32)] hover:opacity-95 disabled:opacity-50"
-                  >
-                    <Calculator className="h-4 w-4 mr-2" /> Calcular
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
+              </div>
+            </SeccionFicha>
           )}
 
           {/* Resultados */}
           {resultadoCalculo && (
-            <Card className="agu-card">
-              <CardHeader>
-                <CardTitle>Resultados del cálculo</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {/* Estadísticas */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  <div className={styles.metricCard}>
-                    <div className={styles.metricLabel}>Total Empleados</div>
-                    <div className={styles.metricValue}>
-                      {resultadoCalculo.total_empleados}
-                    </div>
-                  </div>
-                  <div className={styles.metricCard}>
-                    <div className={styles.metricLabel}>
-                      Aguinaldos Completos
-                    </div>
-                    <div
-                      className={styles.metricValue}
-                      style={{ color: "var(--agu-success-dark)" }}
-                    >
-                      {
-                        resultadoCalculo.resultados.filter(
-                          (r) => !r.es_proporcional,
-                        ).length
-                      }
-                    </div>
-                  </div>
-                  <div className={styles.metricCard}>
-                    <div className={styles.metricLabel}>
-                      Aguinaldos Proporcionales
-                    </div>
-                    <div
-                      className={styles.metricValue}
-                      style={{ color: "var(--agu-warning-dark)" }}
-                    >
-                      {
-                        resultadoCalculo.resultados.filter(
-                          (r) => r.es_proporcional,
-                        ).length
-                      }
-                    </div>
-                  </div>
-                </div>
-
-                {/* Total General */}
-                <div className={styles.totalBar + " text-center"}>
-                  <div className={styles.totalLabel}>Total general a pagar</div>
-                  <div
-                    className={styles.totalAmount}
-                    style={{ fontSize: "32px" }}
-                  >
-                    $
-                    {parseFloat(resultadoCalculo.total_general).toLocaleString(
-                      "es-MX",
-                      { minimumFractionDigits: 2 },
-                    )}{" "}
-                    MXN
-                  </div>
-                </div>
+            <SeccionFicha titulo="Resultados del cálculo">
+              <div className="space-y-4">
+                {/* Cifras (antes tres tarjetas y una barra de total de 32 px): una franja compacta; el total, destacado. */}
+                <FranjaDatos
+                  data-cifras-aguinaldo
+                  datos={[
+                    { etiqueta: "Total Empleados", valor: resultadoCalculo.total_empleados, destacado: true },
+                    {
+                      etiqueta: "Aguinaldos Completos",
+                      valor: resultadoCalculo.resultados.filter((r) => !r.es_proporcional).length,
+                      destacado: true,
+                    },
+                    {
+                      etiqueta: "Aguinaldos Proporcionales",
+                      valor: resultadoCalculo.resultados.filter((r) => r.es_proporcional).length,
+                      destacado: true,
+                    },
+                    {
+                      etiqueta: "Total general a pagar",
+                      valor: (
+                        <span className="text-[24px] font-bold leading-tight tracking-tight text-slate-900" data-total-aguinaldo>
+                          $
+                          {parseFloat(resultadoCalculo.total_general).toLocaleString(
+                            "es-MX",
+                            { minimumFractionDigits: 2 },
+                          )}{" "}
+                          <span className="text-[13px] font-semibold text-slate-500">MXN</span>
+                        </span>
+                      ),
+                      destacado: true,
+                    },
+                  ]}
+                />
 
                 {/* Tabla de resultados */}
-                <div className="overflow-x-auto rounded-md border">
-                  <table className="w-full text-sm">
-                    <thead className="bg-slate-50">
-                      <tr>
-                        <th className="text-left p-2">Empleado</th>
-                        <th className="text-left p-2">Puesto</th>
-                        <th className="text-left p-2">F. Ingreso</th>
-                        <th className="text-left p-2">Años</th>
-                        <th className="text-left p-2">Faltas</th>
-                        <th className="text-left p-2">Salario</th>
-                        <th className="text-left p-2">Días Aguin.</th>
-                        <th className="text-left p-2">Tipo</th>
-                        <th className="text-left p-2">Monto</th>
-                        <th className="text-left p-2">Estado</th>
-                        <th className="text-left p-2">Acciones</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {resultadoCalculo.resultados.map((emp, idx) => {
-                        const estadoActual =
-                          estadosIndividuales[emp.id_empleado] || "Pendiente";
-                        return (
-                          <tr key={idx} className="border-t">
-                            <td className="p-2">
-                              <strong>{emp.nombre_completo}</strong>
-                            </td>
-                            <td className="p-2">
-                              {emp.puesto || "Sin puesto"}
-                            </td>
-                            <td className="p-2">
-                              {dayjs(emp.fecha_ingreso).format("DD/MM/YYYY")}
-                            </td>
-                            <td className="p-2">
-                              {parseFloat(emp.años_trabajados).toFixed(2)} años
-                            </td>
-                            <td className="p-2 text-center">
-                              {parseFloat(emp.dias_no_trabajados) > 0 ? (
-                                <span
-                                  className={`${styles.tag} ${styles["tag-pendiente"]}`}
-                                >
-                                  {parseFloat(emp.dias_no_trabajados).toFixed(
-                                    1,
+                <div className={`${CAJA_TABLA}`}>
+                  <div className={DESPLAZA_TABLA}>
+                    <table className="w-full border-collapse" data-tabla-resultados-aguinaldo>
+                      <thead>
+                        <tr className={FILA_ENCABEZADO}>
+                          <th className={TH_NOMBRE}>Empleado</th>
+                          <th className={TH}>Puesto</th>
+                          <th className={TH}>F. Ingreso</th>
+                          <th className={`${TH} text-right`}>Años</th>
+                          <th className={`${TH} text-right`}>Faltas</th>
+                          <th className={`${TH} text-right`}>Salario</th>
+                          <th className={`${TH} text-right`}>Días Aguin.</th>
+                          <th className={TH}>Tipo</th>
+                          <th className={`${TH} text-right`}>Monto</th>
+                          <th className={TH}>Estado</th>
+                          <th className={TH_ACCIONES}>Acciones</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {resultadoCalculo.resultados.map((emp, idx) => {
+                          const estadoActual =
+                            estadosIndividuales[emp.id_empleado] || "Pendiente";
+                          return (
+                            <tr key={idx} className={FILA}>
+                              <td className={CELDA_NOMBRE}>
+                                {emp.nombre_completo}
+                              </td>
+                              <td>
+                                {emp.puesto || "Sin puesto"}
+                              </td>
+                              <td>
+                                {dayjs(emp.fecha_ingreso).format("DD/MM/YYYY")}
+                              </td>
+                              <td className="text-right">
+                                {parseFloat(emp.años_trabajados).toFixed(2)} años
+                              </td>
+                              <td className="text-right">
+                                {parseFloat(emp.dias_no_trabajados) > 0 ? (
+                                  <span className={etiqueta("aviso")}>
+                                    {parseFloat(emp.dias_no_trabajados).toFixed(
+                                      1,
+                                    )}
+                                  </span>
+                                ) : (
+                                  <span className={etiqueta("exito")}>
+                                    0
+                                  </span>
+                                )}
+                              </td>
+                              <td className="text-right">
+                                $
+                                {parseFloat(emp.salario_diario).toLocaleString(
+                                  "es-MX",
+                                  { minimumFractionDigits: 2 },
+                                )}
+                              </td>
+                              <td className="text-right">
+                                {parseFloat(emp.dias_aguinaldo_calculado).toFixed(
+                                  2,
+                                )}{" "}
+                                días
+                              </td>
+                              <td>
+                                {emp.es_proporcional ? (
+                                  <span className={etiqueta("aviso")}>
+                                    Proporcional
+                                  </span>
+                                ) : (
+                                  <span className={etiqueta("exito")}>
+                                    Completo
+                                  </span>
+                                )}
+                              </td>
+                              <td className="!whitespace-normal text-right font-semibold text-slate-800">
+                                <span className="whitespace-nowrap">
+                                  $
+                                  {parseFloat(emp.monto_aguinaldo).toLocaleString(
+                                    "es-MX",
+                                    { minimumFractionDigits: 2 },
                                   )}
                                 </span>
-                              ) : (
                                 <span
-                                  className={`${styles.tag} ${styles["tag-pagado"]}`}
+                                  className="block min-w-[220px] text-[12px] font-normal text-slate-500"
+                                  data-formula
                                 >
-                                  0
+                                  {formulaAguinaldo(emp)}
                                 </span>
-                              )}
-                            </td>
-                            <td className="p-2">
-                              $
-                              {parseFloat(emp.salario_diario).toLocaleString(
-                                "es-MX",
-                                { minimumFractionDigits: 2 },
-                              )}
-                            </td>
-                            <td className="p-2">
-                              {parseFloat(emp.dias_aguinaldo_calculado).toFixed(
-                                2,
-                              )}{" "}
-                              días
-                            </td>
-                            <td className="p-2">
-                              {emp.es_proporcional ? (
-                                <span
-                                  className={`${styles.tag} ${styles["tag-pendiente"]}`}
+                              </td>
+                              <td>
+                                <Select
+                                  value={estadoActual}
+                                  onValueChange={(nuevoEstado) => {
+                                    setEstadosIndividuales((prev) => ({
+                                      ...prev,
+                                      [emp.id_empleado]: nuevoEstado,
+                                    }));
+                                  }}
                                 >
-                                  Proporcional
-                                </span>
-                              ) : (
-                                <span
-                                  className={`${styles.tag} ${styles["tag-pagado"]}`}
-                                >
-                                  Completo
-                                </span>
-                              )}
-                            </td>
-                            <td className="p-2 font-bold">
-                              $
-                              {parseFloat(emp.monto_aguinaldo).toLocaleString(
-                                "es-MX",
-                                { minimumFractionDigits: 2 },
-                              )}
-                              <span
-                                className="block min-w-[200px] text-[11px] font-normal text-gray-500"
-                                data-formula
-                              >
-                                {formulaAguinaldo(emp)}
-                              </span>
-                            </td>
-                            <td className="p-2">
-                              <Select
-                                value={estadoActual}
-                                onValueChange={(nuevoEstado) => {
-                                  setEstadosIndividuales((prev) => ({
-                                    ...prev,
-                                    [emp.id_empleado]: nuevoEstado,
-                                  }));
-                                }}
-                              >
-                                <SelectTrigger className="h-8 text-xs w-28">
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value="Pendiente">
-                                    Pendiente
-                                  </SelectItem>
-                                  <SelectItem value="Pagado">Pagado</SelectItem>
-                                  <SelectItem value="Cancelado">
-                                    Cancelado
-                                  </SelectItem>
-                                </SelectContent>
-                              </Select>
-                            </td>
-                            <td className="p-2">
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() =>
-                                  generarPDFIndividualFormatoNuevo(emp)
-                                }
-                                className="text-xs border-gray-300"
-                              >
-                                <Download className="h-4 w-4 mr-2" /> PDF
-                              </Button>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
+                                  <SelectTrigger className="h-8 w-28 rounded-lg border-slate-200 text-[13px]">
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="Pendiente">
+                                      Pendiente
+                                    </SelectItem>
+                                    <SelectItem value="Pagado">Pagado</SelectItem>
+                                    <SelectItem value="Cancelado">
+                                      Cancelado
+                                    </SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              </td>
+                              <td className={CELDA_ACCIONES}>
+                                <AccionesFila acciones={[
+                                  {
+                                    accion: "descargar",
+                                    etiqueta: "PDF del recibo",
+                                    onClick: () => generarPDFIndividualFormatoNuevo(emp),
+                                  },
+                                ]} />
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
-                <p className="text-xs text-gray-500">{NOTA_BRUTO}</p>
+                <p className="m-0 text-[12.5px] text-slate-500">{NOTA_BRUTO}</p>
                 {Array.isArray(resultadoCalculo.errores) &&
                   resultadoCalculo.errores.length > 0 && (
-                    <p role="alert" className="text-xs text-amber-700">
-                      No se calcularon {resultadoCalculo.errores.length}{" "}
-                      empleado(s): {resultadoCalculo.errores[0].error}
-                    </p>
+                    <div role="alert">
+                      <AvisoFicha>
+                        No se calcularon {resultadoCalculo.errores.length}{" "}
+                        empleado(s): {resultadoCalculo.errores[0].error}
+                      </AvisoFicha>
+                    </div>
                   )}
+              </div>
+            </SeccionFicha>
+          )}
 
-                {/* Botones de acción */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  <Button
+          {/* Barra de acciones pegada abajo (como BarraAccionesFormulario): Calcular, y con resultados Descargar PDF y
+              Guardar. Mismas funciones y mismas condiciones para habilitarse que los botones de antes. */}
+          {(empleadosCargados.length > 0 || resultadoCalculo) && (
+            <div
+              role="toolbar"
+              aria-label="Acciones del cálculo"
+              data-barra-formulario
+              className="sticky bottom-0 z-20 -mx-4 flex flex-wrap items-center gap-2 border-t border-slate-200 bg-white px-4 py-3 lg:-mx-10 lg:flex-nowrap lg:px-10"
+            >
+              <div data-chico data-aviso-barra className="w-full min-w-0 text-[12.5px] text-slate-500 lg:mr-auto lg:w-auto">
+                {empleadosSeleccionados.length === 1
+                  ? "1 empleado para calcular"
+                  : `${empleadosSeleccionados.length} empleados para calcular`}
+              </div>
+              <div className="flex w-full flex-wrap items-center justify-end gap-2 lg:w-auto lg:flex-nowrap">
+                {resultadoCalculo && (
+                  <BotonTexto
+                    variante="secundario"
+                    Icono={Download}
                     onClick={generarPDFMasivoFormatoNuevo}
                     disabled={!guardable}
-                    variant="outline"
-                    className="border-gray-300 disabled:opacity-50"
+                    data-accion="pdf-masivo"
                   >
-                    <Download className="h-4 w-4 mr-2" /> Descargar PDF
-                  </Button>
-                  <Button
+                    Descargar PDF
+                  </BotonTexto>
+                )}
+                {empleadosCargados.length > 0 && (
+                  <BotonTexto
+                    variante={resultadoCalculo ? "secundario" : "primario"}
+                    Icono={Calculator}
+                    onClick={calcularAguinaldos}
+                    disabled={empleadosSeleccionados.length === 0}
+                    data-accion="calcular"
+                  >
+                    Calcular
+                  </BotonTexto>
+                )}
+                {resultadoCalculo && (
+                  <BotonTexto
+                    variante="primario"
+                    Icono={Save}
                     onClick={guardarCalculo}
                     disabled={!guardable}
-                    className="bg-[#2563EB] hover:bg-[#1d4ed8] text-white shadow-sm disabled:opacity-50"
+                    data-accion="guardar"
                   >
-                    <Save className="h-4 w-4 mr-2" /> Guardar
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
+                    Guardar
+                  </BotonTexto>
+                )}
+              </div>
+            </div>
           )}
+          </div>
         </TabsContent>
       </Tabs>
 

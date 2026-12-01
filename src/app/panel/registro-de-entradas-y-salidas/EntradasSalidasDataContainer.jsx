@@ -3,7 +3,6 @@
 import useRelojChecadorData from "@/hooks/useRelojChecador";
 import useEntradaSalida from "@/hooks/useEntradaSalida";
 import EntradasSalidasTable from "./EntradasSalidasTable";
-import TablePagination from "@/components/TablePagination";
 import LoadingTable from "@/components/LoadingTable";
 import ErrorPage from "@/components/ErrorPage";
 import { useEffect, useRef, useState } from "react";
@@ -223,23 +222,15 @@ export default function EntradasSalidasDataContainer({
           onResetFilters={onResetFilters}
           agrupar={agrupar}
           visibleColumns={visibleColumns}
+          // (01/12/2026) La paginación va arriba, en la BarraTabla de la tabla (estándar de listas); el total es el mismo
+          // que usaba la paginación de abajo, y sigue visible aunque una página venga vacía para poder regresar.
+          total={
+            headerFilterMeta.active
+              ? headerFilterMeta.total
+              : effectiveData?.total || 0
+          }
+          onLimitChange={onLimitChange}
         />
-        {/* IMPORTANTE (UX):
-            Aunque una página venga vacía por cambios de filtros o desajustes temporales,
-            dejamos la paginación visible si el backend reporta total > 0, para poder regresar. */}
-        {(effectiveData?.total || 0) > 0 && (
-          <TablePagination
-            page={page}
-            limit={limit}
-            total={
-              headerFilterMeta.active
-                ? headerFilterMeta.total
-                : effectiveData?.total || 0
-            }
-            onPageChange={setPage}
-            onLimitChange={onLimitChange}
-          />
-        )}
       </>
     ),
     data: {

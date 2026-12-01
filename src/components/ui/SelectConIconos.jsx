@@ -16,6 +16,9 @@
 // variante «linea» (28/11/2026, estilo ADAMIA en la página de Permiso): el disparador es un campo EN LÍNEA como los de
 // CampoFormulario (solo línea abajo, 40/48 px, letra de 16/18, azul al enfocar, rojo con error) con el ícono de la
 // opción; las opciones, como `grande`. Asistencias, el reloj y la app del empleado no la usan: se ven como siempre.
+// variante «estandar» (01/12/2026, estándar de editar; docs/estandar-editar.md, página de Permiso): el disparador es el
+// campo «en línea» de los formularios en página (solo línea #cbd5e1 abajo, 36 px, letra de 13 px; 16 en celular; azul de
+// 2 px al enfocar, rojo de 2 px con error). Opt-in: sin ella todo queda igual (Asistencias).
 import { useEffect, useRef, useState } from "react";
 import * as SelectPrimitive from "@radix-ui/react-select";
 import { Check, ChevronDown } from "lucide-react";
@@ -45,6 +48,12 @@ function Icono({ icono: I, tono, chico = false }) {
 
 // Clases del disparador según la variante (mismas medidas que los campos del panel).
 function claseDisparador({ variante, movil, error }) {
+  if (variante === "estandar") {
+    return cn("group inline-flex w-full min-w-0 min-h-9 items-center gap-2 rounded-none border-0 border-b bg-transparent px-0.5 py-1 text-left text-[16px] text-slate-900 outline-none transition-colors md:text-[13px]",
+      "data-[placeholder]:text-slate-400 disabled:cursor-not-allowed disabled:border-dashed disabled:text-slate-500",
+      error ? "border-[#dc2626] shadow-[inset_0_-1px_0_0_#dc2626]"
+        : "border-[#cbd5e1] focus-visible:border-[#2563eb] focus-visible:shadow-[inset_0_-1px_0_0_#2563eb] data-[state=open]:border-[#2563eb] data-[state=open]:shadow-[inset_0_-1px_0_0_#2563eb]");
+  }
   if (variante === "linea") {
     return cn("group inline-flex w-full min-w-0 min-h-campo-linea items-center gap-2 rounded-none border-0 border-b bg-transparent px-0 py-1 text-left text-campo text-texto outline-none transition-colors",
       "data-[placeholder]:text-texto-deshabilitado disabled:cursor-not-allowed disabled:border-dashed disabled:text-texto-secundario",
@@ -112,6 +121,7 @@ export default function SelectConIconos({
   const todas = vacio != null ? [{ valor: "", texto: vacio, icono: iconoVacio, tono: tonoVacio }, ...opciones] : opciones;
   const fila = variante === "fila";
   const linea = variante === "linea";
+  const estandar = variante === "estandar";
   const opcionesGrandes = grande || linea;
   // Abierto/cerrado controlado: Esc cierra SOLO el menú. Se atiende en `window` (antes que los diálogos y cajones de
   // Radix/vaul, que escuchan en `document` y, con copias distintas de su «capa», cerrarían también el diálogo).
@@ -133,8 +143,8 @@ export default function SelectConIconos({
   return (
     <Select open={abierto} onOpenChange={cambiarAbierto} value={radixValor} disabled={disabled} onValueChange={(v) => onCambio?.(v === VACIO ? "" : v)}>
       <SelectPrimitive.Trigger ref={disparador} id={id} aria-label={aria} autoFocus={autoFocus} data-valor={sinValor ? "" : String(valor)}
-        data-control={grande || linea ? "campo" : undefined} data-select-grande={grande && !linea ? "" : undefined} data-variante={linea ? "linea" : undefined}
-        aria-invalid={(grande || linea) && error ? true : undefined}
+        data-control={grande || linea ? "campo" : undefined} data-select-grande={grande && !linea ? "" : undefined} data-variante={linea || estandar ? "linea" : undefined}
+        aria-invalid={(grande || linea || estandar) && error ? true : undefined}
         // Un <fieldset disabled> deshabilita el botón, pero Radix abre en pointerdown: se evita.
         onPointerDown={(e) => { if (e.currentTarget.matches(":disabled")) e.preventDefault(); }}
         className={cn(claseDisparador({ variante, movil, error }), className)}>

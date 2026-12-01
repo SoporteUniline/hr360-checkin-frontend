@@ -92,7 +92,7 @@ try {
     return activas;
   };
   const grupoActivo = async () => /text-\[#2563EB\]/.test(await grupo.getByRole("button", { name: "Evaluación de desempeño", exact: true }).getAttribute("class"));
-  const pestanas = () => page.locator(".ev-topbar .ev-nav a").allInnerTexts();
+  const pestanas = () => page.locator("[data-ev-barra] [data-ev-pestanas] a").allInnerTexts();
   const ir = (ruta) => page.goto(base + ruta, { waitUntil: "domcontentloaded" });
   const titulo = (t) => page.getByRole("heading", { level: 1, name: t, exact: true }).waitFor({ timeout: 30000 });
   // Espera a que el menú ya haya leído los permisos (se oculta lo que no corresponde).
@@ -107,7 +107,8 @@ try {
   await page.waitForURL("**/panel/evaluaciones/campanas", { timeout: 30000 });
   await titulo("Campañas de evaluación");
   await esperarEntradas(["Campañas", "Plantillas", "Configuración"]);
-  assert.deepEqual(await pestanas(), ["Campañas", "Plantillas", "Configuración"]);
+  // (01/12/2026, «no quiero tabs cuando tienen vista») RH no ve pestañas del módulo: navega con el menú lateral.
+  assert.deepEqual(await pestanas(), [], "RH: sin pestañas, solo el menú");
   assert.deepEqual(await resaltada(), ["Campañas"]);
   assert.ok(await grupoActivo(), "grupo Evaluación de desempeño activo");
   await captura(page, "evaluaciones-campanas");
@@ -124,7 +125,7 @@ try {
     await page.waitForURL(`**${ruta}`, { timeout: 30000 });
     await titulo(h1);
     assert.deepEqual(await resaltada(), [t], `${t} resaltada`);
-    assert.equal(await page.locator('.ev-topbar .ev-nav a[aria-current="page"]').innerText(), t);
+    assert.equal((await grupo.locator('[data-sidebar="menu-button"][aria-current="page"]').innerText()).trim(), t);
   }
   console.log("PASS: cada entrada del menú abre su vista con su dirección y queda resaltada");
 
@@ -180,16 +181,16 @@ try {
   await page.waitForURL("**/panel/evaluaciones/mis-pendientes");
   await titulo("Por responder");
   assert.deepEqual(await resaltada(), ["Por responder"]);
-  assert.deepEqual(await pestanas(), ["Campañas", "Plantillas", "Por responder", "Configuración"]);
+  assert.deepEqual(await pestanas(), [], "RH: sin pestañas");
   await captura(page, "evaluaciones-por-responder");
-  console.log("PASS: con evaluaciones asignadas aparece Por responder en el menú y en las pestañas");
+  console.log("PASS: con evaluaciones asignadas aparece Por responder en el menú");
 
   // 3) Perfil sin permiso de plantillas ni configuración (Dirección, solo consulta): no ve esas entradas ni abre sus rutas.
   perfil = "direction"; pendientes = 0;
   await ir("/panel/evaluaciones/campanas");
   await titulo("Campañas de evaluación");
   await esperarEntradas(["Campañas"]);
-  assert.deepEqual(await pestanas(), ["Campañas"]);
+  assert.deepEqual(await pestanas(), [], "Dirección: sin pestañas");
   for (const ruta of ["/panel/evaluaciones/plantillas", "/panel/evaluaciones/configuracion", "/panel/evaluaciones/configuracion/niveles", "/panel/evaluaciones/configuracion/acceso"]) {
     await ir(ruta);
     await page.getByText("No tienes acceso a esta sección", { exact: true }).waitFor({ timeout: 30000 });

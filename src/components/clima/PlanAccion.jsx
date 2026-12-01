@@ -5,6 +5,8 @@
 // API: POST /campanias/:id/acciones · PATCH /acciones/:id · DELETE /acciones/:id (empresa de la sesión).
 // Las acciones agregadas desde «Plan de acción sugerido» (Adamia AI) llegan sin responsable ni fecha: se resaltan
 // («Falta asignar…») y el botón dice «Asignar». Al guardar desde el diálogo se piden los dos.
+// Homologación 01/12/2026: las acciones (antes tarjetas repetidas) son una tabla estándar con AccionesFila; el estado se
+// cambia en la fila con un select de 32 px. El diálogo de agregar/editar no cambia.
 import { useState } from "react";
 import { useSnackbar } from "notistack";
 import axios from "@/lib/axios";
@@ -12,17 +14,19 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import SelectorEmpleado from "@/components/nomina/SelectorEmpleado";
 import { ESTADOS_ACCION, erroresAccion, fechaLarga, resumenPlan, textoSeguimiento } from "@/lib/clima/modelo.mjs";
 import { faltaAsignar, porAsignar, textoFalta } from "@/lib/clima/sugerencias.mjs";
-import { Boton, errorDe, ruta } from "./ui";
+import { AccionesFila } from "@/components/tabla/estandar/Acciones";
+import { CELDA_ACCIONES, DESPLAZA_TABLA, FILA, FILA_ENCABEZADO, TH, TH_ACCIONES, etiqueta } from "@/components/tabla/estandar/estilos";
+import { BotonPanel as Boton, errorDe, ruta } from "./ui";
 
 const hoyMx = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
 const VACIA = { texto: "", dimension: "", id_responsable: "", fecha_limite: "", estado: "pendiente" };
 
 function ChipDimension({ dim, atencion }) {
-  if (!dim) return <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700">General</span>;
+  if (!dim) return <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[12px] font-semibold text-slate-700">General</span>;
   const fav = dim.favorabilidad?.favorable;
   return (
     <span
-      className={`max-w-full truncate rounded-full px-2 py-0.5 text-xs font-bold ${
+      className={`max-w-full truncate rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${
         atencion ? "bg-[#FEF3C7] text-[#92400E]" : "bg-slate-100 text-slate-700"
       }`}
     >
@@ -96,7 +100,7 @@ function Formulario({ idEmpresa, idCampania, dimensiones, accion, abierto, alCer
       setGuardando(false);
     }
   };
-  const campo = "mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-base focus:border-brand focus:outline-none";
+  const campo = "mt-1 min-h-9 w-full rounded-xl border border-slate-200 bg-white px-3 text-[13px] focus:border-brand focus:outline-none";
   return (
     <Dialog open={abierto} onOpenChange={(v) => (v ? null : cerrar())}>
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-lg">
@@ -107,7 +111,7 @@ function Formulario({ idEmpresa, idCampania, dimensiones, accion, abierto, alCer
           </DialogDescription>
         </DialogHeader>
         {datos ? (
-          <form id="form-accion" onSubmit={guardar} noValidate className="grid gap-3 text-sm">
+          <form id="form-accion" onSubmit={guardar} noValidate className="grid gap-3 text-[13px]">
             <label className="font-medium text-slate-800">
               Acción
               <textarea
@@ -176,11 +180,11 @@ function Formulario({ idEmpresa, idCampania, dimensiones, accion, abierto, alCer
         <DialogFooter className="flex-wrap gap-2 sm:justify-between">
           {accion ? (
             confirmarBorrar ? (
-              <Boton variante="peligro" className="min-h-11" onClick={borrar} disabled={guardando}>
+              <Boton variante="peligro" onClick={borrar} disabled={guardando}>
                 Sí, eliminar
               </Boton>
             ) : (
-              <Boton variante="peligro" className="min-h-11" onClick={() => setConfirmarBorrar(true)} disabled={guardando}>
+              <Boton variante="peligro" onClick={() => setConfirmarBorrar(true)} disabled={guardando}>
                 Eliminar
               </Boton>
             )
@@ -188,10 +192,10 @@ function Formulario({ idEmpresa, idCampania, dimensiones, accion, abierto, alCer
             <span />
           )}
           <div className="flex gap-2">
-            <Boton className="min-h-11" onClick={cerrar}>
+            <Boton onClick={cerrar}>
               Cancelar
             </Boton>
-            <Boton variante="primario" className="min-h-11" type="submit" form="form-accion" disabled={guardando}>
+            <Boton variante="primario" type="submit" form="form-accion" disabled={guardando}>
               {guardando ? "Guardando…" : accion ? "Guardar cambios" : "Agregar al plan"}
             </Boton>
           </div>
@@ -203,64 +207,51 @@ function Formulario({ idEmpresa, idCampania, dimensiones, accion, abierto, alCer
 
 function Accion({ a, dimensiones, atencion, onEditar, onEstado, cambiando }) {
   const dim = dimensiones.find((d) => d.clave === a.dimension) ?? null;
-  const est = ESTADOS_ACCION[a.estado] ?? ESTADOS_ACCION.pendiente;
   const seg = textoSeguimiento(a, dim?.nombre);
   const falta = faltaAsignar(a);
   const sinResp = falta.includes("responsable");
   const sinFecha = falta.includes("fecha límite");
+  const corto = a.texto.slice(0, 40);
   return (
-    <li className={`flex flex-col gap-2 rounded-[14px] border p-3.5 ${falta.length ? "border-amber-300 bg-amber-50/40" : "border-slate-200"}`}>
-      <div className="flex min-w-0 items-start justify-between gap-2">
+    <tr className={`${FILA} ${falta.length ? "bg-amber-50/40" : ""}`} data-accion-plan={a.id}>
+      <td className="max-w-[340px] !whitespace-normal font-semibold text-slate-800">
+        <span className="break-words">{a.texto}</span>
+        {a.equipo ? <span className="font-normal text-violet-800"> · Plan del equipo de {a.equipo.nombre ?? "un jefe"}</span> : null}
+        {falta.length ? <span className={`${etiqueta("aviso")} ml-2 align-middle`}>⚠ {textoFalta(a)}</span> : null}
+      </td>
+      <td>
         <ChipDimension dim={dim} atencion={atencion.has(a.dimension)} />
-        <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${est.clase}`}>{est.texto}</span>
-      </div>
-      <p className="break-words text-sm font-semibold text-slate-900">{a.texto}</p>
-      {a.equipo ? (
-        <p className="text-[13px] font-semibold text-violet-800">Plan del equipo de {a.equipo.nombre ?? "un jefe"}</p>
-      ) : null}
-      {falta.length ? (
-        <p className="rounded-lg bg-[#FEF3C7] px-2 py-1 text-[12.5px] font-semibold text-[#92400E]">⚠ {textoFalta(a)}</p>
-      ) : null}
-      <div className="grid grid-cols-2 gap-2 text-[13px] text-slate-600">
-        <span className="min-w-0">
-          Responsable
-          <b className={`block truncate ${sinResp ? "text-[#92400E]" : "text-slate-900"}`}>{a.responsable?.nombre ?? "Por asignar"}</b>
-        </span>
-        <span>
-          Fecha límite
-          <b className={`block ${sinFecha ? "text-[#92400E]" : "text-slate-900"}`}>{sinFecha ? "Por asignar" : fechaLarga(a.fecha_limite)}</b>
-        </span>
-      </div>
-      <p className="text-[12.5px]" style={{ color: seg.tono }}>
-        {seg.texto}
-      </p>
-      <div className="flex flex-wrap items-end gap-2">
-        <label className="min-w-0 flex-1 text-[12.5px] text-slate-600">
-          Estado
-          <select
-            aria-label={`Estado de «${a.texto.slice(0, 40)}»`}
-            className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-2 text-sm text-slate-900"
-            value={a.estado}
-            disabled={cambiando}
-            onChange={(e) => onEstado(a, e.target.value)}
-          >
-            {Object.entries(ESTADOS_ACCION).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v.texto}
-              </option>
-            ))}
-          </select>
-        </label>
-        <Boton
-          variante={falta.length ? "primario" : "secundario"}
-          className="min-h-11"
-          onClick={() => onEditar(a)}
-          aria-label={`${falta.length ? "Asignar" : "Editar"} «${a.texto.slice(0, 40)}»`}
+      </td>
+      <td className={sinResp ? "font-semibold text-[#92400E]" : ""}>{a.responsable?.nombre ?? "Por asignar"}</td>
+      <td className={sinFecha ? "font-semibold text-[#92400E]" : ""}>{sinFecha ? "Por asignar" : fechaLarga(a.fecha_limite)}</td>
+      <td>
+        <select
+          aria-label={`Estado de «${corto}»`}
+          className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-[13px] font-semibold text-slate-700"
+          value={a.estado}
+          disabled={cambiando}
+          onChange={(e) => onEstado(a, e.target.value)}
         >
-          {falta.length ? "Asignar" : "Editar"}
-        </Boton>
-      </div>
-    </li>
+          {Object.entries(ESTADOS_ACCION).map(([k, v]) => (
+            <option key={k} value={k}>
+              {v.texto}
+            </option>
+          ))}
+        </select>
+      </td>
+      <td>
+        <span style={{ color: seg.tono }}>{seg.texto}</span>
+      </td>
+      <td className={CELDA_ACCIONES}>
+        <AccionesFila
+          acciones={[
+            falta.length
+              ? { accion: "asignar", etiqueta: "Asignar", onClick: () => onEditar(a), "aria-label": `Asignar «${corto}»` }
+              : { accion: "editar", onClick: () => onEditar(a), "aria-label": `Editar «${corto}»` },
+          ]}
+        />
+      </td>
+    </tr>
   );
 }
 
@@ -283,42 +274,55 @@ export default function PlanAccion({ idEmpresa, idCampania, plan, dimensiones, a
     }
   };
   return (
-    <section aria-labelledby="titulo-plan" className="min-w-0 rounded-[18px] border border-slate-200 bg-white p-5">
-      <div className="flex items-center justify-between gap-2">
-        <h2 id="titulo-plan" className="text-[17px] font-extrabold text-slate-900">
+    <section aria-labelledby="titulo-plan" className="min-w-0 border-t border-slate-100 pt-5">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 id="titulo-plan" className="text-[15px] font-bold text-slate-900">
           Plan de acción
         </h2>
-        <span className="text-right text-[12.5px] text-slate-600">
+        <span className="text-[13px] text-slate-600">
           {resumenPlan(acciones)}
-          {porAsignar(acciones) ? <span className="block font-semibold text-[#92400E]">{porAsignar(acciones)} por asignar</span> : null}
+          {porAsignar(acciones) ? <span className="ml-2 font-semibold text-[#92400E]">{porAsignar(acciones)} por asignar</span> : null}
         </span>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          {conIa ? (
+            <a
+              href="#adamia-plan"
+              className="inline-flex h-9 items-center justify-center rounded-xl border border-[#C4B5FD] bg-[#F5F3FF] px-3.5 text-[13px] font-semibold text-[#5B21B6] hover:bg-violet-100"
+            >
+              Sugerir acciones con Adamia AI
+            </a>
+          ) : null}
+          <Boton variante="primario" onClick={() => setEditando(null)}>
+            + Agregar acción
+          </Boton>
+        </div>
       </div>
       {acciones.length ? (
-        <ul className="mt-3 flex flex-col gap-3">
-          {acciones.map((a) => (
-            <Accion key={a.id} a={a} dimensiones={dimensiones} atencion={enAtencion} onEditar={setEditando} onEstado={estado} cambiando={cambiando} />
-          ))}
-        </ul>
+        <div className={`${DESPLAZA_TABLA} mt-3 rounded-xl border border-slate-200`}>
+          <table className="w-full min-w-[860px]">
+            <thead>
+              <tr className={FILA_ENCABEZADO}>
+                <th scope="col" className={TH}>Acción</th>
+                <th scope="col" className={TH}>Dimensión</th>
+                <th scope="col" className={TH}>Responsable</th>
+                <th scope="col" className={TH}>Fecha límite</th>
+                <th scope="col" className={TH}>Estado</th>
+                <th scope="col" className={TH}>Seguimiento</th>
+                <th scope="col" className={TH_ACCIONES}>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              {acciones.map((a) => (
+                <Accion key={a.id} a={a} dimensiones={dimensiones} atencion={enAtencion} onEditar={setEditando} onEstado={estado} cambiando={cambiando} />
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : (
-        <p className="mt-2 text-[13.5px] text-slate-600">
+        <p className="mt-2 text-[13px] text-slate-600">
           Aún no hay acciones. Elige lo que pide atención, quién responde y para cuándo; en la próxima encuesta verás si subió.
         </p>
       )}
-      <button
-        type="button"
-        onClick={() => setEditando(null)}
-        className="mt-3 min-h-11 w-full rounded-xl border border-dashed border-slate-400 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50"
-      >
-        + Agregar acción
-      </button>
-      {conIa ? (
-        <a
-          href="#adamia-plan"
-          className="mt-2 flex min-h-11 w-full items-center justify-center rounded-xl border border-[#C4B5FD] bg-[#F5F3FF] text-sm font-semibold text-[#5B21B6] hover:bg-violet-100"
-        >
-          Sugerir acciones con Adamia AI
-        </a>
-      ) : null}
       {previas.length ? (
         <div className="mt-4 border-t border-slate-100 pt-3">
           <h3 className="text-[13px] font-bold text-slate-600">Plan de «{plan.anterior.nombre}»</h3>

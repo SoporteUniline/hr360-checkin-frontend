@@ -10,6 +10,7 @@ import { RECRUITMENT_NAV } from "@/components/reclutamiento/navigation";
 import { useModulosActivos } from "@/components/modulos/useModulos";
 import { rutaPermitida } from "@/lib/modulos/menu.mjs";
 import { isNativeClient } from "@/lib/native-app";
+import { SECCIONES_NOMINA } from "@/lib/nomina/secciones.mjs";
 import {
   Users,
   Building2,
@@ -242,6 +243,14 @@ const ALL_NAV_ITEMS = [
     section: "Gestión de Personal",
     icon: Gift,
   },
+  // (01/12/2026) Secciones de Nómina: las mismas entradas del menú lateral (antes eran pestañas del módulo).
+  ...SECCIONES_NOMINA.map((s) => ({
+    title: s.clave === "resumen" ? "Resumen de nómina" : s.clave === "configuracion" ? "Configuración de nómina" : s.texto,
+    url: s.href,
+    rol: "Recruiter",
+    section: "Nómina",
+    icon: s.clave === "prestamos" ? Landmark : ReceiptText,
+  })),
   {
     title: "Mapa de rutas",
     url: "/panel/mapa-de-rutas",

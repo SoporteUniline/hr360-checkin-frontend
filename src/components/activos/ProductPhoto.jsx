@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { ImageIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { BotonTexto } from "@/components/tabla/estandar/Acciones";
 import { useActivos } from "./ActivosProvider";
 import { rutaDeInstancia } from "@/lib/demo-base-path.mjs";
 import { ErrorFoto, prepararFoto } from "@/lib/imagenes/aWeb.mjs";
@@ -65,51 +65,50 @@ export function PhotoField({ form, onChange, onBusy }) {
     }
   }
   return (
-    <div className="sm:col-span-2 rounded-lg border border-slate-200 p-4">
-      <p className="mb-3 text-sm font-medium">Fotografía del artículo</p>
+    <div className="sm:col-span-2">
+      {/* (01/12/2026) Plana, sin caja: etiqueta de 13 px como los demás campos (docs/estandar-editar.md). */}
+      <p className="mb-1.5 text-[13px] text-slate-500">Fotografía del artículo</p>
       <div className="flex flex-wrap items-center gap-4">
         {src ? (
           <img
             src={src}
             alt="Vista previa del artículo"
-            className="h-28 w-28 rounded-lg border object-contain"
+            className="h-28 w-28 rounded-xl border border-slate-200 object-contain"
           />
         ) : (
-          <span className="flex h-28 w-28 items-center justify-center rounded-lg bg-slate-50 text-slate-300">
+          <span className="flex h-28 w-28 items-center justify-center rounded-xl border border-dashed border-slate-200 text-slate-300">
             <ImageIcon size={32} />
           </span>
         )}
         <div className="space-y-2">
-          <label className="block text-sm">
-            <span className="mb-2 block">Seleccionar fotografía</span>
+          <label className="block text-[13px] text-slate-700">
+            <span className="mb-1.5 block">Seleccionar fotografía</span>
             <input
               type="file"
               accept="image/*"
               disabled={!state.catalogReady}
               onChange={choose}
-              className="max-w-full text-sm"
+              className="max-w-full text-[13px]"
             />
           </label>
-          <p className="text-xs text-slate-500">
+          <p data-chico className="text-[12.5px] text-slate-500">
             {state.catalogReady
               ? "Cualquier foto (JPG, PNG, WebP o HEIC). Se optimiza sola."
               : "Fotografías pendientes de activación."}
           </p>
           {src && (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
+            <BotonTexto
+              variante="secundario"
               disabled={!state.catalogReady}
               onClick={() => onChange(null)}
             >
               Quitar fotografía
-            </Button>
+            </BotonTexto>
           )}
         </div>
       </div>
       {error && (
-        <p role="alert" className="mt-3 text-sm text-red-600">
+        <p role="alert" className="mt-2 text-[12.5px] font-medium text-red-600">
           {error}
         </p>
       )}

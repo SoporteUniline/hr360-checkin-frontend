@@ -1,18 +1,28 @@
 "use client";
 
+// Lista de Unidades de negocio, ESTÁNDAR DE LISTAS ADAMIA (01/12/2026, docs/estandar-listas.md): EncabezadoPagina con
+// «Nueva unidad de negocio» (antes un botón suelto sin título), fila de filtros sin tarjeta (buscador, Empresa y
+// Limpiar; antes una tarjeta con etiquetas) y la tabla (SucursalesTable) con BarraTabla arriba. Ventanas igual.
+
 import React, { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Plus, MapPin, Search } from "lucide-react";
+import { Plus, RotateCcw, Search } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import SucursalesTable from "./SucursalesTable";
 import SucursalFormDialog from "./SucursalFormDialog";
 import SucursalDeleteDialog from "./SucursalDeleteDialog";
 import AccesosRapidos from "@/components/AccesosRapidos";
-import { Label } from "@/components/ui/label";
+import { EncabezadoPagina } from "@/components/formulario";
+import {
+  BOTON_LIMPIAR, BUSCADOR, BUSCADOR_CAMPO, BUSCADOR_ICONO, FILA_FILTROS,
+} from "@/components/tabla/estandar/estilos";
 import { Combobox } from "@/components/Combobox";
 import useDebounce from "@/hooks/useDebounce";
+
+// Combobox de la fila de filtros con la forma de SELECT_FILTRO (36 px, radio 12, seminegrita).
+const COMBO_FILTRO = "min-w-[220px] [&_button]:h-9 [&_button]:w-full [&_button]:rounded-xl [&_button]:border-gray-200 [&_button]:font-semibold [&_button]:text-gray-700";
 
 export default function Sucursales() {
   const searchParams = useSearchParams();
@@ -29,27 +39,37 @@ export default function Sucursales() {
   const key = `/checador/sucursales?id_empresa=${empresaActiva}&nombre=${debouncedFilter}`;
 
   return (
-    <div className="min-h-screen bg-[#F9FAFB] p-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-        <div className="flex items-center gap-3">
-          
-        
-        </div>
-        <Button
-          className="bg-[#2563EB] hover:bg-[#1d4ed8] text-white font-medium shadow-sm"
-          onClick={() => {
-            setEditSuc(null);
-            setOpenFormModal(true);
-          }}
-        >
-          <Plus className="w-4 h-4 mr-2" />
-          Nueva unidad de negocio
-        </Button>
-      </div>
+    <div className="space-y-5" data-estilo="adamia">
+      <EncabezadoPagina
+        titulo="Unidades de negocio"
+        descripcion="Catálogo de unidades de negocio por empresa."
+        acciones={(
+          <Button
+            className="rounded-xl"
+            data-accion="nuevo"
+            onClick={() => {
+              setEditSuc(null);
+              setOpenFormModal(true);
+            }}
+          >
+            <Plus aria-hidden="true" /> Nueva unidad de negocio
+          </Button>
+        )}
+      />
 
-      <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 mb-6 grid grid-cols-1 md:grid-cols-[250px_1fr_auto] gap-4 items-end">
-        <div className="flex flex-col gap-1">
-          <Label>Empresa</Label>
+      <div role="search" aria-label="Filtros de unidades de negocio" className={FILA_FILTROS}>
+        <label className={BUSCADOR}>
+          <span className="sr-only">Buscar por nombre de unidad de negocio</span>
+          <Search aria-hidden="true" className={BUSCADOR_ICONO} />
+          <Input
+            type="search"
+            placeholder="Buscar unidad de negocio…"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+            className={BUSCADOR_CAMPO}
+          />
+        </label>
+        <div className={COMBO_FILTRO} role="group" aria-label="Empresa">
           <Combobox
             options={[
               { value: "all", label: "Todas las empresas" },
@@ -64,14 +84,14 @@ export default function Sucursales() {
             }
           />
         </div>
-        <div className="flex flex-col gap-1">
-          <Label>Buscar</Label>
-          <Input
-            placeholder="Buscar por nombre de unidad de negocio..."
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-          />
-        </div>
+        <Button
+          variant="ghost"
+          className={BOTON_LIMPIAR}
+          disabled={!filter && empresaActiva === "all"}
+          onClick={() => { setFilter(""); setEmpresaActiva("all"); }}
+        >
+          <RotateCcw className="mr-1.5 h-4 w-4" aria-hidden="true" /> Limpiar
+        </Button>
       </div>
 
       <SucursalesTable

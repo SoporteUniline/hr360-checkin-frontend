@@ -13,15 +13,21 @@ import {
   Notice,
   Modal,
   QueryState,
-  Pagination,
   ExportButton,
+  PILA,
+  FILTROS,
+  SELECT_FILTRO,
+  ENLACE,
 } from "./ui";
+import { TrendingUp } from "lucide-react";
 import { dateText } from "@/lib/evaluaciones/model.mjs";
+import { ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
 // Planes de una persona en una campaña; se ven dentro del resultado de la persona (desde la campaña o
 // desde «Mis resultados»).
 export function PlanList({ campaignId, subjectId, borrador = null }) {
   const { api, perform, busy, actor } = useEvaluations();
   const [page, setPage] = useState(1),
+    [limit, setLimit] = useState(10),
     [status, setStatus] = useState(""),
     [editing, setEditing] = useState(null),
     [mode, setMode] = useState("create");
@@ -30,7 +36,7 @@ export function PlanList({ campaignId, subjectId, borrador = null }) {
     subjectId,
     status,
     page,
-    pageSize: 25,
+    pageSize: limit,
   });
   const canManage = ["hr", "manager"].includes(actor.role);
   // (26/11/2026) Acción sugerida por Adamia AI: abre el formulario de plan nuevo ya llenado (la persona lo guarda).
@@ -58,39 +64,31 @@ export function PlanList({ campaignId, subjectId, borrador = null }) {
     <>
       <Panel
         title="Seguimiento"
+        description="Planes de acción de esta persona y sus avances."
         actions={
           canManage && (
-            <>
-              <ExportButton
-                kind="plans"
-                filters={{
-                  ...(campaignId ? { campaignId: Number(campaignId) } : {}),
-                  ...(subjectId ? { subjectId: Number(subjectId) } : {}),
-                  ...(status ? { status } : {}),
-                }}
-              />
-              <Button
-                onClick={() => {
-                  setMode("create");
-                  setEditing({
-                    title: "",
-                    successMeasure: "",
-                    campaignId: campaignId || "",
-                    subjectId: subjectId || "",
-                    ownerId: subjectId || "",
-                    dueOn: "",
-                  });
-                }}
-              >
-                Nuevo plan
-              </Button>
-            </>
+            <Button
+              onClick={() => {
+                setMode("create");
+                setEditing({
+                  title: "",
+                  successMeasure: "",
+                  campaignId: campaignId || "",
+                  subjectId: subjectId || "",
+                  ownerId: subjectId || "",
+                  dueOn: "",
+                });
+              }}
+            >
+              Nuevo plan
+            </Button>
           )
         }
       >
-        <div className="ev-filters">
+        <div role="search" aria-label="Filtros de planes" className={FILTROS}>
           <Select
             label="Estado del plan"
+            className={SELECT_FILTRO}
             value={status}
             onChange={(e) => {
               setStatus(e.target.value);
@@ -105,7 +103,27 @@ export function PlanList({ campaignId, subjectId, borrador = null }) {
         </div>
         <QueryState query={query}>
           <DataTable
-            serverPaginated
+            etiqueta="Planes de acción"
+            query={query}
+            page={page}
+            setPage={setPage}
+            limit={limit}
+            setLimit={(n) => {
+              setLimit(n);
+              setPage(1);
+            }}
+            izquierda={
+              canManage && (
+                <ExportButton
+                  kind="plans"
+                  filters={{
+                    ...(campaignId ? { campaignId: Number(campaignId) } : {}),
+                    ...(subjectId ? { subjectId: Number(subjectId) } : {}),
+                    ...(status ? { status } : {}),
+                  }}
+                />
+              )
+            }
             rows={query.data || []}
             columns={[
               { key: "title", label: "Acción" },
@@ -121,42 +139,19 @@ export function PlanList({ campaignId, subjectId, borrador = null }) {
                 label: "Estado",
                 render: (p) => <Status value={p.status} />,
               },
-              {
-                key: "actions",
-                label: "Acciones",
-                render: (p) => (
-                  <div className="ev-actions">
-                    <Button
-                      variant="ghost"
-                      disabled={busy}
-                      onClick={() => open(p.id, "read")}
-                    >
-                      Ver avances
-                    </Button>
-                    {actor.role !== "direction" && (
-                      <Button
-                        variant="outline"
-                        disabled={busy}
-                        onClick={() => open(p.id, "progress")}
-                      >
-                        Registrar avance
-                      </Button>
-                    )}
-                    {canManage && (
-                      <Button
-                        variant="outline"
-                        disabled={busy}
-                        onClick={() => open(p.id, "edit")}
-                      >
-                        Editar
-                      </Button>
-                    )}
-                  </div>
-                ),
+            ]}
+            acciones={(p) => [
+              { accion: "historial", etiqueta: "Ver avances", disabled: busy, onClick: () => open(p.id, "read") },
+              actor.role !== "direction" && {
+                accion: "avance",
+                etiqueta: "Registrar avance",
+                Icono: TrendingUp,
+                disabled: busy,
+                onClick: () => open(p.id, "progress"),
               },
+              canManage && { accion: "editar", disabled: busy, onClick: () => open(p.id, "edit") },
             ]}
           />
-          <Pagination query={query} page={page} setPage={setPage} />
         </QueryState>
       </Panel>
       {editing && (
@@ -213,7 +208,7 @@ function PlanEditor({ initial, mode, close }) {
         : Promise.resolve([]),
     ])
       .then(([people, campaigns]) => {
-        if (!controller.signal.aborted) setOptions({ people, campaigns });
+        if (!controller.signal.aborted) setOptions({ people: ordenarEmpleados(people, (p) => p.name), campaigns }); // personas A→Z
       })
       .catch((e) => {
         if (!controller.signal.aborted) setError(e.message);
@@ -305,7 +300,7 @@ function PlanEditor({ initial, mode, close }) {
         )
       }
     >
-      <div className="ev-stack">
+      <div className={PILA}>
         {error && <Notice tone="red">{error}</Notice>}
         {editable ? (
           <>
@@ -383,8 +378,8 @@ function PlanEditor({ initial, mode, close }) {
           </>
         ) : (
           <>
-            <h3>{form.title}</h3>
-            <p>{form.successMeasure}</p>
+            <h3 className="m-0 text-[15px] font-bold text-slate-900">{form.title}</h3>
+            <p className="m-0 text-[13px] text-slate-600">{form.successMeasure}</p>
             {mode === "progress" && (
               <>
                 <Field label="Estado">
@@ -418,14 +413,16 @@ function PlanEditor({ initial, mode, close }) {
                 </Field>
                 <Button
                   variant="outline"
+                  className="self-start"
                   disabled={evidence.length >= 10}
                   onClick={addEvidence}
                 >
                   Agregar enlace ({evidence.length}/10)
                 </Button>
                 {evidence.map((e, i) => (
-                  <div key={i}>
+                  <div key={i} className="flex items-center justify-between gap-3 text-[13px]">
                     <a
+                      className={ENLACE}
                       href={e.externalUrl}
                       target="_blank"
                       rel="noopener noreferrer"
@@ -446,7 +443,7 @@ function PlanEditor({ initial, mode, close }) {
             )}
             {(form.updates || []).map((u, i) => (
               <Panel key={u.id ?? i} title={dateText(u.createdAt || u.at)}>
-                <div className="ev-pad">
+                <div className="flex flex-col items-start gap-1.5 text-[13px] text-slate-700 [&_p]:m-0">
                   <Status value={u.status} />
                   <p>{u.note}</p>
                   {(u.evidence || []).map(
@@ -454,6 +451,7 @@ function PlanEditor({ initial, mode, close }) {
                       /^https?:\/\//i.test(e.externalUrl) && (
                         <p key={n}>
                           <a
+                            className={ENLACE}
                             href={e.externalUrl}
                             target="_blank"
                             rel="noopener noreferrer"

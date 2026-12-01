@@ -27,7 +27,7 @@ Recursos Humanos y el dueño de la cuenta. Un usuario con acceso necesita permis
 ## Cómo entrar a Nómina
 
 1. En el menú lateral abre **Nómina**: entras al **Resumen** (cuánto cuesta la nómina, a dónde se va el dinero y qué revisar antes de autorizar).
-2. Arriba están las pestañas del módulo: **Resumen**, **Nóminas**, **Bonos y descuentos**, **Préstamos**, **Configuración** y **Timbrado**. Para crear una nómina elige **Nóminas**.
+2. En el menú lateral, el grupo **Nómina** tiene las secciones del módulo: **Resumen**, **Nóminas**, **Bonos y descuentos**, **Préstamos**, **Configuración**, **Timbrado** y **Mis timbres**. Para crear una nómina elige **Nóminas**.
 3. Si manejas varias empresas, aparece el selector **Empresa** junto al botón principal. Todo lo que ves y creas es de la empresa elegida.
 
 ![Pantalla de Nóminas con totales y lista de periodos](/ayuda/capturas/nomina/nominas-lista.webp "Nóminas: totales arriba y un renglón por periodo")

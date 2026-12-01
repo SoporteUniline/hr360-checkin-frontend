@@ -3,7 +3,6 @@
 import { useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { STAGES, VACANCY_STATUSES } from "@/lib/reclutamiento/model";
 import { useRecruitment } from "./RecruitmentContext";
@@ -15,7 +14,6 @@ import VacancyDetail from "./VacancyDetail";
 import CandidatesView from "./CandidatesView";
 import CandidatePanel from "./CandidatePanel";
 import CatalogDialog from "./CatalogDialog";
-import s from "./reclutamiento.module.css";
 
 export function VacanciesPage() {
   const { data, empresa, vacancyFilters, setVacancyFilters, action, openVacancy, createVacancy } =
@@ -35,7 +33,7 @@ export function VacanciesPage() {
   // «Publicar mis vacantes en la bolsa de trabajo» a la vista, donde se crean las vacantes (antes solo estaba en
   // Conversaciones → Enlaces de vacantes, que sigue igual).
   return (
-    <div className="space-y-3">
+    <div className="space-y-5">
       {empresa ? <InterruptorBolsa idEmpresa={empresa} /> : null}
       <VacanciesView
         data={data}
@@ -49,7 +47,7 @@ export function VacanciesPage() {
   );
 }
 export function VacancyRecord({ vacancyId }) {
-  const { data, empresa, action, openCandidate, saveVacancy } = useRecruitment();
+  const { data, empresa, action, openCandidate, saveVacancy, createVacancy } = useRecruitment();
   const router = useRouter();
   const params = useSearchParams();
   const tab = ["vacancy", "form", "candidates", "publication", "whatsapp"].includes(params.get("seccion"))
@@ -64,10 +62,10 @@ export function VacancyRecord({ vacancyId }) {
       empresa={empresa}
       tab={tab}
       setTab={(value) => router.replace(vacancyHref(vacancyId, value), { scroll: false })}
-      onBack={() => router.push(`${base}/vacantes`)}
       onAction={action}
       onCandidate={openCandidate}
       onSave={(value) => saveVacancy(value, false, false)}
+      onCreate={createVacancy}
     />
   );
 }
@@ -119,21 +117,15 @@ export function CandidateRecord({ candidateId }) {
     ? params.get("seccion")
     : "profile";
   return (
-    <div className={s.stack}>
-      <Link href={`${base}/candidatos`} className={`${s.row} ${s.muted}`}>
-        <ArrowLeft size={15} />
-        Volver a candidatos
-      </Link>
-      <CandidatePanel
-        key={`${candidateId}-${tab}`}
-        embedded
-        candidate={candidate}
-        vacancy={data.vacancies.find((item) => item.id === candidate.vacancyId)}
-        data={data}
-        onClose={() => router.push(`${base}/candidatos`)}
-        initialTab={tab}
-      />
-    </div>
+    <CandidatePanel
+      key={`${candidateId}-${tab}`}
+      embedded
+      candidate={candidate}
+      vacancy={data.vacancies.find((item) => item.id === candidate.vacancyId)}
+      data={data}
+      onClose={() => router.push(`${base}/candidatos`)}
+      initialTab={tab}
+    />
   );
 }
 export function CatalogsPage() {

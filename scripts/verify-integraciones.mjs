@@ -2,6 +2,9 @@
 // revocada), crear con validación, llave mostrada una vez con «Copiar», revocar con confirmación, bitácora y enlace a la
 // documentación; un usuario con acceso ve «Solo para el dueño». Escritorio (1440) y teléfono (390): sin scroll
 // horizontal, objetivos táctiles ≥ 44 px (teléfono) y texto ≥ 13 px en las piezas nuevas. Backend simulado.
+// (01/12/2026, homologación: docs/homologacion.md) La pantalla de Integraciones ya es del estándar: secciones planas, las
+// llaves y la bitácora en tablas (tr[data-llave]) con «Revocar» en la columna de acciones; se revisa con
+// revisarDiseno(…, { estandar: true }). Las ventanas y /desarrolladores siguen con revisar() (44 px y 13 px).
 // Uso: NEXT_PUBLIC_RUTA_BACKEND=https://api.prueba.invalid/api npx next build
 //      CAPTURAS=/ruta/capturas PLAYWRIGHT_MODULE_PATH=… node scripts/verify-integraciones.mjs
 import { createHmac, randomUUID } from "node:crypto";
@@ -9,6 +12,7 @@ import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
+import { revisarDiseno } from "./lib/reglasDiseno.mjs";
 
 const REPO = process.cwd();
 const OUT = process.env.CAPTURAS || null;
@@ -142,15 +146,16 @@ async function recorrido(browser, { ancho, alto, sufijo }) {
   // ——— 1. Lista de llaves y bitácora ———
   await page.goto(base + "/panel/integraciones", { waitUntil: "domcontentloaded" });
   await page.locator("[data-llave='adk_live_Xk29PqLm']").waitFor({ timeout: 30000 });
-  assert.equal(await page.locator("li[data-llave]").count(), 3);
+  assert.equal(await page.locator("tr[data-llave]").count(), 3);
   assert.match(await page.locator("[data-llave='adk_live_Xk29PqLm']").innerText(), /Activa[\s\S]*adk_live_Xk29PqLm…[\s\S]*Consultar empleados[\s\S]*26 dic 2026, 08:58 · 189\.203\.44\.10/);
   assert.match(await page.locator("[data-llave='adk_live_Hh71ZzWq']").innerText(), /Vencida/);
   assert.equal(await page.locator("[data-llave='adk_live_Aa00Bb11']").getByRole("button", { name: "Revocar" }).count(), 0, "una revocada no se revoca otra vez");
   assert.match(await page.locator("#int-llaves").innerText(), /\(1 activa\)/);
-  assert.equal(await page.locator("[aria-label='Uso reciente de la API'] li").count(), 5);
+  assert.equal(await page.locator("[aria-label='Uso reciente de la API'] tbody tr").count(), 5);
   assert.equal(await page.getByRole("link", { name: "Ver documentación" }).getAttribute("href"), "/desarrolladores");
   assert.ok(S.pedidos.some((x) => x.ruta === "/llaves" && x.params === "?empresa=7"), "pide las llaves de la empresa elegida");
-  for (const sel of ["section[aria-labelledby='int-como']", "section[aria-labelledby='int-llaves']", "section[aria-labelledby='int-bitacora']"]) await revisar(page, sel, { movil });
+  for (const sel of ["section[aria-labelledby='int-como']", "section[aria-labelledby='int-llaves']", "section[aria-labelledby='int-bitacora']"]) await page.locator(sel).waitFor();
+  await revisarDiseno(page, movil, `integraciones ${sufijo}`, "[data-vista=integraciones]", { estandar: true });
   await captura(page, `01-integraciones-lista-${sufijo}`);
   await captura(page, `01b-integraciones-completa-${sufijo}`, true);
 

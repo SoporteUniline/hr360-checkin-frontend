@@ -9,7 +9,7 @@ import useSWR from "swr";
 import { useSnackbar } from "notistack";
 import axios from "@/lib/axios";
 import { ANTIGUEDADES, MINIMO_NOM035, claveAntiguedad, masDias, resumenDestinatarios } from "@/lib/clima/modelo.mjs";
-import { Aviso, Boton, Cargando, Tarjeta, Vacio, errorDe, get, ruta } from "./ui";
+import { Aviso, BotonPanel as Boton, Cargando, Tarjeta, Vacio, errorDe, get, ruta } from "./ui";
 import {
   DIAS_RECORDATORIO,
   RECORDATORIOS_SUGERIDOS,
@@ -20,9 +20,10 @@ import {
   textoCortoDias,
   textoDiasAntes,
 } from "@/lib/clima/canales.mjs";
+import { ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
 
 const hoyMx = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
-const campo = "h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm";
+const campo = "h-9 w-full rounded-xl border border-slate-200 bg-white px-3 text-[13px]";
 
 function Modo({ activo, children, onClick }) {
   return (
@@ -30,7 +31,7 @@ function Modo({ activo, children, onClick }) {
       type="button"
       aria-pressed={activo}
       onClick={onClick}
-      className={`min-h-11 rounded-xl border-2 px-4 text-sm font-semibold ${
+      className={`min-h-9 rounded-xl border-2 px-4 text-[13px] font-semibold ${
         activo ? "border-brand bg-blue-50 text-blue-900" : "border-slate-200 bg-white text-slate-700"
       }`}
     >
@@ -54,7 +55,7 @@ function Canal({ titulo, detalle, activo, alCambiar, pendiente, nota }) {
         onChange={(e) => alCambiar(e.target.checked)}
       />
       <span className="min-w-0">
-        <span className="block text-sm font-semibold text-slate-900">
+        <span className="block text-[13px] font-semibold text-slate-900">
           {titulo}
           {pendiente ? <span className="ml-2 rounded-full bg-slate-200 px-2 py-0.5 text-[13px] text-slate-600">No disponible</span> : null}
         </span>
@@ -95,7 +96,7 @@ export default function Lanzar({ id, idEmpresa, inicio }) {
     { keepPreviousData: true }
   );
   const personas = useMemo(
-    () => (opciones.data?.personas ?? []).filter((p) => !busca || p.nombre.toLowerCase().includes(busca.toLowerCase())).slice(0, 80),
+    () => ordenarEmpleados(opciones.data?.personas ?? [], (p) => p.nombre).filter((p) => !busca || p.nombre.toLowerCase().includes(busca.toLowerCase())).slice(0, 80),
     [opciones.data, busca]
   );
 
@@ -145,11 +146,11 @@ export default function Lanzar({ id, idEmpresa, inicio }) {
     <div className="space-y-4">
       <Link
         href={nom ? "/panel/clima/encuestas" : `/panel/clima/encuestas/editor/${c.idPlantilla}`}
-        className="text-sm font-semibold text-brand"
+        className="text-[13px] font-semibold text-brand"
       >
         ‹ {nom ? "Encuestas" : "Editar preguntas"}
       </Link>
-      <h2 className="text-lg font-extrabold text-slate-900">Lanzar «{f.nombre}»</h2>
+      <h2 className="text-[15px] font-bold text-slate-900">Lanzar «{f.nombre}»</h2>
       {nom ? (
         <Aviso>
           Con {inicio.empresa.activos} trabajadores activos aplica la{" "}
@@ -248,9 +249,9 @@ export default function Lanzar({ id, idEmpresa, inicio }) {
                       checked={d.personas.includes(p.id)}
                       onChange={() => setD({ personas: alternar(d.personas, p.id) })}
                     />
-                    <span className="min-w-0 truncate text-sm">
+                    <span className="min-w-0 truncate text-[13px]">
                       {p.nombre}
-                      <span className="text-slate-400"> · {p.area ?? "Sin área"}</span>
+                      <span className="text-slate-500"> · {p.area ?? "Sin área"}</span>
                     </span>
                   </label>
                 </li>
@@ -264,7 +265,7 @@ export default function Lanzar({ id, idEmpresa, inicio }) {
               {t}
             </span>
           ))}
-          <span className="text-sm">
+          <span className="text-[13px]">
             <strong className="text-slate-900">{total} personas</strong> la recibirán.
           </span>
         </div>
@@ -331,7 +332,7 @@ export default function Lanzar({ id, idEmpresa, inicio }) {
                     aria-label={textoDiasAntes(d)}
                     disabled={lleno}
                     onClick={() => setF((v) => ({ ...v, recordatorios: alternarRecordatorio(v.recordatorios, d) }))}
-                    className={`min-h-11 rounded-full border px-3.5 text-[13.5px] disabled:opacity-40 ${
+                    className={`min-h-9 rounded-full border px-3.5 text-[13px] disabled:opacity-40 ${
                       activo ? "border-brand bg-blue-50 font-semibold text-blue-900" : "border-slate-300 text-slate-700"
                     }`}
                   >
@@ -382,8 +383,8 @@ export default function Lanzar({ id, idEmpresa, inicio }) {
         </div>
       </Tarjeta>
 
-      <div className="sticky bottom-2 z-10 flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur">
-        <p className="min-w-0 flex-1 text-sm text-slate-700">
+      <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center gap-3 border-t border-slate-200 bg-white px-4 py-3 lg:-mx-10 lg:px-10">
+        <p className="min-w-0 flex-1 text-[13px] text-slate-700">
           <strong>{total} personas</strong>
           {preguntas ? ` · ${preguntas} preguntas` : nom ? " · cuestionario oficial" : ""} ·{" "}
           {nom ? "Guía I confidencial y Guía II/III anónima" : "anónima"}

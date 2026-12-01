@@ -15,6 +15,7 @@ import { createHmac, randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { createRequire } from "node:module";
+import { revisarDiseno } from "./lib/reglasDiseno.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || "playwright");
@@ -237,6 +238,7 @@ try {
     assert.match(await page.locator("body").innerText(), /Hoy se usa el correo de ADAMIA/);
     const guardar = page.getByRole("button", { name: "Guardar", exact: true });
     assert.ok(await guardar.isDisabled(), "sin cambios no se guarda");
+    await revisarDiseno(page, false, "1440 plantillas", "[data-plantillas-felicitacion]", { estandar: true });
     await foto(page, "1440-plantillas");
     await page.getByRole("radio", { name: /Elegante/ }).click();
     const asunto = page.getByLabel("Asunto del correo");
@@ -319,7 +321,10 @@ try {
     // Sin el número de notificaciones: el interruptor de WhatsApp automático está deshabilitado con su motivo.
     assert.ok(await page.getByLabel(/Enviar automático por WhatsApp/).isDisabled());
     await page.getByText("Falta configurar el número de notificaciones: por ahora no se puede encender.").waitFor();
-    assert.deepEqual(await pequenos(page.locator("[data-plantillas-felicitacion]")), [], "objetivos ≥ 44 px en Plantillas");
+    // (01/12/2026, homologación: docs/estandar-editar.md) Plantillas ya va con las medidas del estándar (13 px, campos y
+    // botones de 36 px, «Guardar» en la barra de abajo), iguales en celular: se revisa con { estandar: true }.
+    await revisarDiseno(page, true, "390 plantillas", "[data-plantillas-felicitacion]", { estandar: true });
+    await page.locator("[data-plantillas-felicitacion] [data-barra-formulario]").waitFor();
     await foto(page, "390-plantillas");
     assert.deepEqual(errores, [], "sin errores de JS (RH celular)");
   }

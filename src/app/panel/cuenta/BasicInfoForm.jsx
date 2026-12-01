@@ -2,9 +2,9 @@
 
 // Pestaña «Mi cuenta»: a la izquierda la tarjeta de identidad con la foto; a la derecha la
 // información básica con barra «Sin cambios» / «Guardar». Mismo guardado: PUT /users/:id con { nombre, correo }.
+// (01/12/2026, homologación) Secciones planas (Piezas.jsx), campos de 36 px y 13 px y la barra de guardar pegada abajo.
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
-import { UserRound } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { mutate } from "swr";
 import ImageUpload from "./Imagen";
@@ -79,7 +79,7 @@ export default function BasicInfoForm({ user, rol, empresa }) {
   useCambiosCuenta("info-basica", { hayCambios, guardar });
 
   return (
-    <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-10">
       <Tarjeta aria-label="Tu perfil">
         <ImageUpload user={user} rol={rol} empresa={empresa} />
       </Tarjeta>
@@ -89,7 +89,6 @@ export default function BasicInfoForm({ user, rol, empresa }) {
           <Tarjeta
             titulo="Información básica"
             descripcion="Tu nombre y el correo con el que entras al panel."
-            icono={UserRound}
             pie={<BarraGuardar hayCambios={hayCambios} guardando={loading} />}
           >
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

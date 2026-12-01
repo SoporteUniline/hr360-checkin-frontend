@@ -6,22 +6,11 @@ import { useAuth } from "@/context/AuthContext";
 import { fetcherWithToken, swr_config } from "@/lib/fetcher";
 import axios from "@/lib/axios";
 import Cookies from "js-cookie";
-import TablePagination from "@/components/TablePagination";
-import StatCard from "@/components/StatCard";
 
 // UI (shadcn)
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Table,
-  TableHeader,
-  TableRow,
-  TableHead,
-  TableBody,
-  TableCell,
-} from "@/components/ui/table";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import {
   Select,
@@ -47,11 +36,9 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 // Iconos
 import {
   AlertTriangle,
-  BellRing,
   Copy,
   Filter,
   Info,
-  Pencil,
   RotateCcw,
   Save,
   Search,
@@ -62,9 +49,22 @@ import {
 } from "lucide-react";
 import AccesosRapidos from "@/components/AccesosRapidos";
 import { Combobox } from "@/components/Combobox";
-import { FiltrosGrid, CampoFiltro } from "@/components/filtros/CampoFiltro";
 import useUnidadesNegocio from "@/hooks/useUnidadesNegocio";
-import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
+import { EncabezadoPagina } from "@/components/formulario";
+import ResumenFranja from "@/components/tabla/estandar/ResumenFranja";
+import BarraTabla from "@/components/tabla/estandar/BarraTabla";
+import { AccionesFila } from "@/components/tabla/estandar/Acciones";
+import {
+  BOTON_LIMPIAR, BUSCADOR, BUSCADOR_CAMPO, BUSCADOR_ICONO, CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA, FILA_ENCABEZADO,
+  FILA_FILTROS, SELECT_FILTRO, SIN_DATOS, TARJETA_TABLA, TH, TH_ACCIONES, TH_NOMBRE, etiqueta,
+} from "@/components/tabla/estandar/estilos";
+import { ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
+
+// Reglas de aviso, ESTÁNDAR DE LISTAS ADAMIA (01/12/2026, docs/estandar-listas.md): EncabezadoPagina, ResumenFranja
+// (antes 4 StatCards: total, activas, inactivas y empleados; Activas/Inactivas ahora filtran por estado), fila de
+// filtros sin tarjeta (buscador, Unidad de negocio, Estado y Limpiar) y la tabla estándar con BarraTabla arriba
+// (antes TablePagination abajo); Editar, Duplicar y Eliminar con AccionesFila fijas a la derecha. Ventanas igual.
+const COMBO_FILTRO = "min-w-[250px] [&_button]:h-9 [&_button]:w-full [&_button]:rounded-xl [&_button]:border-gray-200 [&_button]:font-semibold [&_button]:text-gray-700";
 
 // Utilidades locales
 const diasSemanaMap = {
@@ -235,7 +235,7 @@ export default function ReglasAvisoPage() {
         }`.trim(),
         correo: e.correo || "Sin correo",
       }));
-      setEmpleados(lista);
+      setEmpleados(ordenarEmpleados(lista, (e) => e.nombre)); // A→Z
     } finally {
       setLoadingModal(false);
     }
@@ -288,250 +288,157 @@ export default function ReglasAvisoPage() {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Encabezado compacto Adamia */}
-      <div>
-        <EncabezadoPagina
-          icono={BellRing}
-          titulo="Reglas de aviso"
-          subtitulo="Edita configuración, duplica reglas y activa/desactiva notificaciones."
-        />
+    <div className="space-y-5" data-estilo="adamia">
+      <EncabezadoPagina
+        titulo="Reglas de aviso"
+        descripcion="Edita configuración, duplica reglas y activa/desactiva notificaciones."
+      />
+
+      {/* Indicadores (antes 4 StatCards): total de reglas; Activas / Inactivas filtran por estado. */}
+      <ResumenFranja
+        cifra={stats.total}
+        etiqueta={<>Reglas<br />de aviso</>}
+        cargando={isLoading}
+        segmentos={[
+          { id: "activa", label: "Activas", n: stats.activas, color: "#22c55e", activo: estado === "activa", onClick: () => setEstado(estado === "activa" ? "all" : "activa") },
+          { id: "inactiva", label: "Inactivas", n: stats.inactivas, color: "#94a3b8", activo: estado === "inactiva", onClick: () => setEstado(estado === "inactiva" ? "all" : "inactiva") },
+          { id: "empleados", label: "Total empleados", n: stats.totalEmp, color: "#f59e0b", enBarra: false },
+        ]}
+      />
+
+      {/* Filtros (sin tarjeta). */}
+      <div role="search" aria-label="Filtros de reglas de aviso" className={FILA_FILTROS}>
+        <label className={BUSCADOR}>
+          <span className="sr-only">Buscar regla por nombre</span>
+          <Search aria-hidden="true" className={BUSCADOR_ICONO} />
+          <Input
+            type="search"
+            placeholder="Buscar regla…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className={BUSCADOR_CAMPO}
+          />
+        </label>
+        <div className={COMBO_FILTRO} role="group" aria-label="Unidad de negocio">
+          <Combobox
+            options={opcionesUnidades}
+            value={String(unidadFiltro)}
+            onChange={(val) => {
+              setUnidadFiltro(val || "all");
+              setPage(1);
+            }}
+            placeholder="Filtrar por unidad..."
+            emptyText="Unidad no encontrada"
+          />
+        </div>
+        <Select value={estado} onValueChange={setEstado}>
+          <SelectTrigger className={SELECT_FILTRO} aria-label="Estado">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos los estados</SelectItem>
+            <SelectItem value="activa">Activas</SelectItem>
+            <SelectItem value="inactiva">Inactivas</SelectItem>
+          </SelectContent>
+        </Select>
+        <Button
+          variant="ghost"
+          className={BOTON_LIMPIAR}
+          disabled={!search && estado === "all" && unidadFiltro === "all"}
+          onClick={() => {
+            setSearch("");
+            setEstado("all");
+            setUnidadFiltro("all");
+          }}
+        >
+          <RotateCcw className="mr-1.5 h-4 w-4" aria-hidden="true" /> Limpiar
+        </Button>
       </div>
 
-      {/* KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
-        <StatCard
-          title="Total reglas"
-          value={stats.total}
-          borderColor="border-blue-500"
-        />
-        <StatCard
-          title="Reglas activas"
-          value={stats.activas}
-          borderColor="border-emerald-500"
-        />
-        <StatCard
-          title="Reglas inactivas"
-          value={stats.inactivas}
-          borderColor="border-gray-400"
-        />
-        <StatCard
-          title="Total empleados"
-          value={stats.totalEmp}
-          borderColor="border-amber-500"
-        />
-      </div>
-
-      {/* Filtros homologados */}
-      <div className="rounded-xl border border-gray-100 bg-white p-3 shadow-sm">
-        <FiltrosGrid columnas={4}>
-          <CampoFiltro etiqueta="Unidad de negocio">
-            <div className="[&_button]:h-[38px] [&_button]:w-full [&_button]:rounded-md [&_button]:border-gray-200 [&_button]:text-[13px] [&_button]:font-medium">
-              <Combobox
-                options={opcionesUnidades}
-                value={String(unidadFiltro)}
-                onChange={(val) => {
-                  setUnidadFiltro(val || "all");
-                  setPage(1);
-                }}
-                placeholder="Filtrar por unidad..."
-                emptyText="Unidad no encontrada"
-              />
-            </div>
-          </CampoFiltro>
-
-          <CampoFiltro etiqueta="Nombre">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-              <Input
-                placeholder="Buscar regla..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="h-[38px] rounded-md border-gray-200 bg-white pl-9 text-[13px]"
-              />
-            </div>
-          </CampoFiltro>
-
-          <CampoFiltro etiqueta="Estado">
-            <Select value={estado} onValueChange={setEstado}>
-              <SelectTrigger className="h-[38px] w-full rounded-md border-gray-200 bg-white text-[13px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Todos los estados</SelectItem>
-                <SelectItem value="activa">Activas</SelectItem>
-                <SelectItem value="inactiva">Inactivas</SelectItem>
-              </SelectContent>
-            </Select>
-          </CampoFiltro>
-
-          <CampoFiltro>
-            <Button
-              variant="outline"
-              className="flex h-[38px] w-full items-center justify-center rounded-md border-gray-200 text-[13px] font-semibold text-gray-700 hover:bg-gray-50"
-              onClick={() => {
-                setSearch("");
-                setEstado("all");
-                setUnidadFiltro("all");
-              }}
-            >
-              <RotateCcw className="mr-2 h-4 w-4" />
-              Limpiar filtros
-            </Button>
-          </CampoFiltro>
-        </FiltrosGrid>
-      </div>
-
-      {/* Tabla */}
-      <Card className="p-0 overflow-hidden border-gray-100">
-        <CardContent className="p-0">
-          <div className="overflow-auto">
-            <Table>
-              <TableHeader>
-                <TableRow className="bg-gray-50">
-                  <TableHead className="text-xs font-semibold uppercase text-gray-600">
-                    Tipo de regla
-                  </TableHead>
-                  <TableHead className="text-xs font-semibold uppercase text-gray-600">
-                    Unidad de negocio
-                  </TableHead>
-                  <TableHead className="text-xs font-semibold uppercase text-gray-600">
-                    Configuración actual
-                  </TableHead>
-                  <TableHead className="text-xs font-semibold uppercase text-gray-600">
-                    Empleados
-                  </TableHead>
-                  <TableHead className="text-xs font-semibold uppercase text-gray-600">
-                    Acciones
-                  </TableHead>
-                  <TableHead className="text-right text-xs font-semibold uppercase text-gray-600">
-                    Estado
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {isLoading && (
-                  <TableRow>
-                    <TableCell
-                      colSpan={6}
-                      className="py-8 text-center text-sm text-gray-600"
-                    >
-                      Cargando...
-                    </TableCell>
-                  </TableRow>
-                )}
-                {error && !isLoading && (
-                  <TableRow>
-                    <TableCell
-                      colSpan={6}
-                      className="py-8 text-center text-sm text-red-600"
-                    >
-                      Error al cargar reglas
-                    </TableCell>
-                  </TableRow>
-                )}
-                {!isLoading &&
-                  !error &&
-                  filas.map((regla) => {
-                    const esFelicitar = (regla.nombre || "")
-                      .toLowerCase()
-                      .includes("felicitar");
-                    return (
-                      <TableRow key={regla.id} className="hover:bg-zinc-50">
-                        <TableCell className="font-semibold text-gray-900">
-                          {regla.nombre}{" "}
-                          {esFelicitar && (
-                            <span className="ml-1 text-xs px-2 py-0.5 rounded bg-emerald-100 text-emerald-700">
-                              Solo ON/OFF
-                            </span>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-gray-700">
-                          {regla.unidad_negocio ||
-                            regla.nombre_sucursal ||
-                            regla.sucursal ||
-                            regla.empresa}
-                        </TableCell>
-                        <TableCell className="text-gray-700">
-                          {descripcionConfig(regla)}
-                        </TableCell>
-                        <TableCell>
-                          <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded bg-gray-100 text-gray-700">
-                            <Users className="h-3.5 w-3.5" />
-                            {esFelicitar
-                              ? "Todos"
-                              : `${regla.totalEmpleados || 0}`}
-                          </span>
-                        </TableCell>
-                        <TableCell className="whitespace-nowrap">
-                          <div className="flex items-center gap-2">
-                            {/*
-                              Acciones por regla:
-                              - Editar/Duplicar solo para reglas que no son "felicitar"
-                              - Eliminar para cualquier regla (según solicitud)
-                            */}
-                            {!esFelicitar ? (
-                              <>
-                                <button
-                                  onClick={() => abrirEditar(regla)}
-                                  className="p-2 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors"
-                                  title="Editar"
-                                >
-                                  <Pencil className="h-4 w-4 text-[#2563EB]" />
-                                </button>
-                                <button
-                                  onClick={() => abrirDuplicar(regla)}
-                                  className="p-2 bg-purple-50 rounded-lg hover:bg-purple-100 transition-colors"
-                                  title="Duplicar"
-                                >
-                                  <Copy className="h-4 w-4 text-purple-600" />
-                                </button>
-                              </>
-                            ) : null}
-                            <button
-                              onClick={() => onDeleteRegla(regla)}
-                              className="p-2 bg-red-50 rounded-lg hover:bg-red-100 transition-colors"
-                              title="Eliminar"
-                            >
-                              <Trash2 className="h-4 w-4 text-red-600" />
-                            </button>
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Switch
-                            checked={!!regla.activa}
-                            onCheckedChange={(v) => toggleEstado(regla, v)}
-                          />
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                {!isLoading && !error && reglasFiltradas.length === 0 && (
-                  <TableRow>
-                    <TableCell
-                      colSpan={6}
-                      className="text-center py-10 text-sm text-gray-600"
-                    >
-                      No hay reglas que coincidan con los filtros.
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Pie de tabla reutilizado del panel de permisos */}
-      {!isLoading && !error && (
-        <TablePagination
-          page={page}
-          limit={limit}
-          total={total}
-          onPageChange={setPage}
-          onLimitChange={setLimit}
-        />
-      )}
+      {/* Tabla estándar con BarraTabla arriba (antes TablePagination abajo). Acciones fijas a la derecha. */}
+      <section className={TARJETA_TABLA} aria-label="Reglas de aviso">
+        <BarraTabla page={page} limit={limit} total={total} onPageChange={setPage} onLimitChange={setLimit} />
+        <div className={DESPLAZA_TABLA}>
+          <table className="w-full border-collapse" data-tabla-reglas-aviso>
+            <thead>
+              <tr className={FILA_ENCABEZADO}>
+                <th scope="col" className={TH_NOMBRE}>Tipo de regla</th>
+                <th scope="col" className={TH}>Unidad de negocio</th>
+                <th scope="col" className={TH}>Configuración actual</th>
+                <th scope="col" className={TH}>Empleados</th>
+                <th scope="col" className={TH}>Estado</th>
+                <th scope="col" className={TH_ACCIONES}><span className="sr-only">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {isLoading && (
+                <tr>
+                  <td colSpan={6} className={SIN_DATOS}>Cargando...</td>
+                </tr>
+              )}
+              {error && !isLoading && (
+                <tr>
+                  <td colSpan={6} className={`${SIN_DATOS} !text-red-600`}>Error al cargar reglas</td>
+                </tr>
+              )}
+              {!isLoading &&
+                !error &&
+                filas.map((regla) => {
+                  const esFelicitar = (regla.nombre || "")
+                    .toLowerCase()
+                    .includes("felicitar");
+                  return (
+                    <tr key={regla.id} className={FILA} data-regla={regla.id}>
+                      <td className={CELDA_NOMBRE}>
+                        <span className="inline-flex items-center gap-2">
+                          {regla.nombre}
+                          {esFelicitar && <span className={etiqueta("exito")}>Solo ON/OFF</span>}
+                        </span>
+                      </td>
+                      <td>
+                        {regla.unidad_negocio ||
+                          regla.nombre_sucursal ||
+                          regla.sucursal ||
+                          regla.empresa}
+                      </td>
+                      <td>{descripcionConfig(regla)}</td>
+                      <td>
+                        <span className="inline-flex items-center gap-1.5">
+                          <Users className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                          {esFelicitar ? "Todos" : `${regla.totalEmpleados || 0}`}
+                        </span>
+                      </td>
+                      <td>
+                        <Switch
+                          checked={!!regla.activa}
+                          onCheckedChange={(v) => toggleEstado(regla, v)}
+                          aria-label={regla.activa ? "Desactivar regla" : "Activar regla"}
+                        />
+                      </td>
+                      <td className={CELDA_ACCIONES}>
+                        {/*
+                          Acciones por regla:
+                          - Editar/Duplicar solo para reglas que no son "felicitar"
+                          - Eliminar para cualquier regla (según solicitud)
+                        */}
+                        <AccionesFila acciones={[
+                          !esFelicitar ? { accion: "editar", onClick: () => abrirEditar(regla) } : null,
+                          !esFelicitar ? { accion: "duplicar", etiqueta: "Duplicar", Icono: Copy, onClick: () => abrirDuplicar(regla) } : null,
+                          { accion: "eliminar", onClick: () => onDeleteRegla(regla) },
+                        ]} />
+                      </td>
+                    </tr>
+                  );
+                })}
+              {!isLoading && !error && reglasFiltradas.length === 0 && (
+                <tr>
+                  <td colSpan={6} className={SIN_DATOS}>No hay reglas que coincidan con los filtros.</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
 
       {/* Dialogo Editar */}
       <Dialog open={openEdit} onOpenChange={setOpenEdit}>

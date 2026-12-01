@@ -3,18 +3,27 @@
 // sucursal (gana la más específica). ADAMIA solo trae una sugerida que se copia y se edita. Aquí también los roles de
 // la empresa (RH, Sistemas, Almacén…) con la persona que atiende cada uno: son los responsables de las tareas.
 // Backend: /checador/induccion/plantillas y /roles.
+// ESTÁNDAR DE LISTAS ADAMIA (01/12/2026, docs/estandar-listas.md): EncabezadoPagina (empresa, «Usar la sugerida» y
+// «Plantilla en blanco») → «Tus plantillas» en TARJETA_TABLA (antes tarjetas en 2 columnas; una línea por plantilla y
+// «Editar» con AccionesFila) → «Roles y quién los atiende» como sección plana. Teléfono: las tarjetas de siempre.
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import useSWR from "swr";
 import { useSnackbar } from "notistack";
-import { ClipboardPen, Plus, Sparkles, Trash2 } from "lucide-react";
+import { Plus, Sparkles, Trash2 } from "lucide-react";
 import axios from "@/lib/axios";
-import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
+import { Button } from "@/components/ui/button";
+import { EncabezadoPagina } from "@/components/formulario";
+import { AccionesFila } from "@/components/tabla/estandar/Acciones";
+import {
+  CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA, FILA_ENCABEZADO, SIN_DATOS, TARJETA_TABLA, TH, TH_ACCIONES, TH_NOMBRE, VACIO, etiqueta,
+} from "@/components/tabla/estandar/estilos";
 import { SelectorEmpresa, useEmpresaNomina } from "@/components/nomina/comun";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { API, RUTA_PLANTILLAS, textoAlcance } from "@/lib/induccion/induccion.mjs";
 import { AvisoError, Campo, botonPrimario, botonSecundario, entrada, errorDe, get, opcionesSwr, tarjeta } from "./comun";
+import { ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
 
 function Roles({ idEmpresa, catalogo, alGuardar }) {
   const { enqueueSnackbar } = useSnackbar();
@@ -36,9 +45,9 @@ function Roles({ idEmpresa, catalogo, alGuardar }) {
     } finally { setGuardando(false); }
   };
   return (
-    <section aria-labelledby="ind-roles" className={`${tarjeta} grid gap-3 p-4`}>
+    <section aria-labelledby="ind-roles" className="grid gap-3 border-t border-slate-100 pt-5" data-seccion-roles>
       <div>
-        <h2 id="ind-roles" className="text-base font-bold text-slate-900">Roles y quién los atiende</h2>
+        <h2 id="ind-roles" className="text-[15px] font-bold text-slate-900">Roles y quién los atiende</h2>
         <p className="text-[13px] text-slate-600">Una tarea puede ser de una persona, de un rol (RH, Sistemas, Almacén…) o de «su jefe directo». Al iniciar cada ingreso, el rol se resuelve con la persona que tenga asignada.</p>
       </div>
       <ul className="grid gap-2">
@@ -48,7 +57,7 @@ function Roles({ idEmpresa, catalogo, alGuardar }) {
             <Campo id={`rol-${i}-persona`} etiqueta="Lo atiende" error={errores[`roles.${i}.id_empleado`]}>
               <select id={`rol-${i}-persona`} className={entrada} value={r.id_empleado ?? ""} onChange={(e) => cambiar(i, "id_empleado", e.target.value || null)}>
                 <option value="">Sin asignar</option>
-                {(catalogo?.personas ?? []).map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+                {ordenarEmpleados(catalogo?.personas ?? [], (p) => p.nombre).map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
               </select>
             </Campo>
             <button type="button" aria-label={`Quitar el rol ${r.nombre || ""}`} onClick={() => setLista(roles.filter((_, j) => j !== i))} className={`${botonSecundario} w-11 px-0`}><Trash2 className="size-4" aria-hidden="true" /></button>
@@ -87,32 +96,71 @@ export default function PlantillasInduccion() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-5 p-1" data-pantalla="plantillas-induccion">
-      <EncabezadoPagina icono={ClipboardPen} titulo="Plantillas de inducción" />
-      <p className="-mt-3 text-[13px] text-slate-600">Tú decides qué se pide, qué se firma y quién hace cada cosa. ADAMIA trae una sugerida para empezar.</p>
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <SelectorEmpresa {...empresa} />
-        <button type="button" disabled={!empresa.idEmpresa || creando} onClick={() => (hayGeneral ? setSugerida({ alcance: "puesto", alcance_valor: "" }) : copiarSugerida())} className={botonSecundario}><Sparkles className="size-4" aria-hidden="true" />Usar la sugerida de ADAMIA</button>
-        <Link href={`${RUTA_PLANTILLAS}/nueva`} className={botonPrimario}><Plus className="size-4" aria-hidden="true" />Plantilla en blanco</Link>
-      </div>
-      {error ? <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p> : null}
+    <div className="space-y-5" data-pantalla="plantillas-induccion" data-estilo="adamia">
+      <EncabezadoPagina
+        titulo="Plantillas de inducción"
+        descripcion="Tú decides qué se pide, qué se firma y quién hace cada cosa. ADAMIA trae una sugerida para empezar."
+        acciones={(
+          <>
+            <SelectorEmpresa {...empresa} />
+            <Button type="button" variant="outline" disabled={!empresa.idEmpresa || creando} onClick={() => (hayGeneral ? setSugerida({ alcance: "puesto", alcance_valor: "" }) : copiarSugerida())} className="min-h-11 rounded-xl lg:min-h-9">
+              <Sparkles aria-hidden="true" />Usar la sugerida de ADAMIA
+            </Button>
+            <Button asChild className="min-h-11 rounded-xl lg:min-h-9">
+              <Link href={`${RUTA_PLANTILLAS}/nueva`}><Plus aria-hidden="true" />Plantilla en blanco</Link>
+            </Button>
+          </>
+        )}
+      />
+      {error ? <p role="alert" className="rounded-xl bg-red-50 p-3 text-[13px] text-red-800">{error}</p> : null}
       <AvisoError error={plantillas.error} porDefecto="No se pudieron cargar las plantillas." />
 
       <section aria-labelledby="ind-lista" className="grid gap-3">
-        <h2 id="ind-lista" className="text-base font-bold text-slate-900">Tus plantillas</h2>
-        {plantillas.data && !lista.length ? <p className={`${tarjeta} p-5 text-sm text-slate-600`}>Aún no tienes plantillas. Empieza con la sugerida de ADAMIA y ajústala a tu empresa.</p> : null}
-        <ul className="grid gap-3 md:grid-cols-2">
-          {lista.map((p) => (
-            <li key={p.id} className={`${tarjeta} grid gap-2 p-4`} data-plantilla={p.id}>
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0"><b className="block text-sm text-slate-900">{p.nombre}</b><span className="text-[13px] text-slate-600">{textoAlcance(p)}</span></div>
-                {p.origen === "sugerida" ? <span className="shrink-0 rounded-full bg-indigo-50 px-2 py-0.5 text-[13px] font-semibold text-indigo-800">De la sugerida</span> : null}
-              </div>
-              <p className="text-[13px] text-slate-600">{p.resumen.documentos} documentos · {p.resumen.firmas} a firmar · {p.resumen.ruta} pasos de bienvenida · {p.resumen.tareas} tareas</p>
-              <Link href={`${RUTA_PLANTILLAS}/${p.id}`} className={`${botonSecundario} w-fit`}>Editar</Link>
-            </li>
-          ))}
-        </ul>
+        <h2 id="ind-lista" className="text-[15px] font-bold text-slate-900">Tus plantillas</h2>
+        <div className={TARJETA_TABLA} data-tabla-plantillas>
+          {plantillas.data && !lista.length ? <p className={SIN_DATOS}>Aún no tienes plantillas. Empieza con la sugerida de ADAMIA y ajústala a tu empresa.</p> : null}
+          {lista.length ? (
+            <div className={`hidden lg:block ${DESPLAZA_TABLA}`}>
+              <table className="w-full border-collapse" data-tabla-plantillas-estandar>
+                <thead>
+                  <tr className={FILA_ENCABEZADO}>
+                    <th scope="col" className={TH_NOMBRE}>Plantilla</th>
+                    <th scope="col" className={TH}>Aplica a</th>
+                    <th scope="col" className={TH}>Contenido</th>
+                    <th scope="col" className={TH}>Origen</th>
+                    <th scope="col" className={TH_ACCIONES}><span className="sr-only">Acciones</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {lista.map((p) => (
+                    <tr key={p.id} className={FILA} data-plantilla={p.id}>
+                      <td className={CELDA_NOMBRE}>{p.nombre}</td>
+                      <td>{textoAlcance(p)}</td>
+                      <td>{p.resumen.documentos} documentos · {p.resumen.firmas} a firmar · {p.resumen.ruta} pasos de bienvenida · {p.resumen.tareas} tareas</td>
+                      <td>{p.origen === "sugerida" ? <span className={etiqueta("violeta")}>De la sugerida</span> : <span className={VACIO}>—</span>}</td>
+                      <td className={CELDA_ACCIONES}>
+                        <AccionesFila acciones={[{ accion: "editar", href: `${RUTA_PLANTILLAS}/${p.id}` }]} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
+          {/* Teléfono: una tarjeta por plantilla (como antes). */}
+          <ul className={`grid gap-3 lg:hidden ${lista.length ? "p-3" : ""}`}>
+            {lista.map((p) => (
+              <li key={p.id} className={`${tarjeta} grid gap-2 p-4`} data-plantilla={p.id}>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0"><b className="block text-sm text-slate-900">{p.nombre}</b><span className="text-[13px] text-slate-600">{textoAlcance(p)}</span></div>
+                  {p.origen === "sugerida" ? <span className="shrink-0 rounded-full bg-indigo-50 px-2 py-0.5 text-[13px] font-semibold text-indigo-800">De la sugerida</span> : null}
+                </div>
+                <p className="text-[13px] text-slate-600">{p.resumen.documentos} documentos · {p.resumen.firmas} a firmar · {p.resumen.ruta} pasos de bienvenida · {p.resumen.tareas} tareas</p>
+                <Link href={`${RUTA_PLANTILLAS}/${p.id}`} className={`${botonSecundario} w-fit`}>Editar</Link>
+              </li>
+            ))}
+          </ul>
+        </div>
         <p className="text-[13px] text-slate-500">Puedes tener una plantilla general y otras por puesto, área o sucursal. Cambiar la plantilla no afecta a quien ya está en proceso.</p>
       </section>
 

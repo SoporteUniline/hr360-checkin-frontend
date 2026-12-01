@@ -10,6 +10,7 @@ import axios from "@/lib/axios";
 import { aChecklistApi, aProyectoApi, aRespuestasApi, aTareaApi, deChecklistApi, dePersonaApi, deProyectoApi, deTareaApi } from "@/lib/tareas/api.mjs";
 import { comprimirImagen } from "@/lib/tareas/imagen.mjs";
 import { mensajeRechazoPorPeso } from "@/lib/errorSubida.mjs";
+import { ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
 
 const BASE = "/checador/tareas";
 const Contexto = createContext(null);
@@ -40,7 +41,7 @@ export function TareasProvider({ modo = "panel", idEmpresa = null, children }) {
   const datos = fuente.data;
   const tareas = useMemo(() => (datos?.tareas ?? []).map(deTareaApi), [datos]);
   const proyectos = useMemo(() => (datos?.proyectos ?? []).map(deProyectoApi), [datos]);
-  const personas = useMemo(() => (datos?.personas ?? []).map(dePersonaApi), [datos]);
+  const personas = useMemo(() => ordenarEmpleados((datos?.personas ?? []).map(dePersonaApi), (p) => p.nombre), [datos]); // A→Z
   const checklists = useMemo(() => (datos?.checklists ?? []).map(deChecklistApi), [datos]);
 
   const recargar = useCallback(() => { if (esPanel) { p.panel.mutate(); p.enviosHoy.mutate(); } else { misTareas.mutate(); misChecklists.mutate(); } }, [esPanel, p.panel, p.enviosHoy, misTareas, misChecklists]);

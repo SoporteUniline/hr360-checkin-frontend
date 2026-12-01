@@ -1,48 +1,49 @@
 "use client";
 
-// Vista de detalle del contrato, SOLO LECTURA. (28/11/2026, ESTILO ADAMIA aprobado por el dueño, mockup «EstiloDetalle»)
-// Página blanca; encabezado con la persona, el ESTADO CALCULADO con la fecha de fin (Vigente, Por vencer ≤ 30 días,
-// Vencido, Terminado), folio, tipo, vigencia y firma, y a la derecha las acciones que YA existían (ver documento, editar,
-// firmar, descargar, terminar y renovar; una sola principal azul). Debajo, la franja «Este contrato necesita atención»
-// SOLO si aplica (vencido, sin firmar, sueldo menor al mínimo, vacaciones bajo la ley y los avisos del servidor), las
-// cuatro tarjetas (Persona y puesto · Sueldo y pago · Jornada y horario · Prestaciones) con el dato principal en grande y,
-// abajo, pestañas: Historial, Firmas, Convenios de sueldo y Documento. Antes (27/11/2026, maqueta «Main») eran tarjetas
-// blancas en tres columnas con el documento a la derecha; las funciones son las mismas (docs/vistas-de-detalle.md).
-import { useEffect, useMemo, useRef, useState } from "react";
+// Ficha del contrato, SOLO LECTURA. (01/12/2026) Estándar de fichas ADAMIA (docs/estandar-fichas.md, maqueta «Empleados
+// homologado»): EncabezadoFicha («← Contratos», persona, estado calculado, «Contrato folio · tipo · puesto»; a la vista
+// Terminar y Editar; lo demás en «⋯») → FranjaDatos (folio, empleado, empresa, tipo, inicio, fin, vigencia y sueldo) →
+// AvisoFicha (vencido o por vencer con «Renovar», lo que necesita atención y los avisos del servidor) → PestanasFicha
+// (Contrato · Documento · Firmas · Convenios de sueldo · Historial) → SeccionFicha + Campos/Campo (13 px).
+// Antes (28/11/2026, mockup «EstiloDetalle») eran cuatro tarjetas con el dato principal en grande y una barra de acciones
+// en celular; las funciones, los diálogos, la API y las reglas son las mismas (docs/vistas-de-detalle.md).
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import useSWR from "swr";
 import { useSnackbar } from "notistack";
-import { AlertTriangle, Banknote, CircleUser, Clock, Gift, Loader2 } from "lucide-react";
+import { Banknote, Copy, FileText, FileX, Loader2, PenLine, Send } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { BarraAccionesMovil, BotonAccion, EspacioBarraMovil, LineaDeTiempo, EstadoFirma } from "@/components/detalle";
-import SeccionDetalle, { DatoDetalle, DatoDestacado, ListaDetalle } from "@/components/detalle/SeccionDetalle";
-import { EncabezadoPagina, EtiquetaEstado } from "@/components/formulario";
 import EvidenciaFirma from "@/components/firma/EvidenciaFirma";
+import {
+  AvisoFicha, Campo, Campos, EncabezadoFicha, FranjaDatos, PestanasFicha, SeccionFicha,
+} from "@/components/ficha/estandar/Ficha";
+import { BotonTexto } from "@/components/tabla/estandar/Acciones";
+import {
+  DESPLAZA_TABLA, FILA, FILA_ENCABEZADO, SECUNDARIO, TH, etiqueta,
+} from "@/components/tabla/estandar/estilos";
 import { contratosApi } from "@/lib/contratosApi";
 import { htmlToPdf } from "@/lib/htmlToPdf";
 import { nombreArchivoPdf } from "@/lib/nombreArchivo.mjs";
 import { limpiarHtmlContrato } from "@/lib/contratos/htmlContrato.mjs";
 import {
   TIPOS, estaCerrado, vigenciaTexto, firmaResumen, firmantes, accionPrimaria, ETIQUETA_ACCION, lineaDeTiempo, estadoCalculado, avisosDetalle,
-  sueldoTarjeta, sueldoDesglose, dinero, porPeriodo, fechaCorta, mensajeDeError,
+  sueldoTarjeta, sueldoDesglose, dinero, porPeriodo, fechaCorta, mensajeDeError, iniciales,
 } from "@/lib/contratos/detalleContrato.mjs";
 import { partirHorario } from "@/lib/contratos/formularioContrato.mjs";
 import { revisarSalarioMinimo } from "@/lib/contratos/condicionesContrato.mjs";
-import { cn } from "@/lib/utils";
 import useSalarioMinimo from "../useSalarioMinimo";
+import { etiquetaVigencia } from "../ContratosTable";
 import { ConvenioDialog, RenovarDialog, TerminarDialog, FirmarEmpresaDialog, MandarAFirmarDialog } from "./DialogosContrato";
 
 const separarPrestaciones = (t) => String(t ?? "").split(/\s*(?:,|;|\n|\by\b)\s*/i).map((x) => x.trim()).filter(Boolean);
 const hoyMx = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
 const mayuscula = (t) => (t ? `${String(t).charAt(0).toUpperCase()}${String(t).slice(1)}` : "");
-const PESTANAS = [
-  { clave: "historial", texto: "Historial" },
-  { clave: "firmas", texto: "Firmas" },
-  { clave: "convenios", texto: "Convenios de sueldo" },
-  { clave: "documento", texto: "Documento" },
-];
-const LINK = "font-semibold text-brand underline underline-offset-2 hover:text-brand-hover";
+const LINK = "font-semibold text-[#2563eb] hover:underline";
+const AYUDA = "mb-3 text-[13px] text-slate-500";
+const FIRMA = { firmado: ["Firmado", "exito"], enviado: ["Enviado", "info"], pendiente: ["Pendiente", "aviso"] };
+// Pastilla junto al valor de un campo (p. ej. «La ley pide 16»).
+const pastilla = (p) => (p ? <span className={`ml-2 ${etiqueta(p.tono)}`} data-pastilla-dato>{p.texto}</span> : null);
 
 export default function DetalleContrato({ id }) {
   const router = useRouter();
@@ -50,8 +51,7 @@ export default function DetalleContrato({ id }) {
   const { dataUser } = useAuth() ?? {};
   const [dialogo, setDialogo] = useState(null);
   const [descargando, setDescargando] = useState(false);
-  const [pestana, setPestana] = useState("historial");
-  const pestanas = useRef(null);
+  const [pestana, setPestana] = useState("contrato");
   const { data, error, isLoading, mutate } = useSWR(id ? ["contrato-detalle", id] : null, () => contratosApi.detalle(id), { revalidateOnFocus: false });
   const { data: doc, mutate: mutarDoc } = useSWR(id ? ["contrato-documento", id] : null, () => contratosApi.documento(id), { revalidateOnFocus: false });
 
@@ -69,7 +69,7 @@ export default function DetalleContrato({ id }) {
   // «Ver documento» (también desde el formulario: /panel/contratos/[id]#documento) abre la pestaña Documento.
   const verDocumento = () => {
     setPestana("documento");
-    requestAnimationFrame(() => pestanas.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    requestAnimationFrame(() => document.getElementById("documento")?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
   useEffect(() => {
     if (c && typeof window !== "undefined" && window.location.hash === "#documento") verDocumento();
@@ -92,61 +92,44 @@ export default function DetalleContrato({ id }) {
   };
 
   const estado = c ? estadoCalculado(c, hoy) : null;
-  // Acciones: las que ya existían. Una sola principal (azul): renovar si venció o está por vencer; si no, la de la firma
-  // (firmar como empresa → mandar a firmar → volver a mandar → descargar el PDF).
-  const acciones = useMemo(() => {
-    if (!c) return {};
+  // «⋯» del encabezado: las acciones que ya existían (las de la firma con la misma regla de antes: firmar como
+  // empresa → mandar a firmar / volver a mandar). «Terminar» va a la vista junto a «Editar».
+  const menu = useMemo(() => {
+    if (!c) return [];
     const cerrado = estaCerrado(c.estatus);
     const vigente = String(c.estatus).toLowerCase() === "activo";
-    const firmaPrincipal = accionPrimaria({ contrato: c, firma });
-    const renovarPrimero = !cerrado && ["vencido", "por_vencer"].includes(estado?.clave);
-    const principal = renovarPrimero ? "renovar" : firmaPrincipal;
-    const definiciones = {
-      firmar_empresa: { onClick: () => setDialogo("firmar_empresa") },
-      mandar_firmar: { onClick: () => setDialogo("mandar_firmar") },
-      reenviar: { onClick: () => setDialogo("reenviar") },
-      descargar: { onClick: descargar, cargando: descargando },
-    };
-    const accion = (clave, extra = {}) => ({ clave, texto: ETIQUETA_ACCION[clave], ...definiciones[clave], ...extra });
-    const firmaSecundaria = firmaPrincipal === "firmar_empresa" && !firma?.empleado?.firmado
-      ? (firma?.solicitud && ["pendiente", "abierto"].includes(firma.solicitud.estatus) ? "reenviar" : "mandar_firmar")
-      : !["mandar_firmar", "reenviar", "firmar_empresa"].includes(firmaPrincipal) && !cerrado && !firma?.empleado?.firmado ? "mandar_firmar" : null;
-    const renovar = !cerrado ? { clave: "renovar", texto: renovarPrimero ? "Renovar contrato" : "Renovar", onClick: () => setDialogo("renovar") } : null;
-    const editar = {
-      // (27/11/2026) Se edita en su página (antes, una ventana que se veía con campos en blanco).
-      clave: "editar", texto: "Editar", href: `/panel/contratos/${c.id}/editar`, deshabilitada: c.congelado || cerrado,
-      ayuda: c.congelado ? "Ya se mandó a firmar o está firmado: su texto no cambia. Usa «Cambiar sueldo (convenio)» o «Renovar»." : cerrado ? "Este contrato ya terminó." : undefined,
-    };
-    const lista = [
-      { clave: "ver-documento", texto: "Ver documento", onClick: verDocumento },
-      editar,
-      renovarPrimero ? accion(firmaPrincipal) : null,
-      firmaSecundaria ? accion(firmaSecundaria) : null,
-      firmaPrincipal !== "descargar" ? accion("descargar") : null,
-      vigente ? { clave: "convenio", texto: "Cambiar sueldo (convenio)", onClick: () => setDialogo("convenio") } : null,
-      !cerrado ? { clave: "terminar", texto: "Terminar", tipo: "peligro", onClick: () => setDialogo("terminar") } : null,
-      renovarPrimero ? null : renovar,
-    ].filter(Boolean).filter((a) => a.clave !== principal);
-    const primera = principal === "renovar" ? { ...renovar, tipo: "primaria" } : accion(principal, { tipo: "primaria" });
-    return { lista: [...lista, primera], principal: primera, resto: lista.filter((a) => a.clave !== "ver-documento") };
+    const principal = accionPrimaria({ contrato: c, firma });
+    const enviado = firma?.solicitud && ["pendiente", "abierto"].includes(firma.solicitud.estatus);
+    const firmarEmpresa = principal === "firmar_empresa";
+    const mandar = !cerrado && !firma?.empleado?.firmado ? (enviado ? "reenviar" : "mandar_firmar") : null;
+    return [
+      { accion: "ver-documento", etiqueta: "Ver documento", Icono: FileText, onClick: verDocumento },
+      { accion: "descargar", etiqueta: descargando ? "Descargando PDF…" : ETIQUETA_ACCION.descargar, onClick: descargar, disabled: descargando },
+      firmarEmpresa ? { accion: "firmar_empresa", etiqueta: ETIQUETA_ACCION.firmar_empresa, Icono: PenLine, onClick: () => setDialogo("firmar_empresa") } : null,
+      mandar ? { accion: mandar, etiqueta: ETIQUETA_ACCION[mandar], Icono: Send, onClick: () => setDialogo(mandar) } : null,
+      vigente ? { accion: "convenio", etiqueta: "Cambiar sueldo (convenio)", Icono: Banknote, onClick: () => setDialogo("convenio") } : null,
+      !cerrado ? { accion: "renovar", etiqueta: "Renovar", Icono: Copy, onClick: () => setDialogo("renovar") } : null,
+    ].filter(Boolean);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [c, firma, descargando, doc?.html, estado?.clave]);
+  }, [c, firma, descargando, doc?.html]);
 
   if (isLoading) {
-    return <div className="flex items-center justify-center gap-2 py-24 text-cuerpo text-texto-secundario"><Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" /> Cargando contrato…</div>;
+    return <div className="flex items-center justify-center gap-2 py-24 text-[13px] text-slate-500"><Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> Cargando contrato…</div>;
   }
   if (error || !c) {
     const st = error?.response?.status;
     return (
-      <div className="mx-auto flex max-w-xl flex-col items-start gap-3 py-16 text-cuerpo text-texto">
-        <h1 className="m-0 font-titulo text-[24px] font-bold">{st === 404 ? "No encontramos este contrato" : st === 403 ? "No tienes acceso a este contrato" : "No se pudo abrir el contrato"}</h1>
-        <p className="m-0 text-texto-secundario">{mensajeDeError(error, "Intenta de nuevo en un momento.")}</p>
-        <Link href="/panel/contratos" className="inline-flex min-h-12 items-center font-semibold text-brand">‹ Volver a Contratos</Link>
+      <div className="mx-auto flex max-w-xl flex-col items-start gap-3 py-16 text-[13px] text-slate-700">
+        <h1 className="m-0 font-titulo text-[22px] font-extrabold text-[#0b1437]">{st === 404 ? "No encontramos este contrato" : st === 403 ? "No tienes acceso a este contrato" : "No se pudo abrir el contrato"}</h1>
+        <p className="m-0 text-slate-500">{mensajeDeError(error, "Intenta de nuevo en un momento.")}</p>
+        <Link href="/panel/contratos" className={LINK}>← Volver a Contratos</Link>
       </div>
     );
   }
 
   const cerrado = estaCerrado(c.estatus);
+  const vigente = String(c.estatus).toLowerCase() === "activo";
+  const tipo = TIPOS[c.tipo_contrato] ?? c.tipo_contrato;
   const resumenFirma = firmaResumen(firma);
   const sueldo = sueldoTarjeta(data.sueldo);
   const { pago, diario } = sueldoDesglose(data.sueldo);
@@ -154,219 +137,304 @@ export default function DetalleContrato({ id }) {
   const prestaciones = separarPrestaciones(c.prestaciones_superiores);
   const ley = Number(data.vacaciones_ley) || null;
   const diasVacaciones = Number(c.dias_vacaciones) || 0;
+  const aguinaldo = Number(c.aguinaldo_dias) || 15;
+  const prima = Number(c.prima_vacacional) || 25;
   const servicios = c.tipo_contrato === "prestacion_servicios";
   const horas = partirHorario(c.horario);
+  const fichaEmpleado = c.id_empleado ? `/panel/empleados?id=${c.id_empleado}` : null;
+  const editable = !c.congelado && !cerrado;
+  const ayudaEditar = c.congelado ? "Ya se mandó a firmar o está firmado: su texto no cambia. Usa «Cambiar sueldo (convenio)» o «Renovar»." : cerrado ? "Este contrato ya terminó." : undefined;
+  const hrefEditar = editable ? `/panel/contratos/${c.id}/editar` : undefined;
+
+  // Avisos: el de vencimiento lleva «Renovar»; los demás (mínimo, firma, vacaciones) van juntos con la acción de firma.
   const avisos = avisosDetalle({ contrato: c, estado, firma, minimo: bajoMinimo, vacaciones: { dias: diasVacaciones, ley } });
-  // Los avisos del servidor (sueldo distinto a la ficha, periodicidad por confirmar, otro contrato vigente) van en la misma franja.
+  const avisoVence = avisos.find((a) => a.clave === "vencido" || a.clave === "por_vencer");
+  const otrosAvisos = avisos.filter((a) => a !== avisoVence);
+  const firmaPendiente = menu.find((a) => ["firmar_empresa", "mandar_firmar", "reenviar"].includes(a.accion));
   const avisosServidor = [
     data.sueldo?.diferencia_ficha && data.sueldo.es_el_vigente ? {
       clave: "diferencia", tono: "aviso",
-      texto: <>La ficha dice {dinero(data.sueldo.diferencia_ficha.sueldo_ficha, { centavos: "siempre" })} {porPeriodo(data.sueldo.diferencia_ficha.periodo_ficha)} y el contrato {dinero(data.sueldo.diferencia_ficha.contrato_en_periodo_ficha, { centavos: "siempre" })}. Mientras no lo resuelvas no se autoriza la nómina. <Link href="/panel/contratos/revisar-sueldos" className={LINK}>Revisar sueldos</Link></>,
+      texto: <>La ficha dice {dinero(data.sueldo.diferencia_ficha.sueldo_ficha, { centavos: "siempre" })} {porPeriodo(data.sueldo.diferencia_ficha.periodo_ficha)} y el contrato {dinero(data.sueldo.diferencia_ficha.contrato_en_periodo_ficha, { centavos: "siempre" })}. Mientras no lo resuelvas no se autoriza la nómina.</>,
+      accion: { href: "/panel/contratos/revisar-sueldos", texto: "Revisar sueldos" },
     } : null,
     data.sueldo?.periodicidad_por_confirmar ? {
       clave: "periodicidad", tono: "aviso",
-      texto: <>Este contrato dice que se paga «{data.sueldo.periodicidad_por_confirmar.guardada ?? "sin periodicidad"}» y los cálculos lo están pagando como <b>mensual</b>. Confírmalo en <Link href="/panel/contratos/revisar-sueldos" className={LINK}>Revisar sueldos</Link>; mientras tanto no se autoriza la nómina.</>,
+      texto: <>Este contrato dice que se paga «{data.sueldo.periodicidad_por_confirmar.guardada ?? "sin periodicidad"}» y los cálculos lo están pagando como <b>mensual</b>. Confírmalo; mientras tanto no se autoriza la nómina.</>,
+      accion: { href: "/panel/contratos/revisar-sueldos", texto: "Revisar sueldos" },
     } : null,
     data.otros_vigentes?.length ? {
       clave: "duplicado", tono: "error",
-      texto: <>Esta persona tiene otro contrato vigente ({data.otros_vigentes.map((o) => o.folio).join(", ")}). Solo puede haber uno: <Link href="/panel/contratos/revisar-sueldos" className={LINK}>elige cuál se queda</Link>.</>,
+      texto: <>Esta persona tiene otro contrato vigente ({data.otros_vigentes.map((o) => o.folio).join(", ")}). Solo puede haber uno.</>,
+      accion: { href: "/panel/contratos/revisar-sueldos", texto: "Elige cuál se queda" },
     } : null,
   ].filter(Boolean);
   const hayAvisos = avisos.length || avisosServidor.length;
-  const franjaRoja = [...avisos, ...avisosServidor].some((a) => a.tono === "error");
+  const avisoRojo = [...avisos, ...avisosServidor].some((a) => a.tono === "error");
 
   const plantilla = doc?.plantilla;
   const enlacePlantilla = plantilla?.id_plantilla
     ? `/panel/gestion-documental/plantillas/editor?id=${plantilla.id_plantilla}`
     : "/panel/gestion-documental/plantillas?pestana=contratos";
-  const datosLinea = (
-    <>
-      Contrato <b className="text-texto">{c.folio}</b> · {TIPOS[c.tipo_contrato] ?? c.tipo_contrato ?? "—"} · {vigenciaTexto(c)} ·{" "}
-      <span data-firma-resumen className={cn("font-semibold", resumenFirma.tono === "exito" ? "text-estado-exito-texto" : "text-estado-aviso-texto")}>{resumenFirma.texto}</span>
-    </>
-  );
+  const eventos = lineaDeTiempo(data.eventos ?? []);
+  const convenios = data.convenios ?? [];
+
+  const PESTANAS = [
+    { id: "contrato", texto: "Contrato", aviso: Boolean(bajoMinimo) || otrosAvisos.some((a) => a.clave === "vacaciones") },
+    { id: "documento", texto: "Documento", aviso: Boolean(doc?.faltantes?.length) },
+    { id: "firmas", texto: "Firmas", aviso: !cerrado && resumenFirma.tono !== "exito" },
+    { id: "convenios", texto: "Convenios de sueldo", n: convenios.length },
+    { id: "historial", texto: "Historial", n: eventos.length },
+  ];
 
   const paneles = {
-    historial: (
-      <div className="flex flex-col gap-3" data-tarjeta="historial">
-        <LineaDeTiempo eventos={lineaDeTiempo(data.eventos ?? [])} vacio="Todavía no hay movimientos registrados." />
-        {data.cadena?.anterior ? <p className="m-0 text-texto-secundario">Renovación de <Link className={LINK} href={`/panel/contratos/${data.cadena.anterior.id}`}>{data.cadena.anterior.folio}</Link></p> : null}
-        {data.cadena?.siguiente ? <p className="m-0 text-texto-secundario">Se renovó con <Link className={LINK} href={`/panel/contratos/${data.cadena.siguiente.id}`}>{data.cadena.siguiente.folio}</Link></p> : null}
-        {data.migracion === false ? <p className="m-0 rounded-seccion bg-estado-info px-4 py-3 text-estado-info-texto">El historial, los convenios y la firma desde el panel se activan cuando ADAMIA termine de actualizar tu cuenta.</p> : null}
-      </div>
-    ),
-    firmas: (
-      <div className="flex flex-col gap-3" data-tarjeta="firmas">
-        <EstadoFirma firmantes={firmantes(firma, c.nombre_empleado)} />
-        {firma?.solicitud?.estatus === "firmado" ? <EvidenciaFirma idSolicitud={firma.solicitud.id} idEmpresa={c.id_empresa} /> : null}
-      </div>
-    ),
-    convenios: (
-      <div data-tarjeta="convenios">
-        {data.convenios?.length ? (
-          <ul className="m-0 flex list-none flex-col p-0">
-            {data.convenios.map((v) => (
-              <li key={v.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-borde py-3 last:border-0">
-                <span className="font-semibold">{dinero(v.salario_anterior, { centavos: "siempre" })} → {dinero(v.salario_nuevo, { centavos: "siempre" })}</span>
-                <span className="text-texto-secundario">Desde el {fechaCorta(v.fecha_efectiva)}{v.nombre_usuario ? ` · ${v.nombre_usuario}` : ""}</span>
-              </li>
-            ))}
-          </ul>
-        ) : <p className="m-0 text-texto-secundario">Sin convenios de sueldo. El sueldo se cambia con «Cambiar sueldo (convenio)» para que quede aquí.</p>}
+    contrato: (
+      <div className="space-y-5">
+        <SeccionFicha primera titulo="Datos del contrato" hrefEditar={hrefEditar}>
+          <div data-tarjeta="datos">
+            <Campos columnas={4}>
+              <Campo etiqueta="Folio" valor={c.folio} />
+              <Campo etiqueta="Tipo" valor={tipo} />
+              <Campo etiqueta="Estatus" valor={<span className={etiqueta(estado.tono)}>{estado.texto}</span>} />
+              <Campo etiqueta="Vigencia" valor={vigenciaTexto(c)} />
+              <Campo etiqueta="Inicio" valor={fechaCorta(c.fecha_inicio)} />
+              <Campo etiqueta="Fin" valor={c.fecha_fin ? fechaCorta(c.fecha_fin) : null} vacio="Sin fecha de término" />
+              <Campo etiqueta="Firma" valor={<span data-firma-resumen className={etiqueta(resumenFirma.tono === "exito" ? "exito" : "aviso")}>{resumenFirma.texto}</span>} />
+              {c.motivo_terminacion ? <Campo etiqueta="Motivo de terminación" valor={c.motivo_terminacion} /> : null}
+            </Campos>
+          </div>
+        </SeccionFicha>
+
+        <SeccionFicha titulo="Persona y puesto" hrefEditar={hrefEditar}
+          acciones={fichaEmpleado ? <Link href={fichaEmpleado} className={`text-[13px] ${LINK}`}>Ver ficha del empleado →</Link> : null}>
+          <div data-tarjeta="persona">
+            <Campos columnas={4}>
+              <Campo etiqueta="Empleado" valor={c.nombre_empleado} />
+              <Campo etiqueta="Empresa" valor={c.empresa} />
+              <Campo etiqueta="Puesto" valor={c.puesto} />
+              <Campo etiqueta="Área" valor={c.departamento} />
+              <Campo etiqueta="Jefe inmediato" valor={c.nombre_jefe?.trim() || null} vacio="Sin jefe directo" />
+              <Campo etiqueta="Lugar de trabajo" valor={c.lugar_trabajo || c.sucursal} />
+              <Campo etiqueta="Modalidad" valor={mayuscula(c.modalidad_trabajo)} />
+            </Campos>
+          </div>
+        </SeccionFicha>
+
+        <SeccionFicha titulo="Sueldo y prestaciones" onEditar={vigente ? () => setDialogo("convenio") : undefined} textoEditar="Cambiar sueldo (convenio)">
+          <div data-tarjeta="sueldo">
+            <p className={AYUDA}>{data.sueldo?.es_el_vigente ? "Lo que usan la nómina, los finiquitos y los aguinaldos" : cerrado ? "Ya no está vigente: la nómina usa el contrato vigente o la ficha" : "Lo que dice este contrato"}</p>
+            <Campos columnas={4}>
+              <Campo etiqueta="Sueldo mensual" vacio="Sin sueldo registrado">
+                {sueldo ? <><span className="font-semibold tabular-nums" data-sueldo-destacado>{sueldo.principal} {sueldo.sufijo}</span>
+                  {pastilla(bajoMinimo ? { tono: "error", texto: `Menor al mínimo (${dinero(minimo.monto * 30)} al mes)` } : null)}</> : null}
+              </Campo>
+              <Campo etiqueta="Pago" valor={pago?.periodicidad ?? c.periodicidad_pago} />
+              {pago && pago.periodicidad !== "Mensual" ? <Campo etiqueta={mayuscula(porPeriodo(pago.periodicidad))} valor={<span className="tabular-nums">{dinero(pago.monto, { centavos: "siempre" })}</span>} /> : null}
+              <Campo etiqueta="Diario" valor={diario != null ? <span className="tabular-nums">{dinero(diario, { centavos: "siempre" })}</span> : null} />
+              <Campo etiqueta="Moneda" valor={c.moneda || "MXN"} />
+            </Campos>
+            {sueldo ? <p className="sr-only" data-sueldo-detalle>{sueldo.detalle}</p> : null}
+          </div>
+          <div className="mt-5" data-tarjeta="prestaciones">
+            {servicios ? (
+              <p className="text-[13px] text-slate-500">La prestación de servicios no es una relación laboral: no lleva vacaciones, prima vacacional ni aguinaldo de ley.</p>
+            ) : (
+              <Campos columnas={4}>
+                <Campo etiqueta="Vacaciones">
+                  <span data-vacaciones>{diasVacaciones ? `${diasVacaciones} días` : "—"}
+                    {pastilla(ley && diasVacaciones < ley ? { tono: "aviso", texto: `La ley pide ${ley}` } : ley ? { tono: "exito", texto: "De ley" } : null)}</span>
+                </Campo>
+                <Campo etiqueta="Aguinaldo">
+                  {aguinaldo} días{pastilla(aguinaldo < 15 ? { tono: "aviso", texto: "La ley pide 15" } : { tono: "exito", texto: "De ley" })}
+                </Campo>
+                <Campo etiqueta="Prima vacacional">
+                  {prima} %{pastilla(prima < 25 ? { tono: "aviso", texto: "La ley pide 25 %" } : { tono: "exito", texto: "De ley" })}
+                </Campo>
+                <Campo etiqueta="Otras prestaciones" vacio="Ninguna">
+                  {prestaciones.length ? (
+                    <ul aria-label="Otras prestaciones" className="m-0 flex list-none flex-wrap gap-1.5 p-0">
+                      {prestaciones.map((p) => <li key={p} className={etiqueta("info")}>{p}</li>)}
+                    </ul>
+                  ) : null}
+                </Campo>
+              </Campos>
+            )}
+          </div>
+        </SeccionFicha>
+
+        <SeccionFicha titulo="Jornada y horario" hrefEditar={hrefEditar}>
+          <div data-tarjeta="jornada">
+            <Campos columnas={4}>
+              <Campo etiqueta="Horario" valor={<span data-horario className="tabular-nums">{horas.reconocido ? `${horas.hora_entrada} – ${horas.hora_salida}` : c.horario || "—"}</span>} />
+              <Campo etiqueta="Jornada" valor={mayuscula(c.tipo_jornada)} />
+              <Campo etiqueta="Horas" valor={c.horas_semanales ? `${Number(c.horas_semanales)} a la semana` : null} />
+              <Campo etiqueta="Comida" valor={horas.hora_comida_inicio ? `${horas.hora_comida_inicio} – ${horas.hora_comida_fin}` : null}
+                vacio={horas.reconocido ? "Sin horario de comida" : "Sin capturar"} />
+              <Campo etiqueta="Descanso" valor={mayuscula(c.descanso)} />
+            </Campos>
+          </div>
+        </SeccionFicha>
       </div>
     ),
     documento: (
-      <div className="flex flex-col gap-3" data-tarjeta="documento">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          {plantilla?.nombre ? <Link href={enlacePlantilla} className="inline-flex min-h-12 items-center font-semibold text-brand no-underline lg:min-h-0">Plantilla: «{plantilla.nombre}»</Link> : <span />}
-          <BotonAccion accion={{ clave: "descargar-documento", texto: "Descargar PDF", tipo: "contorno", onClick: descargar, cargando: descargando }} />
+      <SeccionFicha primera titulo="Documento"
+        acciones={<BotonTexto accion="descargar" etiqueta={descargando ? "Descargando…" : "Descargar PDF"} onClick={descargar} disabled={descargando} />}>
+        <div className="space-y-3 text-[13px]" data-tarjeta="documento">
+          <Campos columnas={2}>
+            <Campo etiqueta="Plantilla" vacio="Sin plantilla">
+              {plantilla?.nombre ? <Link href={enlacePlantilla} className={LINK}>«{plantilla.nombre}»</Link> : null}
+            </Campo>
+            {doc?.congelado ? <Campo etiqueta="Texto" valor="Fijo desde que se mandó a firmar: cambiar la plantilla ya no lo cambia." /> : null}
+          </Campos>
+          {doc?.faltantes?.length ? (
+            <div data-faltantes>
+              <AvisoFicha accion={fichaEmpleado ? { href: fichaEmpleado, texto: "Complétalos en la ficha" } : null}>
+                Faltan datos para poder firmarlo: {doc.faltantes.map((f) => f.etiqueta).join(", ")}.
+              </AvisoFicha>
+            </div>
+          ) : null}
+          {doc?.html ? (
+            <div className="max-h-[560px] min-h-0 overflow-y-auto overflow-x-hidden break-words rounded-xl border border-slate-200 bg-white px-5 py-4 text-[14px] leading-relaxed text-slate-800 [&_h1]:text-[17px] [&_h1]:font-bold [&_h2]:text-[15px] [&_h2]:font-bold [&_p]:my-2 [&_table]:w-full [&_table]:table-fixed"
+              style={{ fontFamily: "Georgia, 'Times New Roman', serif" }} data-documento dangerouslySetInnerHTML={{ __html: limpiarHtmlContrato(doc.html) }} />
+          ) : doc?.sin_plantilla ? (
+            <p className="text-slate-500">No hay plantilla para este tipo de contrato. <Link href="/panel/gestion-documental/plantillas?pestana=contratos" className={LINK}>Crea una en Plantillas</Link>.</p>
+          ) : <p className="text-slate-500">Preparando el documento…</p>}
         </div>
-        {doc?.faltantes?.length ? (
-          <p role="status" className="m-0 rounded-seccion bg-estado-aviso px-4 py-3 text-estado-aviso-texto" data-faltantes>
-            Faltan datos para poder firmarlo: {doc.faltantes.map((f) => f.etiqueta).join(", ")}. <Link href={`/panel/empleados?id=${c.id_empleado}`} className="font-semibold text-estado-aviso-texto underline">Complétalos en la ficha</Link>.
-          </p>
-        ) : null}
-        {doc?.congelado ? <p className="m-0 text-texto-secundario">Texto fijo desde que se mandó a firmar: cambiar la plantilla ya no lo cambia.</p> : null}
-        {doc?.html ? (
-          <div className="max-h-[560px] min-h-0 overflow-y-auto overflow-x-hidden break-words rounded-seccion border border-borde bg-white px-5 py-4 text-cuerpo leading-relaxed text-texto-boton [&_h1]:text-[18px] [&_h1]:font-bold [&_h2]:text-[17px] [&_h2]:font-bold [&_p]:my-2 [&_table]:w-full [&_table]:table-fixed"
-            style={{ fontFamily: "Georgia, 'Times New Roman', serif" }} data-documento dangerouslySetInnerHTML={{ __html: limpiarHtmlContrato(doc.html) }} />
-        ) : doc?.sin_plantilla ? (
-          <p className="m-0 text-texto-secundario">No hay plantilla para este tipo de contrato. <Link href="/panel/gestion-documental/plantillas?pestana=contratos" className={LINK}>Crea una en Plantillas</Link>.</p>
-        ) : <p className="m-0 text-texto-secundario">Preparando el documento…</p>}
-      </div>
+      </SeccionFicha>
     ),
-  };
-  const moverPestana = (e) => {
-    const i = PESTANAS.findIndex((p) => p.clave === pestana);
-    const j = e.key === "ArrowRight" ? (i + 1) % PESTANAS.length : e.key === "ArrowLeft" ? (i - 1 + PESTANAS.length) % PESTANAS.length : null;
-    if (j == null) return;
-    e.preventDefault();
-    setPestana(PESTANAS[j].clave);
-    document.getElementById(`pestana-${PESTANAS[j].clave}`)?.focus();
+    firmas: (
+      <SeccionFicha primera titulo="Firmas"
+        acciones={firmaPendiente ? <BotonTexto accion={firmaPendiente.accion} Icono={firmaPendiente.Icono} etiqueta={firmaPendiente.etiqueta} onClick={firmaPendiente.onClick} /> : null}>
+        <div className="space-y-4" data-tarjeta="firmas">
+          <div className={`${DESPLAZA_TABLA} rounded-xl border border-slate-200`}>
+            <table className="w-full border-collapse" aria-label="Firmas del documento">
+              <thead><tr className={FILA_ENCABEZADO}><th className={TH}>Firmante</th><th className={TH}>Estado</th><th className={TH}>Detalle</th></tr></thead>
+              <tbody>
+                {firmantes(firma, c.nombre_empleado).map((f) => {
+                  const [texto, tono] = FIRMA[f.estado] ?? FIRMA.pendiente;
+                  return (
+                    <tr key={f.rol} className={FILA} data-firma={f.estado}>
+                      <td className="font-semibold text-slate-800">{f.rol}</td>
+                      <td><span className={etiqueta(tono)}>{texto}</span></td>
+                      <td className={SECUNDARIO}>{f.detalle}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          {firma?.solicitud?.estatus === "firmado" ? <EvidenciaFirma idSolicitud={firma.solicitud.id} idEmpresa={c.id_empresa} /> : null}
+        </div>
+      </SeccionFicha>
+    ),
+    convenios: (
+      <SeccionFicha primera titulo="Convenios de sueldo" onEditar={vigente ? () => setDialogo("convenio") : undefined} textoEditar="Cambiar sueldo (convenio)">
+        <div data-tarjeta="convenios">
+          {convenios.length ? (
+            <div className={`${DESPLAZA_TABLA} rounded-xl border border-slate-200`}>
+              <table className="w-full border-collapse">
+                <thead><tr className={FILA_ENCABEZADO}><th className={TH}>Sueldo anterior</th><th className={TH}>Sueldo nuevo</th><th className={TH}>Desde</th><th className={TH}>Registró</th></tr></thead>
+                <tbody>
+                  {convenios.map((v) => (
+                    <tr key={v.id} className={FILA}>
+                      <td>{dinero(v.salario_anterior, { centavos: "siempre" })}</td>
+                      <td className="font-semibold text-slate-800">{dinero(v.salario_nuevo, { centavos: "siempre" })}</td>
+                      <td>{fechaCorta(v.fecha_efectiva)}</td>
+                      <td>{v.nombre_usuario || <span className={SECUNDARIO}>—</span>}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : <p className="text-[13px] text-slate-500">Sin convenios de sueldo. El sueldo se cambia con «Cambiar sueldo (convenio)» para que quede aquí.</p>}
+        </div>
+      </SeccionFicha>
+    ),
+    historial: (
+      <SeccionFicha primera titulo="Historial">
+        <div className="space-y-3 text-[13px]" data-tarjeta="historial">
+          {eventos.length ? (
+            <div className={`${DESPLAZA_TABLA} rounded-xl border border-slate-200`}>
+              <table className="w-full border-collapse">
+                <thead><tr className={FILA_ENCABEZADO}><th className={TH}>Movimiento</th><th className={TH}>Fecha y usuario</th></tr></thead>
+                <tbody>
+                  {eventos.map((e, i) => (
+                    <tr key={e.id ?? i} className={FILA}>
+                      <td className={e.destacado ? "font-semibold text-slate-800" : undefined}>{e.titulo}</td>
+                      <td className={SECUNDARIO}>{e.detalle || "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : <p className="text-slate-500">Todavía no hay movimientos registrados.</p>}
+          {data.cadena?.anterior || data.cadena?.siguiente ? (
+            <Campos columnas={2}>
+              {data.cadena?.anterior ? <Campo etiqueta="Renovación de" valor={<Link className={LINK} href={`/panel/contratos/${data.cadena.anterior.id}`}>{data.cadena.anterior.folio}</Link>} /> : null}
+              {data.cadena?.siguiente ? <Campo etiqueta="Se renovó con" valor={<Link className={LINK} href={`/panel/contratos/${data.cadena.siguiente.id}`}>{data.cadena.siguiente.folio}</Link>} /> : null}
+            </Campos>
+          ) : null}
+          {data.migracion === false ? <AvisoFicha>El historial, los convenios y la firma desde el panel se activan cuando ADAMIA termine de actualizar tu cuenta.</AvisoFicha> : null}
+        </div>
+      </SeccionFicha>
+    ),
   };
 
   return (
-    <div className="-m-5 flex min-h-[calc(100dvh-4rem)] flex-col gap-5 bg-white px-4 pb-6 pt-5 text-cuerpo text-texto lg:gap-[22px] lg:px-10 lg:pt-7" data-vista="detalle-contrato" data-estilo="adamia">
-      <EncabezadoPagina
+    <div className="space-y-5" data-vista="detalle-contrato">
+      <EncabezadoFicha
         volver={{ href: "/panel/contratos", texto: "Contratos" }}
-        titulo={c.nombre_empleado}
-        junto={<EtiquetaEstado tono={estado.tono} data-estado-contrato={estado.clave}>{estado.texto}</EtiquetaEstado>}
-        descripcion={datosLinea}
+        titulo={c.nombre_empleado || `Contrato ${c.folio}`}
+        iniciales={iniciales(c.nombre_empleado)}
+        estado={{ tono: estado.tono, texto: <span data-estado-contrato={estado.clave}>{estado.texto}</span> }}
+        subtitulo={[`Contrato ${c.folio}`, tipo, c.puesto].filter(Boolean).join(" · ")}
         acciones={(
-          <div role="toolbar" aria-label="Acciones del contrato" className="hidden flex-wrap items-center gap-2.5 lg:flex lg:justify-end">
-            {acciones.lista.map((a) => <BotonAccion key={a.clave} accion={a.tipo === "primaria" ? a : { ...a, tipo: a.tipo ?? "contorno" }} />)}
+          <div role="toolbar" aria-label="Acciones del contrato" className="flex flex-wrap items-center gap-2">
+            {!cerrado ? <BotonTexto accion="terminar" etiqueta="Terminar" Icono={FileX} variante="peligro" onClick={() => setDialogo("terminar")} data-accion="terminar" /> : null}
+            <span title={ayudaEditar}>
+              <BotonTexto accion="editar" variante="primario" href={hrefEditar} disabled={!editable} data-accion="editar" />
+            </span>
           </div>
         )}
+        menu={menu}
       />
+
+      <FranjaDatos datos={[
+        { etiqueta: "Folio", valor: c.folio, destacado: true },
+        { etiqueta: "Empleado", valor: c.nombre_empleado, href: fichaEmpleado },
+        { etiqueta: "Empresa / Unidad", valor: [c.empresa, c.sucursal || c.lugar_trabajo].filter(Boolean).join(" · ") || null },
+        { etiqueta: "Tipo", valor: tipo },
+        { etiqueta: "Inicio", valor: fechaCorta(c.fecha_inicio) || null },
+        { etiqueta: "Fin", valor: c.fecha_fin ? fechaCorta(c.fecha_fin) : "Sin fecha" },
+        { etiqueta: "Vigencia", valor: etiquetaVigencia(c) },
+        { etiqueta: "Sueldo", valor: sueldo ? `${sueldo.principal} ${sueldo.sufijo}` : null, destacado: true },
+      ]} />
 
       {hayAvisos ? (
-        <section aria-label="Avisos" data-avisos-contrato={franjaRoja ? "error" : "aviso"}
-          className={cn("flex items-start gap-4 rounded-[16px] border px-4 py-4 lg:px-5", franjaRoja ? "border-[#FECACA] bg-peligro-suave" : "border-[#FDE68A] bg-[#FFFBEB]")}>
-          <span aria-hidden="true" className={cn("flex size-10 flex-none items-center justify-center rounded-full bg-white", franjaRoja ? "text-peligro" : "text-revisar")}>
-            <AlertTriangle className="size-[22px]" />
-          </span>
-          <div className="flex min-w-0 flex-1 flex-col gap-2">
-            <p className={cn("m-0 font-bold", franjaRoja ? "text-estado-error-texto" : "text-estado-aviso-texto")}>Este contrato necesita atención</p>
-            {avisos.length ? (
-              <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
-                {avisos.map((a) => (
-                  <li key={a.clave} data-aviso={a.clave} data-chico
-                    className={cn("rounded-full border bg-white px-3 py-1 text-[15px] font-semibold", a.tono === "error" ? "border-[#FECACA] text-estado-error-texto" : "border-[#FDE68A] text-estado-aviso-texto")}>
-                    {a.texto}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            {avisosServidor.map((a) => <p key={a.clave} data-aviso={a.clave} className={cn("m-0", a.tono === "error" ? "text-estado-error-texto" : "text-estado-aviso-texto")}>{a.texto}</p>)}
-          </div>
-        </section>
-      ) : null}
-
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-        <SeccionDetalle titulo="Persona y puesto" subtitulo="Quién firma y qué hace" icono={CircleUser} data-tarjeta="persona"
-          accion={<Link href={`/panel/empleados?id=${c.id_empleado}`} className="inline-flex min-h-boton items-center font-semibold text-brand no-underline hover:text-brand-hover">Ver ficha →</Link>}>
-          <ListaDetalle columnas={3}>
-            <DatoDetalle etiqueta="Empresa" valor={c.empresa} />
-            <DatoDetalle etiqueta="Puesto" valor={c.puesto} />
-            <DatoDetalle etiqueta="Área" valor={c.departamento} />
-            <DatoDetalle etiqueta="Jefe inmediato" valor={c.nombre_jefe?.trim() || "Sin jefe directo"} apagado={!c.nombre_jefe?.trim()} />
-            <DatoDetalle etiqueta="Lugar de trabajo" valor={c.lugar_trabajo || c.sucursal} />
-            <DatoDetalle etiqueta="Modalidad" valor={mayuscula(c.modalidad_trabajo)} />
-          </ListaDetalle>
-        </SeccionDetalle>
-
-        <SeccionDetalle titulo="Sueldo y pago" subtitulo={data.sueldo?.es_el_vigente ? "Lo que usan la nómina, los finiquitos y los aguinaldos" : cerrado ? "Ya no está vigente: la nómina usa el contrato vigente o la ficha" : "Lo que dice este contrato"}
-          icono={Banknote} data-tarjeta="sueldo"
-          accion={String(c.estatus).toLowerCase() === "activo" ? <button type="button" onClick={() => setDialogo("convenio")} className="inline-flex min-h-boton items-center rounded-boton px-1 font-semibold text-brand hover:text-brand-hover" data-accion="convenio-tarjeta">Cambiar sueldo →</button> : null}>
-          {sueldo ? (
-            <DatoDestacado etiqueta="Sueldo mensual" tono="dinero" data-sueldo-destacado valor={sueldo.principal} sufijo={sueldo.sufijo}
-              pastilla={bajoMinimo ? { tono: "error", texto: `Menor al mínimo (${dinero(minimo.monto * 30)} al mes)` } : null} />
-          ) : <p className="m-0 text-texto-secundario">Sin sueldo registrado.</p>}
-          <ListaDetalle columnas={2}>
-            <DatoDetalle etiqueta="Pago" valor={pago?.periodicidad ?? c.periodicidad_pago} />
-            {pago && pago.periodicidad !== "Mensual" ? <DatoDetalle etiqueta={mayuscula(porPeriodo(pago.periodicidad))} valor={dinero(pago.monto, { centavos: "siempre" })} /> : null}
-            <DatoDetalle etiqueta="Diario" valor={diario != null ? dinero(diario, { centavos: "siempre" }) : null} />
-            <DatoDetalle etiqueta="Moneda" valor={c.moneda || "MXN"} />
-          </ListaDetalle>
-          {sueldo ? <p className="sr-only" data-sueldo-detalle>{sueldo.detalle}</p> : null}
-        </SeccionDetalle>
-
-        <SeccionDetalle titulo="Jornada y horario" subtitulo="Cuándo trabaja" icono={Clock} data-tarjeta="jornada">
-          <DatoDestacado etiqueta="Horario" valor={horas.reconocido ? `${horas.hora_entrada} – ${horas.hora_salida}` : c.horario || "—"} data-horario />
-          <ListaDetalle columnas={2}>
-            <DatoDetalle etiqueta="Jornada" valor={mayuscula(c.tipo_jornada)} />
-            <DatoDetalle etiqueta="Horas" valor={c.horas_semanales ? `${Number(c.horas_semanales)} a la semana` : null} />
-            <DatoDetalle etiqueta="Comida" valor={horas.hora_comida_inicio ? `${horas.hora_comida_inicio} – ${horas.hora_comida_fin}` : horas.reconocido ? "Sin horario de comida" : null} apagado={horas.reconocido && !horas.hora_comida_inicio} />
-            <DatoDetalle etiqueta="Descanso" valor={mayuscula(c.descanso)} />
-          </ListaDetalle>
-        </SeccionDetalle>
-
-        <SeccionDetalle titulo="Prestaciones" subtitulo="Lo de ley o más" icono={Gift} data-tarjeta="prestaciones">
-          {servicios ? (
-            <p className="m-0 text-texto-secundario">La prestación de servicios no es una relación laboral: no lleva vacaciones, prima vacacional ni aguinaldo de ley.</p>
-          ) : (
-            <div className="flex min-w-0 flex-1 flex-col gap-4">
-              <div className="grid grid-cols-1 gap-4 @[22rem]:grid-cols-3">
-                <DatoDestacado etiqueta="Vacaciones" valor={diasVacaciones || "—"} sufijo="días" data-vacaciones
-                  pastilla={ley && diasVacaciones < ley ? { tono: "aviso", texto: `La ley pide ${ley}` } : ley ? { tono: "exito", texto: "De ley" } : null} />
-                <DatoDestacado etiqueta="Aguinaldo" valor={Number(c.aguinaldo_dias) || 15} sufijo="días"
-                  pastilla={(Number(c.aguinaldo_dias) || 15) < 15 ? { tono: "aviso", texto: "La ley pide 15" } : { tono: "exito", texto: "De ley" }} />
-                <DatoDestacado etiqueta="Prima vacacional" valor={Number(c.prima_vacacional) || 25} sufijo="%"
-                  pastilla={(Number(c.prima_vacacional) || 25) < 25 ? { tono: "aviso", texto: "La ley pide 25 %" } : { tono: "exito", texto: "De ley" }} />
-              </div>
-              {prestaciones.length ? (
-                <ul aria-label="Otras prestaciones" className="m-0 flex list-none flex-wrap gap-1.5 p-0">
-                  {prestaciones.map((p) => <li key={p}><EtiquetaEstado tono="info">{p}</EtiquetaEstado></li>)}
-                </ul>
-              ) : null}
-            </div>
-          )}
-        </SeccionDetalle>
-      </div>
-
-      <section ref={pestanas} id="documento" aria-label="Historial, firmas, convenios y documento" className="scroll-mt-4 overflow-hidden rounded-tarjeta border border-borde" data-pestanas-contrato>
-        <div role="tablist" aria-label="Más del contrato" onKeyDown={moverPestana} className="flex gap-1 overflow-x-auto border-b border-borde bg-white px-2 lg:px-5">
-          {PESTANAS.map((p) => (
-            <button key={p.clave} id={`pestana-${p.clave}`} type="button" role="tab" aria-selected={pestana === p.clave} aria-controls={`panel-${p.clave}`}
-              tabIndex={pestana === p.clave ? 0 : -1} onClick={() => setPestana(p.clave)} data-pestana={p.clave}
-              className={cn("h-[50px] shrink-0 border-b-[3px] px-3.5 text-boton whitespace-nowrap", pestana === p.clave ? "border-brand font-bold text-seleccion-texto" : "border-transparent font-medium text-texto-apagado hover:text-texto")}>
-              {p.texto}
-            </button>
+        <div className="space-y-2" aria-label="Avisos" data-avisos-contrato={avisoRojo ? "error" : "aviso"}>
+          {avisoVence ? (
+            <AvisoFicha tono={avisoVence.tono} accion={!cerrado ? { texto: "Renovar contrato", onClick: () => setDialogo("renovar") } : null}>
+              <span data-aviso={avisoVence.clave} data-pastilla-aviso>{avisoVence.texto}</span>
+            </AvisoFicha>
+          ) : null}
+          {otrosAvisos.length ? (
+            <AvisoFicha tono={otrosAvisos.some((a) => a.tono === "error") ? "error" : "aviso"}
+              accion={firmaPendiente && otrosAvisos.some((a) => a.clave === "firma") ? { texto: firmaPendiente.etiqueta, onClick: firmaPendiente.onClick } : null}>
+              Este contrato necesita atención:{" "}
+              {otrosAvisos.map((a, i) => <span key={a.clave}>{i ? " · " : ""}<span data-aviso={a.clave} data-pastilla-aviso className="font-semibold">{a.texto}</span></span>)}
+            </AvisoFicha>
+          ) : null}
+          {avisosServidor.map((a) => (
+            <AvisoFicha key={a.clave} tono={a.tono} accion={a.accion}><span data-aviso={a.clave}>{a.texto}</span></AvisoFicha>
           ))}
         </div>
-        {PESTANAS.map((p) => (
-          <div key={p.clave} id={`panel-${p.clave}`} role="tabpanel" aria-labelledby={`pestana-${p.clave}`} hidden={pestana !== p.clave} className="px-4 py-4 lg:px-5">
-            {paneles[p.clave]}
-          </div>
-        ))}
-      </section>
-      <EspacioBarraMovil />
+      ) : null}
 
-      <BarraAccionesMovil
-        primaria={acciones.principal}
-        secundaria={{ clave: "ver-documento", texto: "Ver el documento", onClick: verDocumento }}
-        mas={acciones.resto}
-      />
+      <div id="documento" className="scroll-mt-4 space-y-5" data-pestanas-contrato>
+        <PestanasFicha pestanas={PESTANAS} valor={pestana} onElegir={setPestana} etiqueta="Secciones del contrato" />
+        <div role="tabpanel" aria-label={PESTANAS.find((p) => p.id === pestana)?.texto}>
+          {paneles[pestana]}
+        </div>
+      </div>
 
       <FirmarEmpresaDialog abierto={dialogo === "firmar_empresa"} alCerrar={() => setDialogo(null)} contrato={c} quien={quien} alGuardar={actualizar} />
       <MandarAFirmarDialog abierto={dialogo === "mandar_firmar" || dialogo === "reenviar"} soloEnlace={dialogo === "reenviar"} alCerrar={() => setDialogo(null)} contrato={c}

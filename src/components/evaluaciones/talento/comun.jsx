@@ -1,7 +1,9 @@
 "use client";
 // Piezas compartidas de las vistas de talento (docs/evaluaciones/talento.md).
 import { useEvaluations, useEvaluationQuery } from "../EvaluationContext";
+import { CONTROL } from "@/components/formulario/estandar";
 import "./talento.css";
+import { ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
 
 const hoyMx = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
 export { hoyMx };
@@ -33,9 +35,9 @@ export function SelectPersona({ label, value, onChange, people, excluir = null, 
   return (
     <label className="tl-label">
       {label}
-      <select className="ev-input" value={value ?? ""} onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}>
+      <select className={CONTROL} value={value ?? ""} onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}>
         <option value="">{vacio}</option>
-        {people.filter((p) => Number(p.id) !== Number(excluir)).map((p) => (
+        {ordenarEmpleados(people, (p) => p.name).filter((p) => Number(p.id) !== Number(excluir)).map((p) => (
           <option key={p.id} value={p.id}>
             {p.name}{p.area ? ` · ${p.area}` : ""}
           </option>

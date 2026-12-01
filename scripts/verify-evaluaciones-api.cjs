@@ -409,11 +409,23 @@ const jwt = () => {
     await page.goto(base + "/panel/evaluaciones" + p);
     await page.locator(".ev-module").waitFor();
   };
+  // (01/12/2026) CAPTURAS=<carpeta> guarda la página completa de los formularios (estándar de editar).
+  const captura = async (nombre) => {
+    if (process.env.CAPTURAS) await page.screenshot({ path: path.join(process.env.CAPTURAS, `${nombre}.png`), fullPage: true });
+  };
   await go("/plantillas");
-  await page.getByText("Evaluación real", { exact: true }).waitFor();
+  // La tabla estándar y su vista de celular repiten el nombre: basta el primero (la tabla).
+  await page.getByText("Evaluación real", { exact: true }).first().waitFor();
   assert.equal(await page.getByText("Demostración del módulo").count(), 0);
   console.log("PASS: authenticated API list and no demo profile switcher");
   await go("/plantillas/8");
+  await page.getByRole("button", { name: "Guardar plantilla", exact: true }).waitFor();
+  await captura("evaluaciones-plantilla-editor");
+  if (process.env.CAPTURAS) {
+    await page.getByRole("tab", { name: "Pesos y escala" }).click();
+    await captura("evaluaciones-plantilla-pesos");
+    await page.getByRole("tab", { name: "Contenido" }).click();
+  }
   await page
     .getByRole("button", { name: "Guardar plantilla", exact: true })
     .click();
@@ -423,12 +435,19 @@ const jwt = () => {
   );
   console.log("PASS: versioned template editor");
   await go("/campanas/7/editar");
+  if (process.env.CAPTURAS) {
+    await page.getByRole("button", { name: /Campaña y formato/ }).waitFor();
+    await captura("evaluaciones-campana-paso1");
+    await page.getByRole("button", { name: /Revisar y programar/ }).click();
+    await captura("evaluaciones-campana-paso4");
+  }
   await page.getByRole("button", { name: /Quién evalúa a quién/ }).click();
   await page.getByRole("button", { name: "Proponer asignaciones" }).click();
   await page.getByText("self", { exact: true }).count();
   await page.waitForFunction(() =>
     document.body.innerText.includes("1 evaluaciones por responder")
   );
+  await captura("evaluaciones-campana-paso3");
   await page
     .getByRole("button", { name: "Guardar borrador", exact: true })
     .click();
@@ -442,6 +461,8 @@ const jwt = () => {
   );
   console.log("PASS: server assignment preview and versioned save");
   await go("/responder/15");
+  await page.getByRole("radio", { name: "No", exact: true }).waitFor();
+  await captura("evaluaciones-responder");
   await page.getByRole("radio", { name: "No", exact: true }).check();
   await page
     .getByRole("button", { name: "Guardar borrador", exact: true })
@@ -482,7 +503,7 @@ const jwt = () => {
     .fill("Cuatro semanas consecutivas");
   await page.getByLabel("Fecha compromiso").fill("2026-12-01");
   await page.getByRole("button", { name: "Guardar", exact: true }).click();
-  await page.getByText("Compartir plan semanal", { exact: true }).waitFor();
+  await page.getByText("Compartir plan semanal", { exact: true }).first().waitFor();
   await page
     .getByRole("button", { name: "Registrar avance", exact: true })
     .click();
@@ -497,10 +518,14 @@ const jwt = () => {
     .fill("https://example.test/avance");
   await page.getByRole("button", { name: /Agregar enlace/ }).click();
   await page.getByRole("button", { name: "Guardar", exact: true }).click();
-  await page.locator(".ev-badge").filter({ hasText: "En proceso" }).waitFor();
+  // (01/12/2026, homologación) La etiqueta de estado del estándar lleva data-estado; la tabla y su vista de celular la
+  // pintan las dos, así que se espera la visible.
+  await page.locator('[data-estado="in_progress"]:visible', { hasText: "En proceso" }).first().waitFor();
   assert.equal(plans[0].updates.length, 1);
   console.log("PASS: plan creation and append-only evidence update");
   await go("/configuracion");
+  await page.getByRole("button", { name: "Guardar preferencias", exact: true }).waitFor();
+  await captura("evaluaciones-configuracion");
   await page
     .getByRole("button", { name: "Guardar preferencias", exact: true })
     .click();
@@ -516,12 +541,16 @@ const jwt = () => {
   }
   // Menos vistas: RH ve Campañas, Plantillas (y «Por responder» porque tiene una asignada) y Configuración
   // como vista propia con su entrada en el menú.
-  const pestanas = () => page.locator(".ev-nav a").allInnerTexts();
+  const pestanas = () => page.locator("[data-ev-pestanas] a").allInnerTexts();
   await go("");
   await page.getByRole("heading", { name: "Campañas de evaluación" }).waitFor();
   await page.waitForURL("**/panel/evaluaciones/campanas");
-  assert.deepEqual(await pestanas(), ["Campañas", "Plantillas", "Por responder", "Configuración"]);
-  assert.equal(await page.locator('.ev-nav a[aria-current="page"]').innerText(), "Campañas");
+  // (01/12/2026, «no quiero tabs cuando tienen vista») RH no ve pestañas: las vistas son entradas del menú lateral.
+  assert.deepEqual(await pestanas(), []);
+  const menuEv = page.locator('[data-sidebar="content"] div.mt-1\\.5').filter({ has: page.getByRole("button", { name: "Evaluación de desempeño", exact: true }) });
+  for (let i = 0; i < 100 && (await menuEv.locator('[data-sidebar="menu-button"]').allInnerTexts()).map((t) => t.trim()).join() !== "Campañas,Plantillas,Por responder,Configuración"; i++) await page.waitForTimeout(100);
+  assert.deepEqual((await menuEv.locator('[data-sidebar="menu-button"]').allInnerTexts()).map((t) => t.trim()), ["Campañas", "Plantillas", "Por responder", "Configuración"]);
+  assert.equal((await menuEv.locator('[data-sidebar="menu-button"][aria-current="page"]').innerText()).trim(), "Campañas");
   await page.getByText("Resumen de todas las campañas").waitFor();
   // Enlaces viejos (Tablero, Resultados, Seguimiento) llevan a la entrada del módulo, que abre Campañas.
   for (const viejo of ["/tablero", "/resultados", "/seguimiento"]) {
@@ -532,10 +561,10 @@ const jwt = () => {
   await go("/campanas/7");
   // Los pasos se pintan con la campaña y luego se completan con resultados y planes («Calculando…»).
   await page.waitForFunction(() => {
-    const pasos = document.querySelector(".ev-steps");
+    const pasos = document.querySelector("[data-pasos-campana]");
     return pasos && !pasos.innerText.includes("Calculando");
   });
-  const pasos = await page.locator(".ev-steps li").allInnerTexts();
+  const pasos = await page.locator("[data-pasos-campana] li").allInnerTexts();
   assert.equal(pasos.length, 5);
   assert.match(pasos[1], /2 · Responder\s+1 de 1 \(100 %\)/);
   assert.match(pasos[3], /4 · Publicar\s+1 de 1/);
@@ -548,9 +577,9 @@ const jwt = () => {
   console.log("PASS: RH tabs, legacy redirects and campaign progress in one screen");
   profile = "employee";
   await go("/mis-evaluaciones");
-  await page.getByText("Acceso limitado", { exact: true }).waitFor();
+  await page.getByText("Acceso limitado", { exact: true }).first().waitFor();
   assert.deepEqual(await pestanas(), ["Por responder", "Mis resultados"]);
-  assert.equal(await page.locator('.ev-nav a', { hasText: "Configuración" }).count(), 0);
+  assert.equal(await page.locator('[data-ev-pestanas] a', { hasText: "Configuración" }).count(), 0);
   await go("/plantillas");
   await page.getByText("No tienes acceso a esta sección").waitFor();
   console.log("PASS: employee scopes and omitted scores");

@@ -2,25 +2,32 @@
 
 // Detalle de una nómina (R1): totales, recibos por persona, edición en borrador y flujo
 // borrador → por autorizar → autorizada (solo el dueño) | cancelada (con motivo). Backend: /checador/nomina.
+// (01/12/2026, homologación: docs/estandar-fichas.md) Ficha del estándar: EncabezadoFicha (a la vista la acción
+// principal —Enviar a autorizar / Autorizar y enviar recibos / Timbrar— y «Cancelar nómina»; Recalcular, Regresar a
+// borrador, Reintentar envíos y Excel de pagos en «⋯»), FranjaDatos con los totales, AvisoFicha para lo pendiente,
+// PestanasFicha (Prenómina / Asistencia y pago) y secciones planas. La tabla de asistencia y pago usa las clases de las
+// listas, una línea por persona (puesto, horas y días en columnas propias) y «Ver recibo» en la columna de acciones.
 import { NombreEmpleado } from "@/components/empleado/FichaEmpleado";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import useSWR, { useSWRConfig } from "swr";
 import { useSnackbar } from "notistack";
-import { Wallet } from "lucide-react";
+import { RefreshCw, RotateCcw, Send, Stamp, Undo2, X } from "lucide-react";
 import axios from "@/lib/axios";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Chip, Kpi, descargar, mensajeError } from "@/components/nomina/comun";
+import { AvisoFicha, Campo, Campos, EncabezadoFicha, FranjaDatos, PestanasFicha, SeccionFicha } from "@/components/ficha/estandar/Ficha";
+import { AccionesFila, BotonTexto } from "@/components/tabla/estandar/Acciones";
+import {
+  CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA_CLIC, FILA_ENCABEZADO, SECUNDARIO, TARJETA_TABLA, TH, TH_ACCIONES, TH_NOMBRE, etiqueta,
+} from "@/components/tabla/estandar/estilos";
+import { Chip, FranjaCifras, descargar, mensajeError, tonoEstandar } from "@/components/nomina/comun";
 import EditorRecibo from "@/components/nomina/EditorRecibo";
-import { EncabezadoDetalle } from "@/components/nomina/ModuloNomina";
 import AsistenciaRecibo from "@/components/nomina/AsistenciaRecibo";
 import AvisoSueldosPorRevisar from "@/components/nomina/AvisoSueldosPorRevisar";
 import EditarDiaAsistencia from "@/app/panel/registro-asistencia/EditarDiaAsistencia";
 import { ENVIOS, ESTADOS, acciones, dinero, fechaCorta, horas } from "@/lib/nomina/nomina.mjs";
 import { tarjetasFormal } from "@/lib/nomina/formal.mjs";
-import Link from "next/link";
-import SelectorSuave from "@/components/lista/SelectorSuave";
 import Prenomina from "@/components/nomina/Prenomina";
 
 const get = (url) => axios.get(url).then((r) => r.data);
@@ -57,8 +64,8 @@ export default function DetalleNomina() {
     else if (ac.enviar && sinNegativos) setConfirmar("enviar");
   }, [data, params]);
 
-  if (error) return <p role="alert" className="m-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{mensajeError(error, "No se pudo cargar la nómina.")}</p>;
-  if (isLoading || !data) return <p className="m-4 text-sm text-gray-500">Cargando…</p>;
+  if (error) return <p role="alert" className="m-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-[13px] text-red-800">{mensajeError(error, "No se pudo cargar la nómina.")}</p>;
+  if (isLoading || !data) return <p role="status" className="m-4 text-[13px] text-slate-500">Cargando…</p>;
 
   const { periodo, recibos, puede_autorizar: puedeAutorizar } = data;
   const est = ESTADOS[periodo.estado] ?? ESTADOS.borrador;
@@ -66,6 +73,7 @@ export default function DetalleNomina() {
   const conAvisos = recibos.filter((r) => (r.datos?.alertas ?? []).length).length;
   const negativos = recibos.filter((r) => Number(r.neto) < 0).length;
   const recibo = recibos.find((r) => r.id === abierto) ?? null;
+  const sueldosPorRevisar = (data.sueldos_por_revisar ?? []).length > 0;
 
   const corregir = a.recalcular
     ? (r) => (fecha) => setEditarDia({ idEmpleado: r.id_empleado, nombre: r.datos?.empleado?.nombre ?? "", fecha })
@@ -85,152 +93,172 @@ export default function DetalleNomina() {
       mutate();
     }
   };
+  const recalcular = () => accion("calcular", {}, "Nómina recalculada con la asistencia actual.");
+  const excel = () => descargar(axios, `/checador/nomina/periodos/${id}/excel`, `nomina-${periodo.fecha_inicio}.xlsx`).catch(() => enqueueSnackbar("No se pudo descargar el Excel.", { variant: "error" }));
+
+  // Encabezado: a la vista la acción principal y la destructiva; lo demás en «⋯» (docs/estandar-fichas.md).
+  const accionesEncabezado = (
+    <>
+      {a.enviar ? <BotonTexto variante="primario" Icono={Send} disabled={ocupado || negativos > 0} onClick={() => setConfirmar("enviar")}>Enviar a autorizar</BotonTexto> : null}
+      {a.autorizar ? <BotonTexto accion="aprobar" variante="primario" disabled={ocupado || sueldosPorRevisar} onClick={() => setConfirmar("autorizar")}>Autorizar y enviar recibos</BotonTexto> : null}
+      {/* (28/11/2026) Timbrado CFDI (docs/timbrado-nomina.md del backend): su página dice si se puede y por qué no. */}
+      {periodo.estado === "autorizado" ? <BotonTexto variante="primario" Icono={Stamp} href={`/panel/nomina/${id}/timbrado`} data-ir-timbrado>Timbrar recibos (CFDI)</BotonTexto> : null}
+      {a.cancelar ? <BotonTexto variante="peligro" Icono={X} onClick={() => setConfirmar("cancelar")}>Cancelar nómina</BotonTexto> : null}
+    </>
+  );
+  const menu = [
+    a.recalcular ? { accion: "recalcular", etiqueta: "Recalcular", Icono: RefreshCw, disabled: ocupado, onClick: recalcular } : null,
+    a.regresar ? { accion: "regresar", etiqueta: "Regresar a borrador", Icono: Undo2, disabled: ocupado, onClick: () => accion("regresar", {}, "Regresó a borrador.") } : null,
+    a.reenviar && recibos.some((r) => ["error", null].includes(r.envio_estado)) ? { accion: "reenviar", etiqueta: "Reintentar envíos", Icono: RotateCcw, onClick: () => accion("reenviar", {}, "Reintentando los envíos.") } : null,
+    { accion: "descargar", etiqueta: "Excel de pagos", onClick: excel },
+  ].filter(Boolean);
+
+  const suma = (k) => recibos.reduce((t, r) => t + (Number(r.datos?.resumen?.[k]) || 0), 0);
+  const extraTotal = suma("minDobles") + suma("minTriples");
 
   return (
-    <div className="space-y-5 p-1">
-      <EncabezadoDetalle
-        regreso="/panel/nomina/nominas"
-        textoRegreso="Nóminas"
-        icono={Wallet}
+    <div className="space-y-5" data-estilo="adamia" data-ficha-nomina>
+      <EncabezadoFicha
+        volver={{ href: "/panel/nomina/nominas", texto: "Nóminas" }}
         titulo={`Nómina del ${fechaCorta(periodo.fecha_inicio)} al ${fechaCorta(periodo.fecha_fin)}`}
-        subtitulo={`${periodo.periodicidad} · ${periodo.creado_por_nombre ? `Creó ${periodo.creado_por_nombre}` : ""}${periodo.autorizado_por_nombre ? ` · Autorizó ${periodo.autorizado_por_nombre}` : ""}`}
-        acciones={<Chip tono={est.tono}>{est.texto}</Chip>}
+        subtitulo={`${periodo.periodicidad}${periodo.creado_por_nombre ? ` · Creó ${periodo.creado_por_nombre}` : ""}${periodo.autorizado_por_nombre ? ` · Autorizó ${periodo.autorizado_por_nombre}` : ""}`}
+        estado={{ texto: est.texto, tono: tonoEstandar(est.tono), dato: periodo.estado }}
+        acciones={accionesEncabezado}
+        menu={menu}
       />
 
+      <FranjaDatos datos={[
+        { etiqueta: "Periodicidad", valor: periodo.periodicidad },
+        { etiqueta: "Personas", valor: `${recibos.length}${conAvisos ? ` · ${conAvisos} con avisos` : ""}`, destacado: true },
+        { etiqueta: "Neto a pagar", valor: dinero(periodo.total_neto), destacado: true, dato: "neto" },
+        { etiqueta: "Por transferencia", valor: dinero(periodo.total_transferencia), destacado: true },
+        { etiqueta: "En efectivo", valor: dinero(periodo.total_efectivo), destacado: true },
+        { etiqueta: "Creó", valor: periodo.creado_por_nombre ?? null },
+        { etiqueta: "Autorizó", valor: periodo.autorizado_por_nombre ?? null },
+      ]} />
+
       {periodo.estado === "cancelado" && periodo.motivo_cancelacion ? (
-        <p className="rounded-xl bg-red-50 p-3 text-sm text-red-800">Cancelada por {periodo.cancelado_por_nombre ?? "—"}: {periodo.motivo_cancelacion}</p>
+        <AvisoFicha tono="error">Cancelada por {periodo.cancelado_por_nombre ?? "—"}: {periodo.motivo_cancelacion}</AvisoFicha>
       ) : null}
       {/* (27/11/2026) Ver la nómina se puede; autorizarla no, mientras haya sueldos por revisar. */}
       <AvisoSueldosPorRevisar personas={data.sueldos_por_revisar ?? []} accion="autorizar" />
-      {/* (27/11/2026) Nómina formal: totales de ISR e IMSS, quién quedó sin calcular y si el interruptor cambió. */}
+      {["borrador", "por_autorizar"].includes(periodo.estado) && data.formal_empresa != null && Boolean(data.formal_empresa) !== (Number(periodo.formal) === 1) ? (
+        <AvisoFicha accion={a.recalcular ? { texto: "Recalcular", onClick: recalcular } : null}>
+          {data.formal_empresa ? "La empresa encendió la nómina formal después de calcular esta nómina: recalcúlala para que lleve ISR e IMSS." : "La empresa apagó la nómina formal después de calcular esta nómina: recalcúlala."}
+        </AvisoFicha>
+      ) : null}
+      {periodo.estado === "por_autorizar" && !puedeAutorizar ? <AvisoFicha>Enviada al dueño de la cuenta para su autorización.</AvisoFicha> : null}
+      {negativos ? <AvisoFicha tono="error">Hay {negativos} recibo(s) con neto negativo: corrígelos antes de enviar.</AvisoFicha> : null}
+
+      <PestanasFicha etiqueta="Vista de la nómina" valor={vistaDetalle} onElegir={setVistaDetalle}
+        pestanas={[{ id: "prenomina", texto: "Prenómina" }, { id: "asistencia", texto: "Asistencia y pago", n: recibos.length, aviso: conAvisos > 0 }]} />
+
+      {/* (27/11/2026) Nómina formal: totales de ISR e IMSS y quién quedó sin calcular. */}
       {Number(periodo.formal) === 1 ? (
-        <section aria-label="Nómina formal" className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 text-base" data-nomina-formal>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-bold text-[#0B1033]">Nómina formal: lleva ISR e IMSS</h2>
-            <span className="rounded-full bg-[#F1F5F9] px-3 py-1 text-base font-bold text-[#374151]">Pre-nómina, no timbrada</span>
-          </div>
-          <div className="grid gap-2 sm:grid-cols-3">{tarjetasFormal(data.fiscal).map((t) => <Kpi key={t.titulo} titulo={t.titulo} valor={t.valor} nota={t.nota} />)}</div>
+        <SeccionFicha primera titulo="Nómina formal: lleva ISR e IMSS" aria-label="Nómina formal" data-nomina-formal
+          acciones={<span className={etiqueta("neutro")}>Pre-nómina, no timbrada</span>}>
+          <Campos>
+            {tarjetasFormal(data.fiscal).map((t) => (
+              <Campo key={t.titulo} etiqueta={t.titulo}>
+                <span className="font-semibold tabular-nums">{t.valor}</span>
+                {t.nota ? <span className={`block ${SECUNDARIO}`}>{t.nota}</span> : null}
+              </Campo>
+            ))}
+          </Campos>
           {(data.fiscal?.sin_calcular ?? []).length ? (
-            <div role="alert" className="grid gap-1 rounded-lg border border-red-300 bg-red-50 p-3 text-red-900">
-              <p className="font-bold">Sin ISR ni IMSS (no se puede enviar ni autorizar): {data.fiscal.sin_calcular.map((x) => x.nombre).join(", ")}.</p>
-              <Link href="/panel/nomina/configuracion" className="w-fit font-bold underline">Completar en Nómina › Configuración</Link>
+            <div className="mt-4">
+              <AvisoFicha tono="error" accion={{ texto: "Completar en Nómina › Configuración", href: "/panel/nomina/configuracion" }}>
+                <b>Sin ISR ni IMSS (no se puede enviar ni autorizar): {data.fiscal.sin_calcular.map((x) => x.nombre).join(", ")}.</b>
+              </AvisoFicha>
             </div>
           ) : null}
-        </section>
-      ) : null}
-      {["borrador", "por_autorizar"].includes(periodo.estado) && data.formal_empresa != null && Boolean(data.formal_empresa) !== (Number(periodo.formal) === 1) ? (
-        <p role="alert" className="rounded-xl bg-amber-50 p-3 text-base text-amber-950">
-          {data.formal_empresa ? "La empresa encendió la nómina formal después de calcular esta nómina: recalcúlala para que lleve ISR e IMSS." : "La empresa apagó la nómina formal después de calcular esta nómina: recalcúlala."}
-        </p>
-      ) : null}
-      {periodo.estado === "por_autorizar" && !puedeAutorizar ? (
-        <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Enviada al dueño de la cuenta para su autorización.</p>
+        </SeccionFicha>
       ) : null}
 
-      <div className="flex flex-wrap gap-2">
-        {a.recalcular ? <Button variant="outline" size="sm" disabled={ocupado} onClick={() => accion("calcular", {}, "Nómina recalculada con la asistencia actual.")}>Recalcular</Button> : null}
-        {a.enviar ? <Button size="sm" disabled={ocupado || negativos > 0} onClick={() => setConfirmar("enviar")}>Enviar a autorizar</Button> : null}
-        {a.regresar ? <Button variant="outline" size="sm" disabled={ocupado} onClick={() => accion("regresar", {}, "Regresó a borrador.")}>Regresar a borrador</Button> : null}
-        {a.autorizar ? <Button size="sm" disabled={ocupado || (data.sueldos_por_revisar ?? []).length > 0} onClick={() => setConfirmar("autorizar")}>Autorizar y enviar recibos</Button> : null}
-        {a.reenviar && recibos.some((r) => ["error", null].includes(r.envio_estado)) ? <Button variant="outline" size="sm" onClick={() => accion("reenviar", {}, "Reintentando los envíos.")}>Reintentar envíos</Button> : null}
-        {/* (28/11/2026) Timbrado CFDI (docs/timbrado-nomina.md del backend): su página dice si se puede y por qué no. */}
-        {periodo.estado === "autorizado" ? <Button asChild variant="outline" size="sm"><Link href={`/panel/nomina/${id}/timbrado`} data-ir-timbrado>Timbrar recibos (CFDI)</Link></Button> : null}
-        <Button variant="outline" size="sm" onClick={() => descargar(axios, `/checador/nomina/periodos/${id}/excel`, `nomina-${periodo.fecha_inicio}.xlsx`).catch(() => enqueueSnackbar("No se pudo descargar el Excel.", { variant: "error" }))}>Excel de pagos</Button>
-        {a.cancelar ? <Button variant="outline" size="sm" className="border-red-200 text-red-700 hover:bg-red-50" onClick={() => setConfirmar("cancelar")}>Cancelar nómina</Button> : null}
-      </div>
-      {negativos ? <p className="text-sm text-red-700">Hay {negativos} recibo(s) con neto negativo: corrígelos antes de enviar.</p> : null}
-
-      <SelectorSuave etiqueta="Vista de la nómina" valor={vistaDetalle} alCambiar={setVistaDetalle}
-        opciones={[{ valor: "prenomina", texto: "Prenómina" }, { valor: "asistencia", texto: "Asistencia y pago" }]} />
-      {/* (29/11/2026) Las tarjetas de asistencia y pago van solo en su pestaña: en «Prenómina» repetían personas y neto. */}
-      {vistaDetalle === "asistencia" ? (
-        <>
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-          <Kpi titulo="Personas" valor={recibos.length} nota={conAvisos ? `${conAvisos} con avisos por revisar` : "sin avisos"} />
-          <Kpi titulo="Neto a pagar" valor={dinero(periodo.total_neto)} clase="text-[#2c56e8]" />
-          <Kpi titulo="Por transferencia" valor={dinero(periodo.total_transferencia)} />
-          <Kpi titulo="En efectivo" valor={dinero(periodo.total_efectivo)} />
-        </div>
-
-        {(() => {
-          const suma = (k) => recibos.reduce((t, r) => t + (Number(r.datos?.resumen?.[k]) || 0), 0);
-          const extra = suma("minDobles") + suma("minTriples");
-          return (
-            <div className="grid grid-cols-3 gap-2 text-sm md:max-w-xl">
-              <Kpi titulo="Faltas" valor={suma("faltas")} clase={suma("faltas") ? "text-red-700" : "text-gray-900"} />
-              <Kpi titulo="Retardos" valor={suma("retardos")} nota="no descuentan sueldo" clase={suma("retardos") ? "text-amber-700" : "text-gray-900"} />
-              <Kpi titulo="Horas extra" valor={horas(extra)} nota={suma("minTriples") ? `${horas(suma("minTriples"))} al triple` : null} />
-            </div>
-          );
-        })()}
-        </>
-      ) : null}
       {vistaDetalle === "prenomina" ? (
-        <Prenomina idPeriodo={id} filtroInicial={params.get("filtro") ?? ""} fechaInicio={periodo.fecha_inicio} alAbrir={(idRecibo) => setAbierto(idRecibo)} />
-      ) : recibos.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-gray-300 p-6 text-center text-sm text-gray-500">Nadie entra en esta nómina. Revisa que tus empleados tengan «{periodo.periodicidad}» como periodo de pago y que no estén ya en otra nómina de esas fechas.</p>
+        <SeccionFicha primera={Number(periodo.formal) !== 1} titulo="Prenómina">
+          <Prenomina idPeriodo={id} filtroInicial={params.get("filtro") ?? ""} fechaInicio={periodo.fecha_inicio} alAbrir={(idRecibo) => setAbierto(idRecibo)} />
+        </SeccionFicha>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
-          <table className="w-full min-w-[1100px] text-[13px] tabular-nums">
-            <thead>
-              <tr className="bg-gray-50 text-[10px] uppercase tracking-wide text-gray-500">
-                <th className="px-3 pt-2 text-left font-semibold" rowSpan={2}>Empleado</th>
-                <th className="border-l border-gray-200 px-3 pt-2 text-center font-semibold text-gray-700" colSpan={5}>Asistencia del periodo</th>
-                <th className="border-l border-gray-200 px-3 pt-2 text-center font-semibold text-gray-700" colSpan={5}>Pago</th>
-                <th className="border-l border-gray-200 px-3 pt-2 text-left font-semibold" rowSpan={2}>{periodo.estado === "autorizado" ? "Envío" : "Avisos"}</th>
-              </tr>
-              <tr className="bg-gray-50 text-left text-[10px] uppercase tracking-wide text-gray-500">
-                {["Trabajó", "Faltas", "Retardos", "Horas extra", "Días pagados"].map((h, i) => <th key={h} className={`px-3 pb-2 font-semibold ${i === 0 ? "border-l border-gray-200" : ""}`}>{h}</th>)}
-                {["Percepciones", "Descuentos", "Neto", "Transferencia", "Efectivo"].map((h, i) => <th key={h} className={`px-3 pb-2 font-semibold ${i === 0 ? "border-l border-gray-200" : ""}`}>{h}</th>)}
-              </tr>
-            </thead>
-            <tbody>
-              {recibos.map((r) => {
-                const avisos = r.datos?.alertas ?? [];
-                const envio = ENVIOS[r.envio_estado];
-                const res = r.datos?.resumen ?? {};
-                const extra = (res.minDobles ?? 0) + (res.minTriples ?? 0);
-                return (
-                  <Fragment key={r.id}>
-                  <tr className={`cursor-pointer border-t border-gray-100 hover:bg-blue-50/40 ${desplegado === r.id ? "bg-blue-50/60" : ""}`} onClick={() => setDesplegado(desplegado === r.id ? null : r.id)}>
-                    <td className="px-3 py-2.5">
-                      <span className="flex items-center gap-1.5 font-semibold text-gray-900">
-                        <button type="button" aria-expanded={desplegado === r.id} aria-label={`Ver asistencia de ${r.datos?.empleado?.nombre ?? "la persona"}`} className="grid size-5 place-items-center rounded text-gray-400 hover:bg-gray-100" onClick={(e) => { e.stopPropagation(); setDesplegado(desplegado === r.id ? null : r.id); }}>
-                          <span aria-hidden="true" className={`inline-block text-[10px] transition-transform ${desplegado === r.id ? "rotate-90" : ""}`}>▶</span>
-                        </button>
-                        <NombreEmpleado id={r.id_empleado}>{r.datos?.empleado?.nombre ?? r.id_empleado}</NombreEmpleado>
-                      </span>
-                      {r.datos?.empleado?.puesto ? <p className="text-[11px] text-gray-500">{r.datos.empleado.puesto}</p> : null}
-                    </td>
-                    <td className="border-l border-gray-100 px-3 py-2.5">{res.diasTrabajados == null ? "—" : `${res.diasTrabajados} d`}{res.minTrabajados ? <span className="block text-[11px] text-gray-500">{horas(res.minTrabajados)}</span> : null}</td>
-                    <td className={`px-3 py-2.5 ${res.faltas ? "font-semibold text-red-700" : "text-gray-500"}`}>{res.faltas ?? "—"}</td>
-                    <td className={`px-3 py-2.5 ${res.retardos ? "font-semibold text-amber-700" : "text-gray-500"}`}>{res.retardos ?? "—"}</td>
-                    <td className="px-3 py-2.5">{extra ? <>{horas(extra)}{res.minTriples ? <span className="block text-[11px] text-red-700">{horas(res.minTriples)} triples</span> : null}</> : <span className="text-gray-500">—</span>}</td>
-                    <td className="px-3 py-2.5 font-semibold">{res.diasPagados ?? "—"}{res.diasRango ? <span className="font-normal text-gray-500"> / {res.diasRango}</span> : null}</td>
-                    <td className="border-l border-gray-100 px-3 py-2.5">{dinero(r.total_percepciones)}</td>
-                    <td className="px-3 py-2.5">{dinero(r.total_descuentos)}</td>
-                    <td className={`px-3 py-2.5 font-bold ${Number(r.neto) < 0 ? "text-red-700" : ""}`}>{dinero(r.neto)}</td>
-                    <td className="px-3 py-2.5">{dinero(r.transferencia)}</td>
-                    <td className="px-3 py-2.5">{dinero(r.efectivo)}</td>
-                    <td className="max-w-[240px] border-l border-gray-100 px-3 py-2.5">
-                      {periodo.estado === "autorizado" ? (envio ? <Chip tono={envio.tono}>{envio.texto}</Chip> : "—") : avisos.length ? (
-                        <span className="block truncate text-[11.5px] text-amber-800" title={avisos.join("\n")}>⚠ {avisos[0]}{avisos.length > 1 ? ` (+${avisos.length - 1})` : ""}</span>
-                      ) : <span className="text-gray-400">—</span>}
-                    </td>
-                  </tr>
-                  {desplegado === r.id ? (
-                    <tr className="bg-blue-50/30">
-                      <td colSpan={12} className="px-3 pb-4 pt-1">
-                        <AsistenciaRecibo recibo={r} onEditar={() => setAbierto(r.id)} onCorregir={corregir?.(r)} />
-                      </td>
+        <SeccionFicha primera={Number(periodo.formal) !== 1} titulo="Asistencia y pago">
+          {/* (29/11/2026) Las cifras de asistencia y pago van solo en esta pestaña: en «Prenómina» repetían personas y neto. */}
+          <FranjaCifras className="mb-4" items={[
+            { clave: "personas", etiqueta: "Personas", valor: recibos.length, nota: conAvisos ? `${conAvisos} con avisos por revisar` : "sin avisos" },
+            { clave: "neto", etiqueta: "Neto a pagar", valor: dinero(periodo.total_neto), tono: "dinero" },
+            { clave: "transferencia", etiqueta: "Por transferencia", valor: dinero(periodo.total_transferencia) },
+            { clave: "efectivo", etiqueta: "En efectivo", valor: dinero(periodo.total_efectivo) },
+            { clave: "faltas", etiqueta: "Faltas", valor: suma("faltas"), tono: suma("faltas") ? "error" : null },
+            { clave: "retardos", etiqueta: "Retardos", valor: suma("retardos"), nota: "no descuentan sueldo", tono: suma("retardos") ? "aviso" : null },
+            { clave: "extra", etiqueta: "Horas extra", valor: horas(extraTotal), nota: suma("minTriples") ? `${horas(suma("minTriples"))} al triple` : null },
+          ]} />
+          {recibos.length === 0 ? (
+            <p className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-[13px] text-slate-500">Nadie entra en esta nómina. Revisa que tus empleados tengan «{periodo.periodicidad}» como periodo de pago y que no estén ya en otra nómina de esas fechas.</p>
+          ) : (
+            <section className={TARJETA_TABLA} aria-label="Asistencia del periodo y pago">
+              <div className={DESPLAZA_TABLA}>
+                <table className="w-full min-w-[1400px] border-collapse">
+                  <thead>
+                    <tr className={FILA_ENCABEZADO}>
+                      <th scope="col" className={TH_NOMBRE}>Empleado</th>
+                      {["Puesto", "Trabajó", "Horas", "Faltas", "Retardos", "Horas extra", "Días pagados", "Percepciones", "Descuentos", "Neto", "Transferencia", "Efectivo"].map((h) => <th key={h} scope="col" className={TH}>{h}</th>)}
+                      <th scope="col" className={TH}>{periodo.estado === "autorizado" ? "Envío" : "Avisos"}</th>
+                      <th scope="col" className={TH_ACCIONES}><span className="sr-only">Acciones</span></th>
                     </tr>
-                  ) : null}
-                  </Fragment>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                  </thead>
+                  <tbody>
+                    {recibos.map((r) => {
+                      const avisos = r.datos?.alertas ?? [];
+                      const envio = ENVIOS[r.envio_estado];
+                      const res = r.datos?.resumen ?? {};
+                      const extra = (res.minDobles ?? 0) + (res.minTriples ?? 0);
+                      const nombre = r.datos?.empleado?.nombre ?? "la persona";
+                      const abiertoFila = desplegado === r.id;
+                      return (
+                        <Fragment key={r.id}>
+                        <tr className={`${FILA_CLIC} ${abiertoFila ? "bg-blue-50/60" : ""}`} onClick={() => setDesplegado(abiertoFila ? null : r.id)} data-recibo={r.id}>
+                          <td className={CELDA_NOMBRE}>
+                            <span className="flex items-center gap-1.5">
+                              <button type="button" aria-expanded={abiertoFila} aria-label={`Ver asistencia de ${nombre}`} className="grid size-6 place-items-center rounded text-slate-400 hover:bg-slate-100" onClick={(e) => { e.stopPropagation(); setDesplegado(abiertoFila ? null : r.id); }}>
+                                <span aria-hidden="true" className={`inline-block text-[10px] transition-transform ${abiertoFila ? "rotate-90" : ""}`}>▶</span>
+                              </button>
+                              <NombreEmpleado id={r.id_empleado}>{r.datos?.empleado?.nombre ?? r.id_empleado}</NombreEmpleado>
+                            </span>
+                          </td>
+                          <td>{r.datos?.empleado?.puesto ?? <span className={SECUNDARIO}>—</span>}</td>
+                          <td>{res.diasTrabajados == null ? "—" : `${res.diasTrabajados} d`}</td>
+                          <td>{res.minTrabajados ? horas(res.minTrabajados) : <span className={SECUNDARIO}>—</span>}</td>
+                          <td className={res.faltas ? "font-semibold text-red-700" : SECUNDARIO}>{res.faltas ?? "—"}</td>
+                          <td className={res.retardos ? "font-semibold text-amber-700" : SECUNDARIO}>{res.retardos ?? "—"}</td>
+                          <td>{extra ? <>{horas(extra)}{res.minTriples ? <span className="text-red-700"> · {horas(res.minTriples)} triples</span> : null}</> : <span className={SECUNDARIO}>—</span>}</td>
+                          <td className="font-semibold">{res.diasPagados ?? "—"}{res.diasRango ? <span className={`font-normal ${SECUNDARIO}`}> / {res.diasRango}</span> : null}</td>
+                          <td>{dinero(r.total_percepciones)}</td>
+                          <td>{dinero(r.total_descuentos)}</td>
+                          <td className={`font-bold ${Number(r.neto) < 0 ? "text-red-700" : "text-slate-900"}`}>{dinero(r.neto)}</td>
+                          <td>{dinero(r.transferencia)}</td>
+                          <td>{dinero(r.efectivo)}</td>
+                          <td className="max-w-[240px]">
+                            {periodo.estado === "autorizado" ? (envio ? <Chip tono={envio.tono}>{envio.texto}</Chip> : "—") : avisos.length ? (
+                              <span className="block truncate text-amber-800" title={avisos.join("\n")}>⚠ {avisos[0]}{avisos.length > 1 ? ` (+${avisos.length - 1})` : ""}</span>
+                            ) : <span className={SECUNDARIO}>—</span>}
+                          </td>
+                          <td className={CELDA_ACCIONES}><AccionesFila acciones={[{ accion: "ver", etiqueta: `Ver recibo de ${nombre}`, onClick: () => setAbierto(r.id) }]} /></td>
+                        </tr>
+                        {abiertoFila ? (
+                          <tr className="bg-blue-50/30">
+                            <td colSpan={15} className="px-3 pb-4 pt-1">
+                              <AsistenciaRecibo recibo={r} onEditar={() => setAbierto(r.id)} onCorregir={corregir?.(r)} />
+                            </td>
+                          </tr>
+                        ) : null}
+                        </Fragment>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
+        </SeccionFicha>
       )}
 
       {editarDia ? (

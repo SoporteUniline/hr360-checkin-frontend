@@ -50,6 +50,8 @@ try {
   });
 
   await page.goto(base + "/panel/festivos", { waitUntil: "domcontentloaded" });
+  // Estándar de listas (01/12/2026): la tabla lleva su barra arriba (BarraTabla) y el alta va en el encabezado.
+  await page.locator("[data-barra-tabla]").waitFor({ timeout: 30000 });
   await page.getByRole("button", { name: /Nuevo/ }).first().click();
   const dialogo = page.getByRole("dialog");
   await dialogo.locator('input[type="date"]').fill("2026-12-25");

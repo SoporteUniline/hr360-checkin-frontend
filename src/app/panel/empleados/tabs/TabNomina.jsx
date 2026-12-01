@@ -32,9 +32,9 @@ const pesos = (n) => `$${Number(n || 0).toLocaleString("es-MX", { minimumFractio
 // (azul información, ámbar aviso) y sin cuadros de colores propios. Los campos y lo que se guarda no cambian.
 function SueldoDelContrato({ salario }) {
   return (
-    <div className="rounded-seccion bg-estado-info px-4 py-3 text-cuerpo text-estado-info-texto md:col-span-2" data-sueldo-contrato>
+    <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-[13px] text-blue-900 sm:col-span-3" data-sueldo-contrato>
       <p className="m-0 font-semibold">Sueldo del contrato {salario.folio ?? "vigente"}</p>
-      <p className="m-0 mt-1 font-titulo text-[24px] font-bold text-brand">{pesos(salario.salario)} <span className="font-sans text-cuerpo font-semibold text-texto-apagado">{POR_PERIODO[salario.periodicidad] ?? ""}</span></p>
+      <p className="m-0 mt-1 text-[13px] font-semibold tabular-nums text-slate-900">{pesos(salario.salario)} <span className="font-normal text-slate-500">{POR_PERIODO[salario.periodicidad] ?? ""}</span></p>
       <p className="m-0 mt-1">Es el sueldo que usan la nómina, los finiquitos y los aguinaldos. Para cambiarlo, haz un convenio en el contrato.</p>
       {salario.id_contrato ? (
         <Link href={`/panel/contratos/${salario.id_contrato}`} className="mt-2 inline-flex min-h-12 items-center font-semibold text-brand underline lg:min-h-0">Ver contrato</Link>
@@ -49,7 +49,7 @@ function SinContratoVigente({ form, empleadoId }) {
   if (form.getValues("sueldo")) q.set("sueldo", String(form.getValues("sueldo")));
   if (form.getValues("periodo_pago")) q.set("periodicidad", String(form.getValues("periodo_pago")));
   return (
-    <div className="rounded-seccion bg-estado-aviso px-4 py-3 text-cuerpo text-estado-aviso-texto md:col-span-2" data-sin-contrato>
+    <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-[13px] text-amber-900 sm:col-span-3" data-sin-contrato>
       <p className="m-0 font-semibold">Sin contrato vigente</p>
       <p className="m-0 mt-1">Mientras no tenga contrato, la nómina, los finiquitos y los aguinaldos usan el sueldo de esta ficha (marcado «sin contrato vigente»).</p>
       <Link href={`/panel/contratos/nuevo?${q}`} className="mt-2 inline-flex min-h-12 items-center font-semibold text-estado-aviso-texto underline lg:min-h-0">Crear contrato con este sueldo</Link>
@@ -75,11 +75,90 @@ export default function TabNomina({ renderCampos = () => null, form, soloLectura
       "Por hora": "Sueldo por hora ($)",
     }[periodoPago] || "Sueldo ($)";
 
+  // (01/12/2026, homologación de formularios; docs/estandar-editar.md) 3 columnas sin renglones a medias:
+  //   Forma de pago | Forma de cálculo | Periodo de pago                       (sin sueldo ni porcentaje)
+  //   Forma de pago | Forma de cálculo (2) ; Periodo de pago | Sueldo (2)      (uno de los dos)
+  //   Forma de pago | Forma de cálculo (2) ; Periodo de pago | Sueldo | %      (los dos)
+  // Periodo y sueldo quedan lado a lado; los avisos del contrato, a lo ancho.
+  const formaCalculo = form.watch("forma_calculo");
+  const verSueldo = !conContrato && ["$", "Ambos"].includes(formaCalculo);
+  const verPorcentaje = ["%", "Ambos"].includes(formaCalculo);
+  const camposSueldo = verSueldo || verPorcentaje;
   return (
     <section className="space-y-6">
       <SeccionFicha titulo="Datos de nómina" subtitulo="Configura la información salarial" icono={Banknote}>
-        <div className="space-y-6">
+        <div className="employee-fields">
           {renderCampos("inicio", true)}
+
+          <FormField
+            name="forma_pago"
+            control={form.control}
+            render={({ field }) => (
+              <FormItem>
+                <FormLabelWithAsterisk required={true}>
+                  Forma de pago
+                </FormLabelWithAsterisk>
+                <Select
+                  onValueChange={field.onChange}
+                  value={field.value !== "" ? field.value : "sin-seleccion"}
+                  disabled={soloLectura}
+                >
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecciona la forma de pago" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    <SelectItem value="sin-seleccion">
+                      Selecciona una forma de pago
+                    </SelectItem>
+                    {["Fijo", "Comisiones", "Fijo + Comisiones"].map((op) => (
+                      <SelectItem key={op} value={op}>
+                        {op}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          {renderCampos("forma_pago", true)}
+
+          <FormField
+            name="forma_calculo"
+            control={form.control}
+            render={({ field }) => (
+              <FormItem className={camposSueldo ? "sm:col-span-2" : ""}>
+                <FormLabelWithAsterisk required={true}>
+                  Forma de cálculo
+                </FormLabelWithAsterisk>
+                <Select
+                  onValueChange={field.onChange}
+                  value={field.value !== "" ? field.value : "sin-seleccion"}
+                  disabled={soloLectura}
+                >
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecciona la forma de cálculo" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    <SelectItem value="sin-seleccion">
+                      Selecciona una forma de cálculo
+                    </SelectItem>
+                    {["$", "%", "Ambos"].map((op) => (
+                      <SelectItem key={op} value={op}>
+                        {op}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          {renderCampos("forma_calculo", true)}
           <FormField
             name="periodo_pago"
             control={form.control}
@@ -122,84 +201,12 @@ export default function TabNomina({ renderCampos = () => null, form, soloLectura
           />
           {renderCampos("periodo_pago", true)}
 
-          <FormField
-            name="forma_pago"
-            control={form.control}
-            render={({ field }) => (
-              <FormItem>
-                <FormLabelWithAsterisk required={true}>
-                  Forma de pago
-                </FormLabelWithAsterisk>
-                <Select
-                  onValueChange={field.onChange}
-                  value={field.value !== "" ? field.value : "sin-seleccion"}
-                  disabled={soloLectura}
-                >
-                  <FormControl>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Selecciona la forma de pago" />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    <SelectItem value="sin-seleccion">
-                      Selecciona una forma de pago
-                    </SelectItem>
-                    {["Fijo", "Comisiones", "Fijo + Comisiones"].map((op) => (
-                      <SelectItem key={op} value={op}>
-                        {op}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          {renderCampos("forma_pago", true)}
-
-          <FormField
-            name="forma_calculo"
-            control={form.control}
-            render={({ field }) => (
-              <FormItem>
-                <FormLabelWithAsterisk required={true}>
-                  Forma de cálculo
-                </FormLabelWithAsterisk>
-                <Select
-                  onValueChange={field.onChange}
-                  value={field.value !== "" ? field.value : "sin-seleccion"}
-                  disabled={soloLectura}
-                >
-                  <FormControl>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Selecciona la forma de cálculo" />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    <SelectItem value="sin-seleccion">
-                      Selecciona una forma de cálculo
-                    </SelectItem>
-                    {["$", "%", "Ambos"].map((op) => (
-                      <SelectItem key={op} value={op}>
-                        {op}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          {renderCampos("forma_calculo", true)}
-
-          {conContrato ? <SueldoDelContrato salario={salario} /> : null}
-          {!conContrato && empleadoId && salario ? <SinContratoVigente form={form} empleadoId={empleadoId} /> : null}
-          {!conContrato && ["$", "Ambos"].includes(form.watch("forma_calculo")) && (
+          {verSueldo && (
             <FormField
               name="sueldo"
               control={form.control}
               render={({ field }) => (
-                <FormItem>
+                <FormItem className={verPorcentaje ? "" : "sm:col-span-2"}>
                   <FormLabel>{sueldoLabel}</FormLabel>
                   <FormControl>
                     <Input
@@ -224,12 +231,12 @@ export default function TabNomina({ renderCampos = () => null, form, soloLectura
           )}
           {renderCampos("sueldo", true)}
 
-          {["%", "Ambos"].includes(form.watch("forma_calculo")) && (
+          {verPorcentaje && (
             <FormField
               name="porcentaje"
               control={form.control}
               render={({ field }) => (
-                <FormItem>
+                <FormItem className={verSueldo ? "" : "sm:col-span-2"}>
                   <FormLabel>Porcentaje (%)</FormLabel>
                   <FormControl>
                     <Input
@@ -253,6 +260,8 @@ export default function TabNomina({ renderCampos = () => null, form, soloLectura
             />
           )}
           {renderCampos("porcentaje", true)}
+          {conContrato ? <SueldoDelContrato salario={salario} /> : null}
+          {!conContrato && empleadoId && salario ? <SinContratoVigente form={form} empleadoId={empleadoId} /> : null}
           {renderCampos("fin", true)}
         </div>
       </SeccionFicha>

@@ -31,7 +31,7 @@ Para encenderla hacen falta dos cosas:
 
 ## Cómo encenderla
 
-1. Entra a **Nómina** y abre la pestaña **Configuración**.
+1. En el menú lateral, entra a **Nómina → Configuración**.
 2. En **Datos fiscales de la empresa**, captura el registro patronal (11 letras y números, sin guiones), la prima de riesgo de trabajo en porcentaje (por ejemplo, 0.54355), el RFC, el régimen fiscal, el código postal de expedición y la zona del salario mínimo.
 3. Presiona **Guardar datos de la empresa**.
 4. En **Manejar nómina formal**, el dueño presiona **Encender nómina formal** y luego **Sí, encender**.
@@ -52,7 +52,7 @@ Elígelo con tu contador, presiona **Guardar exenciones** y recalcula las nómin
 
 ## Lo que falta para nómina formal
 
-En la misma pestaña **Configuración**, la sección **Lo que falta para nómina formal** te dice qué datos faltan de la empresa y de cada persona:
+En la misma pantalla **Configuración**, la sección **Lo que falta para nómina formal** te dice qué datos faltan de la empresa y de cada persona:
 
 | Etiqueta | Qué quiere decir |
 | --- | --- |

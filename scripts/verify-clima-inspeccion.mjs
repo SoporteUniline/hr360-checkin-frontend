@@ -248,25 +248,29 @@ const captura = (pg, nombre) => (process.env.CAPTURAS ? pg.screenshot({ path: `$
 const ir = (pg, ruta) => pg.goto(base + ruta, { waitUntil: "domcontentloaded" });
 
 // Sin scroll horizontal de página; en `raiz` (lo nuevo): objetivos táctiles ≥ 44 px y texto ≥ 13 px.
-async function revisar(pg, nombre, raiz) {
+// Panel de RH (`panel`, homologación 01/12/2026, docs/homologacion.md): íconos de 32 px, botones de 36 px y etiquetas
+// de 12 px → se pide ≥ 32 px y ≥ 12 px. El buzón público (sin sesión) sigue en 44 y 13.
+async function revisar(pg, nombre, raiz, panel = true) {
   await dormir(200);
-  const r = await pg.evaluate((sel) => {
+  const minAlto = panel ? 32 : 44;
+  const minLetra = panel ? 12 : 13;
+  const r = await pg.evaluate(([sel, minAlto, minLetra]) => {
     const zona = sel ? document.querySelector(sel) : document.body;
     if (!zona) return { falta: true };
     const visibles = (xs) => xs.filter((x) => x.offsetParent !== null && x.getBoundingClientRect().width > 0);
     const chicos = visibles([...zona.querySelectorAll("button, select, a[href], input:not([type=hidden]):not([type=checkbox]):not([type=radio]), textarea, summary")])
       .map((x) => ({ t: (x.innerText || x.getAttribute("aria-label") || x.tagName).trim().slice(0, 40), h: Math.round(x.getBoundingClientRect().height) }))
-      .filter((x) => x.h < 44);
+      .filter((x) => x.h < minAlto);
     const letra = visibles([...zona.querySelectorAll("*")])
       .filter((el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && !el.closest("svg"))
       .map((el) => ({ t: el.textContent.trim().slice(0, 30), px: parseFloat(getComputedStyle(el).fontSize) }))
-      .filter((x) => x.px < 13);
+      .filter((x) => x.px < minLetra);
     return { ancho: document.documentElement.scrollWidth, ventana: window.innerWidth, chicos, letra };
-  }, raiz);
+  }, [raiz, minAlto, minLetra]);
   assert.ok(!r.falta, `${nombre}: no se encontró ${raiz}`);
   assert.ok(r.ancho <= r.ventana + 1, `${nombre}: la página se desborda (${r.ancho} > ${r.ventana})`);
-  assert.deepEqual(r.chicos, [], `${nombre}: objetivos táctiles de menos de 44 px`);
-  assert.deepEqual(r.letra, [], `${nombre}: texto de menos de 13 px`);
+  assert.deepEqual(r.chicos, [], `${nombre}: objetivos táctiles de menos de ${minAlto} px`);
+  assert.deepEqual(r.letra, [], `${nombre}: texto de menos de ${minLetra} px`);
 }
 
 try {
@@ -288,12 +292,21 @@ try {
     await tarjeta.getByText("Almacén", { exact: true }).waitFor({ timeout: 30000 });
     await tarjeta.getByText("Alto · 68").waitFor();
     await tarjeta.getByText("6.2 % de los días programados con falta (empresa: 1.9 %).").waitFor();
-    assert.equal(await tarjeta.getByRole("listitem").filter({ hasText: "Almacén" }).locator("ol li").count(), 3, "3 factores principales");
+    // Homologación (01/12/2026): una fila por grupo en tabla estándar; factores recortados en su columna (texto completo en
+    // el tooltip) y en la fila de detalle que se despliega.
+    const filaAlmacen = tarjeta.locator("tr[data-grupo='Almacén']");
+    assert.equal(await filaAlmacen.locator("ol li").count(), 3, "3 factores principales");
+    assert.match(await filaAlmacen.locator("td[title]").nth(1).getAttribute("title"), /Ausentismo: 6\.2 %/);
     await tarjeta.getByText(/Grupos de 2 personas o más; nunca por persona/).waitFor();
     await tarjeta.getByRole("button", { name: "Agregar al plan" }).first().click();
     await tarjeta.getByRole("button", { name: "Ya está en el plan" }).waitFor();
     assert.equal(E.acciones.length, 1);
     assert.match(E.acciones[0].texto, /^Almacén: /);
+    await filaAlmacen.getByRole("button", { name: "Ver factores y recomendación" }).click();
+    const detalleGrupo = tarjeta.locator("tr[data-grupo='Almacén'] + tr");
+    await detalleGrupo.getByText("Recomendación:").waitFor();
+    assert.equal(await detalleGrupo.locator("ol li").count(), 3, "el detalle desplegado muestra los 3 factores completos");
+    await filaAlmacen.getByRole("button", { name: "Ocultar factores y recomendación" }).click();
     await tarjeta.scrollIntoViewIfNeeded();
     await revisar(pg, `tablero ${ancho}`, '[aria-label="Riesgo de rotación por grupo"]');
     await captura(pg, `${ancho}-tablero-riesgo`);
@@ -322,6 +335,10 @@ try {
     await pg.getByText("Encendida: se mandará sola.").waitFor();
     assert.deepEqual(E.envios, ["/ciclo-vida/ingreso30"]);
     await pg.getByText("Encuesta de salida · T4 2026: 1 de 3").waitFor();
+    // Una línea por encuesta (tabla estándar) con el interruptor en su columna.
+    const tablaCiclos = pg.getByRole("table", { name: "Lista de encuestas de ciclo de vida" });
+    assert.equal(await tablaCiclos.locator("tbody tr").count(), 3);
+    assert.equal(await tablaCiclos.locator("tbody tr[data-ciclo='ingreso30']").getByRole("switch").isChecked(), true);
     await revisar(pg, `ciclo de vida ${ancho}`, '[aria-label="Encuestas de ciclo de vida"]');
     await captura(pg, `${ancho}-ciclo-vida`);
 
@@ -382,7 +399,7 @@ try {
     await pub.getByText("Elige de qué se trata.").waitFor();
     await pub.getByLabel("Violencia laboral").check();
     await pub.getByLabel("¿Qué pasó?").fill("Mi supervisor me grita frente a los clientes casi todos los días.");
-    await revisar(pub, `buzón público ${ancho}`, "[data-clima2]");
+    await revisar(pub, `buzón público ${ancho}`, "[data-clima2]", false);
     await captura(pub, `${ancho}-buzon-publico`);
     await pub.getByRole("button", { name: "Enviar de forma confidencial" }).click();
     await pub.getByText("Recibimos tu queja").waitFor();
@@ -392,7 +409,7 @@ try {
     await pub.getByLabel("Clave").fill("H4K9M2Q7T3XZ");
     await pub.getByRole("button", { name: "Consultar" }).click();
     await pub.getByText("Aún no hay respuesta.").waitFor();
-    await revisar(pub, `buzón público enviado ${ancho}`, "[data-clima2]");
+    await revisar(pub, `buzón público enviado ${ancho}`, "[data-clima2]", false);
     await captura(pub, `${ancho}-buzon-publico-folio`);
     await pub.context().close();
     console.log(`PASS ${ancho}: riesgo de rotación, analítica, ciclo de vida, expediente NOM-035, buzón y buzón público`);

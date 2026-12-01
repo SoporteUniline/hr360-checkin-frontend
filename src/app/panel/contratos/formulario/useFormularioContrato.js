@@ -19,6 +19,7 @@ import {
   CAMPOS_JORNADA, jornadaDeFicha, aplicarJornada, avisoJornada, notaJornada, difiereDeJornada, fechasAntiguedad, leyDeRespuesta, textoVacacionesLey,
   revisarVacaciones, revisarSalarioMinimo,
 } from "@/lib/contratos/condicionesContrato.mjs";
+import { compararNombres } from "@/lib/ordenEmpleados.mjs";
 
 const hoy = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
 const conToken = () => ({ headers: { Authorization: `Bearer ${Cookies.get("token")}` } });
@@ -34,7 +35,7 @@ async function catalogoDeEmpresa(idEmpresa) {
   return {
     empleados: empleados
       .map((e) => ({ id: String(e.id_empleado), nombre: nombreDe(e), puesto: nombrePuesto.get(String(e.id_puesto)) || e.puesto || "", departamento: e.departamento || "", fecha_ingreso: e.fecha_ingreso || null }))
-      .sort((a, b) => a.nombre.localeCompare(b.nombre, "es")),
+      .sort((a, b) => compararNombres(a.nombre, b.nombre)),
     puestos: [...new Set(puestos.map((p) => p.nombre || p.nombre_puesto).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es")),
   };
 }

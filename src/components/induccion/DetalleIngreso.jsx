@@ -3,17 +3,32 @@
 // subió desde su celular, aprobar o rechazar cada documento con motivo (la persona ve qué corregir), firmas, rostro y
 // «Dar de alta» (crea su ficha o la vincula y pasa todo al expediente). Siempre: el checklist del primer día repartido por
 // responsable (cada tarea es una Tarea real del responsable, con aviso si se atrasa). Backend: /checador/induccion/procesos/:id.
+// ESTÁNDAR DE FICHAS ADAMIA (01/12/2026, docs/estandar-fichas.md): EncabezadoFicha («Revisar y dar de alta» y
+// «Cancelar ingreso» a la vista, «Reenviar liga» en «⋯») → FranjaDatos (puesto, sucursal, jefe, ingreso y avance del
+// checklist) → AvisoFicha (siguiente paso o cancelado) → secciones planas (SeccionFicha): Checklist del primer día,
+// Documentos y Lo que hizo. Sin pestañas: las tres secciones se ven juntas como antes (las pruebas y RH las usan así).
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import useSWR from "swr";
 import { useSnackbar } from "notistack";
-import { ChevronLeft, ExternalLink, FileText, RefreshCw, ShieldCheck, UserCheck, XCircle } from "lucide-react";
+import { ExternalLink, FileText, RefreshCw, ShieldCheck, UserCheck, XCircle } from "lucide-react";
+import { AvisoFicha, Campo as CampoFicha, Campos, EncabezadoFicha, FranjaDatos, SeccionFicha } from "@/components/ficha/estandar/Ficha";
+import { BotonTexto } from "@/components/tabla/estandar/Acciones";
 import axios from "@/lib/axios";
 import { useEmpresaNomina } from "@/components/nomina/comun";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { API, RUTA_TABLERO, agruparTareas, etiquetaDia, fechaCorta, fechaLarga, hora12 } from "@/lib/induccion/induccion.mjs";
-import { Avatar, AvisoError, Barra, Campo, ariaCampo, botonPrimario, botonSecundario, entrada, errorDe, get, opcionesSwr, tarjeta } from "./comun";
+import { API, RUTA_TABLERO, agruparTareas, etiquetaDia, fechaCorta, fechaLarga, hora12, iniciales } from "@/lib/induccion/induccion.mjs";
+import { AvisoError, Barra, Campo, ariaCampo, botonPrimario, botonSecundario, entrada, errorDe, get, opcionesSwr } from "./comun";
+import { ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
+
+// Estado del ingreso en el encabezado de la ficha (etiqueta del estándar).
+const ESTADO_INGRESO = {
+  invitado: { texto: "Invitado", tono: "neutro" }, en_proceso: { texto: "En preingreso", tono: "info" }, por_revisar: { texto: "Por revisar", tono: "aviso" },
+  alta: { texto: "Dado de alta", tono: "exito" }, cancelado: { texto: "Cancelado", tono: "error" },
+};
+// Botones con texto del estándar (36 px, 13 px); en teléfono, 44 px para el dedo.
+const DEDO = "max-lg:min-h-11";
 
 const ESTADO = { recibido: ["Por revisar", "bg-amber-100 text-amber-900"], aprobado: ["Aprobado", "bg-green-100 text-green-800"], rechazado: ["Rechazado", "bg-red-100 text-red-800"] };
 const CAMPOS_DATOS = [["curp", "CURP"], ["rfc", "RFC"], ["nss", "NSS"], ["fecha_nacimiento", "Nacimiento"], ["direccion", "Domicilio"], ["telefono", "Teléfono"], ["correo", "Correo"], ["contacto_emergencia", "Emergencia"], ["telefono_emergencia", "Tel. emergencia"], ["banco", "Banco"], ["clabe", "CLABE"]];
@@ -43,7 +58,7 @@ function Tarea({ t, hoy, personas, alCambiar }) {
           <label htmlFor={`${id}-resp`} className="text-[13px] font-semibold text-amber-800">Sin responsable: elige quién la hace</label>
           <select id={`${id}-resp`} className={entrada} defaultValue="" onChange={(e) => e.target.value && alCambiar(t, { id_responsable: Number(e.target.value) })}>
             <option value="">Elegir persona…</option>
-            {personas.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+            {ordenarEmpleados(personas, (p) => p.nombre).map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
           </select>
         </div>
       ) : null}
@@ -82,16 +97,15 @@ function Revision({ p, idEmpresa, alCambiar }) {
   };
   const abiertos = ["invitado", "en_proceso", "por_revisar"].includes(p.estado);
   return (
-    <section aria-labelledby="rev-docs" className={`${tarjeta} grid gap-3 p-4`}>
-      <h2 id="rev-docs" className="text-base font-bold text-slate-900">Documentos</h2>
-      <ul className="grid gap-2">
+    <SeccionFicha titulo="Documentos" aria-label="Documentos" data-seccion="documentos">
+      <ul className="divide-y divide-slate-100 border-y border-slate-100">
         {p.requeridos.map((r) => {
           const subidos = p.documentos.filter((d) => d.clave === r.clave);
           return (
-            <li key={r.clave} className="grid gap-2 rounded-xl border border-slate-200 p-3" data-requerido={r.clave}>
+            <li key={r.clave} className="grid gap-2 py-3" data-requerido={r.clave}>
               <div className="flex flex-wrap items-center gap-2">
                 <FileText className="size-4 text-slate-500" aria-hidden="true" />
-                <b className="text-sm text-slate-900">{r.nombre}</b>
+                <b className="text-[13px] font-semibold text-slate-800">{r.nombre}</b>
                 <span className="text-[13px] text-slate-500">{r.obligatorio ? "Obligatorio" : "Opcional"}{r.antiguedad_meses ? ` · máx. ${r.antiguedad_meses} meses` : ""}{r.vence_meses ? ` · vence en ${r.vence_meses} meses` : ""}</span>
                 {r.con_dato ? <span className="rounded-full bg-green-100 px-2 py-0.5 text-[13px] font-semibold text-green-800">Lo escribió en sus datos</span> : null}
                 {!subidos.length && !r.con_dato ? <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[13px] font-semibold text-slate-600">Pendiente</span> : null}
@@ -103,9 +117,9 @@ function Revision({ p, idEmpresa, alCambiar }) {
                     {d.motivo ? <span className="block text-red-700">Motivo: {d.motivo}</span> : null}
                   </span>
                   <div className="flex flex-wrap gap-2">
-                    <button type="button" onClick={() => abrir(d)} className={`${botonSecundario} min-h-11 px-3 text-[13px]`}>Ver</button>
-                    {abiertos && d.estado !== "aprobado" ? <button type="button" onClick={() => decidir(d, "aprobar")} className={`${botonPrimario} min-h-11 px-3 text-[13px]`}>Aprobar</button> : null}
-                    {abiertos && d.estado !== "rechazado" ? <button type="button" onClick={() => { setRechazar(d); setMotivo(""); setError(""); }} className={`${botonSecundario} min-h-11 px-3 text-[13px] text-red-700`}>Rechazar</button> : null}
+                    <BotonTexto accion="ver" onClick={() => abrir(d)} className={DEDO} />
+                    {abiertos && d.estado !== "aprobado" ? <BotonTexto accion="aprobar" onClick={() => decidir(d, "aprobar")} className={DEDO} /> : null}
+                    {abiertos && d.estado !== "rechazado" ? <BotonTexto accion="rechazar" onClick={() => { setRechazar(d); setMotivo(""); setError(""); }} className={DEDO} /> : null}
                   </div>
                 </div>
               ))}
@@ -127,7 +141,7 @@ function Revision({ p, idEmpresa, alCambiar }) {
           </form>
         </DialogContent>
       </Dialog>
-    </section>
+    </SeccionFicha>
   );
 }
 
@@ -177,7 +191,7 @@ export default function DetalleIngreso({ id }) {
     } catch (e) { enqueueSnackbar(errorDe(e), { variant: "error" }); } finally { setTrabajando(false); }
   };
 
-  if (detalle.error) return <div className="mx-auto max-w-6xl p-1"><AvisoError error={detalle.error} porDefecto="No se pudo cargar este ingreso." /></div>;
+  if (detalle.error) return <div><AvisoError error={detalle.error} porDefecto="No se pudo cargar este ingreso." /></div>;
   if (!p) return <p role="status" className="p-5 text-sm text-slate-500">Cargando…</p>;
   const grupos = agruparTareas(p.tareas);
   const hechas = p.tareas.filter((t) => t.estado === "hecha").length;
@@ -191,64 +205,88 @@ export default function DetalleIngreso({ id }) {
     [p.avance.rostro, "Rostro para el checador"],
   ];
 
-  return (
-    <div className="mx-auto w-full max-w-6xl space-y-5 p-1" data-pantalla="detalle-ingreso">
-      <header className="flex flex-wrap items-center gap-3">
-        <Link href={RUTA_TABLERO} aria-label="Regresar a Nuevos ingresos" className="grid size-11 place-items-center rounded-[10px] border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"><ChevronLeft className="size-5" aria-hidden="true" /></Link>
-        <Avatar persona={p} id={p.id} />
-        <div className="min-w-0 flex-1">
-          <h1 className="text-xl font-extrabold text-slate-900 sm:text-[22px]">{nombre}{p.estado === "alta" ? " · primer día" : ""}</h1>
-          <p className="text-sm text-slate-600">{[p.puesto, p.sucursal ? `Sucursal ${p.sucursal}` : null, p.jefe ? `jefe: ${p.jefe}` : null, ingreso].filter(Boolean).join(" · ")}</p>
-        </div>
-        <div className="grid w-full gap-1 sm:w-48">
-          <span className="text-sm font-bold text-slate-800" data-checklist-cuenta>{hechas} de {p.tareas.length} listas</span>
-          <Barra porcentaje={p.tareas.length ? (hechas / p.tareas.length) * 100 : 0} etiqueta="Checklist del primer día" />
-        </div>
-      </header>
+  const estado = ESTADO_INGRESO[p.estado] ?? { texto: p.estado, tono: "neutro" };
+  const ingresoFecha = p.estado === "alta" && p.fecha_ingreso === hoy ? "Hoy" : `${fechaLarga(p.fecha_ingreso)}${p.estado !== "alta" && p.hora_ingreso ? ` · ${hora12(p.hora_ingreso)}` : ""}`;
 
-      {p.estado === "cancelado" ? <p role="status" className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">Cancelado: {p.motivo_cancelacion}</p> : null}
+  return (
+    <div className="space-y-5" data-pantalla="detalle-ingreso" data-estilo="adamia">
+      <EncabezadoFicha
+        data-encabezado-ficha
+        volver={{ href: RUTA_TABLERO, texto: "Nuevos ingresos" }}
+        migas={nombre}
+        titulo={`${nombre}${p.estado === "alta" ? " · primer día" : ""}`}
+        subtitulo={[p.puesto, p.sucursal ? `Sucursal ${p.sucursal}` : null, p.jefe ? `jefe: ${p.jefe}` : null, ingreso].filter(Boolean).join(" · ")}
+        iniciales={iniciales(p)}
+        estado={estado}
+        acciones={abierto ? (
+          <>
+            <BotonTexto accion="baja" etiqueta="Cancelar ingreso" Icono={XCircle} variante="peligro" onClick={() => { setMotivo(""); setConfirmar("cancelar"); }} className={DEDO} />
+            <BotonTexto accion="alta" etiqueta="Revisar y dar de alta" Icono={UserCheck} variante="primario" onClick={() => setConfirmar("alta")} disabled={!p.avance.listo_para_alta || trabajando} className={DEDO} data-dar-alta />
+          </>
+        ) : null}
+        menu={abierto ? [{ accion: "reenviar", etiqueta: "Reenviar liga", Icono: RefreshCw, onClick: reenviar, disabled: trabajando }] : []}
+      />
+
+      <FranjaDatos datos={[
+        { etiqueta: "Puesto", valor: p.puesto || null },
+        { etiqueta: "Sucursal", valor: p.sucursal || null },
+        { etiqueta: "Jefe directo", valor: p.jefe || null },
+        { etiqueta: p.estado === "alta" ? "Ingresó" : "Ingresa", valor: ingresoFecha },
+        {
+          etiqueta: "Checklist del primer día",
+          destacado: true,
+          valor: (
+            <span className="flex items-center gap-2">
+              <span data-checklist-cuenta>{hechas} de {p.tareas.length} listas</span>
+              <span className="w-20 shrink-0"><Barra porcentaje={p.tareas.length ? (hechas / p.tareas.length) * 100 : 0} etiqueta="Checklist del primer día" /></span>
+            </span>
+          ),
+        },
+      ]} />
+
+      {p.estado === "cancelado" ? <AvisoFicha tono="error">Cancelado: {p.motivo_cancelacion}</AvisoFicha> : null}
 
       {abierto ? (
-        <section aria-label="Acciones" className={`${tarjeta} flex flex-col gap-3 p-4 lg:flex-row lg:items-center`}>
-          <p className="flex-1 text-sm text-slate-700" data-siguiente>
+        <AvisoFicha>
+          <span data-siguiente>
             <b>{p.siguiente.texto}.</b> {p.estado === "por_revisar" ? "Revisa cada documento; al aprobar todo, dalo de alta." : p.abierto ? "La persona sigue llenando su preingreso desde su celular." : "Aún no abre su liga."}
-            {p.vence_en ? <span className="block text-[13px] text-slate-500">Su liga vence el {fechaLarga(p.vence_en.slice(0, 10))}.</span> : null}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={reenviar} disabled={trabajando} className={botonSecundario}><RefreshCw className="size-4" aria-hidden="true" />Reenviar liga</button>
-            <button type="button" onClick={() => { setMotivo(""); setConfirmar("cancelar"); }} className={`${botonSecundario} text-red-700`}><XCircle className="size-4" aria-hidden="true" />Cancelar ingreso</button>
-            <button type="button" onClick={() => setConfirmar("alta")} disabled={!p.avance.listo_para_alta || trabajando} className={botonPrimario} data-dar-alta><UserCheck className="size-4" aria-hidden="true" />Revisar y dar de alta</button>
-          </div>
-          {liga ? <code className="block w-full break-all rounded-lg bg-slate-50 p-2 font-mono text-[13px]" data-liga-nueva>{liga}</code> : null}
-        </section>
+            {p.vence_en ? <> Su liga vence el {fechaLarga(p.vence_en.slice(0, 10))}.</> : null}
+          </span>
+        </AvisoFicha>
       ) : null}
+      {liga ? <code className="block w-full break-all rounded-lg bg-slate-50 p-2 font-mono text-[13px]" data-liga-nueva>{liga}</code> : null}
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        {grupos.map((g) => (
-          <section key={g.grupo} aria-label={g.grupo} className={`${tarjeta} grid content-start gap-2 p-4`}>
-            <h2 className="text-base font-bold text-slate-900">{g.grupo}</h2>
-            <p className="text-[13px] text-slate-500">{g.tareas.some((t) => t.liga === "activos") ? "Se conecta con Activos y uniformes · " : ""}Responsable: {g.responsable ?? "sin asignar"}</p>
-            <ul className="grid gap-1">{g.tareas.map((t) => <Tarea key={t.id} t={t} hoy={hoy} personas={catalogo.data?.personas ?? []} alCambiar={cambiarTarea} />)}</ul>
-          </section>
-        ))}
-        {!grupos.length ? <p className="text-sm text-slate-500">Su plantilla no tiene tareas.</p> : null}
-      </div>
+      <SeccionFicha titulo="Checklist del primer día" primera data-seccion="checklist">
+        <div className="grid gap-x-8 gap-y-5 lg:grid-cols-2">
+          {grupos.map((g) => (
+            <section key={g.grupo} aria-label={g.grupo} className="grid content-start gap-1">
+              <h3 className="text-[14px] font-bold text-slate-900">{g.grupo}</h3>
+              <p className="text-[13px] text-slate-500">{g.tareas.some((t) => t.liga === "activos") ? "Se conecta con Activos y uniformes · " : ""}Responsable: {g.responsable ?? "sin asignar"}</p>
+              <ul className="grid gap-1">{g.tareas.map((t) => <Tarea key={t.id} t={t} hoy={hoy} personas={catalogo.data?.personas ?? []} alCambiar={cambiarTarea} />)}</ul>
+            </section>
+          ))}
+          {!grupos.length ? <p className="text-[13px] text-slate-500">Su plantilla no tiene tareas.</p> : null}
+        </div>
+      </SeccionFicha>
 
       {p.estado !== "cancelado" ? <Revision p={p} idEmpresa={idEmpresa} alCambiar={() => detalle.mutate()} /> : null}
 
-      <section aria-labelledby="lo-que-hizo" className={`${tarjeta} grid gap-3 p-4`}>
-        <h2 id="lo-que-hizo" className="text-base font-bold text-slate-900">Lo que hizo {p.nombre} desde su celular</h2>
-        <ul className="flex flex-wrap gap-2">
-          {hizo.map(([ok, texto]) => <li key={texto} className={`rounded-full px-3 py-1 text-[13px] font-semibold ${ok ? "bg-green-100 text-green-800" : "bg-slate-100 text-slate-600"}`}>{ok ? "✓ " : ""}{texto}</li>)}
-          {p.estado === "alta" ? <li className="rounded-full bg-indigo-50 px-3 py-1 text-[13px] font-semibold text-indigo-800">Ruta de bienvenida {p.ruta.listos} de {p.ruta.total}</li> : null}
-        </ul>
-        {p.datos && Object.keys(p.datos).length ? (
-          <dl className="grid gap-x-4 gap-y-1 text-[13px] sm:grid-cols-2 lg:grid-cols-3" aria-label="Datos que llenó">
-            {CAMPOS_DATOS.filter(([k]) => p.datos[k]).map(([k, t]) => <div key={k} className="flex min-w-0 gap-1"><dt className="text-slate-500">{t}:</dt><dd className="min-w-0 break-words font-medium text-slate-800">{p.datos[k]}</dd></div>)}
-          </dl>
-        ) : null}
-        <p className="flex items-center gap-1.5 text-[13px] text-slate-500"><ShieldCheck className="size-4" aria-hidden="true" />Sus datos y documentos solo los ve Recursos Humanos. Al dar de alta pasan a su ficha y expediente.</p>
-      </section>
+      <SeccionFicha titulo={`Lo que hizo ${p.nombre} desde su celular`} aria-label="Lo que hizo" data-seccion="lo-que-hizo">
+        <div className="grid gap-4">
+          <ul className="flex flex-wrap gap-2">
+            {hizo.map(([ok, texto]) => <li key={texto} className={`rounded-full px-3 py-1 text-[13px] font-semibold ${ok ? "bg-green-100 text-green-800" : "bg-slate-100 text-slate-600"}`}>{ok ? "✓ " : ""}{texto}</li>)}
+            {p.estado === "alta" ? <li className="rounded-full bg-indigo-50 px-3 py-1 text-[13px] font-semibold text-indigo-800">Ruta de bienvenida {p.ruta.listos} de {p.ruta.total}</li> : null}
+          </ul>
+          {p.datos && Object.keys(p.datos).length ? (
+            <div aria-label="Datos que llenó">
+              <Campos>
+                {CAMPOS_DATOS.filter(([k]) => p.datos[k]).map(([k, t]) => <CampoFicha key={k} etiqueta={t} valor={p.datos[k]} />)}
+              </Campos>
+            </div>
+          ) : null}
+          <p className="flex items-center gap-1.5 text-[13px] text-slate-500"><ShieldCheck className="size-4" aria-hidden="true" />Sus datos y documentos solo los ve Recursos Humanos. Al dar de alta pasan a su ficha y expediente.</p>
+        </div>
+      </SeccionFicha>
 
       <p className="text-[13px] text-slate-500">Cada tarea sale de la plantilla de inducción «{p.plantilla_nombre}». Se reparte sola como tarea a cada responsable, con aviso si se atrasa.</p>
 

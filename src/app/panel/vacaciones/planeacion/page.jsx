@@ -27,6 +27,13 @@ import RangoFechasModal, {
   etiquetaDeRango,
 } from "@/components/filtros/RangoFechasModal";
 import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
+import ResumenFranja from "@/components/tabla/estandar/ResumenFranja";
+import BarraTabla from "@/components/tabla/estandar/BarraTabla";
+import { Formato } from "@/components/tabla/estandar/Segmentado";
+import {
+  BOTON_FILTRO, BOTON_LIMPIAR, CELDA_NOMBRE, DESPLAZA_TABLA, FILA, FILA_ENCABEZADO, FILA_FILTROS, SELECT_FILTRO,
+  SIN_DATOS, TARJETA_TABLA, TH, TH_NOMBRE, VACIO, etiqueta,
+} from "@/components/tabla/estandar/estilos";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -52,6 +59,7 @@ import {
   RotateCcw,
   Users,
 } from "lucide-react";
+import { compararNombres, ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
 
 const MESES = [
   "enero", "febrero", "marzo", "abril", "mayo", "junio",
@@ -88,7 +96,9 @@ export default function PlaneacionVacacionesPage() {
 
   const { departamentos } = useDepartamentosData(idEmpresa);
   const { data: empleadosResp } = useEmpleadosActivos(idEmpresa, 1, demoCompartida ? 100 : 1000);
-  const empleados = empleadosResp?.data || empleadosResp || [];
+  // A→Z en el filtro «Empleados» (nombre + apellidos, como se muestra).
+  const empleados = ordenarEmpleados(Array.isArray(empleadosResp?.data) ? empleadosResp.data : Array.isArray(empleadosResp) ? empleadosResp : [],
+    (e) => [e.nombre, e.apellido_paterno, e.apellido_materno].filter(Boolean).join(" ") || e.nombre_completo || "");
   const { data: tipos } = useTiposPermisoData();
   const tipoVacacionesId = useMemo(() => {
     const arr = Array.isArray(tipos) ? tipos : tipos?.data || [];
@@ -220,42 +230,32 @@ export default function PlaneacionVacacionesPage() {
         />
       </div>
 
-      {/* KPIs */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[
-          { k: "sol", n: kpis.sol, l: "Solicitados", dot: "bg-amber-400" },
-          { k: "plan", n: kpis.plan, l: "Planeados", dot: "bg-violet-400" },
-          { k: "apr", n: kpis.apr, l: "Aprobados", dot: "bg-emerald-400" },
-          { k: "rej", n: kpis.rej, l: "Rechazados", dot: "bg-rose-400" },
-        ].map((x) => (
-          <div
-            key={x.k}
-            className="rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm"
-          >
-            <div className="text-2xl font-bold tabular-nums text-slate-900">
-              {x.n}
-            </div>
-            <div className="mt-1.5 flex items-center gap-2 text-[12px] font-semibold text-slate-500">
-              <span className={`h-2 w-2 rounded-full ${x.dot}`} />
-              {x.l}
-            </div>
-          </div>
-        ))}
-      </div>
+      {/* Indicadores (01/12/2026, homologado: ResumenFranja en lugar de tarjetas de números) */}
+      <ResumenFranja
+        cargando={isLoading}
+        cifra={kpis.sol + kpis.plan + kpis.apr + kpis.rej}
+        etiqueta={<>Solicitudes de<br />vacaciones</>}
+        segmentos={[
+          { id: "sol", label: "Solicitados", n: kpis.sol, color: "#f59e0b" },
+          { id: "plan", label: "Planeados", n: kpis.plan, color: "#8b5cf6" },
+          { id: "apr", label: "Aprobados", n: kpis.apr, color: "#10b981" },
+          { id: "rej", label: "Rechazados", n: kpis.rej, color: "#f43f5e" },
+        ]}
+      />
 
       {/* Filtros */}
-      <div className="flex flex-wrap items-end gap-2.5 rounded-2xl border border-gray-100 bg-white p-3 shadow-sm">
+      <div className={FILA_FILTROS}>
         <Button
           variant="outline"
           onClick={() => setRangoOpen(true)}
-          className="h-[42px] rounded-xl border-gray-200 font-semibold text-gray-700"
+          className={BOTON_FILTRO}
         >
           <CalendarDays className="mr-2 h-4 w-4" />
           {rango.etiqueta}
         </Button>
 
         <Select value={unidadActiva} onValueChange={setUnidadActiva}>
-          <SelectTrigger className="h-[42px] w-[200px] rounded-xl border-gray-200 text-[13px] font-medium">
+          <SelectTrigger className={SELECT_FILTRO}>
             <SelectValue placeholder="Unidad de negocio" />
           </SelectTrigger>
           <SelectContent>
@@ -269,7 +269,7 @@ export default function PlaneacionVacacionesPage() {
         </Select>
 
         <Select value={depto} onValueChange={setDepto}>
-          <SelectTrigger className="h-[42px] w-[190px] rounded-xl border-gray-200 text-[13px] font-medium">
+          <SelectTrigger className={SELECT_FILTRO}>
             <SelectValue placeholder="Departamento" />
           </SelectTrigger>
           <SelectContent>
@@ -284,7 +284,7 @@ export default function PlaneacionVacacionesPage() {
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" className="h-[42px] rounded-xl border-gray-200 font-medium text-gray-700">
+            <Button variant="outline" className={BOTON_FILTRO}>
               <Users className="mr-2 h-4 w-4" />
               {empsSel.size === 0 ? "Todos los empleados" : `${empsSel.size} empleado(s)`}
             </Button>
@@ -309,39 +309,28 @@ export default function PlaneacionVacacionesPage() {
           </DropdownMenuContent>
         </DropdownMenu>
 
-        <Button variant="ghost" onClick={limpiar} className="h-[42px] rounded-xl font-semibold text-gray-500 hover:text-gray-900">
+        <Button variant="ghost" onClick={limpiar} className={BOTON_LIMPIAR}>
           <RotateCcw className="mr-1.5 h-4 w-4" /> Limpiar
         </Button>
 
         <div className="flex-1" />
 
-        {/* Toggle de vista */}
-        <div className="inline-flex overflow-hidden rounded-xl border border-gray-200">
-          {[
-            { v: "anio", i: LayoutGrid, t: "Año" },
-            { v: "mes", i: CalendarDays, t: "Mes" },
-            { v: "tabla", i: List, t: "Tabla" },
-          ].map((x) => {
-            const Ico = x.i;
-            const on = vista === x.v;
-            return (
-              <button
-                key={x.v}
-                onClick={() => setVista(x.v)}
-                className={`flex items-center gap-1.5 px-3.5 py-2.5 text-[13px] font-semibold transition-colors ${
-                  on ? "bg-[#2563EB] text-white" : "bg-white text-gray-600 hover:bg-gray-50"
-                }`}
-              >
-                <Ico className="h-4 w-4" /> {x.t}
-              </button>
-            );
-          })}
-        </div>
+        {/* Formato de la vista (Segmentado estándar) */}
+        <Formato
+          etiqueta="Vista de planeación"
+          valor={vista}
+          onElegir={setVista}
+          opciones={[
+            { id: "anio", Icono: LayoutGrid, texto: "Año" },
+            { id: "mes", Icono: CalendarDays, texto: "Mes" },
+            { id: "tabla", Icono: List, texto: "Tabla" },
+          ]}
+        />
       </div>
 
       {isLoading ? (
-        <div className="flex items-center justify-center gap-2 rounded-2xl border border-gray-100 bg-white py-16 text-gray-500 shadow-sm">
-          <Loader2 className="h-5 w-5 animate-spin" /> Cargando vacaciones…
+        <div className={`${TARJETA_TABLA} flex items-center justify-center gap-2 py-16 text-[13px] text-slate-400`}>
+          <Loader2 className="h-4 w-4 animate-spin" /> Cargando vacaciones…
         </div>
       ) : (
         <>
@@ -399,7 +388,7 @@ function VistaAnio({ anio, cargaPorMesDia, aprobadosMes, heatCls, onMes }) {
             onClick={() => onMes(m)}
             className="rounded-2xl border border-gray-100 bg-white p-3.5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-[#2563EB] hover:shadow-md"
           >
-            <div className="text-sm font-extrabold capitalize">{MESES[m]}</div>
+            <div className="text-[13px] font-bold capitalize text-slate-800">{MESES[m]}</div>
             <div className="mb-2.5 text-[11px] text-gray-400">
               <b className="text-emerald-600 tabular-nums">{aprobadosMes(m)}</b> aprobados
             </div>
@@ -460,7 +449,7 @@ function VistaMes({ anio, mes, setMes, registros, tipoDe, nombreEmp }) {
         d = d.add(1, "day"); guard += 1;
       }
     });
-    return Array.from(mapa.values()).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+    return Array.from(mapa.values()).sort((a, b) => compararNombres(a.nombre, b.nombre));
   }, [registros, anio, mes, di]);
 
   const plan = (dmap) => {
@@ -482,11 +471,11 @@ function VistaMes({ anio, mes, setMes, registros, tipoDe, nombreEmp }) {
   };
 
   return (
-    <div className="rounded-2xl border border-gray-100 bg-white shadow-sm">
-      <div className="flex items-center justify-between gap-3 border-b border-gray-100 px-4 py-3">
+    <div className={TARJETA_TABLA}>
+      <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" onClick={() => setMes((mes + 11) % 12)} className="rounded-lg border-gray-200">‹</Button>
-          <div className="min-w-[150px] text-center text-base font-extrabold capitalize">{MESES[mes]} {anio}</div>
+          <div className="min-w-[150px] text-center text-[15px] font-bold capitalize text-slate-900">{MESES[mes]} {anio}</div>
           <Button variant="outline" size="sm" onClick={() => setMes((mes + 1) % 12)} className="rounded-lg border-gray-200">›</Button>
         </div>
         <div className="flex flex-wrap items-center gap-3 text-[11.5px] text-gray-500">
@@ -553,42 +542,46 @@ function VistaMes({ anio, mes, setMes, registros, tipoDe, nombreEmp }) {
 }
 
 /* ============ Vista Tabla ============ */
+// (01/12/2026) Homologada: TARJETA_TABLA con BarraTabla (10/50/100 y «1–10 de N») arriba, TH/FILA/CELDA_NOMBRE y etiqueta().
+const TONO_ESTADO = { apr: "exito", plan: "violeta", sol: "aviso", rej: "error" };
 function VistaTabla({ registros, tipoDe, nombreEmp }) {
+  const [pagina, setPagina] = useState(1);
+  const [porPagina, setPorPagina] = useState(10);
   const ord = [...registros].sort((a, b) => dayjs(a.fecha_inicio).valueOf() - dayjs(b.fecha_inicio).valueOf());
+  const ultima = Math.max(1, Math.ceil(ord.length / porPagina));
+  const actual = Math.min(pagina, ultima);
+  const visibles = ord.slice((actual - 1) * porPagina, actual * porPagina);
   return (
-    <div className="rounded-2xl border border-gray-100 bg-white shadow-sm">
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-[13px]">
+    <div className={TARJETA_TABLA}>
+      <BarraTabla page={actual} limit={porPagina} total={ord.length} onPageChange={setPagina} onLimitChange={(n) => { setPorPagina(n); setPagina(1); }} />
+      <div className={DESPLAZA_TABLA}>
+        <table className="w-full border-collapse">
           <thead>
-            <tr className="bg-[#1f2937] text-white">
-              {["Empleado", "Unidad", "Departamento", "Del", "Al", "Días", "Estado"].map((h) => (
-                <th key={h} className="px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wide">{h}</th>
+            <tr className={FILA_ENCABEZADO}>
+              <th className={TH_NOMBRE}>Empleado</th>
+              {["Unidad", "Departamento", "Del", "Al", "Días", "Estado"].map((h) => (
+                <th key={h} className={TH}>{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {ord.length === 0 ? (
-              <tr><td colSpan={7} className="py-12 text-center text-gray-400">Sin solicitudes de vacaciones para los filtros.</td></tr>
+              <tr><td colSpan={7} className={SIN_DATOS}>Sin solicitudes de vacaciones para los filtros.</td></tr>
             ) : (
-              ord.map((p, i) => {
+              visibles.map((p, i) => {
                 const t = tipoDe(p);
                 const ini = dayjs(p.fecha_inicio);
                 const fin = dayjs(p.fecha_fin || p.fecha_inicio);
                 const dias = Math.max(1, fin.diff(ini, "day") + 1);
                 return (
-                  <tr key={i} className="border-b border-gray-100 hover:bg-blue-50/40">
-                    <td className="px-4 py-2.5 font-medium text-gray-900">{nombreEmp(p)}</td>
-                    <td className="px-4 py-2.5 text-gray-600">{p.unidad_negocio || p.sucursal || "—"}</td>
-                    <td className="px-4 py-2.5 text-gray-600">{p.departamento || "—"}</td>
-                    <td className="px-4 py-2.5">{ini.format("DD/MM/YYYY")}</td>
-                    <td className="px-4 py-2.5">{fin.format("DD/MM/YYYY")}</td>
-                    <td className="px-4 py-2.5 text-center tabular-nums">{dias}</td>
-                    <td className="px-4 py-2.5">
-                      <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11.5px] font-bold ${CELDA[t].soft}`}>
-                        <span className={`h-1.5 w-1.5 rounded-full ${CELDA[t].dot}`} />
-                        {CELDA[t].label}
-                      </span>
-                    </td>
+                  <tr key={`${p.id_permiso ?? p.id ?? ""}-${i}`} className={FILA}>
+                    <td className={CELDA_NOMBRE}>{nombreEmp(p)}</td>
+                    <td>{p.unidad_negocio || p.sucursal || <span className={VACIO}>—</span>}</td>
+                    <td>{p.departamento || <span className={VACIO}>—</span>}</td>
+                    <td>{ini.format("DD/MM/YYYY")}</td>
+                    <td>{fin.format("DD/MM/YYYY")}</td>
+                    <td>{dias}</td>
+                    <td><span className={`${etiqueta(TONO_ESTADO[t])} ${t === "rej" ? "line-through" : ""}`}>{CELDA[t].label}</span></td>
                   </tr>
                 );
               })

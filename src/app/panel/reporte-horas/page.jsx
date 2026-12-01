@@ -12,8 +12,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { FileDown, FileSpreadsheet, Loader2 } from "lucide-react";
 import { useSnackbar } from "notistack";
-import { Button } from "@/components/ui/button";
-import { EncabezadoPagina, Nota } from "@/components/formulario";
+import { BotonTexto } from "@/components/tabla/estandar/Acciones";
+import { EncabezadoPagina } from "@/components/formulario";
+import { AvisoFicha } from "@/components/ficha/estandar/Ficha";
 import RangoFechasModal from "@/components/filtros/RangoFechasModal";
 import AccesosRapidos from "@/components/AccesosRapidos";
 import useUnidadesNegocio from "@/hooks/useUnidadesNegocio";
@@ -100,7 +101,11 @@ export default function ReporteHorasPage() {
 
   return (
     <>
-      <div className="-m-5 flex min-h-[calc(100dvh-4rem)] flex-col gap-[22px] bg-white px-4 pb-8 pt-5 text-cuerpo text-texto lg:px-10 lg:pt-7"
+      {/* (01/12/2026) Homologado en parte (docs/homologacion.md): ancho y fondo de la página como las demás listas, texto de
+          13 px, cifras en una franja compacta, resumen con la tabla estándar y Excel/PDF como BotonTexto. Propuesta
+          (01/12/2026): filtros como fila estándar de cajas de 36 px (FiltrosReporte), hoja día por día con TH/FILA y
+          etiquetas de 12 px (HojaDiaPorDia, Chip) y reglas de la LFT en una sección plana de 13 px (ResumenLey). */}
+      <div className="flex flex-col gap-5 text-[13px] text-slate-700"
         data-vista="reporte-horas" data-estilo="adamia" aria-busy={cargando || undefined}>
         <EncabezadoPagina
           titulo="Reporte de horas trabajadas"
@@ -112,12 +117,12 @@ export default function ReporteHorasPage() {
           )}
           acciones={(
             <>
-              <Button variant="outline" onClick={() => exportar(exportarExcel, lista)} disabled={!hayDatos || exporting !== null} data-accion="excel">
-                <FileSpreadsheet aria-hidden="true" /> Excel
-              </Button>
-              <Button variant="outline" onClick={() => exportar(exportarPdf, lista)} disabled={!hayDatos || exporting !== null} data-accion="pdf">
-                <FileDown aria-hidden="true" /> PDF para firmar
-              </Button>
+              <BotonTexto Icono={FileSpreadsheet} onClick={() => exportar(exportarExcel, lista)} disabled={!hayDatos || exporting !== null} data-accion="excel">
+                Excel
+              </BotonTexto>
+              <BotonTexto Icono={FileDown} onClick={() => exportar(exportarPdf, lista)} disabled={!hayDatos || exporting !== null} data-accion="pdf">
+                PDF para firmar
+              </BotonTexto>
             </>
           )}
         />
@@ -151,20 +156,22 @@ export default function ReporteHorasPage() {
           <>
             <TarjetasTotales totales={totales} rutaAutorizar={rutaAutorizar} alVerConAlertas={() => setRapido("alertas")} />
             {totales.conSinHistorial > 0 ? (
-              <Nota tono="aviso" data-aviso-sin-historial>
-                {totales.conSinHistorial === 1 ? "1 persona tiene" : `${totales.conSinHistorial} personas tienen`} días medidos con el horario actual (sin
-                historial de horarios para esas fechas). Se indica en su hoja día por día.
-              </Nota>
+              <div data-aviso-sin-historial>
+                <AvisoFicha>
+                  {totales.conSinHistorial === 1 ? "1 persona tiene" : `${totales.conSinHistorial} personas tienen`} días medidos con el horario actual (sin
+                  historial de horarios para esas fechas). Se indica en su hoja día por día.
+                </AvisoFicha>
+              </div>
             ) : null}
             <TablaResumen reportes={lista} rapido={rapido} alCambiarRapido={setRapido} exportando={exporting !== null}
               alPdfPersona={(r) => exportar(exportarPdf, [r])} />
           </>
         ) : (
-          <div className="flex flex-col items-center gap-1 rounded-[20px] border border-borde px-6 py-14 text-center" data-reporte-vacio>
-            <p className="m-0 font-titulo text-[20px] font-bold text-navy">
+          <div className="flex flex-col items-center gap-1 rounded-2xl border border-slate-200 bg-white px-6 py-12 text-center shadow-sm" data-reporte-vacio>
+            <p className="m-0 text-[15px] font-bold text-slate-900">
               {reportes === null && !sinPersonas ? "Calculando el reporte…" : "No hay horas para mostrar"}
             </p>
-            <p className="m-0 text-texto-apagado">
+            <p className="m-0 text-slate-500">
               {reportes === null && !sinPersonas
                 ? "En un momento verás las horas de este mes."
                 : sinPersonas ? "Ninguna persona cumple estos filtros. Prueba con otra unidad, puesto o periodo de pago." : "Prueba con otras fechas o personas."}
@@ -198,7 +205,7 @@ export default function ReporteHorasPage() {
       ) : null}
 
       {/* Accesos Rápidos - Componente reutilizable (al final de la página; todavía con su estilo de siempre). */}
-      <div className="mt-6"><AccesosRapidos /></div>
+      <div className="mt-5"><AccesosRapidos /></div>
     </>
   );
 }

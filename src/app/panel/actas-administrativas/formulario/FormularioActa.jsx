@@ -18,7 +18,7 @@ import { Controller } from "react-hook-form";
 import { CircleUser, ClipboardCheck, Gavel, MessageSquareQuote, PlusIcon, Search, TriangleAlert } from "lucide-react";
 import { useGuardiaSalida } from "@/components/cambios/CambiosPendientes";
 import {
-  BarraAccionesFormulario, CampoFormulario, EncabezadoPagina, Lista, PaginaFormulario, PasosGuiados, SeccionFormulario, CLASE_TEXTO_LARGO,
+  BarraAccionesFormulario, CampoFormulario, EncabezadoFormulario, Lista, PaginaFormulario, PasosGuiados, SeccionFormulario, CLASE_TEXTO_LARGO,
 } from "@/components/formulario";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -30,6 +30,13 @@ import {
   PASOS_ACTA, RUTA_ACTAS, SANCIONES, erroresPorPaso, formatearTexto, primerCampoConError, primerPasoConError, siNo,
 } from "@/lib/actas/formularioActa.mjs";
 import useFormularioActa from "./useFormularioActa";
+
+// (01/12/2026, homologación de formularios, parte 2; docs/estandar-editar.md) Cada paso en una grilla de 3 columnas (1 en
+// celular) sin renglones a medias: Empresa | Empleado | Tipo de acta (al editar, Empleado ocupa 2) ; Fecha | Hora | Lugar,
+// y los textos largos a lo ancho ; Tipo de sanción | Elabora | Cargo ; Descargo a lo ancho y los dos interruptores sin
+// caja (el segundo ocupa 2 columnas).
+const GRILLA = "md:grid-cols-3";
+const ANCHO = "md:col-span-3";
 
 // id del control de cada campo del esquema (para el foco y las pruebas).
 const ID = {
@@ -117,20 +124,20 @@ export default function FormularioActa({ mode = "create", actaToEdit = null, dat
   };
   const tiposOpciones = (f.tiposActa || []).map((t) => ({ value: String(t.id_tipo_acta), label: `${t.nombre_tipo} (ID ${t.id_tipo_acta})` }));
   const Persona = (
-    <SeccionFormulario titulo="Persona y tipo de acta" icono={CircleUser} columnas={1}>
+    <SeccionFormulario titulo="Persona y tipo de acta" icono={CircleUser} columnas={1} className={GRILLA}>
       {!editar ? (
         <CampoFormulario id={ID.empresa} etiqueta="Empresa" obligatorio error={error("empresa")}>
           {(p) => <Lista {...p} opciones={empresas} valor={valores.empresa} onCambio={f.cambiarEmpresa} vacio="Selecciona una empresa" />}
         </CampoFormulario>
       ) : null}
       <Controller control={form.control} name="empleado" render={({ field }) => (
-        <CampoFormulario id={ID.empleado} etiqueta="Empleado" obligatorio error={error("empleado")}
+        <CampoFormulario id={ID.empleado} etiqueta="Empleado" obligatorio error={error("empleado")} className={editar ? "md:col-span-2" : ""}
           ayuda={!f.empresaSeleccionada ? "Primero elige la empresa." : "Escribe parte del nombre y elige de la lista."}>
           {(p) => (
             // Buscador tipo Contratos: el valor real es field.value (id_empleado); lo que se ve es el nombre.
             <div className="relative">
-              <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-texto-secundario" aria-hidden="true" />
-              <input {...p} className={cn(p.className, "pl-12")} type="text" autoComplete="off" role="combobox"
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+              <input {...p} className={cn(p.className, "pl-9")} type="text" autoComplete="off" role="combobox"
                 aria-expanded={f.isEmpSuggestionsOpen && sugerencias.length > 0} aria-controls="acta-empleado-sugerencias" aria-autocomplete="list"
                 placeholder="Buscar empleado…" value={f.empSearch} disabled={!f.empresaSeleccionada}
                 onChange={(e) => {
@@ -145,12 +152,12 @@ export default function FormularioActa({ mode = "create", actaToEdit = null, dat
                 onKeyDown={teclaBuscador} />
               {f.isEmpSuggestionsOpen && sugerencias.length > 0 ? (
                 <ul id="acta-empleado-sugerencias" role="listbox" aria-label="Empleados"
-                  className="absolute left-0 right-0 z-20 mt-1 max-h-72 list-none overflow-auto rounded-boton border border-borde-campo bg-white p-1 shadow-lg">
+                  className="absolute left-0 right-0 z-20 mt-1 max-h-72 list-none overflow-auto rounded-xl border border-slate-200 bg-white p-1 shadow-lg">
                   {sugerencias.map((emp, idx) => (
                     <li key={emp.id_empleado} role="option" aria-selected={idx === f.hoveredEmpSuggestionIndex}
                       onMouseDown={() => f.handleSelectEmpleadoSugerencia(emp)} onMouseEnter={() => f.setHoveredEmpSuggestionIndex(idx)}
-                      className={cn("flex min-h-12 cursor-pointer items-center rounded-lg px-3 text-cuerpo text-texto",
-                        idx === f.hoveredEmpSuggestionIndex && "bg-seleccion font-semibold text-seleccion-texto")}>
+                      className={cn("flex min-h-10 cursor-pointer items-center rounded-lg px-3 text-[13px] text-slate-800 lg:min-h-8",
+                        idx === f.hoveredEmpSuggestionIndex && "bg-blue-50 font-semibold text-[#2563eb]")}>
                       {emp.nombre_completo}
                     </li>
                   ))}
@@ -182,20 +189,20 @@ export default function FormularioActa({ mode = "create", actaToEdit = null, dat
 
   // ——— Paso 2: qué pasó ———
   const Hecho = (
-    <SeccionFormulario titulo="Qué pasó" icono={TriangleAlert} descripcion="Cuándo y dónde fue, lo que pasó y quién lo vio.">
+    <SeccionFormulario titulo="Qué pasó" icono={TriangleAlert} descripcion="Cuándo y dónde fue, lo que pasó y quién lo vio." columnas={1} className={GRILLA}>
       <CampoFormulario id={ID.fechaIncidente} etiqueta="Fecha del incidente" obligatorio error={error("fechaIncidente")}>
         {(p) => <input {...p} type="date" {...form.register("fechaIncidente")} />}
       </CampoFormulario>
       <CampoFormulario id={ID.horaIncidente} etiqueta="Hora del incidente">
         {(p) => <input {...p} type="time" {...form.register("horaIncidente")} />}
       </CampoFormulario>
-      <CampoFormulario id={ID.lugar} etiqueta="Lugar del incidente" className="md:col-span-2">
+      <CampoFormulario id={ID.lugar} etiqueta="Lugar del incidente">
         {(p) => <input {...p} type="text" placeholder="Ej.: Oficina, Almacén" {...form.register("lugar")} />}
       </CampoFormulario>
-      <CampoFormulario id={ID.descripcion} etiqueta="Descripción de los hechos" obligatorio error={error("descripcion")} className="md:col-span-2">
+      <CampoFormulario id={ID.descripcion} etiqueta="Descripción de los hechos" obligatorio error={error("descripcion")} className={ANCHO}>
         {(p) => <textarea {...p} className={cn(p.className, CLASE_TEXTO_LARGO)} rows={5} placeholder="Describe detalladamente lo sucedido…" {...form.register("descripcion")} />}
       </CampoFormulario>
-      <CampoFormulario id={ID.testigos} etiqueta="Testigos" ayuda="Opcional. Nombres de los testigos presentes." className="md:col-span-2">
+      <CampoFormulario id={ID.testigos} etiqueta="Testigos" ayuda="Opcional. Nombres de los testigos presentes." className={ANCHO}>
         {(p) => <textarea {...p} className={cn(p.className, CLASE_TEXTO_LARGO)} rows={3} {...form.register("testigos")} />}
       </CampoFormulario>
     </SeccionFormulario>
@@ -204,8 +211,8 @@ export default function FormularioActa({ mode = "create", actaToEdit = null, dat
   // ——— Paso 3: sanción y quién la elabora ———
   const autoElabora = !editar && f.autoElaboraDisponible;
   const Sancion = (
-    <SeccionFormulario titulo="Sanción y quién la elabora" icono={Gavel}>
-      <CampoFormulario id={ID.sancion} etiqueta="Tipo de sanción" obligatorio error={error("sancion")} className="md:col-span-2">
+    <SeccionFormulario titulo="Sanción y quién la elabora" icono={Gavel} columnas={1} className={GRILLA}>
+      <CampoFormulario id={ID.sancion} etiqueta="Tipo de sanción" obligatorio error={error("sancion")}>
         {(p) => <Lista {...p} opciones={SANCIONES.map((s) => ({ value: s, label: formatearTexto(s) }))} valor={valores.sancion}
           onCambio={(v) => form.setValue("sancion", v, { shouldDirty: true, shouldTouch: true })} vacio="Selecciona una sanción" />}
       </CampoFormulario>
@@ -228,25 +235,26 @@ export default function FormularioActa({ mode = "create", actaToEdit = null, dat
   );
 
   // ——— Paso 4: declaraciones ———
-  const Interruptor = ({ name, etiqueta, ayuda }) => (
+  // Interruptor sin caja: el switch, la etiqueta y la ayuda en un renglón plano de la grilla.
+  const Interruptor = ({ name, etiqueta, ayuda, className = "" }) => (
     <Controller control={form.control} name={name} render={({ field }) => (
-      <div className="flex items-start gap-4 rounded-boton border border-borde-campo px-4 py-3 md:col-span-2">
+      <div className={cn("flex items-start gap-3 py-1", className)} data-interruptor={name}>
         <Switch id={ID[name]} checked={field.value} onCheckedChange={field.onChange} aria-describedby={`${ID[name]}-ayuda`}
-          className="mt-0.5 h-7 w-12 shrink-0 data-[state=checked]:bg-brand data-[state=unchecked]:bg-texto-deshabilitado [&>span]:size-6" />
+          className="mt-0.5 shrink-0 data-[state=checked]:bg-[#2563eb] data-[state=unchecked]:bg-slate-300" />
         <div className="flex min-w-0 flex-col gap-1">
-          <label htmlFor={ID[name]} className="cursor-pointer text-etiqueta font-semibold text-texto-apagado">{etiqueta}</label>
-          <p id={`${ID[name]}-ayuda`} data-chico className="m-0 text-ayuda text-texto-secundario">{ayuda}</p>
+          <label htmlFor={ID[name]} className="cursor-pointer text-[13px] font-semibold text-slate-900">{etiqueta}</label>
+          <p id={`${ID[name]}-ayuda`} data-chico className="m-0 text-[12.5px] text-slate-700">{ayuda}</p>
         </div>
       </div>
     )} />
   );
   const Declaraciones = (
-    <SeccionFormulario titulo="Declaraciones" icono={MessageSquareQuote} descripcion="Lo que dice la persona sobre los hechos.">
-      <CampoFormulario id={ID.descargo} etiqueta="Descargo del trabajador" ayuda="Opcional. La versión del empleado." className="md:col-span-2">
+    <SeccionFormulario titulo="Declaraciones" icono={MessageSquareQuote} descripcion="Lo que dice la persona sobre los hechos." columnas={1} className={GRILLA}>
+      <CampoFormulario id={ID.descargo} etiqueta="Descargo del trabajador" ayuda="Opcional. La versión del empleado." className={ANCHO}>
         {(p) => <textarea {...p} className={cn(p.className, CLASE_TEXTO_LARGO)} rows={4} {...form.register("descargo")} />}
       </CampoFormulario>
       {Interruptor({ name: "aceptaHechos", etiqueta: "El trabajador acepta los hechos", ayuda: "Marca si el empleado reconoce los hechos descritos." })}
-      {Interruptor({ name: "esReincidencia", etiqueta: "Es reincidencia", ayuda: "Marca si el empleado ya tiene actas previas similares." })}
+      {Interruptor({ name: "esReincidencia", etiqueta: "Es reincidencia", ayuda: "Marca si el empleado ya tiene actas previas similares.", className: "md:col-span-2" })}
     </SeccionFormulario>
   );
 
@@ -257,9 +265,9 @@ export default function FormularioActa({ mode = "create", actaToEdit = null, dat
     : f.empleadosElabora.find((o) => o.value === valores.elabora)?.label ?? (editar ? actaToEdit?.nombre_quien_elabora : "") ?? "";
   const empresaNombre = editar ? actaToEdit?.nombre_empresa : empresas.find((e) => e.value === valores.empresa)?.label;
   const renglon = (etiqueta, valor) => (
-    <div className="flex min-w-0 flex-col gap-0.5 border-b border-borde py-3 last:border-b-0 md:flex-row md:gap-6">
-      <dt className="shrink-0 font-semibold text-texto md:w-60">{etiqueta}</dt>
-      <dd className="m-0 min-w-0 whitespace-pre-line break-words text-texto">{valor || <span className="text-texto-secundario">Sin dato</span>}</dd>
+    <div className="flex min-w-0 flex-col gap-0.5 border-b border-slate-100 py-2.5 text-[13px] last:border-b-0 md:flex-row md:gap-6">
+      <dt className="shrink-0 text-slate-500 md:w-60">{etiqueta}</dt>
+      <dd className="m-0 min-w-0 whitespace-pre-line break-words text-slate-800">{valor || <span className="italic text-slate-400">Sin capturar</span>}</dd>
     </div>
   );
   const bloque = (titulo, clave, filas) => (
@@ -269,7 +277,7 @@ export default function FormularioActa({ mode = "create", actaToEdit = null, dat
     </SeccionFormulario>
   );
   const Revisar = (
-    <div className="flex flex-col gap-4 lg:gap-6" data-resumen-acta>
+    <div className="flex flex-col gap-6" data-resumen-acta>
       {bloque("Persona y tipo de acta", "persona", <>
         {renglon("Empresa", empresaNombre)}
         {renglon("Empleado", valores.empleado ? f.empSearch : "")}
@@ -298,12 +306,13 @@ export default function FormularioActa({ mode = "create", actaToEdit = null, dat
   const ultimo = !siguiente;
   const totalErrores = Object.values(cuantos).reduce((a, b) => a + b, 0);
 
+  // (01/12/2026, estándar de editar; docs/estandar-editar.md) «← Actas administrativas / Folio» y título «Editar acta…».
   const encabezado = (
-    <EncabezadoPagina
-      completo
+    <EncabezadoFormulario
       volver={{ href: volverA, texto: volverA === RUTA_ACTAS ? "Actas administrativas" : "Volver" }}
+      migas={editar ? (actaToEdit?.folio || "Editar") : "Nueva"}
       titulo={editar ? "Editar acta administrativa" : "Nueva acta administrativa"}
-      descripcion={editar
+      subtitulo={editar
         ? [actaToEdit?.folio, f.empSearch].filter(Boolean).join(" · ") || "Cambia lo que haga falta y guarda."
         : "Llena cada paso; al final revisas todo antes de guardar. Lo que falte se marca en rojo."}
     />
@@ -318,7 +327,7 @@ export default function FormularioActa({ mode = "create", actaToEdit = null, dat
         : ultimo
           ? { texto: "Guardar acta", onClick: alGuardar, cargando: f.isSubmitting }
           : { texto: "Continuar", clave: "continuar", onClick: continuar }}
-      aviso={f.sucio ? <span data-sin-guardar className="font-medium text-estado-aviso-texto">Tienes cambios sin guardar.</span> : null}
+      aviso={f.sucio ? <span data-sin-guardar className="font-semibold text-amber-700">Tienes cambios sin guardar.</span> : null}
     />
   );
 
@@ -326,8 +335,8 @@ export default function FormularioActa({ mode = "create", actaToEdit = null, dat
     <PaginaFormulario data-vista="formulario-acta" data-modo={editar ? "editar" : "nuevo"} encabezado={encabezado} barra={barra}>
       <div data-formulario-grande className="contents">
         {totalErrores ? (
-          <div role="alert" data-errores-acta className="flex flex-col gap-3 rounded-seccion border border-peligro-borde bg-estado-error px-4 py-3.5 text-estado-error-texto">
-            <p className="m-0 font-bold">Faltan o hay que corregir {totalErrores === 1 ? "un dato" : `${totalErrores} datos`}:</p>
+          <div role="alert" data-errores-acta className="flex flex-col gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-[13px] text-red-900">
+            <p className="m-0 font-semibold">Faltan o hay que corregir {totalErrores === 1 ? "un dato" : `${totalErrores} datos`}:</p>
             <div className="flex flex-wrap gap-2">
               {PASOS_ACTA.filter((p) => cuantos[p.clave]).map((p) => (
                 <Button key={p.clave} type="button" variant="destructive-outline" onClick={() => irAPaso(p.clave)}>

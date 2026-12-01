@@ -6,7 +6,6 @@ import useSWR from "swr";
 import axios from "@/lib/axios";
 import { fetcherWithToken } from "@/lib/fetcher";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
   MapPin,
@@ -14,72 +13,32 @@ import {
   Save,
   X,
   Trash2,
-  Pencil,
   Search,
   ChevronRight,
   ChevronLeft,
+  RotateCcw,
 } from "lucide-react";
 import { useSnackbar } from "notistack";
 import AreaCheckMap from "@/components/AreaCheckMap";
 import { useAuth } from "@/context/AuthContext";
-import TablePagination from "@/components/TablePagination";
 import debounce from "lodash.debounce";
 import ModalArea from "@/components/ModalArea";
 import AccesosRapidos from "@/components/AccesosRapidos";
 import { Combobox } from "@/components/Combobox";
-import { CampoFiltro } from "@/components/filtros/CampoFiltro";
+import { EncabezadoPagina } from "@/components/formulario";
+import BarraTabla from "@/components/tabla/estandar/BarraTabla";
+import { AccionesFila } from "@/components/tabla/estandar/Acciones";
+import {
+  BOTON_LIMPIAR, BUSCADOR, BUSCADOR_CAMPO, BUSCADOR_ICONO, CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA, FILA_ENCABEZADO,
+  FILA_FILTROS, SIN_DATOS, TARJETA_TABLA, TH, TH_ACCIONES, TH_NOMBRE, VACIO,
+} from "@/components/tabla/estandar/estilos";
 import useUnidadesNegocio from "@/hooks/useUnidadesNegocio";
 
-function AreaCard({ area, onEdit, onDelete }) {
-  return (
-    <Card className="w-full h-full transition-all hover:shadow-md">
-      <CardContent className="p-4 flex justify-between items-start gap-4">
-        <div className="flex-1">
-          <div className="flex items-center gap-2 mb-2">
-            <MapPin className="h-5 w-5 text-[#2563EB]" />
-            <h3 className="font-semibold text-base text-gray-900">
-              {area.nombre_area}
-            </h3>
-          </div>
-
-          {/* 🏢 Muestra la empresa si existe (útil cuando el filtro es "all") */}
-          {area.empresa_nombre && (
-            <p className="text-xs text-gray-500 mb-2 italic">
-              Unidad de negocio:{" "}
-              {area.unidad_negocio || area.sucursal || area.empresa_nombre}
-            </p>
-          )}
-
-          <p className="text-sm text-gray-600">Radio permitido: {area.radio_metros} m</p>
-          {area.latitud && area.longitud && (
-            <p className="text-sm font-mono text-gray-600">
-              {Number(area.latitud).toFixed(6)},{" "}
-              {Number(area.longitud).toFixed(6)}
-            </p>
-          )}
-        </div>
-        <div className="flex flex-col gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => onEdit(area)}
-            className="h-9 w-9 p-0 border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100"
-          >
-            <Pencil className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => onDelete(area)}
-            className="h-9 w-9 p-0 border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
+// Áreas de Check, ESTÁNDAR DE LISTAS ADAMIA (01/12/2026, docs/estandar-listas.md): EncabezadoPagina con «Nueva área»
+// (antes dos botones iguales: «Nueva área» y «Agregar nueva área»), fila de filtros sin tarjeta (buscador, Unidad de
+// negocio y Limpiar), y una tabla estándar con BarraTabla arriba en lugar de las tarjetas por área y TablePagination
+// abajo. Misma consulta (area_check2), mismas ventanas (ModalArea y la confirmación de eliminar).
+const COMBO_FILTRO = "min-w-[250px] [&_button]:h-9 [&_button]:w-full [&_button]:rounded-xl [&_button]:border-gray-200 [&_button]:font-semibold [&_button]:text-gray-700";
 
 function Modal({ isOpen, onClose, title, children }) {
   if (!isOpen) return null;
@@ -184,7 +143,6 @@ export default function AreasCheckPage() {
   );
 
   const areas = data?.data || [];
-  const total = data?.total || 1;
 
   const [areaAEliminar, setAreaAEliminar] = useState(null);
   const [mostrarModal, setMostrarModal] = useState(false);
@@ -293,136 +251,134 @@ export default function AreasCheckPage() {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Encabezado compacto Adamia */}
-      <div>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <div className="grid h-10 w-10 place-items-center rounded-xl bg-brand shadow-[0_8px_18px_rgba(37,99,235,0.3)]">
-              <MapPin className="h-5 w-5 text-white" />
-            </div>
-            <div>
-              <h1 className="text-xl font-extrabold tracking-tight text-gray-900">
-                Áreas de Check
-              </h1>
-              <p className="text-[12.5px] text-gray-500">
-                Administra áreas y radio permitido para registro.
-              </p>
-            </div>
-          </div>
-          <Button
-            onClick={abrirModalNuevaArea}
-            className="h-[38px] w-full gap-2 rounded-md bg-brand font-bold text-white shadow-[0_8px_20px_rgba(37,99,235,0.32)] hover:opacity-95 sm:w-auto"
-          >
-            <Plus className="h-4 w-4" />
-            Nueva área
+    <div className="space-y-5" data-estilo="adamia">
+      <EncabezadoPagina
+        titulo="Áreas de Check"
+        descripcion="Administra áreas y radio permitido para registro."
+        acciones={(
+          <Button onClick={abrirModalNuevaArea} className="rounded-xl" data-accion="nueva-area">
+            <Plus aria-hidden="true" /> Nueva área
           </Button>
-        </div>
-        <div className="mt-3 h-[2.5px] rounded bg-brand" />
-      </div>
+        )}
+      />
 
-      {/* Filtros homologados */}
-      <div className="rounded-xl border border-gray-100 bg-white p-3 shadow-sm">
-        <div className="grid grid-cols-1 items-end gap-2.5 md:grid-cols-[250px_1fr_auto]">
-          <CampoFiltro etiqueta="Unidad de negocio">
-            <div className="[&_button]:h-[38px] [&_button]:w-full [&_button]:rounded-md [&_button]:border-gray-200 [&_button]:text-[13px] [&_button]:font-medium">
-              <Combobox
-                options={[
-                  { value: "all", label: "Todas las unidades de negocio" },
-                  ...unidadOptions,
-                ]}
-                value={unidadActiva}
-                onChange={(val) => setUnidadActiva(val || "all")}
-              />
-            </div>
-          </CampoFiltro>
-          <CampoFiltro etiqueta="Buscar">
-            <Input
-              className="h-[38px] rounded-md border-gray-200 bg-white text-[13px]"
-              placeholder="Buscar por nombre de área..."
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                handleSearchChange(e.target.value);
-              }}
-            />
-          </CampoFiltro>
-          <div className="flex md:justify-end">
-            <Button
-              onClick={abrirModalNuevaArea}
-              className="h-[38px] w-full gap-2 rounded-md bg-brand font-bold text-white shadow-[0_8px_20px_rgba(37,99,235,0.32)] hover:opacity-95 md:w-auto"
-            >
-              <Plus className="h-4 w-4" />
-              Agregar nueva área
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      {isLoading ? (
-        <div className="flex flex-col items-center justify-center py-12">
-          <div className="animate-spin rounded-full h-12 w-12 border-4 border-gray-200 border-t-[#2563EB]"></div>
-          <p className="mt-4 text-gray-600">Cargando áreas...</p>
-        </div>
-      ) : areas.length > 0 ? (
-        <>
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(250px,1fr))] gap-4">
-            {areas.map((area) => (
-              <AreaCard
-                key={area.id_area}
-                area={area}
-                onEdit={abrirModalEditar}
-                onDelete={setAreaAEliminar}
-              />
-            ))}
-          </div>
-
-          {/* 🔹 Paginación */}
-          <TablePagination
-            page={page}
-            limit={limit}
-            total={total}
-            onPageChange={setPage}
-            onLimitChange={setLimit}
+      <div role="search" aria-label="Filtros de áreas" className={FILA_FILTROS}>
+        <label className={BUSCADOR}>
+          <span className="sr-only">Buscar por nombre de área</span>
+          <Search aria-hidden="true" className={BUSCADOR_ICONO} />
+          <Input
+            type="search"
+            className={BUSCADOR_CAMPO}
+            placeholder="Buscar área…"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              handleSearchChange(e.target.value);
+            }}
           />
-        </>
-      ) : (
-        // Cuando no hay áreas o no hay resultados de búsqueda
-        <div className="flex flex-col items-center justify-center py-16 px-4">
-          <div className="bg-blue-50 rounded-full p-6 mb-4">
-            <MapPin className="h-12 w-12 text-[#2563EB]" />
-          </div>
-          <h3 className="text-base font-semibold text-gray-900 mb-2">
-            {search ? "No se encontraron áreas" : "No hay áreas registradas"}
-          </h3>
-          <p className="text-gray-600 text-center mb-6 max-w-md">
-            {search
-              ? `No encontramos áreas que coincidan con "${search}". Intenta con otro término.`
-              : "Comienza creando tu primera área de check para que los empleados puedan registrar su asistencia."}
-          </p>
-          {search ? (
-            <Button
-              variant="outline"
-              onClick={() => {
-                setSearch("");
-                handleSearchChange("");
-              }}
-              className="border-gray-300 text-gray-700 hover:bg-gray-100"
-            >
-              <X className="h-4 w-4 mr-2" />
-              Limpiar búsqueda
-            </Button>
-          ) : (
-            <Button
-              onClick={abrirModalNuevaArea}
-              className="bg-[#2563EB] hover:bg-[#1d4ed8] text-white"
-            >
-              <Plus className="h-4 w-4 mr-2" />
-              Crear primera área
-            </Button>
-          )}
+        </label>
+        <div className={COMBO_FILTRO} role="group" aria-label="Unidad de negocio">
+          <Combobox
+            options={[
+              { value: "all", label: "Todas las unidades de negocio" },
+              ...unidadOptions,
+            ]}
+            value={unidadActiva}
+            onChange={(val) => setUnidadActiva(val || "all")}
+          />
         </div>
-      )}
+        <Button
+          variant="ghost"
+          className={BOTON_LIMPIAR}
+          disabled={!search && unidadActiva === "all"}
+          onClick={() => {
+            setSearch("");
+            handleSearchChange("");
+            setUnidadActiva("all");
+          }}
+        >
+          <RotateCcw className="mr-1.5 h-4 w-4" aria-hidden="true" /> Limpiar
+        </Button>
+      </div>
+
+      {/* Tabla estándar (antes tarjetas por área): una línea por área, Editar / Eliminar a la derecha. */}
+      <section className={TARJETA_TABLA} aria-label="Áreas de Check">
+        <BarraTabla page={page} limit={limit} total={Number(data?.total ?? areas.length)} onPageChange={setPage} onLimitChange={setLimit} />
+        {isLoading ? (
+          <p className={SIN_DATOS}>Cargando áreas…</p>
+        ) : areas.length > 0 ? (
+          <div className={DESPLAZA_TABLA}>
+            <table className="w-full border-collapse" data-tabla-areas>
+              <thead>
+                <tr className={FILA_ENCABEZADO}>
+                  <th scope="col" className={TH_NOMBRE}>Área</th>
+                  <th scope="col" className={TH}>Unidad de negocio</th>
+                  <th scope="col" className={TH}>Radio permitido</th>
+                  <th scope="col" className={TH}>Coordenadas</th>
+                  <th scope="col" className={TH_ACCIONES}><span className="sr-only">Acciones</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {areas.map((area) => (
+                  <tr key={area.id_area} className={FILA} data-area={area.id_area}>
+                    <td className={CELDA_NOMBRE}>
+                      <span className="inline-flex items-center gap-2">
+                        <MapPin className="h-4 w-4 text-[#2563EB]" aria-hidden="true" />
+                        {area.nombre_area}
+                      </span>
+                    </td>
+                    <td>{area.unidad_negocio || area.sucursal || area.empresa_nombre || <span className={VACIO}>—</span>}</td>
+                    <td>{area.radio_metros} m</td>
+                    <td className="font-mono text-[12.5px]">
+                      {area.latitud && area.longitud
+                        ? `${Number(area.latitud).toFixed(6)}, ${Number(area.longitud).toFixed(6)}`
+                        : <span className={VACIO}>—</span>}
+                    </td>
+                    <td className={CELDA_ACCIONES}>
+                      <AccionesFila acciones={[
+                        { accion: "editar", onClick: () => abrirModalEditar(area) },
+                        { accion: "eliminar", onClick: () => setAreaAEliminar(area) },
+                      ]} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          // Cuando no hay áreas o no hay resultados de búsqueda
+          <div className={`flex flex-col items-center gap-2 px-6 ${SIN_DATOS}`} data-lista-vacia>
+            <span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-xl bg-blue-50 text-brand"><MapPin className="h-5 w-5" /></span>
+            <p className="m-0 text-sm font-semibold text-slate-700">
+              {search ? "No se encontraron áreas" : "No hay áreas registradas"}
+            </p>
+            <p className="m-0 max-w-md text-[13px] text-slate-400">
+              {search
+                ? `No encontramos áreas que coincidan con "${search}". Intenta con otro término.`
+                : "Comienza creando tu primera área de check para que los empleados puedan registrar su asistencia."}
+            </p>
+            {search ? (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setSearch("");
+                  handleSearchChange("");
+                }}
+                className="mt-2 rounded-xl"
+              >
+                <X className="mr-2 h-4 w-4" />
+                Limpiar búsqueda
+              </Button>
+            ) : (
+              <Button onClick={abrirModalNuevaArea} className="mt-2 rounded-xl">
+                <Plus className="mr-2 h-4 w-4" />
+                Crear primera área
+              </Button>
+            )}
+          </div>
+        )}
+      </section>
+
       <ModalArea
         empresas={dataUser?.empresas_detalle}
         id_empresa_defecto={empresaActiva}

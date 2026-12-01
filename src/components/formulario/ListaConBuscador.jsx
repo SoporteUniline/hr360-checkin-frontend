@@ -17,7 +17,8 @@ import { filtrarOpciones, moverActiva, opcionesParaMostrar, puedeOfrecerCrear } 
  *     usa abre una VentanaChica para darlo de alta y, al guardar, lo deja elegido (lo capturado no se pierde).
  *   - Un valor guardado que ya no está en el catálogo (un contrato viejo) se ve como «Vendedorx (no está en el
  *     catálogo)» y se conserva: no se borra solo.
- *   - En celular la lista mide lo que el campo (mínimo 280 px) y los renglones son de 48 px para el dedo.
+ *   - En celular la lista mide lo que el campo (mínimo 280 px) y los renglones son de 40 px para el dedo (32 en escritorio).
+ *   (01/12/2026, estándar de editar) Letra de 13 px; el buscador, de 16 px en celular para que iOS no acerque la pantalla.
  * Las reglas (filtrar, «Crear», fuera de catálogo, flechas) son puras: src/lib/formulario/listaConBuscador.mjs, con
  * pruebas en scripts/test-lista-buscador.mjs.
  *
@@ -129,8 +130,8 @@ export default function ListaConBuscador({
           {...props}
           className={cn(className, "flex cursor-pointer items-center justify-between gap-2 text-left disabled:cursor-not-allowed")}
         >
-          <span className={cn("min-w-0 flex-1 truncate", !texto && "text-texto-deshabilitado")}>{texto ?? vacio}</span>
-          <ChevronDown aria-hidden="true" className={cn("size-[18px] shrink-0 text-texto-secundario transition-transform", abierta && "rotate-180", linea && "mr-0.5")} />
+          <span className={cn("min-w-0 flex-1 truncate", !texto && "text-slate-400")}>{texto ?? vacio}</span>
+          <ChevronDown aria-hidden="true" className={cn("size-4 shrink-0 text-slate-400 transition-transform", abierta && "rotate-180", linea && "mr-0.5")} />
         </button>
       </PopoverTrigger>
       <PopoverContent
@@ -139,10 +140,10 @@ export default function ListaConBuscador({
         sideOffset={6}
         collisionPadding={16}
         data-lista-buscador-menu
-        className="w-[max(var(--radix-popover-trigger-width),280px)] max-w-[calc(100vw-32px)] overflow-hidden rounded-boton border border-borde bg-white p-0 text-cuerpo text-texto shadow-[0_12px_32px_rgba(15,23,42,0.16)]"
+        className="w-[max(var(--radix-popover-trigger-width),280px)] max-w-[calc(100vw-32px)] overflow-hidden rounded-xl border border-slate-200 bg-white p-0 text-[13px] text-slate-800 shadow-[0_12px_32px_rgba(15,23,42,0.16)]"
       >
-        <div className="relative border-b border-borde">
-          <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-[18px] -translate-y-1/2 text-texto-secundario" />
+        <div className="relative border-b border-slate-100">
+          <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
             role="searchbox"
@@ -154,14 +155,14 @@ export default function ListaConBuscador({
             onChange={(e) => { setConsulta(e.target.value); setActiva(0); }}
             onKeyDown={alTeclearBuscador}
             placeholder={buscar}
-            className="block h-12 w-full border-0 bg-transparent pl-10 pr-3 text-campo text-texto placeholder:text-texto-deshabilitado focus:outline-none lg:h-11"
+            className="block h-10 w-full border-0 bg-transparent pl-9 pr-3 text-[16px] text-slate-800 placeholder:text-slate-400 focus:outline-none md:h-9 md:text-[13px]"
           />
         </div>
         <ul ref={lista} id={idLista} role="listbox" aria-label={buscar.replace(/…$/, "")} className="m-0 max-h-[min(320px,50dvh)] list-none overflow-y-auto p-1">
           {cargando ? (
-            <li className="flex items-center gap-2 px-3 py-3 text-texto-secundario"><Loader2 aria-hidden="true" className="size-4 animate-spin" /> Cargando…</li>
+            <li className="flex items-center gap-2 px-3 py-2.5 text-slate-500"><Loader2 aria-hidden="true" className="size-4 animate-spin" /> Cargando…</li>
           ) : null}
-          {!cargando && !visibles.length && !crear ? <li className="px-3 py-3 text-texto-secundario" data-sin-resultados>{sinResultados}</li> : null}
+          {!cargando && !visibles.length && !crear ? <li className="px-3 py-2.5 text-slate-500" data-sin-resultados>{sinResultados}</li> : null}
           {visibles.map((o, i) => {
             const marcada = String(o.value) === String(valor ?? "") && (Boolean(valor) || o.vacia);
             return (
@@ -177,16 +178,16 @@ export default function ListaConBuscador({
                 onMouseDown={(e) => e.preventDefault()} // el foco se queda en el buscador
                 onClick={() => elegir(o)}
                 className={cn(
-                  "flex min-h-12 cursor-pointer items-center gap-2 rounded-[6px] px-3 py-1.5 lg:min-h-10",
-                  activa === i && "bg-seleccion",
-                  o.vacia || o.fueraDeCatalogo ? "text-texto-secundario" : "text-texto",
+                  "flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-3 py-1.5 lg:min-h-8",
+                  activa === i && "bg-blue-50",
+                  o.vacia || o.fueraDeCatalogo ? "text-slate-500" : "text-slate-800",
                 )}
               >
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className={cn("break-words", marcada && "font-semibold")}>{o.label}</span>
-                  {o.detalle ? <span data-chico className="text-[15px] text-texto-secundario">{o.detalle}</span> : null}
+                  {o.detalle ? <span data-chico className="text-[12px] text-slate-500">{o.detalle}</span> : null}
                 </span>
-                {marcada ? <Check aria-hidden="true" className="size-[18px] shrink-0 text-brand" /> : null}
+                {marcada ? <Check aria-hidden="true" className="size-4 shrink-0 text-[#2563eb]" /> : null}
               </li>
             );
           })}
@@ -201,9 +202,9 @@ export default function ListaConBuscador({
               onMouseMove={() => activa !== visibles.length && setActiva(visibles.length)}
               onMouseDown={(e) => e.preventDefault()}
               onClick={pedirCrear}
-              className={cn("flex min-h-12 cursor-pointer items-center gap-2 rounded-[6px] px-3 py-1.5 font-semibold text-brand lg:min-h-10", visibles.length && "mt-1 border-t border-borde", activa === visibles.length && "bg-seleccion")}
+              className={cn("flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-3 py-1.5 font-semibold text-[#2563eb] lg:min-h-8", visibles.length && "mt-1 border-t border-slate-100", activa === visibles.length && "bg-blue-50")}
             >
-              <Plus aria-hidden="true" className="size-[18px] shrink-0" />
+              <Plus aria-hidden="true" className="size-4 shrink-0" />
               <span className="min-w-0 break-words">Crear «{consulta.trim()}»</span>
             </li>
           ) : null}

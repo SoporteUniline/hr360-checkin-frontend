@@ -1,8 +1,10 @@
-// Verificación en navegador: la ficha del empleado abre ya editable, «Guardar» solo se activa con cambios,
-// y con cambios sin guardar cualquier salida pregunta «Tienes cambios sin guardar. ¿Qué quieres hacer?»:
-// «Regresar a la tabla», menú lateral, enlace interno <a>, botón atrás del navegador y beforeunload (recargar/cerrar).
-// «Guardar y salir» hace el PUT y sale; si el servidor falla, se queda. Abrir la ficha y recorrer sus pestañas (turno
-// asignado, áreas, forma de cálculo) no marca cambios. Teléfono a 390 px. Backend simulado.
+// Verificación en navegador: editar la ficha del empleado y guardarla. Desde el 29/11/2026 (página completa por
+// pestañas, docs/estandar-listas.md) el renglón de la tabla lleva al DETALLE (/panel/empleados/:id) y su «Editar» al
+// formulario (/panel/empleados/:id/editar), que abre ya editable. «Guardar y ver empleado» sin cambios no hace PUT; con
+// cambios hace el PUT y lleva al detalle. Con cambios sin guardar cualquier salida pregunta «Tienes cambios sin guardar.
+// ¿Qué quieres hacer?»: «Cancelar», «← Empleados», menú lateral, enlace interno <a>, botón atrás del navegador y
+// beforeunload (recargar/cerrar). «Guardar y salir» hace el PUT y sale; si el servidor falla, se queda. Abrir la ficha y
+// recorrer sus pestañas (turno asignado, áreas, forma de cálculo) no marca cambios. Teléfono a 390 px. Backend simulado.
 // Uso: NEXT_PUBLIC_RUTA_BACKEND=https://api.prueba.invalid/api NEXT_PUBLIC_RUTA_DOMAIN=https://dev.adamia.com.mx npm run build
 //      && CAPTURAS=/ruta node scripts/verify-ficha-guardar.mjs
 import assert from "node:assert/strict";
@@ -76,8 +78,12 @@ async function rutas(ctx) {
 }
 
 const ficha = (pg) => pg.locator("#formulario-empleado");
-const botonGuardar = (pg) => pg.locator("[data-boton-guardar]:visible");
-const estado = (pg) => pg.locator("[data-estado-cambios]:visible").first().getAttribute("data-estado-cambios");
+const barra = (pg) => pg.locator("[data-barra-formulario]");
+const botonGuardar = (pg) => barra(pg).getByRole("button", { name: "Guardar y ver empleado" });
+const botonCancelar = (pg) => barra(pg).getByRole("button", { name: "Cancelar" });
+// Aviso de la barra de abajo: «listo» (Sin cambios), «sin-guardar» (Tienes cambios sin guardar) o «errores».
+const estado = (pg) => barra(pg).locator("[data-estado-barra]").first().getAttribute("data-estado-barra");
+const esperarEstado = (pg, valor) => pg.waitForFunction((v) => document.querySelector("[data-barra-formulario] [data-estado-barra]")?.dataset.estadoBarra === v, valor, { timeout: 10000 });
 const dialogo = (pg) => pg.getByRole("alertdialog");
 const beforeunloadActivo = (pg) => pg.evaluate(() => {
   const e = new Event("beforeunload", { cancelable: true });
@@ -88,11 +94,22 @@ const beforeunloadActivo = (pg) => pg.evaluate(() => {
 const sinAnimaciones = (pg) => pg.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null))));
 const nombre = (pg) => ficha(pg).locator('input[name="nombre"]');
 
+const enDetalle = (pg) => pg.waitForURL(/\/panel\/empleados\/15$/, { timeout: 30000 }).catch((e) => { console.error("URL:", pg.url(), puts.length); throw e; })
+  .then(() => pg.locator("[data-vista='detalle-empleado']").waitFor({ timeout: 30000 }));
+// Del detalle, «Editar» abre el formulario ya editable con lo guardado.
+async function editarDesdeDetalle(pg) {
+  await pg.locator("[data-vista='detalle-empleado'] [data-accion='editar']:visible").first().click({ timeout: 30000 });
+  await pg.waitForURL(/\/panel\/empleados\/15\/editar/, { timeout: 30000 });
+  await nombre(pg).waitFor({ timeout: 30000 });
+  await pg.waitForFunction(() => document.querySelector('#formulario-empleado input[name="nombre"]')?.value === "Ana", null, { timeout: 30000 });
+  await barra(pg).locator("[data-estado-barra]").first().waitFor({ state: "attached" });
+}
+// Renglón de la tabla → detalle → «Editar».
 async function abrirDesdeTabla(pg) {
   await pg.getByRole("cell", { name: /Ana/ }).first().click({ timeout: 30000 });
-  await nombre(pg).waitFor({ timeout: 30000 });
-  await pg.waitForFunction(() => document.querySelector('#formulario-empleado input[name="nombre"]')?.value === "Ana");
-  await pg.locator("[data-estado-cambios]:visible").first().waitFor();
+  await enDetalle(pg);
+  assert.equal(await ficha(pg).count(), 0, "el renglón lleva al detalle, no al formulario");
+  await editarDesdeDetalle(pg);
 }
 async function preguntaVisible(pg) {
   await dialogo(pg).waitFor({ timeout: 10000 });
@@ -103,7 +120,7 @@ async function preguntaVisible(pg) {
 }
 async function enTabla(pg) {
   await ficha(pg).waitFor({ state: "detached", timeout: 15000 });
-  await pg.getByText("Total empleados").first().waitFor({ timeout: 15000 });
+  await pg.getByRole("cell", { name: /Ana/ }).first().waitFor({ timeout: 15000 });
 }
 
 const errores = [];
@@ -123,44 +140,48 @@ try {
   if (process.env.DEPURAR) pg.on("console", (msg) => { if (msg.type() === "error") console.error("consola:", msg.text().slice(0, 3000)); });
   await pg.goto(base + "/panel/empleados", { waitUntil: "domcontentloaded" });
 
-  // 1) Desde la tabla abre editable: sin «Editar», sin «Ver detalles», campos habilitados.
+  // 1) Renglón → detalle → «Editar»: el formulario abre editable, sin «Ver detalles» ni «Actualizar».
   assert.equal(await pg.getByTitle("Ver detalles").count(), 0, "ya no hay «ver» de solo lectura");
   await abrirDesdeTabla(pg);
   assert.equal(await nombre(pg).isEditable(), true, "abre editable");
-  assert.equal(await pg.getByRole("button", { name: "Editar", exact: true }).count(), 0, "sin botón «Editar»");
+  await pg.getByRole("heading", { name: "Editar empleado" }).waitFor();
   assert.equal(await pg.getByRole("button", { name: "Actualizar" }).count(), 0, "ya no dice «Actualizar»");
-  pasos.push("1 abre editable");
+  pasos.push("1 renglón → detalle → Editar abre editable");
 
-  // 2) Sin cambios: «Guardar» deshabilitado, «Sin cambios», sin beforeunload; recorrer pestañas no marca cambios.
+  // 2) Sin cambios: «Sin cambios», sin beforeunload; recorrer pestañas no marca cambios. «Guardar» sin cambios no hace
+  //    PUT (avisa y regresa al detalle).
   for (const t of ["Trabajo", "Checador y acceso", "Pago", "Personal"]) {
     await pg.getByRole("tab", { name: t }).click();
     await dormir(900); // deja llegar turno, áreas y la limpieza de la forma de cálculo
-    assert.equal(await estado(pg), "sin-cambios", `pestaña ${t} sin cambios`);
+    assert.equal(await estado(pg), "listo", `pestaña ${t} sin cambios`);
   }
-  assert.equal(await botonGuardar(pg).innerText(), "Guardar");
-  assert.equal(await botonGuardar(pg).isDisabled(), true, "Guardar deshabilitado sin cambios");
+  assert.equal((await barra(pg).locator("[data-estado-barra]").first().innerText()).trim(), "Sin cambios");
   assert.equal(await beforeunloadActivo(pg), false, "beforeunload inactivo sin cambios");
   const largoSinCambios = await pg.evaluate(() => history.length);
   await captura(pg, "1440-sin-cambios");
-  pasos.push("2 sin cambios: Guardar deshabilitado");
+  await botonGuardar(pg).click();
+  await pg.getByText("No cambiaste ningún dato.").first().waitFor({ timeout: 10000 });
+  await enDetalle(pg);
+  assert.equal(puts.length, 0, "Guardar sin cambios no hace PUT");
+  await editarDesdeDetalle(pg);
+  pasos.push("2 sin cambios: sin PUT");
 
-  // 3) Cambiar un campo activa «Guardar» y el aviso; volver al valor original lo apaga.
+  // 3) Cambiar un campo marca «Tienes cambios sin guardar» y el aviso; volver al valor original lo apaga.
   await nombre(pg).fill("Ana María");
-  assert.equal(await estado(pg), "pendientes");
-  assert.equal(await botonGuardar(pg).isEnabled(), true, "Guardar activo con cambios");
-  await pg.locator("[data-estado-cambios]:visible", { hasText: "Cambios sin guardar" }).waitFor();
+  assert.equal(await estado(pg), "sin-guardar");
+  await barra(pg).getByText("Tienes cambios sin guardar").waitFor();
   assert.equal(await beforeunloadActivo(pg), true, "beforeunload activo con cambios");
   await captura(pg, "1440-con-cambios");
   await nombre(pg).fill("Ana");
-  await pg.waitForFunction(() => document.querySelector("[data-estado-cambios]")?.dataset.estadoCambios === "sin-cambios");
+  await esperarEstado(pg, "listo");
   assert.equal(await beforeunloadActivo(pg), false);
   await dormir(400);
   assert.equal(await pg.evaluate(() => history.state?.__cambiosPendientes ?? false), false, "sin entrada extra en el historial");
   await nombre(pg).fill("Ana María");
-  pasos.push("3 cambiar activa Guardar · 8 beforeunload");
+  pasos.push("3 cambiar marca cambios · 8 beforeunload");
 
-  // 4 y 5) «Regresar a la tabla» pregunta: Seguir editando se queda; Salir sin guardar sale sin PUT.
-  await pg.getByRole("button", { name: "Regresar a la tabla" }).click();
+  // 4 y 5) «Cancelar» pregunta: Seguir editando se queda; Salir sin guardar regresa al detalle sin PUT.
+  await botonCancelar(pg).click();
   await preguntaVisible(pg);
   await sinAnimaciones(pg);
   await dormir(300);
@@ -168,43 +189,47 @@ try {
   await dialogo(pg).getByRole("button", { name: "Seguir editando" }).click();
   await dialogo(pg).waitFor({ state: "hidden" });
   assert.equal(await nombre(pg).inputValue(), "Ana María", "se queda con lo escrito");
-  await pg.getByRole("button", { name: "Regresar a la tabla" }).click();
+  await botonCancelar(pg).click();
   await preguntaVisible(pg);
   await dialogo(pg).getByRole("button", { name: "Salir sin guardar" }).click();
-  await enTabla(pg);
-  assert.equal(await ficha(pg).count(), 0, "salió de la ficha");
+  await enDetalle(pg);
+  assert.equal(await ficha(pg).count(), 0, "salió del formulario");
   assert.equal(puts.length, 0, "Salir sin guardar no hace PUT");
   assert.equal(await beforeunloadActivo(pg), false);
-  pasos.push("4 Regresar pregunta · 5a Seguir editando · 5b Salir sin guardar");
+  pasos.push("4 Cancelar pregunta · 5a Seguir editando · 5b Salir sin guardar");
 
   // 5c) «Guardar y salir» con error del servidor: se queda. Luego bien: hace el PUT y sale.
-  await abrirDesdeTabla(pg);
+  await editarDesdeDetalle(pg);
   await nombre(pg).fill("Ana María");
   fallarPut = true;
-  await pg.getByRole("button", { name: "Regresar a la tabla" }).click();
+  await botonCancelar(pg).click();
   await preguntaVisible(pg);
   await dialogo(pg).getByRole("button", { name: "Guardar y salir" }).click();
   await dialogo(pg).waitFor({ state: "hidden" });
   await pg.getByText("El servidor no pudo guardar (prueba).").first().waitFor();
   assert.equal(await nombre(pg).inputValue(), "Ana María", "si falla, se queda en la ficha");
-  assert.equal(await estado(pg), "pendientes");
+  assert.equal(await estado(pg), "sin-guardar");
   fallarPut = false;
-  await pg.getByRole("button", { name: "Regresar a la tabla" }).click();
+  await botonCancelar(pg).click();
   await preguntaVisible(pg);
   await dialogo(pg).getByRole("button", { name: "Guardar y salir" }).click();
-  await enTabla(pg);
+  await enDetalle(pg);
   assert.equal(puts.length, 1, "Guardar y salir hace el PUT");
   assert.match(puts[0], /Ana María/);
   pasos.push("5c Guardar y salir: falla → se queda; bien → PUT y sale");
 
-  // 6) Menú lateral pregunta antes de navegar.
-  await abrirDesdeTabla(pg);
+  // 6) Menú lateral, «← Empleados» del encabezado y enlace interno <a> preguntan antes de navegar.
+  await editarDesdeDetalle(pg);
   await nombre(pg).fill("Ana Lucía");
+  await pg.getByRole("link", { name: /Empleados/ }).and(pg.locator('[href="/panel/empleados"]')).first().click();
+  await preguntaVisible(pg);
+  await dialogo(pg).getByRole("button", { name: "Seguir editando" }).click();
+  assert.match(pg.url(), /\/panel\/empleados\/15\/editar/, "«← Empleados» no navegó");
   const inicio = pg.locator('[data-sidebar="menu-button"]', { hasText: "Resumen" }).first();
   await inicio.click();
   await preguntaVisible(pg);
   await dialogo(pg).getByRole("button", { name: "Seguir editando" }).click();
-  assert.match(pg.url(), /\/panel\/empleados/);
+  assert.match(pg.url(), /\/panel\/empleados\/15\/editar/);
   assert.equal(await nombre(pg).inputValue(), "Ana Lucía");
   // Enlace interno <a> (como <Link>): también pregunta.
   await pg.evaluate(() => {
@@ -216,14 +241,14 @@ try {
   await pg.locator("#enlace-prueba").click();
   await preguntaVisible(pg);
   await dialogo(pg).getByRole("button", { name: "Seguir editando" }).click();
-  assert.match(pg.url(), /\/panel\/empleados/, "el enlace no navegó");
+  assert.match(pg.url(), /\/panel\/empleados\/15\/editar/, "el enlace no navegó");
   await pg.evaluate(() => document.getElementById("enlace-prueba")?.remove());
   await inicio.click();
   await preguntaVisible(pg);
   await dialogo(pg).getByRole("button", { name: "Salir sin guardar" }).click();
   await pg.waitForURL(/\/panel\/dashboard/, { timeout: 15000 });
   assert.equal(puts.length, 1, "sin PUT al salir sin guardar");
-  pasos.push("6 menú lateral y enlace <a> preguntan");
+  pasos.push("6 menú lateral, ← Empleados y enlace <a> preguntan");
 
   // 7) Botón atrás del navegador pregunta; «Seguir editando» se queda; «Salir sin guardar» regresa de verdad.
   await pg.goto(base + "/panel/empleados", { waitUntil: "domcontentloaded" });
@@ -232,35 +257,33 @@ try {
   await pg.waitForFunction(() => history.state?.__cambiosPendientes === true);
   await pg.evaluate(() => history.back());
   await preguntaVisible(pg);
-  assert.match(pg.url(), /\/panel\/empleados/, "no se fue");
+  assert.match(pg.url(), /\/panel\/empleados\/15\/editar/, "no se fue");
   await dialogo(pg).getByRole("button", { name: "Seguir editando" }).click();
   assert.equal(await nombre(pg).inputValue(), "Ana Sofía");
   await pg.evaluate(() => history.back());
   await preguntaVisible(pg);
   await dialogo(pg).getByRole("button", { name: "Salir sin guardar" }).click();
-  await pg.waitForURL(/\/panel\/dashboard/, { timeout: 15000 });
+  await enDetalle(pg); // la página anterior en el historial: el detalle
   pasos.push("7 botón atrás pregunta");
 
-  // 9) Guardar limpia el estado (y no deja entrada extra en el historial).
-  await pg.goto(base + "/panel/empleados", { waitUntil: "domcontentloaded" });
-  await abrirDesdeTabla(pg);
+  // 9) Guardar hace el PUT, avisa «Cambios guardados», lleva al detalle y limpia el estado (sin entrada extra en el
+  //    historial ni pregunta al salir).
+  await editarDesdeDetalle(pg);
   const largoAntes = await pg.evaluate(() => history.length);
   await nombre(pg).fill("Ana Paula");
   await botonGuardar(pg).click();
   await pg.getByText("Cambios guardados").first().waitFor({ timeout: 15000 });
+  await enDetalle(pg);
   assert.equal(puts.length, 2);
   assert.match(puts[1], /Ana Paula/);
-  await pg.waitForFunction(() => document.querySelector("[data-estado-cambios]")?.dataset.estadoCambios === "sin-cambios");
-  assert.equal(await botonGuardar(pg).isDisabled(), true, "tras guardar, Guardar vuelve a deshabilitarse");
   assert.equal(await beforeunloadActivo(pg), false);
-  assert.equal(await nombre(pg).inputValue(), "Ana Paula", "se queda en la ficha con lo guardado");
   await pg.waitForFunction(() => !history.state?.__cambiosPendientes);
   assert.ok(await pg.evaluate(() => history.length) >= largoAntes);
-  await pg.getByRole("button", { name: "Regresar a la tabla" }).click();
+  await pg.goto(base + "/panel/empleados", { waitUntil: "domcontentloaded" });
   await enTabla(pg);
   assert.equal(await dialogo(pg).count(), 0, "sin cambios no pregunta");
   assert.ok(largoSinCambios > 0);
-  pasos.push("9 guardar limpia");
+  pasos.push("9 guardar: PUT, aviso, detalle y limpia");
 
   // 11) Fechas que llegan con hora se ven en el campo; el turno elegido no se pierde al cambiar de pestaña.
   await abrirDesdeTabla(pg);
@@ -271,48 +294,48 @@ try {
   const ingreso = ficha(pg).locator('input[name="fecha_ingreso"]');
   if (await ingreso.count()) assert.equal(await ingreso.inputValue(), "2024-01-15", "fecha de ingreso visible");
   await dormir(900);
-  assert.equal(await estado(pg), "sin-cambios", "fechas normalizadas no cuentan como cambio");
-  const personalizado = ficha(pg).getByRole("button", { name: /Horario personalizado/ });
-  const marcado = (b) => b.evaluate((el) => el.className.includes("border-brand"));
-  assert.equal(await marcado(ficha(pg).getByRole("button", { name: /Turno existente/ })), true, "abre con su turno");
+  assert.equal(await estado(pg), "listo", "fechas normalizadas no cuentan como cambio");
+  const personalizado = ficha(pg).getByRole("radio", { name: /Horario personalizado/ });
+  const marcado = async (b) => (await b.getAttribute("aria-checked")) === "true";
+  assert.equal(await marcado(ficha(pg).getByRole("radio", { name: /Turno existente/ })), true, "abre con su turno");
   await personalizado.click();
   assert.equal(await marcado(personalizado), true);
-  assert.equal(await estado(pg), "pendientes");
+  assert.equal(await estado(pg), "sin-guardar");
   await pg.getByRole("tab", { name: "Personal" }).click();
   await dormir(500);
   await pg.getByRole("tab", { name: "Trabajo" }).click();
   await dormir(1200); // tiempo de sobra para que llegue el turno del servidor
-  assert.equal(await marcado(ficha(pg).getByRole("button", { name: /Horario personalizado/ })), true, "el cambio de turno se conserva al volver a la pestaña");
-  assert.equal(await estado(pg), "pendientes", "sigue contando como cambio sin guardar");
-  await pg.getByRole("button", { name: "Regresar a la tabla" }).click();
+  assert.equal(await marcado(ficha(pg).getByRole("radio", { name: /Horario personalizado/ })), true, "el cambio de turno se conserva al volver a la pestaña");
+  assert.equal(await estado(pg), "sin-guardar", "sigue contando como cambio sin guardar");
+  await botonCancelar(pg).click();
   await preguntaVisible(pg);
   await dialogo(pg).getByRole("button", { name: "Salir sin guardar" }).click();
-  await enTabla(pg);
+  await enDetalle(pg);
   pasos.push("11 fechas con hora y turno al cambiar de pestaña");
 
-  // 12) Abrir por enlace directo (?id=) a alguien con un
-  // dato que no está en la lista (sexo «F»): no marca cambios y el dato se conserva y se manda tal cual al guardar.
-  await pg.goto(base + "/panel/empleados?id=15", { waitUntil: "domcontentloaded" });
+  // 12) Abrir por enlace directo (?id=&modo=editar) a alguien con un dato que no está en la lista (sexo «F»): no marca
+  //     cambios, solo cuenta lo que se tocó y el dato se conserva y se manda tal cual al guardar.
+  await pg.goto(base + "/panel/empleados?id=15&modo=editar", { waitUntil: "domcontentloaded" });
+  await pg.waitForURL(/\/panel\/empleados\/15\/editar/, { timeout: 30000 });
   await nombre(pg).waitFor({ timeout: 30000 });
   await dormir(2500);
-  assert.equal(await estado(pg), "sin-cambios", `abrir no marca cambios (${await pg.locator("[data-estado-cambios]:visible").first().getAttribute("data-campos-cambiados")})`);
+  assert.equal(await estado(pg), "listo", "abrir no marca cambios");
   assert.match(await ficha(pg).locator("button[role=combobox]", { hasText: /^F$/ }).first().innerText(), /^F$/, "el sexo guardado se ve");
   const antesPut = puts.length;
   await nombre(pg).fill("Ana Sofía");
-  assert.equal(await pg.locator("[data-estado-cambios]:visible").first().getAttribute("data-campos-cambiados"), "nombre", "solo cuenta lo que se tocó");
+  assert.equal(await estado(pg), "sin-guardar");
+  await nombre(pg).fill("Ana");
+  await esperarEstado(pg, "listo"); // si el sexo «F» contara como cambio, no volvería a «Sin cambios»
+  await nombre(pg).fill("Ana Sofía");
   await botonGuardar(pg).click();
   await pg.getByText("Cambios guardados").first().waitFor({ timeout: 15000 });
   assert.equal(puts.length, antesPut + 1);
   assert.match(puts.at(-1), /"sexo":"F"|name="sexo"\r\n\r\nF\r\n/, "no borra el sexo al guardar");
-  await pg.waitForFunction(() => document.querySelector("[data-estado-cambios]")?.dataset.estadoCambios === "sin-cambios");
-  await nombre(pg).fill("Ana");
-  assert.equal(await estado(pg), "pendientes", "tras guardar, volver al valor anterior sí es un cambio");
-  await nombre(pg).fill("Ana Sofía");
-  await pg.waitForFunction(() => document.querySelector("[data-estado-cambios]")?.dataset.estadoCambios === "sin-cambios");
+  await enDetalle(pg);
   pasos.push("12 enlace directo con dato fuera de lista: sin cambios falsos y sin perder el dato");
   await ctx.close();
 
-  // 10) Teléfono a 390 px: abre editable desde la lista; barra inferior con Guardar; el diálogo cabe.
+  // 10) Teléfono a 390 px: de la lista al detalle y a «Editar»; barra inferior con Guardar; el diálogo cabe.
   const ctxM = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: "es-MX", timezoneId: "America/Mexico_City" });
   await ctxM.addCookies([{ name: "token", value: jwtRh(), url: base }]);
   await rutas(ctxM);
@@ -321,22 +344,18 @@ try {
   m.on("pageerror", (e) => errores.push(`390: ${e.message}`));
   await m.goto(base + "/panel/empleados", { waitUntil: "domcontentloaded" });
   await m.getByRole("button", { name: /Ana Torres/ }).first().click({ timeout: 30000 });
-  await nombre(m).waitFor({ timeout: 30000 });
-  await m.waitForFunction(() => document.querySelector('#formulario-empleado input[name="nombre"]')?.value === "Ana");
+  await enDetalle(m);
+  await editarDesdeDetalle(m);
   assert.equal(await nombre(m).isEditable(), true, "en el teléfono también abre editable");
-  assert.equal(await m.getByRole("button", { name: "Editar", exact: true }).count(), 0);
-  assert.equal(await botonGuardar(m).isDisabled(), true);
-  assert.equal(await estado(m), "sin-cambios");
+  assert.equal(await estado(m), "listo");
   await nombre(m).fill("Ana María");
-  assert.equal(await botonGuardar(m).isEnabled(), true);
-  assert.equal(await estado(m), "pendientes");
+  assert.equal(await estado(m), "sin-guardar");
   const alto = (await botonGuardar(m).boundingBox()).height;
-  assert.ok(alto >= 44, `Guardar de al menos 44 px: ${alto}`);
+  // (01/12/2026, docs/estandar-editar.md: «las mismas medidas en celular») Botones de 36 px; antes 44 px.
+  assert.ok(alto >= 36, `Guardar de al menos 36 px: ${alto}`);
   assert.ok(await m.evaluate(() => document.documentElement.scrollWidth <= 390), "sin desborde horizontal");
   await captura(m, "390-con-cambios");
-  await m.locator("#formulario-empleado").evaluate(() => {});
-  // Flecha de regresar del encabezado compacto (desde 25/11/2026 es un ícono; su nombre accesible es «Regresar a la tabla»).
-  await m.getByRole("button", { name: "Regresar a la tabla" }).click();
+  await botonCancelar(m).click();
   await preguntaVisible(m);
   await sinAnimaciones(m); // termina la animación de entrada (zoom 95 % → 100 %)
   await dormir(300);
@@ -346,7 +365,8 @@ try {
   assert.ok(altos.every((h) => h >= 44), `botones de 44 px: ${altos}`);
   await captura(m, "390-dialogo");
   await dialogo(m).getByRole("button", { name: "Salir sin guardar" }).click();
-  await m.getByRole("button", { name: /Ana Torres/ }).first().waitFor({ timeout: 15000 });
+  await enDetalle(m);
+  assert.equal(puts.length, 3, "sin PUT al salir sin guardar en el teléfono");
   pasos.push("10 teléfono 390 px");
   await ctxM.close();
 

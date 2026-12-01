@@ -1,5 +1,8 @@
 "use client";
 
+// Proceso de selección (tablero por etapas). Estándar ADAMIA (docs/homologacion.md, 01/12/2026): fila de filtros sin
+// tarjeta y tablero con columnas planas (gris claro) y tarjetas de 13 px; mismo arrastre, selector de etapa y vista
+// de celular de antes.
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
@@ -10,35 +13,33 @@ import {
   useDraggable,
   useDroppable,
 } from "@dnd-kit/core";
-import { GripVertical, ArrowUpRight, Users } from "lucide-react";
+import { GripVertical, Users } from "lucide-react";
+import { BotonAccion } from "@/components/tabla/estandar/Acciones";
+import { FILA_FILTROS, SECUNDARIO } from "@/components/tabla/estandar/estilos";
 import { STAGES, matches, formatDate } from "@/lib/reclutamiento/model";
-import { Badge, EmptyState, FilterTabs, Person, SearchInput } from "./RecruitmentUI";
+import { Badge, Buscador, EmptyState, FilterTabs, FiltroSelect, Person } from "./RecruitmentUI";
 import { useRecruitment } from "./RecruitmentContext";
-import s from "./reclutamiento.module.css";
-import m from "./module.module.css";
+
+const TARJETA = "flex flex-col gap-2.5 rounded-xl border border-slate-200 bg-white p-3 text-[13px] shadow-sm";
+const SELECTOR =
+  "h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-[13px] text-slate-700 outline-none focus:border-[#2563eb] disabled:bg-slate-50";
 
 function CandidateCard({ candidate, vacancy, onOpen, onMove, handle }) {
   return (
     <>
-      <div className={s.between}>
-        <button onClick={() => onOpen(candidate.id)}>
+      <div className="flex items-start justify-between gap-2">
+        <button type="button" className="min-w-0 text-left" onClick={() => onOpen(candidate.id)}>
           <Person candidate={candidate} />
         </button>
         {handle}
       </div>
-      <p className={m.cardRole}>{vacancy?.title}</p>
-      <div className={s.between}>
-        <span className={m.cardDate}>{formatDate(candidate.submittedAt)}</span>
-        <button
-          className={s.iconButton}
-          aria-label={`Abrir ${candidate.name}`}
-          onClick={() => onOpen(candidate.id)}
-        >
-          <ArrowUpRight size={14} />
-        </button>
+      <p className="m-0 truncate text-[13px] text-slate-600">{vacancy?.title}</p>
+      <div className="flex items-center justify-between gap-2">
+        <span className={`text-[12px] tabular-nums ${SECUNDARIO}`}>{formatDate(candidate.submittedAt)}</span>
+        <BotonAccion accion="ver" etiqueta={`Abrir ${candidate.name}`} onClick={() => onOpen(candidate.id)} />
       </div>
       <select
-        className={s.select}
+        className={SELECTOR}
         aria-label={`Etapa de ${candidate.name}`}
         value={candidate.stage}
         disabled={candidate.stage === "hired"}
@@ -61,18 +62,19 @@ function DraggableCandidate(props) {
     disabled: props.candidate.stage === "hired",
   });
   return (
-    <article ref={setNodeRef} className={m.candidateCard} data-dragging={isDragging}>
+    <article ref={setNodeRef} className={`${TARJETA} ${isDragging ? "opacity-40" : ""}`} data-dragging={isDragging}>
       <CandidateCard
         {...props}
         handle={
           props.candidate.stage !== "hired" ? (
             <button
-              className={m.cardHandle}
+              type="button"
+              className="inline-grid h-8 w-8 shrink-0 cursor-grab touch-none place-items-center rounded-lg text-slate-400 hover:bg-slate-50 hover:text-slate-600"
               {...attributes}
               {...listeners}
               aria-label={`Mover a ${props.candidate.name}`}
             >
-              <GripVertical size={16} />
+              <GripVertical className="h-4 w-4" />
             </button>
           ) : null
         }
@@ -85,13 +87,15 @@ function StageColumn({ stage, candidates, data, onOpen, onMove }) {
   return (
     <section
       ref={setNodeRef}
-      className={m.boardColumn}
+      className={`flex min-h-[285px] flex-col gap-2.5 rounded-2xl border p-3 transition-colors ${
+        isOver ? "border-blue-300 bg-blue-50" : "border-slate-200 bg-slate-50"
+      }`}
       data-over={isOver}
       aria-label={`Etapa ${stage.label}`}
     >
-      <div className={m.boardHead}>
+      <div className="flex items-center justify-between px-0.5 pb-1">
         <Badge stage={stage.id} />
-        <strong>{candidates.length}</strong>
+        <strong className="text-[13px] font-bold tabular-nums text-slate-500">{candidates.length}</strong>
       </div>
       {candidates.length ? (
         candidates.map((candidate) => (
@@ -104,7 +108,7 @@ function StageColumn({ stage, candidates, data, onOpen, onMove }) {
           />
         ))
       ) : (
-        <p className={m.boardEmpty}>
+        <p className="m-0 px-2 py-8 text-center text-[13px] text-slate-400">
           {stage.id === "hired"
             ? "Las contrataciones completadas aparecen aquí."
             : "Sin candidatos en esta etapa."}
@@ -147,41 +151,41 @@ export default function SelectionBoard() {
     onOpen: openCandidate,
     onMove: move,
   });
+  // Si el filtro de la URL apunta a una vacante que no existe, el select muestra «Todas las vacantes».
+  const vacancyValue = vacancyId === "all" || data.vacancies.some((item) => item.id === vacancyId) ? vacancyId : "all";
   return (
-    <div className={s.stack}>
-      <div className={s.filters}>
-        <SearchInput
+    <div className="space-y-5" data-vista="seleccion">
+      <div role="search" aria-label="Filtros de selección" className={FILA_FILTROS}>
+        <Buscador
           value={query}
           onChange={setQuery}
           label="Buscar en selección"
           placeholder="Buscar candidato o vacante…"
         />
-        <select
-          aria-label="Vacante de selección"
-          value={vacancyId}
-          className={s.select}
-          style={{ width: "auto", maxWidth: "100%" }}
-          onChange={(event) => setVacancyId(event.target.value)}
-        >
-          <option value="all">Todas las vacantes</option>
-          {data.vacancies.map((item) => (
-            <option value={item.id} key={item.id}>
-              {item.title}
-            </option>
-          ))}
-        </select>
-        <span className={s.small}>{candidates.length} candidatos</span>
+        <FiltroSelect
+          label="Vacante de selección"
+          value={vacancyValue}
+          activo={vacancyId !== "all"}
+          onChange={setVacancyId}
+          opciones={[
+            { id: "all", texto: "Todas las vacantes" },
+            ...data.vacancies.map((item) => ({ id: item.id, texto: item.title })),
+          ]}
+        />
+        <span className="text-[13px] tabular-nums text-slate-500">{candidates.length} candidatos</span>
       </div>
-      <div className={s.formHint}>
+      <p className="m-0 text-[13px] text-slate-500">
         Mueve los perfiles entre etapas o usa el selector de cada tarjeta. Para contratar, se abre
         la revisión de ingreso antes de completar el proceso.
-      </div>
+      </p>
       {!candidates.length ? (
-        <EmptyState
-          icon={Users}
-          title="Sin candidatos con estos filtros"
-          description="Prueba con otro nombre o selecciona otra vacante."
-        />
+        <div className="rounded-2xl border border-slate-200 bg-white">
+          <EmptyState
+            icon={Users}
+            title="Sin candidatos con estos filtros"
+            description="Prueba con otro nombre o selecciona otra vacante."
+          />
+        </div>
       ) : (
         <>
           <DndContext
@@ -190,7 +194,10 @@ export default function SelectionBoard() {
               if (over) move(active.id, over.id);
             }}
           >
-            <div className={m.board} aria-label="Tablero de selección">
+            <div
+              className="hidden min-h-[340px] grid-cols-[repeat(6,minmax(235px,1fr))] items-start gap-3.5 overflow-x-auto pb-3.5 [scrollbar-color:#cbd5e1_transparent] [scrollbar-width:thin] md:grid"
+              aria-label="Tablero de selección"
+            >
               {STAGES.map((stage) => (
                 <StageColumn
                   key={stage.id}
@@ -203,7 +210,7 @@ export default function SelectionBoard() {
               ))}
             </div>
           </DndContext>
-          <div className={m.selectionMobile}>
+          <div className="flex flex-col gap-3 md:hidden">
             <FilterTabs
               label="Etapa de selección móvil"
               value={mobileStage}
@@ -219,14 +226,14 @@ export default function SelectionBoard() {
             {candidates
               .filter((candidate) => mobileStage === "all" || candidate.stage === mobileStage)
               .map((candidate) => (
-                <article key={candidate.id} className={m.candidateCard}>
+                <article key={candidate.id} className={TARJETA}>
                   <Badge stage={candidate.stage} />
                   <CandidateCard {...cardProps(candidate)} />
                 </article>
               ))}
             {!candidates.some(
               (candidate) => mobileStage === "all" || candidate.stage === mobileStage
-            ) && <p className={m.boardEmpty}>No hay candidatos en esta etapa.</p>}
+            ) && <p className="m-0 py-8 text-center text-[13px] text-slate-400">No hay candidatos en esta etapa.</p>}
           </div>
         </>
       )}

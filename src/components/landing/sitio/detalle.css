@@ -55,3 +55,20 @@
   .lh .dt-puntos, .lh .dt-otras-grid { grid-template-columns: minmax(0, 1fr); }
   .lh .dt-hero .ctas .btn, .lh .dt-final .ctas .btn { flex: 1 1 100%; }
 }
+
+/* Míralo en acción (29/11/2026): video del módulo en computadora y celular (VideosModulo.jsx). */
+.lh .dt-acento { display: block; color: rgba(255, 255, 255, .78); }
+.lh .vm { padding-block: 88px 72px; background: #fff; }
+.lh .vm-encabezado { display: grid; gap: 12px; justify-items: start; max-width: 760px; margin-bottom: 36px; }
+.lh .vm-encabezado h2 { font-size: clamp(1.9rem, 3.6vw, 2.9rem); line-height: 1.06; font-weight: 800; }
+.lh .vm-encabezado .aurora { display: inline; }
+.lh .vm-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px); gap: 40px; align-items: center; }
+.lh .vm figure { margin: 0; }
+.lh .vm video { display: block; width: 100%; height: auto; background: #f3f5f9; }
+.lh .vm-esc, .lh .vm-mov { border-radius: 22px; overflow: hidden; background: #fff; box-shadow: 0 30px 70px -32px rgba(11, 16, 51, .45), 0 0 0 1px rgba(11, 16, 51, .08); }
+.lh .vm-nota { margin: 18px 0 0; font-size: .88rem; color: var(--body); }
+@media (max-width: 980px) {
+  .lh .vm { padding-block: 64px 48px; }
+  .lh .vm-grid { grid-template-columns: minmax(0, 1fr); gap: 32px; justify-items: center; }
+  .lh .vm-mov { width: min(300px, 80vw); }
+}

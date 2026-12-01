@@ -10,8 +10,9 @@ import axios from "@/lib/axios";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { masDias } from "@/lib/clima/modelo.mjs";
 import { cuerpoAccion, estadoSugerencias, nombreDimension, resumenAgregadas } from "@/lib/clima/sugerencias.mjs";
-import { Boton, ChipIA, Tarjeta, codigoDe, errorDe, get, ruta } from "./ui";
+import { BotonPanel as Boton, ChipIA, Tarjeta, codigoDe, errorDe, get, ruta } from "./ui";
 import { useIaEstado, UsoIa } from "./IaEncuesta";
+import { ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
 
 const hoyMx = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
 
@@ -56,7 +57,7 @@ function Temas({ idEmpresa, idCampania }) {
         <>
           <ul className="space-y-1.5">
             {d.temas.map((t) => (
-              <li key={t.tema} className="flex items-center justify-between gap-2 text-[13.5px]">
+              <li key={t.tema} className="flex items-center justify-between gap-2 text-[13px]">
                 <span className="min-w-0 truncate font-semibold text-slate-800">{t.tema}</span>
                 <span className="shrink-0 text-slate-500">{t.menciones} menciones</span>
               </li>
@@ -65,7 +66,7 @@ function Temas({ idEmpresa, idCampania }) {
           {d.temas[0]?.cita ? (
             <blockquote className="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-[13px] italic text-slate-700">
               «{d.temas[0].cita}»
-              <span className="mt-1 block text-[11.5px] not-italic text-slate-500">Comentario representativo · anonimizado</span>
+              <span className="mt-1 block text-[12px] not-italic text-slate-500">Comentario representativo · anonimizado</span>
             </blockquote>
           ) : null}
           {d.loMejor ? <p className="mt-2 text-[12.5px] text-slate-600">Lo mejor valorado: {d.loMejor}</p> : null}
@@ -126,7 +127,7 @@ export function ConvertirTareas({ idEmpresa, acciones, abierto, alCerrar }) {
         <ul className="space-y-2">
           {(filas ?? []).map((f, i) => (
             <li key={i} className="rounded-xl border border-slate-200 p-3">
-              <label className="flex items-start gap-2 text-sm font-semibold text-slate-900">
+              <label className="flex items-start gap-2 text-[13px] font-semibold text-slate-900">
                 <input
                   type="checkbox"
                   className="mt-0.5 size-5 accent-blue-600"
@@ -141,12 +142,12 @@ export function ConvertirTareas({ idEmpresa, acciones, abierto, alCerrar }) {
                     Responsable
                     <select
                       aria-label={`Responsable de «${f.titulo.slice(0, 40)}»`}
-                      className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-2 text-sm"
+                      className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-2 text-[13px]"
                       value={f.responsable}
                       onChange={(e) => setFilas((xs) => xs.map((x, k) => (k === i ? { ...x, responsable: e.target.value } : x)))}
                     >
                       <option value="">Elige a la persona</option>
-                      {(opciones.data?.personas ?? []).map((p) => (
+                      {ordenarEmpleados(opciones.data?.personas ?? [], (p) => p.nombre).map((p) => (
                         <option key={p.id} value={p.id}>
                           {p.nombre}
                           {p.puesto ? ` · ${p.puesto}` : ""}
@@ -158,7 +159,7 @@ export function ConvertirTareas({ idEmpresa, acciones, abierto, alCerrar }) {
                     Fecha límite
                     <input
                       type="date"
-                      className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-2 text-sm"
+                      className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-2 text-[13px]"
                       value={f.fecha}
                       onChange={(e) => setFilas((xs) => xs.map((x, k) => (k === i ? { ...x, fecha: e.target.value } : x)))}
                     />
@@ -183,19 +184,19 @@ export function ConvertirTareas({ idEmpresa, acciones, abierto, alCerrar }) {
 function Sugerencia({ s, dimensiones, agregando, onAgregar }) {
   return (
     <li className="flex flex-col gap-1.5 rounded-xl border border-slate-200 p-3">
-      <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold">
+      <div className="flex flex-wrap items-center gap-1.5 text-[12px] font-bold">
         <span className="max-w-full truncate rounded-full bg-slate-100 px-2 py-0.5 text-slate-700">{nombreDimension(s.dimension, dimensiones)}</span>
         {s.grupo && s.grupo !== "Toda la empresa" ? <span className="max-w-full truncate rounded-full bg-slate-100 px-2 py-0.5 text-slate-700">{s.grupo}</span> : null}
       </div>
-      <p className="break-words text-[13.5px] font-semibold text-slate-900">{s.accion}</p>
+      <p className="break-words text-[13px] font-semibold text-slate-900">{s.accion}</p>
       {s.porque ? <p className="break-words text-[12.5px] text-slate-600">Por qué: {s.porque}</p> : null}
       {s.enPlan ? (
-        <p className="flex min-h-11 items-center gap-1.5 text-[13px] font-semibold text-emerald-800" role="status">
+        <p className="flex min-h-9 items-center gap-1.5 text-[13px] font-semibold text-emerald-800" role="status">
           <span aria-hidden="true">✓</span> Ya está en el plan
         </p>
       ) : (
         <Boton
-          className="min-h-11 w-full sm:w-auto sm:self-start"
+          className="min-h-9 w-full sm:w-auto sm:self-start"
           onClick={() => onAgregar([s])}
           disabled={agregando}
           aria-label={`Agregar al plan «${s.accion.slice(0, 40)}»`}
@@ -272,7 +273,7 @@ function Plan({ idEmpresa, idCampania, nom035 = false, plan = null, dimensiones 
       ) : lista.length ? (
         <ul className="space-y-2">
           {lista.map((a, i) => (
-            <li key={i} className="text-[13.5px] text-slate-700">
+            <li key={i} className="text-[13px] text-slate-700">
               <strong className="text-slate-900">
                 {nom035 ? `${a.dominio} · ${a.nivel.toLowerCase()}` : `${a.grupo} · ${(a.tema || nombreDimension(a.dimension, dimensiones)).toLowerCase()}`}:
               </strong>{" "}

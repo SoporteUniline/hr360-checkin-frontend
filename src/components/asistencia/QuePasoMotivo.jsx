@@ -9,6 +9,7 @@ import { goceTxt } from "@/lib/asistencia/quePasoMotivo.mjs";
 import SelectConIconos from "@/components/ui/SelectConIconos";
 import { ICONO_GOCE, iconoMotivo, iconoRol, textoLimpio } from "@/components/asistencia/iconosAsistencia";
 import { claseControl } from "@/components/formulario/CampoFormulario";
+import { CAMPO, ETIQUETA } from "@/components/formulario/estandar";
 
 // Clases de un campo (select o input) según la variante; `movil` = 44 px y 16 px (iOS no hace zoom).
 export function claseCampo({ variante = "campo", movil = false, error = false } = {}) {
@@ -29,11 +30,11 @@ export const opcionesQuePaso = (opciones) => opciones.map((o) => ({
 }));
 export const opcionesDeMotivo = (opciones) => opciones.map((o) => ({ valor: o.value, texto: textoLimpio(o.label), ...iconoMotivo(o.label, { otro: o.otro }) }));
 
-function Campo({ etiqueta, grande = false, children }) {
+function Campo({ etiqueta, grande = false, estandar = false, children }) {
   if (!etiqueta) return children;
   return (
-    <div className={grande ? "flex min-w-0 flex-col gap-2" : "flex min-w-0 flex-col gap-1"}>
-      <span className={grande ? "text-etiqueta font-semibold text-texto-apagado" : "text-[12px] font-medium text-slate-500"} aria-hidden>{etiqueta}</span>
+    <div className={estandar ? CAMPO : grande ? "flex min-w-0 flex-col gap-2" : "flex min-w-0 flex-col gap-1"}>
+      <span className={estandar ? ETIQUETA : grande ? "text-etiqueta font-semibold text-texto-apagado" : "text-[12px] font-medium text-slate-500"} aria-hidden>{etiqueta}</span>
       {children}
     </div>
   );
@@ -54,6 +55,8 @@ function vacioMotivoIcono(texto) {
 // grande: etiquetas y campos del sistema de diseño (formulario en página, dentro de data-formulario-grande).
 // variante «linea» (28/11/2026, estilo ADAMIA, página de Permiso): campos en línea con las etiquetas del sistema de
 // diseño; no hace falta `grande` ni data-formulario-grande.
+// variante «estandar» (01/12/2026, estándar de editar, página de Permiso): campos «en línea» de 36 px como CampoFormulario
+// y la etiqueta del estándar (13 px, negritas, slate-900) a la izquierda. Opt-in: Asistencias sigue con «fila» / «campo».
 // tipoVacio / motivoVacio: texto de la opción vacía (null = sin opción vacía).
 export default function QuePasoMotivo({
   variante = "campo", movil = false, etiquetas = false, nombre = "", disabled = false,
@@ -65,25 +68,35 @@ export default function QuePasoMotivo({
   const de = nombre ? ` de ${nombre}` : "";
   const fila = variante === "fila";
   const linea = variante === "linea";
+  const estandar = variante === "estandar";
   const conEtiquetaGrande = grande || linea;
   return (
-    <span className="flex min-w-0 flex-col gap-1.5" data-que-paso-motivo>
-      <span className={fila ? "flex min-w-0 flex-wrap items-center gap-1" : `grid min-w-0 ${linea ? "gap-x-6 gap-y-5" : "gap-3"} ${movil ? "" : "sm:grid-cols-2"}`}>
-        {solo === "motivo" ? null : <Campo etiqueta={etiquetas ? "Qué pasó" : null} grande={conEtiquetaGrande}>
+    // «estandar»: sin envoltura propia (display: contents): «Qué pasó» y «Motivo» caen en la grilla de quien lo usa (la
+    // de CamposQuePaso, de 2 columnas en la página de Permiso).
+    <span className={estandar ? "contents" : "flex min-w-0 flex-col gap-1.5"} data-que-paso-motivo>
+      <span className={estandar ? "contents" : fila ? "flex min-w-0 flex-wrap items-center gap-1" : `grid min-w-0 ${linea ? "gap-x-6 gap-y-5" : "gap-3"} ${movil ? "" : "sm:grid-cols-2"}`}>
+        {solo === "motivo" ? null : <Campo etiqueta={etiquetas ? "Qué pasó" : null} grande={conEtiquetaGrande} estandar={estandar}>
           <SelectConIconos id={ids?.tipo} error={errorTipo} aria={`Qué pasó${de}`} valor={tipo} onCambio={onTipo} opciones={opcionesQuePaso(tipoOpciones)}
             vacio={tipoVacio} {...vacioTipoIcono(tipoVacio)} variante={variante} movil={movil} disabled={disabled} grande={grande} />
         </Campo>}
         {motivoVisible && solo !== "tipo" ? (
-          <Campo etiqueta={etiquetas ? "Motivo" : null} grande={conEtiquetaGrande}>
+          <Campo etiqueta={etiquetas ? "Motivo" : null} grande={conEtiquetaGrande} estandar={estandar}>
             <SelectConIconos id={ids?.motivo} aria={`Motivo${de}`} valor={motivo} onCambio={onMotivo} opciones={opcionesDeMotivo(motivoOpciones)}
               vacio={motivoVacio} {...vacioMotivoIcono(motivoVacio)} variante={variante} movil={movil} disabled={disabled} error={errorMotivo} autoFocus={autoFocusMotivo} grande={grande} />
           </Campo>
         ) : null}
       </span>
-      {motivoVisible && esOtro && solo !== "tipo" ? (
+      {/* «estandar»: el texto de «Otro» va al final de la grilla y a lo ancho (no deja solo al goce en otro renglón). */}
+      {motivoVisible && esOtro && solo !== "tipo" && estandar ? (
+        <span className={`${CAMPO} order-last col-span-full`} data-motivo-otro>
+          <span className={ETIQUETA} aria-hidden>Cuál motivo</span>
+          <input aria-label="Escribe el motivo" placeholder="Escribe el motivo" value={texto} maxLength={120} disabled={disabled}
+            onChange={(e) => onTexto?.(e.target.value)} className={claseControl(null, "", "linea")} data-variante="linea" />
+        </span>
+      ) : motivoVisible && esOtro && solo !== "tipo" ? (
         <input aria-label="Escribe el motivo" placeholder="Escribe el motivo" value={texto} maxLength={120} disabled={disabled}
-          onChange={(e) => onTexto?.(e.target.value)} className={linea ? claseControl(null, "", "linea") : claseCampo({ variante: "campo", movil }).replace("pr-8", "pr-2.5")}
-          data-control={grande ? "campo" : undefined} data-variante={linea ? "linea" : undefined} />
+          onChange={(e) => onTexto?.(e.target.value)} className={linea || estandar ? claseControl(null, "", "linea") : claseCampo({ variante: "campo", movil }).replace("pr-8", "pr-2.5")}
+          data-control={grande ? "campo" : undefined} data-variante={linea || estandar ? "linea" : undefined} />
       ) : null}
     </span>
   );
@@ -91,15 +104,17 @@ export default function QuePasoMotivo({
 
 // Goce del día que trae el motivo (o el tipo de ley): select si se cambia al aplicar; si no, texto con 🔒.
 // variante «linea»: el desplegable en línea (página de Permiso, estilo ADAMIA); el goce fijo se ve como un dato en línea.
+// variante «estandar» (01/12/2026, estándar de editar): el desplegable «en línea» de 36 px; el goce fijo, como un Dato (13 px).
 export function GoceMotivo({ goce, cambia, onCambio, movil = false, disabled = false, className = "", grande = false, variante = "campo" }) {
   if (!goce) return null;
   const linea = variante === "linea";
+  const estandar = variante === "estandar";
   if (!cambia) {
-    return <span data-goce-fijo className={`inline-flex items-center whitespace-nowrap ${linea ? "min-h-campo-linea text-campo font-semibold text-texto" : grande ? "text-cuerpo text-texto" : "text-[13px] text-slate-600"} ${className}`}>🔒 {goceTxt(goce)}</span>;
+    return <span data-goce-fijo className={`inline-flex items-center whitespace-nowrap ${estandar ? "min-h-9 text-[13px] text-slate-900" : linea ? "min-h-campo-linea text-campo font-semibold text-texto" : grande ? "text-cuerpo text-texto" : "text-[13px] text-slate-600"} ${className}`}>🔒 {goceTxt(goce)}</span>;
   }
   return (
     <span className={`inline-flex min-w-0 ${className}`}>
-      <SelectConIconos aria="Goce del día" valor={goce} disabled={disabled} onCambio={(v) => onCambio?.(v)} movil={movil} grande={grande} variante={linea ? "linea" : "campo"}
+      <SelectConIconos aria="Goce del día" valor={goce} disabled={disabled} onCambio={(v) => onCambio?.(v)} movil={movil} grande={grande} variante={linea ? "linea" : estandar ? "estandar" : "campo"}
         opciones={GOCES.map(([v, t]) => ({ valor: v, texto: t, ...ICONO_GOCE[v] }))} />
     </span>
   );

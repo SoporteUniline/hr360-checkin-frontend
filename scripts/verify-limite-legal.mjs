@@ -71,6 +71,8 @@ try {
   const nuevo = pg.getByRole("button", { name: "Nuevo turno" });
   await nuevo.waitFor({ timeout: 30000 });
   await pg.waitForFunction(() => [...document.querySelectorAll("button")].some((b) => b.textContent.includes("Nuevo turno") && !b.disabled), null, { timeout: 15000 });
+  // Estándar de listas (01/12/2026): «Nuevo turno» en el encabezado y la tabla con su barra arriba.
+  await pg.locator("[data-barra-tabla]").waitFor({ timeout: 15000 });
   await nuevo.click();
   const dialogo = pg.getByRole("dialog");
   await dialogo.getByRole("button", { name: "Lun–Sáb" }).click();

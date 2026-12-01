@@ -31,15 +31,15 @@ export default function PaginaPermiso({ id = null }) {
   const { cargando, permiso, error } = usePermisoAEditar(id);
 
   if (id && cargando) {
-    return <div className="flex items-center justify-center gap-2 py-24 text-cuerpo text-texto-secundario" role="status"><Loader2 className="size-6 animate-spin" aria-hidden="true" /> Cargando permiso…</div>;
+    return <div className="flex items-center justify-center gap-2 py-24 text-[13px] text-slate-500" role="status"><Loader2 className="size-5 animate-spin" aria-hidden="true" /> Cargando permiso…</div>;
   }
   if (id && (error || !permiso)) {
     const estado = error?.response?.status;
     return (
-      <div className="mx-auto flex max-w-xl flex-col items-start gap-3 py-16 text-cuerpo text-texto" role="alert">
-        <h1 className="m-0 text-titulo-seccion font-bold text-navy">{estado === 404 ? "No encontramos este permiso" : estado === 403 ? "No tienes acceso a este permiso" : "No se pudo abrir el permiso"}</h1>
-        <p className="m-0 text-texto-secundario">{error?.response?.data?.error || "Intenta de nuevo en un momento."}</p>
-        <Link href={volverA} className="inline-flex min-h-12 items-center font-semibold text-brand">‹ Volver</Link>
+      <div className="mx-auto flex max-w-xl flex-col items-start gap-3 py-16 text-[13px] text-slate-700" role="alert">
+        <h1 className="m-0 text-[15px] font-bold text-slate-900">{estado === 404 ? "No encontramos este permiso" : estado === 403 ? "No tienes acceso a este permiso" : "No se pudo abrir el permiso"}</h1>
+        <p className="m-0 text-slate-500">{error?.response?.data?.error || "Intenta de nuevo en un momento."}</p>
+        <Link href={volverA} className="inline-flex min-h-9 items-center font-semibold text-[#2563eb] hover:underline">‹ Volver</Link>
       </div>
     );
   }

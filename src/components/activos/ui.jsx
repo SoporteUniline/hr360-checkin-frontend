@@ -1,10 +1,33 @@
 "use client";
+// Piezas del módulo «Activos y uniformes». (01/12/2026) Homologadas con el estándar ADAMIA (docs/homologacion.md):
+//  - Heading: EncabezadoPagina con las acciones a la derecha.
+//  - Panel sin título: TARJETA_TABLA (contenedor de una lista). Panel con título: sección plana (título 15 px negrita),
+//    sin tarjeta; las tablas de adentro llevan un marco fino.
+//  - Table: TH / FILA de las listas (12.5 px / 13 px). ListaTabla: TARJETA_TABLA + BarraTabla arriba (Exportar,
+//    10/50/100 y «1–10 de N») en lugar de la paginación de abajo.
+//  - Field / Select / Textarea: etiqueta 13 px slate-500 y campos de 36 px (docs/estandar-editar.md).
+//  - Badge: etiqueta() de las tablas. Stats: fila compacta de cifras (FranjaDatos), sin tarjetas grandes.
 import Link from "next/link";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Search, Package } from "lucide-react";
-import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
+import { Search } from "lucide-react";
+import EncabezadoPagina from "@/components/formulario/EncabezadoPagina";
+import { CONTROL, TEXTO_LARGO } from "@/components/formulario/estandar";
+import BarraTabla from "@/components/tabla/estandar/BarraTabla";
+import { BotonTexto } from "@/components/tabla/estandar/Acciones";
+import { FranjaDatos } from "@/components/ficha/estandar/Ficha";
+import {
+  TARJETA_TABLA,
+  DESPLAZA_TABLA,
+  FILA_ENCABEZADO,
+  TH,
+  TH_ACCIONES,
+  BUSCADOR,
+  BUSCADOR_ICONO,
+  BUSCADOR_CAMPO,
+  etiqueta,
+} from "@/components/tabla/estandar/estilos";
+import { cn } from "@/lib/utils";
 import { useActivos } from "./ActivosProvider";
 import { resourceHref } from "@/lib/activos/module.mjs";
 export function ResourceLink({ to = "", moduleType, children, ...props }) {
@@ -23,124 +46,196 @@ export function ResourceLink({ to = "", moduleType, children, ...props }) {
     </Link>
   );
 }
+// La misma ruta que ResourceLink, como texto (para BotonTexto / AccionesFila, que reciben `href`).
+export function useEnlace() {
+  const ctx = useActivos();
+  return (to = "", moduleType) =>
+    resourceHref(
+      moduleType || ctx?.resourceType,
+      to,
+      ctx?.company.id || "",
+      ctx?.self
+    );
+}
 export function Heading({ title, subtitle, children }) {
   return (
     <div className="mb-5">
-      <EncabezadoPagina icono={Package} titulo={title} subtitulo={subtitle} />
-      {children && (
-        <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
-          {children}
-        </div>
-      )}
+      <EncabezadoPagina
+        titulo={title}
+        descripcion={subtitle}
+        acciones={
+          children ? (
+            <div className="flex flex-wrap items-center gap-2">{children}</div>
+          ) : null
+        }
+      />
     </div>
   );
 }
+const TONO_BADGE = {
+  blue: "info",
+  green: "exito",
+  amber: "aviso",
+  gray: "neutro",
+  red: "error",
+};
 export function Badge({ children, tone = "blue" }) {
-  const colors = {
-    blue: "bg-blue-50 text-blue-700",
-    green: "bg-emerald-50 text-emerald-700",
-    amber: "bg-amber-50 text-amber-800",
-    gray: "bg-slate-100 text-slate-600",
-    red: "bg-red-50 text-red-700",
-  };
-  return (
-    <span
-      className={`inline-flex rounded-md px-2 py-1 text-[11px] font-semibold ${colors[tone]}`}
-    >
-      {children}
-    </span>
-  );
+  return <span className={etiqueta(TONO_BADGE[tone])}>{children}</span>;
 }
+// Cuerpo de una sección plana: sin el relleno de tarjeta que traían los hijos (p-5 / p-4) y con marco fino en las tablas.
+const CUERPO_SECCION = [
+  "mt-3 [&>*+*]:mt-4",
+  "[&>.p-5]:p-0 [&>.p-4]:px-0 [&>.p-4]:pb-0",
+  "[&>div:has(>table)]:overflow-hidden [&>div:has(>table)]:rounded-xl [&>div:has(>table)]:border [&>div:has(>table)]:border-slate-200",
+].join(" ");
 export function Panel({ title, actions, children }) {
+  if (!title && !actions)
+    return <section className={TARJETA_TABLA}>{children}</section>;
   return (
-    <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-      {(title || actions) && (
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
-          <h2 className="font-semibold text-slate-800">{title}</h2>
-          {actions}
-        </header>
-      )}
-      {children}
+    <section data-seccion-plana className="min-w-0">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-[15px] font-bold text-slate-900">{title}</h2>
+        {actions}
+      </header>
+      <div className={CUERPO_SECCION}>{children}</div>
     </section>
   );
 }
+// Campos de 36 px con letra de 13 px (16 en celular) para los <Input> de shadcn que van dentro.
+const CAMPOS_DENTRO = [
+  "[&_input:not([type=checkbox]):not([type=radio]):not([type=file])]:h-9",
+  "[&_input:not([type=checkbox]):not([type=radio]):not([type=file])]:rounded-xl",
+  "[&_input:not([type=checkbox]):not([type=radio]):not([type=file])]:border-slate-200",
+  "[&_input:not([type=checkbox]):not([type=radio]):not([type=file])]:shadow-none",
+  "[&_input:not([type=checkbox]):not([type=radio]):not([type=file])]:text-[16px]",
+  "[&_input:not([type=checkbox]):not([type=radio]):not([type=file])]:text-slate-800",
+  "md:[&_input:not([type=checkbox]):not([type=radio]):not([type=file])]:text-[13px]",
+].join(" ");
 export function Field({ label, children, hint }) {
   return (
-    <label className="grid content-start gap-1.5 text-xs font-medium text-slate-600">
+    <label
+      className={`grid content-start gap-1.5 text-[13px] font-normal text-slate-500 ${CAMPOS_DENTRO}`}
+    >
       {label}
       {children}
-      {hint && <span className="font-normal text-slate-400">{hint}</span>}
+      {hint && (
+        <span data-chico className="text-[12.5px] text-slate-500">
+          {hint}
+        </span>
+      )}
     </label>
   );
 }
-export function Select({ children, ...props }) {
+export function Select({ children, className = "", ...props }) {
   return (
-    <select
-      {...props}
-      className={`h-10 w-full min-w-0 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-800 ${
-        props.className || ""
-      }`}
-    >
+    <select {...props} className={cn(CONTROL, className)}>
       {children}
     </select>
   );
 }
 export function Textarea(props) {
-  return (
-    <textarea
-      {...props}
-      className="min-h-24 w-full rounded-md border border-slate-200 p-3 text-sm text-slate-800"
-    />
-  );
+  return <textarea {...props} className={`${CONTROL} ${TEXTO_LARGO}`} />;
 }
 export function Empty({ children = "No hay registros para mostrar." }) {
   return (
-    <div className="p-8 text-center text-sm text-slate-500">{children}</div>
-  );
-}
-export function Stats({ items }) {
-  return (
-    <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-      {items.map(([label, value]) => (
-        <div
-          key={label}
-          className="rounded-lg border border-slate-200 bg-white px-4 py-4"
-        >
-          <div className="text-xs text-slate-500">{label}</div>
-          <div className="mt-1 text-2xl font-semibold tabular-nums text-slate-800">
-            {value}
-          </div>
-        </div>
-      ))}
+    <div className="px-4 py-10 text-center text-[13px] text-slate-500">
+      {children}
     </div>
   );
 }
-export function Table({ headers, children }) {
+// Fila compacta de cifras (tableros): [[etiqueta, valor, dato?]].
+export function Stats({ items }) {
   return (
-    <div className="w-full overflow-x-auto">
-      <table className="w-full text-left text-[13px]">
-        <thead className="bg-blue-50/60 text-[11px] uppercase tracking-wide text-slate-500">
-          <tr>
-            {headers.map((h) => (
-              <th key={h} className="whitespace-nowrap px-4 py-3 font-semibold">
+    <div className="mb-5" data-cifras>
+      <FranjaDatos
+        datos={items.map(([label, value, dato]) => ({
+          etiqueta: label,
+          valor: value,
+          destacado: true,
+          dato,
+        }))}
+      />
+    </div>
+  );
+}
+// Filas de una tabla con las medidas de las listas; con `acciones` la última columna queda fija a la derecha.
+const CUERPO_TABLA = [
+  "[&>tr]:border-b [&>tr]:border-gray-100 [&>tr:last-child]:border-0 [&>tr:hover]:bg-gray-50",
+  "[&>tr]:text-[13px] [&>tr]:tabular-nums [&>tr]:text-slate-700",
+  "[&>tr>td]:whitespace-nowrap [&>tr>td]:px-3 [&>tr>td]:py-2.5 [&>tr>td]:align-middle",
+].join(" ");
+export function Table({ headers, children, acciones = false }) {
+  return (
+    <div className={`w-full ${DESPLAZA_TABLA}`}>
+      <table className="w-full text-left">
+        <thead>
+          <tr className={FILA_ENCABEZADO}>
+            {headers.map((h, i) => (
+              <th
+                key={h || i}
+                className={
+                  acciones && i === headers.length - 1 ? TH_ACCIONES : TH
+                }
+              >
                 {h}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100 [&_td]:px-4 [&_td]:py-3.5 [&_td]:align-middle">
-          {children}
-        </tbody>
+        <tbody className={CUERPO_TABLA}>{children}</tbody>
       </table>
     </div>
   );
 }
+// Lista estándar: TARJETA_TABLA con BarraTabla arriba (Exportar a la izquierda; 10/50/100 y «1–10 de N» a la derecha).
+export function ListaTabla({
+  headers,
+  rows,
+  render,
+  exportar = null,
+  acciones = true,
+  vacio,
+}) {
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+  const paginas = Math.max(1, Math.ceil(rows.length / limit));
+  const actual = Math.min(page, paginas);
+  return (
+    <section className={TARJETA_TABLA} data-lista-activos>
+      <BarraTabla
+        page={actual}
+        limit={limit}
+        total={rows.length}
+        onPageChange={setPage}
+        onLimitChange={setLimit}
+        izquierda={
+          exportar ? (
+            <BotonTexto accion="descargar" onClick={exportar}>
+              Exportar
+            </BotonTexto>
+          ) : null
+        }
+      />
+      <Table headers={headers} acciones={acciones}>
+        {rows.length ? (
+          rows.slice((actual - 1) * limit, actual * limit).map(render)
+        ) : (
+          <tr>
+            <td colSpan={headers.length}>
+              <Empty>{vacio}</Empty>
+            </td>
+          </tr>
+        )}
+      </Table>
+    </section>
+  );
+}
 export function SearchBox({ value, onChange, placeholder = "Buscar…" }) {
   return (
-    <div className="relative w-full sm:max-w-sm">
-      <Search className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+    <div className={BUSCADOR}>
+      <Search className={BUSCADOR_ICONO} />
       <Input
-        className="bg-white pl-9"
+        className={`${BUSCADOR_CAMPO} h-9 bg-white md:text-[13px]`}
         aria-label={placeholder}
         placeholder={placeholder}
         value={value}
@@ -149,14 +244,17 @@ export function SearchBox({ value, onChange, placeholder = "Buscar…" }) {
     </div>
   );
 }
+// Select nativo de la fila de filtros (ancho según su contenido, como SELECT_FILTRO).
+export const SELECT_FILTRO_ACTIVOS = "w-auto min-w-[170px] font-semibold text-gray-700";
 export function matches(query, ...values) {
   const normalize = (s) =>
     String(s || "")
       .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[̀-ͯ]/g, "")
       .toLowerCase();
   return normalize(values.join(" ")).includes(normalize(query));
 }
+// Paginación local de filas dentro de una <Table> (se conserva por compatibilidad; las listas usan ListaTabla).
 export function PagedRows({ rows, render, columns }) {
   const [page, setPage] = useState(0);
   const count = Math.ceil(rows.length / 10);
@@ -175,24 +273,22 @@ export function PagedRows({ rows, render, columns }) {
       {count > 1 && (
         <tr>
           <td colSpan={columns}>
-            <div className="flex items-center justify-end gap-3 text-xs">
-              <Button
-                size="sm"
-                variant="outline"
+            <div className="flex items-center justify-end gap-3 text-[13px]">
+              <BotonTexto
+                variante="secundario"
                 disabled={!actual}
                 onClick={() => setPage(actual - 1)}
               >
                 Anterior
-              </Button>
+              </BotonTexto>
               {actual + 1} / {count}
-              <Button
-                size="sm"
-                variant="outline"
+              <BotonTexto
+                variante="secundario"
                 disabled={actual === count - 1}
                 onClick={() => setPage(actual + 1)}
               >
                 Siguiente
-              </Button>
+              </BotonTexto>
             </div>
           </td>
         </tr>
@@ -217,7 +313,7 @@ export function downloadCsv(name, rows) {
       .replace(/"/g, '""') +
     '"';
   const blob = new Blob(
-    ["\uFEFF" + rows.map((r) => r.map(cell).join(",")).join("\r\n")],
+    ["﻿" + rows.map((r) => r.map(cell).join(",")).join("\r\n")],
     { type: "text/csv;charset=utf-8" }
   );
   const url = URL.createObjectURL(blob);

@@ -1,11 +1,16 @@
 "use client";
 
+// Turnos, ESTÁNDAR DE LISTAS ADAMIA (01/12/2026, docs/estandar-listas.md): EncabezadoPagina con «Nuevo turno» (antes en
+// una tarjeta con el selector), fila de filtros sin tarjeta (Unidad de negocio, solo con varias empresas) y la tabla
+// estándar con BarraTabla arriba (antes «Lista de turnos · N turno(s)» en la tarjeta, sin paginación: la misma consulta
+// de hasta 100 turnos se pagina aquí). Editar, Asignar empleados y Eliminar con AccionesFila. Ventanas igual.
+
 import axios from "@/lib/axios";
 import useSWR from "swr";
 import { useAuth } from "@/context/AuthContext";
 import { fetcherWithToken } from "@/lib/fetcher";
 import { useEffect, useState } from "react";
-import { CalendarClock, Plus, Pencil, Trash2, UsersRound } from "lucide-react";
+import { Plus, UsersRound } from "lucide-react";
 import TurnoDialog from "./TurnoDialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,16 +21,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import AsignarEmpleadosDialog from "./AsignarEmpleadosDialog";
+import { EncabezadoPagina } from "@/components/formulario";
+import BarraTabla from "@/components/tabla/estandar/BarraTabla";
+import { AccionesFila } from "@/components/tabla/estandar/Acciones";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-
-import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
+  CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA, FILA_ENCABEZADO, FILA_FILTROS, SELECT_FILTRO, SIN_DATOS, TARJETA_TABLA, TH,
+  TH_ACCIONES, TH_NOMBRE, VACIO, etiqueta,
+} from "@/components/tabla/estandar/estilos";
 import LoadingTable from "@/components/LoadingTable";
 import ErrorPage from "@/components/ErrorPage";
 
@@ -49,6 +51,10 @@ export default function TurnosPage() {
   const [empresaActiva, setEmpresaActiva] = useState("all");
 
   const [turnoAsignar, setTurnoAsignar] = useState(null);
+
+  // Paginación en pantalla (la consulta trae hasta 100 turnos, como siempre).
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
 
   useEffect(() => {
     if (dataUser?.empresas_detalle?.length === 1) {
@@ -116,14 +122,6 @@ export default function TurnosPage() {
     }
   };
 
-  if (isLoading && idEmpresa) {
-    return (
-      <div className="min-h-screen bg-[#F9FAFB] p-6">
-        <LoadingTable rows={6} />
-      </div>
-    );
-  }
-
   if (error) {
     return (
       <ErrorPage message={error?.message || "Error al cargar los turnos"} />
@@ -132,166 +130,104 @@ export default function TurnosPage() {
 
   const esMultiEmpresa = dataUser?.empresas_detalle?.length > 1;
 
+  const totalTurnos = turnos.length;
+  // Si se borra el último turno de la última página, se queda en la página que sí existe.
+  const paginaActual = Math.min(page, Math.max(1, Math.ceil(totalTurnos / limit)));
+  const turnosPagina = turnos.slice((paginaActual - 1) * limit, paginaActual * limit);
+
   return (
-    <div className="min-h-screen bg-[#F9FAFB] p-6">
-      <div className="mb-6">
-        <EncabezadoPagina
-          icono={CalendarClock}
-          titulo="Turnos"
-          subtitulo="Catálogo y asignación de horarios laborales"
-        />
-      </div>
-
-      <div className="mb-6 rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div className="w-full sm:max-w-xs">
-            {esMultiEmpresa ? (
-              <>
-                <label className="mb-1.5 block text-sm font-medium text-gray-700">
-                  Unidad de negocio
-                </label>
-
-                <Select value={empresaActiva} onValueChange={setEmpresaActiva}>
-                  <SelectTrigger className="h-[38px] w-full rounded-md border-gray-200 text-[13px] font-medium">
-                    <SelectValue />
-                  </SelectTrigger>
-
-                  <SelectContent>
-                    <SelectItem value="all">Selecciona una empresa</SelectItem>
-
-                    {dataUser?.empresas_detalle?.map((empresa) => (
-                      <SelectItem
-                        key={String(empresa.id_empresa)}
-                        value={String(empresa.id_empresa)}
-                      >
-                        {empresa.nombre}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </>
-            ) : null}
-          </div>
-
-          <Button
-            type="button"
-            disabled={!idEmpresa}
-            className="bg-brand hover:bg-blue-700"
-            onClick={abrirNuevoTurno}
-          >
-            <Plus className="mr-2 h-4 w-4" />
-            Nuevo turno
+    <div className="space-y-5" data-estilo="adamia">
+      <EncabezadoPagina
+        titulo="Turnos"
+        descripcion="Catálogo y asignación de horarios laborales"
+        acciones={(
+          <Button type="button" disabled={!idEmpresa} className="rounded-xl" onClick={abrirNuevoTurno} data-accion="nuevo-turno">
+            <Plus aria-hidden="true" /> Nuevo turno
           </Button>
+        )}
+      />
+
+      {esMultiEmpresa ? (
+        <div role="search" aria-label="Filtros de turnos" className={FILA_FILTROS}>
+          <Select value={empresaActiva} onValueChange={(v) => { setEmpresaActiva(v); setPage(1); }}>
+            <SelectTrigger className={SELECT_FILTRO} aria-label="Unidad de negocio">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Selecciona una empresa</SelectItem>
+              {dataUser?.empresas_detalle?.map((empresa) => (
+                <SelectItem key={String(empresa.id_empresa)} value={String(empresa.id_empresa)}>
+                  {empresa.nombre}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
-      </div>
+      ) : null}
 
       {!idEmpresa ? (
-        <div className="rounded-xl border border-gray-100 bg-white p-10 text-center text-sm text-gray-500 shadow-sm">
+        <div className={`${TARJETA_TABLA} ${SIN_DATOS}`}>
           Selecciona una empresa para consultar sus turnos.
         </div>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm">
-          <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
-            <div>
-              <h2 className="text-lg font-semibold text-gray-900">
-                Lista de turnos
-              </h2>
-
-              <p className="text-sm text-gray-500">
-                {data?.total ?? turnos.length} turno(s) registrado(s)
-              </p>
+        <section className={TARJETA_TABLA} aria-label="Lista de turnos">
+          <BarraTabla page={paginaActual} limit={limit} total={totalTurnos} onPageChange={setPage} onLimitChange={setLimit} />
+          {isLoading ? (
+            <LoadingTable rows={6} />
+          ) : (
+            <div className={DESPLAZA_TABLA}>
+              <table className="w-full border-collapse" data-tabla-turnos>
+                <thead>
+                  <tr className={FILA_ENCABEZADO}>
+                    <th scope="col" className={TH_NOMBRE}>Nombre</th>
+                    <th scope="col" className={`${TH} w-full`}>Descripción</th>
+                    <th scope="col" className={TH}>Días configurados</th>
+                    <th scope="col" className={TH}>Estado</th>
+                    <th scope="col" className={TH_ACCIONES}><span className="sr-only">Acciones</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {turnos.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className={SIN_DATOS}>No hay turnos registrados.</td>
+                    </tr>
+                  ) : (
+                    turnosPagina.map((turno) => (
+                      <tr key={turno.id_turno} className={FILA} data-turno={turno.id_turno}>
+                        <td className={CELDA_NOMBRE}>{turno.nombre}</td>
+                        <td>
+                          <span className="block max-w-[420px] truncate" title={turno.descripcion || undefined}>
+                            {turno.descripcion || <span className={VACIO}>—</span>}
+                          </span>
+                        </td>
+                        <td>{turno.dias?.length ?? 0}</td>
+                        <td>
+                          <span className={etiqueta(turno.activo ? "exito" : "neutro")}>
+                            {turno.activo ? "Activo" : "Inactivo"}
+                          </span>
+                        </td>
+                        <td className={CELDA_ACCIONES}>
+                          <AccionesFila acciones={[
+                            { accion: "editar", etiqueta: "Editar turno", onClick: () => abrirEditarTurno(turno) },
+                            { accion: "asignar", etiqueta: "Asignar empleados", Icono: UsersRound, onClick: () => setTurnoAsignar(turno) },
+                            {
+                              accion: "eliminar",
+                              etiqueta: "Eliminar turno",
+                              onClick: () => {
+                                setErrorEliminar("");
+                                setTurnoEliminar(turno);
+                              },
+                            },
+                          ]} />
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
             </div>
-          </div>
-
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow className="bg-gray-50 hover:bg-gray-50">
-                  <TableHead>Nombre</TableHead>
-                  <TableHead>Descripción</TableHead>
-                  <TableHead>Días configurados</TableHead>
-                  <TableHead className="text-center">Estado</TableHead>
-                  <TableHead className="text-center">Acciones</TableHead>
-                </TableRow>
-              </TableHeader>
-
-              <TableBody>
-                {turnos.length === 0 ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={5}
-                      className="py-10 text-center text-gray-500"
-                    >
-                      No hay turnos registrados.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  turnos.map((turno) => (
-                    <TableRow key={turno.id_turno}>
-                      <TableCell className="font-medium text-gray-900">
-                        {turno.nombre}
-                      </TableCell>
-
-                      <TableCell className="text-gray-600">
-                        {turno.descripcion || "-"}
-                      </TableCell>
-
-                      <TableCell className="text-gray-600">
-                        {turno.dias?.length ?? 0}
-                      </TableCell>
-
-                      <TableCell className="text-center">
-                        <span
-                          className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${
-                            turno.activo
-                              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                              : "border-gray-200 bg-gray-100 text-gray-600"
-                          }`}
-                        >
-                          {turno.activo ? "Activo" : "Inactivo"}
-                        </span>
-                      </TableCell>
-
-                      <TableCell className="text-center">
-                        <div className="flex items-center justify-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => abrirEditarTurno(turno)}
-                            className="rounded-lg bg-blue-50 p-2 transition-colors hover:bg-blue-100"
-                            title="Editar turno"
-                          >
-                            <Pencil className="h-4 w-4 text-blue-600" />
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setErrorEliminar("");
-                              setTurnoEliminar(turno);
-                            }}
-                            className="rounded-lg bg-red-50 p-2 transition-colors hover:bg-red-100"
-                            title="Eliminar turno"
-                          >
-                            <Trash2 className="h-4 w-4 text-red-600" />
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => setTurnoAsignar(turno)}
-                            className="rounded-lg bg-blue-50 p-2 transition-colors hover:bg-blue-100"
-                            title="Asignar empleados"
-                          >
-                            <UsersRound className="h-4 w-4 text-brand" />
-                          </button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </div>
-        </div>
+          )}
+        </section>
       )}
 
       <TurnoDialog

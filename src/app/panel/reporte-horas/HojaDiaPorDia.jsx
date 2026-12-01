@@ -6,9 +6,11 @@
 // solo esta persona). Los días se agrupan por semana con su subtotal (texto de antes) y el aviso de días medidos con
 // el horario actual se conserva en ámbar arriba de la tabla.
 import { Fragment } from "react";
+import { cn } from "@/lib/utils";
 import { FileDown } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Nota } from "@/components/formulario";
+import { BotonTexto } from "@/components/tabla/estandar/Acciones";
+import { AvisoFicha } from "@/components/ficha/estandar/Ficha";
+import { DESPLAZA_TABLA, FILA, FILA_ENCABEZADO, TH as TH_ESTANDAR, VACIO } from "@/components/tabla/estandar/estilos";
 import { formatearMinutos } from "@/lib/asistencia/jornada.mjs";
 import { lineasHorasExtra, totalDelDia } from "@/lib/asistencia/horasExtraReporte.mjs";
 import { textoComida } from "@/lib/reporte/comida.mjs";
@@ -16,8 +18,13 @@ import { comidaDelDia, consolidarDia, diaCorto, estadoDia, humanDate, sinEmojis 
 import { Chip } from "./ResumenLey";
 
 const hora = (iso) => (iso ? new Date(iso).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" }) : "—");
-const TH = "px-3.5 py-3 text-left font-semibold whitespace-nowrap text-texto-apagado";
-const TD = "border-t border-[#EEF0F5] px-3.5 py-3 align-middle";
+// (01/12/2026, propuesta de homologación; docs/estandar-listas.md) Tabla estándar: encabezados TH (12.5 px, fijos
+// arriba), renglones FILA (13 px, cifras tabulares), etiquetas de 12 px (Chip = etiqueta(tono)) y el subtotal de la
+// semana en un renglón gris claro en seminegrita. Antes 15–17 px con colores propios. Mismos datos y mismos textos.
+const TH = TH_ESTANDAR;
+const NUM = "text-right tabular-nums";
+// Lo que puede ser largo (motivo, nota, la línea de la semana) sí se parte en renglones.
+const PARTE = "!whitespace-normal";
 
 function Dia({ d, conLey, columnas }) {
   const { primeraEntrada, ultimaSalida, totalHorasTrabajadas } = consolidarDia(d);
@@ -28,28 +35,28 @@ function Dia({ d, conLey, columnas }) {
   const extra = lineasHorasExtra(d);
   return (
     <>
-      <tr data-dia={d.fecha}>
-        <td className={`${TD} whitespace-nowrap pl-[18px]`} title={humanDate(d.fecha)}>{diaCorto(d.fecha)}</td>
-        <td className={`${TD} whitespace-nowrap tabular-nums`}>{hora(primeraEntrada)}</td>
-        <td className={`${TD} whitespace-nowrap tabular-nums`}>{hora(ultimaSalida)}</td>
-        <td className={`${TD} text-right font-bold tabular-nums`}>{totalDelDia(d, totalHorasTrabajadas) || "0:00"}</td>
-        <td className={`${TD} whitespace-nowrap`} data-comida title={textoComida(d.comida) || undefined}>
+      <tr data-dia={d.fecha} className={cn(FILA, (checadas.length || extra.length) && "border-b-0")}>
+        <td className="font-semibold text-slate-800" title={humanDate(d.fecha)}>{diaCorto(d.fecha)}</td>
+        <td>{hora(primeraEntrada)}</td>
+        <td>{hora(ultimaSalida)}</td>
+        <td className={`${NUM} font-semibold text-slate-800`}>{totalDelDia(d, totalHorasTrabajadas) || "0:00"}</td>
+        <td data-comida title={textoComida(d.comida) || undefined}>
           {comida ? (
             <span className="inline-flex flex-wrap items-center gap-2">
               <span className="tabular-nums">{comida.rango}</span>
               {comida.texto ? <Chip tono="aviso" data-comida-de-mas>{comida.texto}</Chip> : null}
             </span>
-          ) : <span className="text-texto-secundario">—</span>}
+          ) : <span className={VACIO}>—</span>}
         </td>
-        <td className={TD}>
-          <div className="flex flex-col items-start gap-1">
+        <td className={PARTE}>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <Chip tono={estado.tono}>{estado.texto}</Chip>
-            {motivo ? <span data-chico className="text-[15px] text-texto-secundario">{motivo}</span> : null}
-            {d.notas ? <span data-chico className="text-[15px] text-texto-secundario">Nota: {d.notas}</span> : null}
+            {motivo ? <span className="text-slate-500">{motivo}</span> : null}
+            {d.notas ? <span className="text-slate-500">Nota: {d.notas}</span> : null}
           </div>
         </td>
         {conLey ? (
-          <td className={`${TD} pr-[18px]`}>
+          <td className={PARTE}>
             <div className="flex flex-wrap gap-1.5">
               {d.ley?.extraMin > 0 ? (
                 <Chip tono={d.ley.estadoExtra === "autorizada" ? "info" : "aviso"}>
@@ -57,14 +64,14 @@ function Dia({ d, conLey, columnas }) {
                 </Chip>
               ) : null}
               {(d.ley?.alertas ?? []).map((a) => <Chip key={a} tono={/Domingo/.test(a) ? "info" : "error"}>{a}</Chip>)}
-              {!d.ley?.extraMin && !(d.ley?.alertas ?? []).length ? <span className="text-texto-secundario">—</span> : null}
+              {!d.ley?.extraMin && !(d.ley?.alertas ?? []).length ? <span className={VACIO}>—</span> : null}
             </div>
           </td>
         ) : null}
       </tr>
       {checadas.length || extra.length ? (
-        <tr data-detalle-dia>
-          <td colSpan={columnas} className="px-[18px] pb-3 pt-0 text-[15px] text-texto-secundario" data-chico>
+        <tr data-detalle-dia className="border-b border-gray-100">
+          <td colSpan={columnas} className="px-3 pb-2.5 pt-0 text-[12.5px] text-slate-500" data-chico>
             {checadas.map((m, i) => (
               <p key={`mov-${i}`} className="m-0">Entrada {hora(m.entrada)} · Salida {hora(m.salida)} · {m.horasHM || "0:00"} h</p>
             ))}
@@ -78,15 +85,15 @@ function Dia({ d, conLey, columnas }) {
 
 function Semana({ sem, columnas }) {
   return (
-    <tr className="bg-suave" data-semana={sem.inicio}>
-      <td colSpan={3} className="px-3.5 py-3 pl-[18px] font-bold">Semana {humanDate(sem.inicio)} – {humanDate(sem.fin)}</td>
-      <td className="px-3.5 py-3 text-right font-bold tabular-nums">{formatearMinutos(sem.trabajado)}</td>
-      <td colSpan={columnas - 4} className="px-3.5 py-3 pr-[18px] text-texto-apagado">
+    <tr className="border-b border-slate-200 bg-slate-50 text-[13px] text-slate-600 [&>td]:px-3 [&>td]:py-2.5" data-semana={sem.inicio}>
+      <td colSpan={3} className="whitespace-nowrap font-semibold text-slate-800">Semana {humanDate(sem.inicio)} – {humanDate(sem.fin)}</td>
+      <td className={`${NUM} whitespace-nowrap font-bold text-slate-800`}>{formatearMinutos(sem.trabajado)}</td>
+      <td colSpan={columnas - 4}>
         de {formatearMinutos(sem.programado)} programadas
-        {sem.limite != null ? <> · límite ordinario <b className="text-texto">{formatearMinutos(sem.limite)}</b></> : null}
-        {" "}· extra autorizadas <b className="text-texto">{formatearMinutos(sem.autorizadas)}</b> ({formatearMinutos(sem.dobles)} dobles
+        {sem.limite != null ? <> · límite ordinario <b className="font-semibold text-slate-800">{formatearMinutos(sem.limite)}</b></> : null}
+        {" "}· extra autorizadas <b className="font-semibold text-slate-800">{formatearMinutos(sem.autorizadas)}</b> ({formatearMinutos(sem.dobles)} dobles
         {sem.triples ? `, ${formatearMinutos(sem.triples)} triples` : ""})
-        {sem.porAutorizar ? <span className="font-semibold text-estado-aviso-texto"> · {formatearMinutos(sem.porAutorizar)} por autorizar</span> : null}
+        {sem.porAutorizar ? <span className="font-semibold text-amber-800"> · {formatearMinutos(sem.porAutorizar)} por autorizar</span> : null}
         {sem.alertas?.length ? (
           <span className="mt-1.5 flex flex-wrap gap-1.5">{sem.alertas.map((a) => <Chip key={a} tono="error">{a}</Chip>)}</span>
         ) : null}
@@ -108,30 +115,33 @@ export default function HojaDiaPorDia({ reporte, alPdf, exportando = false, id }
   const sinHistorial = Number(reporte.ley?.dias_sin_historial) || 0;
   const nombre = reporte.empleado?.nombre_empleado ?? "";
   return (
-    <div id={id} data-hoja-persona={reporte.empleado?.id_empleado} className="overflow-hidden rounded-2xl border border-borde bg-white">
-      <div className="flex flex-col gap-3 border-b border-[#EEF0F5] px-4 py-3 sm:flex-row sm:items-center sm:justify-between lg:px-[18px]">
-        <h3 className="m-0 text-[17px] font-bold text-texto lg:text-base">Día por día · {nombre}</h3>
-        <Button variant="outline" size="sm" onClick={alPdf} disabled={exportando} data-accion="pdf-persona" className="h-12 max-sm:w-full">
-          <FileDown aria-hidden="true" /> PDF de su hoja para firmar
-        </Button>
+    // Recuadro blanco con borde fino (sin sombra): va dentro del renglón del resumen, sobre su fondo gris claro.
+    <div id={id} data-hoja-persona={reporte.empleado?.id_empleado} className="overflow-hidden rounded-xl border border-slate-200 bg-white text-[13px] text-slate-700">
+      <div className="flex flex-col gap-3 border-b border-slate-100 px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <h3 className="m-0 text-[15px] font-bold text-slate-900">Día por día · {nombre}</h3>
+        <BotonTexto Icono={FileDown} variante="secundario" onClick={alPdf} disabled={exportando} data-accion="pdf-persona" className="max-sm:w-full">
+          PDF de su hoja para firmar
+        </BotonTexto>
       </div>
       {sinHistorial > 0 ? (
         // Días anteriores al historial de horarios: se midieron con el horario actual.
-        <Nota tono="aviso" data-sin-historial="true" data-chico className="mx-4 mt-3 text-[15px] lg:mx-[18px]">
-          {sinHistorial === 1 ? "1 día se midió" : `${sinHistorial} días se midieron`} con el horario actual (sin historial de horarios para esas fechas).
-        </Nota>
+        <div className="px-4 pt-3" data-sin-historial="true">
+          <AvisoFicha>
+            {sinHistorial === 1 ? "1 día se midió" : `${sinHistorial} días se midieron`} con el horario actual (sin historial de horarios para esas fechas).
+          </AvisoFicha>
+        </div>
       ) : null}
-      <div className="overflow-x-auto">
-        <table data-tabla-adamia data-tabla-dias data-chico className="w-full min-w-[760px] border-collapse text-[17px] text-texto lg:text-[15px]">
+      <div className={DESPLAZA_TABLA}>
+        <table data-tabla-adamia data-tabla-dias className="w-full min-w-[760px] border-collapse text-[13px]">
           <thead>
-            <tr>
-              <th className={`${TH} pl-[18px]`}>Día</th>
+            <tr className={FILA_ENCABEZADO}>
+              <th className={TH}>Día</th>
               <th className={TH}>Entrada</th>
               <th className={TH}>Salida</th>
               <th className={`${TH} text-right`}>Horas</th>
               <th className={TH}>Comida</th>
               <th className={TH}>Estado</th>
-              {conLey ? <th className={`${TH} pr-[18px]`}>Extra / ley</th> : null}
+              {conLey ? <th className={TH}>Extra / ley</th> : null}
             </tr>
           </thead>
           <tbody>

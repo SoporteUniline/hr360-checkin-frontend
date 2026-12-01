@@ -1,31 +1,21 @@
 "use client";
 
+// Mi suscripción: estado de cuenta, facturas y pagos de ADAMIA (GET /stripe/mi-suscripcion). Pagar abre la factura en
+// Stripe (hosted_invoice_url); el PDF, el de Stripe (invoice_pdf).
+// (01/12/2026, homologación: docs/homologacion.md) Antes: 4 StatCard grandes y tarjetas (Card) con cajas por dato. Ahora:
+// EncabezadoPagina → fila compacta de cifras (FranjaDatos) → aviso de facturas pendientes (AvisoFicha, con «Pagar» de
+// cada una) → secciones planas a todo el ancho (13 px) → facturas y pagos en tablas del estándar; «Pagar/Ver» y «PDF» en
+// la columna fija de acciones (AccionesFila). Misma llamada, mismos enlaces de Stripe.
 import useSWR from "swr";
 import { fetcherWithToken } from "@/lib/fetcher";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
-  CreditCard,
-  RefreshCw,
-  ExternalLink,
-  FileText,
-  CheckCircle2,
-  AlertTriangle,
-  Clock,
-  Building2,
-} from "lucide-react";
+import { CreditCard, ExternalLink, RefreshCw } from "lucide-react";
 import LoadingTable from "@/components/LoadingTable";
 import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
-import StatCard from "@/components/StatCard";
+import { AvisoFicha, Campo, Campos, FranjaDatos, SeccionFicha } from "@/components/ficha/estandar/Ficha";
+import { AccionesFila, BotonTexto } from "@/components/tabla/estandar/Acciones";
+import {
+  CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA, FILA_ENCABEZADO, SECUNDARIO, SIN_DATOS, TARJETA_TABLA, TH, TH_ACCIONES, TH_NOMBRE, etiqueta,
+} from "@/components/tabla/estandar/estilos";
 
 function formatMXN(value) {
   if (value == null || value === "") return "—";
@@ -45,34 +35,29 @@ function formatDate(value) {
   });
 }
 
-function estadoFacturaBadge(estado) {
-  const styles = {
-    Pendiente: "bg-yellow-100 text-yellow-700",
-    Vencida: "bg-red-100 text-red-700",
-    "Pagada Stripe": "bg-green-100 text-green-700",
-    "Pagada Externa": "bg-green-100 text-green-700",
-    Cancelada: "bg-slate-100 text-slate-600",
-  };
+const TONO_FACTURA = { Pendiente: "aviso", Vencida: "error", "Pagada Stripe": "exito", "Pagada Externa": "exito", Cancelada: "neutro" };
+const TONO_CUENTA = { "Al corriente": "exito", "Con adeudo": "aviso", "En segundo adeudo": "aviso", Suspendido: "error" };
+const estadoFacturaBadge = (estado) => <span className={etiqueta(TONO_FACTURA[estado] ?? "neutro")}>{estado || "Sin estado"}</span>;
+const estadoCuentaBadge = (estado) => <span className={etiqueta(TONO_CUENTA[estado] ?? "neutro")}>{estado || "Sin estado"}</span>;
+const pendiente = (factura) => ["Pendiente", "Vencida"].includes(factura.estado);
+const externo = { target: "_blank", rel: "noreferrer" };
 
+// Tabla del estándar (primera columna fija, acciones a la derecha).
+function Tabla({ etiqueta: nombre, columnas, acciones = false, minimo = 720, children }) {
   return (
-    <Badge className={styles[estado] || "bg-slate-100 text-slate-600"}>
-      {estado || "Sin estado"}
-    </Badge>
-  );
-}
-
-function estadoCuentaBadge(estado) {
-  const styles = {
-    "Al corriente": "bg-green-100 text-green-700",
-    "Con adeudo": "bg-yellow-100 text-yellow-700",
-    "En segundo adeudo": "bg-orange-100 text-orange-700",
-    Suspendido: "bg-red-100 text-red-700",
-  };
-
-  return (
-    <Badge className={styles[estado] || "bg-slate-100 text-slate-600"}>
-      {estado || "Sin estado"}
-    </Badge>
+    <div className={TARJETA_TABLA} aria-label={nombre} role="region">
+      <div className={DESPLAZA_TABLA}>
+        <table className="w-full border-collapse" style={{ minWidth: minimo }}>
+          <thead>
+            <tr className={FILA_ENCABEZADO}>
+              {columnas.map((c, i) => <th key={c.titulo} scope="col" className={`${i === 0 ? TH_NOMBRE : TH} ${c.clase ?? ""}`}>{c.titulo}</th>)}
+              {acciones ? <th scope="col" className={TH_ACCIONES}><span className="sr-only">Acciones</span></th> : null}
+            </tr>
+          </thead>
+          <tbody>{children}</tbody>
+        </table>
+      </div>
+    </div>
   );
 }
 
@@ -86,8 +71,9 @@ export default function MiSuscripcionPage() {
 
   if (error) {
     return (
-      <div className="p-6 text-center text-slate-500">
-        Error al cargar tu estado de cuenta.
+      <div className="space-y-5 p-1">
+        <Header onRefresh={mutate} />
+        <AvisoFicha tono="error">Error al cargar tu estado de cuenta.</AvisoFicha>
       </div>
     );
   }
@@ -96,240 +82,99 @@ export default function MiSuscripcionPage() {
 
   if (!suscripcion) {
     return (
-      <div className="space-y-4 max-w-5xl">
+      <div className="space-y-5 p-1">
         <Header onRefresh={mutate} />
-        <Card>
-          <CardContent className="p-8 text-center text-slate-500">
-            No tienes ninguna contratación registrada.
-          </CardContent>
-        </Card>
+        <p className={SIN_DATOS}>No tienes ninguna contratación registrada.</p>
       </div>
     );
   }
 
-  const facturasPendientes = facturas.filter((factura) =>
-    ["Pendiente", "Vencida"].includes(factura.estado),
-  );
+  const facturasPendientes = facturas.filter(pendiente);
+  const conPago = facturasPendientes.filter((f) => f.hosted_invoice_url);
 
   return (
-    <div className="space-y-6 max-w-6xl">
+    <div className="space-y-5 p-1 text-[13px] text-slate-700" data-vista="mi-suscripcion">
       <Header onRefresh={mutate} />
 
-      <div className="grid gap-4 md:grid-cols-4">
-        <StatCard
-          icon={CreditCard}
-          accent="blue"
-          title="Estado financiero"
-          value={estadoCuentaBadge(resumen.estatus_financiero)}
-        />
-        <StatCard
-          icon={AlertTriangle}
-          accent="amber"
-          title="Saldo pendiente"
-          value={formatMXN(resumen.saldo_pendiente)}
-        />
-        <StatCard
-          icon={CheckCircle2}
-          accent="emerald"
-          title="Total pagado"
-          value={formatMXN(resumen.total_pagado)}
-        />
-        <StatCard
-          icon={Clock}
-          accent="violet"
-          title="Facturas pendientes"
-          value={resumen.facturas_pendientes || 0}
-        />
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Building2 className="h-5 w-5" />
-            Resumen de suscripción
-          </CardTitle>
-        </CardHeader>
-
-        <CardContent className="grid gap-4 md:grid-cols-3">
-          <Info label="Empresa" value={suscripcion.nombre_empresa} />
-          <Info label="Contrato" value={suscripcion.contrato_id} />
-          <Info label="Estado empresa" value={suscripcion.estado_empresa} />
-          <Info label="Estado contrato" value={suscripcion.estado_contrato} />
-          <Info
-            label="Mensualidad actual"
-            value={formatMXN(suscripcion.mensualidad_actual)}
-          />
-          <Info
-            label="Vencimiento"
-            value={formatDate(suscripcion.fecha_vencimiento)}
-          />
-          <Info
-            label="Empleados Activos"
-            value={suscripcion.empleados_activos}
-          />
-          <Info
-            label="Empleados archivados (Inactivo y Baja)"
-            value={suscripcion.empleados_archivados}
-          />
-          <Info
-            label="Tarifa mensual por Activo"
-            value={formatMXN(suscripcion.precio_empleado_activo)}
-          />
-          <Info
-            label="Tarifa mensual por archivado"
-            value={formatMXN(suscripcion.precio_empleado_archivado)}
-          />
-          <Info label="Origen" value={suscripcion.origen || "—"} />
-        </CardContent>
-      </Card>
+      <FranjaDatos data-cifras-suscripcion datos={[
+        { etiqueta: "Estado financiero", valor: estadoCuentaBadge(resumen.estatus_financiero), dato: "estado" },
+        { etiqueta: "Saldo pendiente", valor: formatMXN(resumen.saldo_pendiente), destacado: true, dato: "saldo" },
+        { etiqueta: "Total pagado", valor: formatMXN(resumen.total_pagado), destacado: true, dato: "pagado" },
+        { etiqueta: "Facturas pendientes", valor: resumen.facturas_pendientes || 0, destacado: true, dato: "pendientes" },
+      ]} />
 
       {facturasPendientes.length > 0 && (
-        <Card className="border-amber-200 bg-amber-50">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-amber-800">
-              <AlertTriangle className="h-5 w-5" />
-              Tienes facturas pendientes
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <p className="text-sm text-amber-800">
-              Puedes abrir cada factura en Stripe para pagarla en línea. Si ya
-              pagaste por transferencia, espera a que el administrador aplique
-              el pago.
-            </p>
-
-            <div className="flex flex-wrap gap-2">
-              {facturasPendientes.map((factura) =>
-                factura.hosted_invoice_url ? (
-                  <Button key={factura.id} asChild>
-                    <a
-                      href={factura.hosted_invoice_url}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      Pagar {formatMXN(factura.total)}
-                      <ExternalLink className="ml-2 h-4 w-4" />
-                    </a>
-                  </Button>
-                ) : null,
-              )}
-            </div>
-          </CardContent>
-        </Card>
+        <AvisoFicha>
+          <b>Tienes facturas pendientes.</b> Puedes abrir cada factura en Stripe para pagarla en línea. Si ya pagaste por
+          transferencia, espera a que el administrador aplique el pago.
+          {conPago.length ? (
+            <span className="mt-2 flex flex-wrap gap-2">
+              {conPago.map((factura) => (
+                <BotonTexto key={factura.id} variante="primario" Icono={ExternalLink} href={factura.hosted_invoice_url} {...externo}>
+                  Pagar {formatMXN(factura.total)}
+                </BotonTexto>
+              ))}
+            </span>
+          ) : null}
+        </AvisoFicha>
       )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <FileText className="h-5 w-5" />
-            Facturas
-          </CardTitle>
-        </CardHeader>
+      <SeccionFicha primera titulo="Resumen de suscripción">
+        <Campos columnas={4}>
+          <Campo etiqueta="Empresa" valor={suscripcion.nombre_empresa} vacio="—" />
+          <Campo etiqueta="Contrato" valor={suscripcion.contrato_id} vacio="—" />
+          <Campo etiqueta="Estado empresa" valor={suscripcion.estado_empresa} vacio="—" />
+          <Campo etiqueta="Estado contrato" valor={suscripcion.estado_contrato} vacio="—" />
+          <Campo etiqueta="Mensualidad actual" valor={formatMXN(suscripcion.mensualidad_actual)} />
+          <Campo etiqueta="Vencimiento" valor={formatDate(suscripcion.fecha_vencimiento)} />
+          <Campo etiqueta="Empleados Activos" valor={suscripcion.empleados_activos} vacio="—" />
+          <Campo etiqueta="Empleados archivados (Inactivo y Baja)" valor={suscripcion.empleados_archivados} vacio="—" />
+          <Campo etiqueta="Tarifa mensual por Activo" valor={formatMXN(suscripcion.precio_empleado_activo)} />
+          <Campo etiqueta="Tarifa mensual por archivado" valor={formatMXN(suscripcion.precio_empleado_archivado)} />
+          <Campo etiqueta="Origen" valor={suscripcion.origen || "—"} />
+        </Campos>
+      </SeccionFicha>
 
-        <CardContent>
-          {facturas.length === 0 ? (
-            <p className="text-sm text-slate-500">
-              Aún no tienes facturas registradas.
-            </p>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Periodo</TableHead>
-                  <TableHead>Concepto</TableHead>
-                  <TableHead>Estado</TableHead>
-                  <TableHead>Vencimiento</TableHead>
-                  <TableHead className="text-right">Total</TableHead>
-                  <TableHead className="text-right">Acciones</TableHead>
-                </TableRow>
-              </TableHeader>
-
-              <TableBody>
-                {facturas.map((factura) => (
-                  <TableRow key={factura.id}>
-                    <TableCell className="whitespace-nowrap">
-                      {formatDate(factura.periodo_inicio)} -{" "}
-                      {formatDate(factura.periodo_fin)}
-                    </TableCell>
-                    <TableCell className="max-w-xs truncate">
-                      {factura.concepto || "Factura Adamia"}
-                    </TableCell>
-                    <TableCell>{estadoFacturaBadge(factura.estado)}</TableCell>
-                    <TableCell>
-                      {formatDate(factura.fecha_vencimiento)}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {formatMXN(factura.total)}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
-                        {factura.hosted_invoice_url && (
-                          <Button size="sm" variant="outline" asChild>
-                            <a
-                              href={factura.hosted_invoice_url}
-                              target="_blank"
-                              rel="noreferrer"
-                            >
-                              {["Pendiente", "Vencida"].includes(factura.estado)
-                                ? "Pagar"
-                                : "Ver"}
-                            </a>
-                          </Button>
-                        )}
-
-                        {factura.invoice_pdf && (
-                          <Button size="sm" variant="outline" asChild>
-                            <a
-                              href={factura.invoice_pdf}
-                              target="_blank"
-                              rel="noreferrer"
-                            >
-                              PDF
-                            </a>
-                          </Button>
-                        )}
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
+      <SeccionFicha titulo="Facturas">
+        {facturas.length === 0 ? (
+          <p className="m-0 text-slate-500">Aún no tienes facturas registradas.</p>
+        ) : (
+          <Tabla etiqueta="Facturas" acciones columnas={[{ titulo: "Periodo" }, { titulo: "Concepto" }, { titulo: "Estado" }, { titulo: "Vencimiento" }, { titulo: "Total", clase: "text-right" }]}>
+            {facturas.map((factura) => (
+              <tr key={factura.id} className={FILA} data-factura={factura.id}>
+                <td className={CELDA_NOMBRE}>{formatDate(factura.periodo_inicio)} - {formatDate(factura.periodo_fin)}</td>
+                <td className="max-w-xs truncate">{factura.concepto || "Factura Adamia"}</td>
+                <td>{estadoFacturaBadge(factura.estado)}</td>
+                <td>{formatDate(factura.fecha_vencimiento)}</td>
+                <td className="text-right">{formatMXN(factura.total)}</td>
+                <td className={CELDA_ACCIONES}>
+                  <AccionesFila acciones={[
+                    factura.hosted_invoice_url
+                      ? { accion: "ver", etiqueta: pendiente(factura) ? "Pagar" : "Ver", Icono: pendiente(factura) ? CreditCard : undefined, href: factura.hosted_invoice_url, ...externo }
+                      : null,
+                    factura.invoice_pdf ? { accion: "descargar", etiqueta: "PDF", href: factura.invoice_pdf, ...externo } : null,
+                  ]} />
+                </td>
+              </tr>
+            ))}
+          </Tabla>
+        )}
+      </SeccionFicha>
 
       {pagos.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Pagos registrados</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Fecha</TableHead>
-                  <TableHead>Método</TableHead>
-                  <TableHead>Referencia</TableHead>
-                  <TableHead>Periodo</TableHead>
-                  <TableHead className="text-right">Monto</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {pagos.map((pago) => (
-                  <TableRow key={pago.id}>
-                    <TableCell>{formatDate(pago.fecha_pago)}</TableCell>
-                    <TableCell>{pago.metodo_pago || "—"}</TableCell>
-                    <TableCell>{pago.referencia || "—"}</TableCell>
-                    <TableCell>{pago.periodo_cubierto || "—"}</TableCell>
-                    <TableCell className="text-right">
-                      {formatMXN(pago.monto)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
+        <SeccionFicha titulo="Pagos registrados">
+          <Tabla etiqueta="Pagos registrados" columnas={[{ titulo: "Fecha" }, { titulo: "Método" }, { titulo: "Referencia" }, { titulo: "Periodo" }, { titulo: "Monto", clase: "text-right" }]}>
+            {pagos.map((pago) => (
+              <tr key={pago.id} className={FILA}>
+                <td className={CELDA_NOMBRE}>{formatDate(pago.fecha_pago)}</td>
+                <td>{pago.metodo_pago || <span className={SECUNDARIO}>—</span>}</td>
+                <td>{pago.referencia || <span className={SECUNDARIO}>—</span>}</td>
+                <td>{pago.periodo_cubierto || <span className={SECUNDARIO}>—</span>}</td>
+                <td className="text-right">{formatMXN(pago.monto)}</td>
+              </tr>
+            ))}
+          </Tabla>
+        </SeccionFicha>
       )}
     </div>
   );
@@ -338,26 +183,9 @@ export default function MiSuscripcionPage() {
 function Header({ onRefresh }) {
   return (
     <EncabezadoPagina
-      icono={CreditCard}
       titulo="Mi suscripción"
       subtitulo="Consulta tu estado de cuenta, facturas y pagos de Adamia."
-      acciones={
-        <Button variant="outline" onClick={() => onRefresh?.()}>
-          <RefreshCw className="mr-2 h-4 w-4" />
-          Actualizar
-        </Button>
-      }
+      acciones={<BotonTexto Icono={RefreshCw} onClick={() => onRefresh?.()}>Actualizar</BotonTexto>}
     />
-  );
-}
-
-function Info({ label, value }) {
-  return (
-    <div className="rounded-lg border p-4">
-      <p className="text-xs font-medium uppercase text-slate-500">{label}</p>
-      <div className="mt-1 text-sm font-medium text-slate-800">
-        {value ?? "—"}
-      </div>
-    </div>
   );
 }

@@ -15,6 +15,12 @@ const BOTON = [
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors",
   "disabled:cursor-not-allowed disabled:opacity-50",
 ].join(" ");
+// Panel de RH (homologación 01/12/2026, docs/homologacion.md): botones con texto de 36 px y 13 px. Las pantallas del
+// empleado y las públicas (BuzonPublico, PoliticaAcuse) siguen con el botón táctil de 44 px.
+const BOTON_PANEL = [
+  "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-[13px] font-semibold transition-colors",
+  "disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-4",
+].join(" ");
 const VARIANTES = {
   primario: "bg-brand text-white hover:bg-blue-700 shadow-[0_6px_14px_rgba(37,99,235,0.25)]",
   secundario: "border border-slate-300 bg-white text-slate-800 hover:bg-slate-50",
@@ -23,24 +29,30 @@ const VARIANTES = {
   fantasma: "text-brand hover:bg-blue-50",
 };
 
-export function Boton({ variante = "secundario", className = "", children, ...props }) {
+export function Boton({ variante = "secundario", className = "", children, panel = false, ...props }) {
   return (
     <button
       type="button"
       {...props}
-      className={`${BOTON} ${VARIANTES[variante]} ${className}`}
+      className={`${panel ? BOTON_PANEL : BOTON} ${VARIANTES[variante]} ${panel && variante === "primario" ? "shadow-none" : ""} ${className}`}
     >
       {children}
     </button>
   );
 }
 
+// Botón del panel de RH (36 px, 13 px). Los módulos del panel lo importan como `BotonPanel as Boton`.
+export const BotonPanel = (props) => <Boton panel {...props} />;
+
+// Sección plana del panel (estándar de tableros y fichas): sin caja, línea fina arriba, título 15 px negrita y
+// texto de 13 px. Antes era una tarjeta con borde; se usa solo en el panel de RH.
 export function Tarjeta({ titulo, accion, children, className = "", etiqueta, id }) {
   return (
     <section
       id={id}
       aria-label={etiqueta ?? (typeof titulo === "string" ? titulo : undefined)}
-      className={`min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 ${className}`}
+      data-seccion-clima
+      className={`min-w-0 border-t border-slate-100 pt-5 text-[13px] ${className}`}
     >
       {titulo || accion ? (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">

@@ -3,14 +3,14 @@
 // Reclutamiento y selección: un solo estado compartido por todas las pantallas del módulo, el resumen de la
 // empresa (SWR, /api/reclutamiento/panel/resumen) y las acciones que escriben en el servidor.
 import { useCallback, useState } from "react";
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Plus, ChevronRight, Loader2 } from "lucide-react";
+import { Plus, Loader2 } from "lucide-react";
 import { useSnackbar } from "notistack";
 import { mutate as mutarClave } from "swr";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
-import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
+import { EncabezadoPagina } from "@/components/formulario";
+import { AvisoFicha } from "@/components/ficha/estandar/Ficha";
 import useReclutamiento from "@/hooks/useReclutamiento";
 import * as api from "@/lib/reclutamiento/api";
 import {
@@ -33,7 +33,6 @@ import {
   candidateHref,
 } from "./navigation";
 import s from "./reclutamiento.module.css";
-import m from "./module.module.css";
 
 export default function RecruitmentModule({ children }) {
   const { dataUser, isAuthChecked } = useAuth();
@@ -302,50 +301,36 @@ export default function RecruitmentModule({ children }) {
     hiringFilters,
     setHiringFilters,
   };
+  // Detalle de una vacante o de un candidato: la ficha trae su propio encabezado (EncabezadoFicha con «← Vacantes»).
+  const detalle = /\/reclutamiento\/(vacantes|candidatos)\/[^/]+/.test(pathname || "");
   return (
     <RecruitmentContext.Provider value={context}>
-      <div className={`${s.root} ${s.stack}`} data-reclutamiento="">
-        <div className={m.breadcrumb}>
-          <Link href={RECRUITMENT_BASE}>Reclutamiento y selección</Link>
-          <ChevronRight size={12} />
-          <span>{section.label}</span>
-        </div>
-        <div className={s.pageHead}>
+      <div className={`${s.root} space-y-5`} data-reclutamiento="">
+        {!detalle && (
           <EncabezadoPagina
-            icono={section.icon}
+            ruta={[{ texto: "Reclutamiento y selección", href: RECRUITMENT_BASE }, { texto: section.label }]}
             titulo={section.title}
-            subtitulo={section.description}
+            descripcion={section.description}
+            acciones={
+              <Button className="rounded-xl" onClick={context.createVacancy}>
+                <Plus aria-hidden="true" />
+                Nueva vacante
+              </Button>
+            }
           />
-          <Button className={s.primary} onClick={context.createVacancy}>
-            <Plus size={16} />
-            Nueva vacante
-          </Button>
-        </div>
-        <nav className={m.mobileNav} aria-label="Secciones de reclutamiento">
-          {RECRUITMENT_NAV.map((item) => (
-            <Link
-              key={item.key}
-              href={item.href}
-              aria-current={isRecruitmentNavActive(pathname, item) ? "page" : undefined}
-            >
-              <item.icon size={15} />
-              {item.label}
-            </Link>
-          ))}
-        </nav>
+        )}
+        {/* (01/12/2026, pedido del dueño: «no quiero tabs cuando tienen vista») Sin la fila de secciones del celular: las
+            secciones están en el menú lateral (grupo RECLUTAMIENTO Y SELECCIÓN), también en celular. */}
         {error && (
-          <div className={s.error} role="alert">
-            {mensajeError(error, "No se pudo actualizar la información.")}{" "}
-            <button className="underline" onClick={() => reload()}>
-              Volver a intentar
-            </button>
-          </div>
+          <AvisoFicha tono="error" accion={{ texto: "Volver a intentar", onClick: () => reload() }}>
+            <span role="alert">{mensajeError(error, "No se pudo actualizar la información.")}</span>
+          </AvisoFicha>
         )}
         {data.incomplete && (
-          <div className={s.formHint} role="status">
+          <AvisoFicha>
             Se muestran las 2,000 postulaciones más recientes. Usa los filtros de cada vacante para
             encontrar las anteriores.
-          </div>
+          </AvisoFicha>
         )}
         {children}
         {wizard && (

@@ -1,6 +1,8 @@
 import { TableCell, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
-import { Pencil, Save, X } from "lucide-react";
+import { Save, X } from "lucide-react";
+import { AccionesFila, BotonAccion } from "@/components/tabla/estandar/Acciones";
+import { CELDA_ACCIONES, CELDA_NOMBRE, FILA, FILA_CLIC, SECUNDARIO, etiqueta } from "@/components/tabla/estandar/estilos";
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 import timezone from "dayjs/plugin/timezone";
@@ -88,22 +90,19 @@ export default function EntradasSalidasRow({
     <TableRow
       key={registro.id}
       onClick={handleRowClick}
-      className={
-        !isEditing && onRowClick
-          ? "cursor-pointer border-b border-slate-100 hover:bg-slate-50/60"
-          : "border-b border-slate-100 hover:bg-slate-50/60"
-      }
+      // (01/12/2026) Estándar de listas: FILA de 13 px en una línea, nombre fijo a la izquierda y acciones a la derecha.
+      className={!isEditing && onRowClick ? FILA_CLIC : FILA}
     >
       {!isEditing && (
         <>
           {isColVisible("empleado") && (
-            <TableCell>
-              <p className="font-semibold text-slate-800">{`${registro.nombre} ${registro.apellido_paterno}`}</p>
-              <p className="text-xs text-slate-500">Puesto: {registro.puesto}</p>
+            <TableCell className={CELDA_NOMBRE}>
+              {`${registro.nombre} ${registro.apellido_paterno}`}
+              {registro.puesto ? <span className={`ml-1.5 font-normal ${SECUNDARIO}`}>· {registro.puesto}</span> : null}
             </TableCell>
           )}
           {empresaActiva === "all" && isColVisible("unidad") && (
-            <TableCell className="font-semibold text-slate-600">
+            <TableCell>
               {registro.unidad_negocio ||
                 registro.sucursal ||
                 registro.nombre_empresa}
@@ -111,10 +110,8 @@ export default function EntradasSalidasRow({
           )}
           {isColVisible("departamento") && (
             <TableCell>
-              <p className="font-semibold text-slate-700">
-                {registro.departamento}
-              </p>
-              <p className="text-xs text-slate-500">{registro.sucursal}</p>
+              {registro.departamento}
+              {registro.sucursal ? <span className={`ml-1.5 ${SECUNDARIO}`}>· {registro.sucursal}</span> : null}
             </TableCell>
           )}
           {/* Mostrar siempre fecha de entrada (aunque sea un solo día) */}
@@ -154,25 +151,13 @@ export default function EntradasSalidasRow({
           )}
           {isColVisible("estado") && (
             <TableCell className="text-center">
-              <span
-                className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide ${
-                  registro.estado === "Abierto"
-                    ? "bg-emerald-50 text-emerald-700"
-                    : "bg-gray-100 text-slate-700"
-                }`}
-              >
+              <span className={etiqueta(registro.estado === "Abierto" ? "exito" : "neutro")}>
                 {registro.estado}
               </span>
             </TableCell>
           )}
-          <TableCell className="sticky right-0 z-10 bg-white text-center">
-            <button
-              onClick={() => handleEditMovimientoClick(registro)}
-              className="p-2 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors"
-              title="Editar"
-            >
-              <Pencil className="h-4 w-4 text-[#2563EB]" />
-            </button>
+          <TableCell className={CELDA_ACCIONES}>
+            <AccionesFila acciones={[{ accion: "editar", onClick: () => handleEditMovimientoClick(registro) }]} />
           </TableCell>
         </>
       )}
@@ -180,13 +165,13 @@ export default function EntradasSalidasRow({
       {isEditing && (
         <>
           {isColVisible("empleado") && (
-            <TableCell>
-              <p className="font-semibold text-slate-800">{`${registro.nombre} ${registro.apellido_paterno}`}</p>
-              <p className="text-xs">Puesto: {registro.puesto}</p>
+            <TableCell className={CELDA_NOMBRE}>
+              {`${registro.nombre} ${registro.apellido_paterno}`}
+              {registro.puesto ? <span className={`ml-1.5 font-normal ${SECUNDARIO}`}>· {registro.puesto}</span> : null}
             </TableCell>
           )}
           {empresaActiva === "all" && isColVisible("unidad") && (
-            <TableCell className="font-semibold text-slate-600">
+            <TableCell>
               {registro.unidad_negocio ||
                 registro.sucursal ||
                 registro.nombre_empresa}
@@ -194,10 +179,8 @@ export default function EntradasSalidasRow({
           )}
           {isColVisible("departamento") && (
             <TableCell>
-              <p className="font-semibold text-slate-700">
-                {registro.departamento}
-              </p>
-              <p className="text-xs text-slate-500">{registro.sucursal}</p>
+              {registro.departamento}
+              {registro.sucursal ? <span className={`ml-1.5 ${SECUNDARIO}`}>· {registro.sucursal}</span> : null}
             </TableCell>
           )}
 
@@ -303,36 +286,16 @@ export default function EntradasSalidasRow({
 
           {isColVisible("estado") && (
             <TableCell className="text-center">
-              <span
-                className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide ${
-                  currentData.estado === "Abierto"
-                    ? "bg-emerald-50 text-emerald-700"
-                    : "bg-gray-100 text-slate-700"
-                }`}
-              >
+              <span className={etiqueta(currentData.estado === "Abierto" ? "exito" : "neutro")}>
                 {currentData.estado}
               </span>
             </TableCell>
           )}
-          <TableCell className="sticky right-0 z-10 bg-white p-0 text-center">
-            <div className="flex items-center justify-center gap-2 h-full px-2">
-              <button
-                onClick={handleSaveMovimientoClick}
-                disabled={isSaving}
-                className="p-2 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors disabled:opacity-50"
-                title="Guardar"
-              >
-                <Save className="h-4 w-4 text-[#2563EB]" />
-              </button>
-              <button
-                onClick={handleCancelMovimientoEdit}
-                disabled={isSaving}
-                className="p-2 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors disabled:opacity-50"
-                title="Cancelar"
-              >
-                <X className="h-4 w-4 text-slate-700" />
-              </button>
-            </div>
+          <TableCell className={CELDA_ACCIONES}>
+            <span className="inline-flex items-center gap-0.5">
+              <BotonAccion accion="guardar" etiqueta="Guardar" Icono={Save} onClick={handleSaveMovimientoClick} disabled={isSaving} />
+              <BotonAccion accion="cancelar" etiqueta="Cancelar" Icono={X} onClick={handleCancelMovimientoEdit} disabled={isSaving} />
+            </span>
           </TableCell>
         </>
       )}

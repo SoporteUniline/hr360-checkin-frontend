@@ -34,11 +34,17 @@ import {
   tonoEnps,
   vsAnterior,
 } from "@/lib/clima/modelo.mjs";
-import { Boton, Cargando, ChipEstado, Tarjeta, Vacio, errorDe, get, ruta } from "./ui";
+import { BotonPanel as Boton, Cargando, ChipEstado, Tarjeta, Vacio, errorDe, get, ruta } from "./ui";
+import { DESPLAZA_TABLA, FILA, FILA_ENCABEZADO, TH, TH_NOMBRE, CELDA_NOMBRE } from "@/components/tabla/estandar/estilos";
 import PulsoDiarioTarjeta from "./PulsoDiarioTarjeta";
 import PlanAccion from "./PlanAccion";
 
-const TARJETA = "min-w-0 rounded-[18px] border border-slate-200 bg-white";
+// Homologación 01/12/2026 (docs/homologacion.md, tableros): secciones planas (línea fina arriba, título 15 px negrita,
+// texto 13 px), una fila compacta de cifras en lugar de las tarjetas de KPI y botones de 36 px.
+const SECCION = "min-w-0 border-t border-slate-100 pt-5";
+const TITULO = "text-[15px] font-bold text-slate-900";
+const ENLACE = "inline-flex h-9 items-center rounded-xl px-2 text-[13px] font-semibold text-[#2563eb] hover:bg-blue-50";
+const CIFRA = "min-w-0";
 const PREGUNTAS_VISIBLES = 8;
 
 // Barra apilada de segmentos { pct, color } con texto alterno.
@@ -55,9 +61,9 @@ function Barra({ segmentos, etiqueta, alto = "h-3", redondeo = "rounded-full", c
 function AvisoConfianza({ clima }) {
   const t = textoConfianza(clima.respuestas, clima.confianza);
   return (
-    <div role="note" className="flex items-start gap-3 rounded-[14px] border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-3.5">
-      <Info className="mt-0.5 size-5 shrink-0 text-[#1D4ED8]" aria-hidden="true" />
-      <p className="text-sm leading-normal text-[#1E3A8A]">
+    <div role="note" className="flex items-start gap-2.5 rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-2.5">
+      <Info className="mt-0.5 size-4 shrink-0 text-[#1D4ED8]" aria-hidden="true" />
+      <p className="text-[13px] leading-normal text-[#1E3A8A]">
         <b>{t.titulo}</b> {t.detalle}
       </p>
     </div>
@@ -72,31 +78,36 @@ function Kpis({ r, cl, comp, nom }) {
   const p = textoParticipacion(r.contestadas, r.invitados);
   const dEnps = vsAnterior(comp?.enps ?? null);
   return (
-    <section aria-label="Indicadores" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,250px),1fr))] gap-3">
-      <div className={`${TARJETA} p-[18px]`}>
+    <section
+      aria-label="Indicadores"
+      data-cifras-clima
+      className="grid grid-cols-1 gap-x-8 gap-y-4 rounded-2xl border border-gray-100 bg-white px-6 py-4 shadow-sm sm:grid-cols-2 xl:grid-cols-4"
+    >
+      <div className={CIFRA}>
         <p className="text-[13px] font-semibold text-slate-600">Respuestas favorables</p>
         <div className="mt-1 flex flex-wrap items-baseline gap-x-2.5">
-          <span className="text-[34px] font-extrabold leading-tight text-slate-900">{f ? `${f.favorable} %` : "—"}</span>
+          <span className="text-[30px] font-extrabold leading-tight text-slate-900">{f ? `${f.favorable} %` : "—"}</span>
           <span className="text-[13px]" style={{ color: dFav === null || dFav === undefined ? "#475569" : vsAnterior(dFav).tono }}>
             {dFav === null || dFav === undefined ? "primera medición" : `${vsAnterior(dFav).texto} pts vs. anterior`}
           </span>
         </div>
-        <Barra className="mt-2.5" segmentos={segmentosFavorabilidad(f)} etiqueta={etiquetaFavorabilidad(f)} />
+        <Barra className="mt-2" alto="h-2.5" segmentos={segmentosFavorabilidad(f)} etiqueta={etiquetaFavorabilidad(f)} />
         <p className="mt-2 text-[12.5px] text-slate-600">
           Calificación promedio: <b className="text-slate-900">{fmtUno(cl.general)} de 10</b>
         </p>
       </div>
 
-      <div className={`${TARJETA} p-[18px]`}>
+      <div className={CIFRA}>
         <p className="text-[13px] font-semibold text-slate-600">eNPS · ¿recomendarían trabajar aquí?</p>
         <div className="mt-1 flex flex-wrap items-baseline gap-x-2.5">
-          <span className="text-[34px] font-extrabold leading-tight" style={{ color: tonoEnps(e?.valor) }}>
+          <span className="text-[20px] font-extrabold leading-tight" style={{ color: tonoEnps(e?.valor) }}>
             {fmtEnps(e?.valor)}
           </span>
           <span className="text-[13px] text-slate-600">escala de −100 a +100</span>
         </div>
         <Barra
-          className="mt-2.5"
+          className="mt-2"
+          alto="h-2.5"
           segmentos={segmentosEnps(e)}
           etiqueta={e ? `${e.detractores} % detractores, ${e.pasivos} % pasivos, ${e.promotores} % promotores` : "Sin eNPS"}
         />
@@ -108,8 +119,8 @@ function Kpis({ r, cl, comp, nom }) {
         </p>
       </div>
 
-      <div className={`${TARJETA} flex items-center gap-3.5 p-[18px]`}>
-        <svg width="78" height="78" viewBox="0 0 84 84" role="img" aria-label={`Participación ${a.pct} %`} className="shrink-0">
+      <div className={`${CIFRA} flex items-center gap-3`}>
+        <svg width="60" height="60" viewBox="0 0 84 84" role="img" aria-label={`Participación ${a.pct} %`} className="shrink-0">
           <circle cx="42" cy="42" r="34" fill="none" stroke={COLOR.pista} strokeWidth="10" />
           {a.pct > 0 ? (
             <circle
@@ -130,7 +141,7 @@ function Kpis({ r, cl, comp, nom }) {
         </svg>
         <div className="min-w-0">
           <p className="text-[13px] font-semibold text-slate-600">Participación</p>
-          <p className="mt-0.5 text-xl font-extrabold text-slate-900">
+          <p className="mt-0.5 text-[20px] font-extrabold leading-tight text-slate-900">
             {r.contestadas} de {r.invitados}
           </p>
           <p className="mt-0.5 text-[12.5px]" style={{ color: p.tono }}>
@@ -141,13 +152,13 @@ function Kpis({ r, cl, comp, nom }) {
 
       <Link
         href="/panel/clima/nom035"
-        className={`${TARJETA} flex min-h-11 flex-col gap-1.5 p-[18px] text-slate-900 hover:border-blue-300`}
+        className={`${CIFRA} flex flex-col gap-1 rounded-lg text-slate-900 hover:bg-slate-50`}
       >
         <span className="text-[13px] font-semibold text-slate-600">NOM-035 · riesgo psicosocial</span>
-        <span className={`text-2xl font-extrabold ${nom?.nivel ? NIVELES[nom.nivel].tinta : "text-slate-600"}`}>
+        <span className={`text-[20px] font-extrabold leading-tight ${nom?.nivel ? NIVELES[nom.nivel].tinta : "text-slate-600"}`}>
           {nom?.nivel ? NIVELES[nom.nivel].texto : nom ? "Sin datos" : "Pendiente"}
         </span>
-        <span className="text-[13px] font-semibold text-[#1D5CF5]">
+        <span className="text-[13px] font-semibold text-[#2563eb]">
           {nom?.nivel ? `${nom.dominiosAltos} dominio(s) en alto · ver plan →` : "Aplica el cuestionario oficial →"}
         </span>
       </Link>
@@ -176,9 +187,9 @@ function Dimensiones({ cl, comp }) {
   const prom = cl.favorabilidad?.favorable;
   const filas = filasDimensiones(cl, comp);
   return (
-    <section aria-labelledby="titulo-dimensiones" className={`${TARJETA} p-5`}>
+    <section aria-labelledby="titulo-dimensiones" className={SECCION}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="titulo-dimensiones" className="text-[17px] font-extrabold text-slate-900">
+        <h2 id="titulo-dimensiones" className={TITULO}>
           Dimensiones
         </h2>
         <Leyenda />
@@ -188,8 +199,8 @@ function Dimensiones({ cl, comp }) {
           {filas.map((d) => (
             <li key={d.clave} className="py-3">
               <div className="flex items-baseline justify-between gap-2">
-                <span className="min-w-0 font-semibold text-slate-900">{d.nombre}</span>
-                <b className="shrink-0 text-slate-900">{d.favorable === null ? "—" : `${d.favorable} %`}</b>
+                <span className="min-w-0 text-[13px] font-semibold text-slate-900">{d.nombre}</span>
+                <b className="shrink-0 text-[13px] text-slate-900">{d.favorable === null ? "—" : `${d.favorable} %`}</b>
               </div>
               <Barra alto="h-3" redondeo="rounded" className="mt-1.5" segmentos={segmentosFavorabilidad(d.favorabilidad)} etiqueta={`${d.nombre}: ${etiquetaFavorabilidad(d.favorabilidad)}`} />
               <div className="mt-1.5 flex flex-wrap justify-between gap-x-3 text-[12.5px] font-semibold">
@@ -206,10 +217,10 @@ function Dimensiones({ cl, comp }) {
       ) : null}
       {filas.length ? (
         <div className="mt-3.5 hidden overflow-x-auto sm:block">
-          <table className="w-full min-w-[640px] border-collapse text-sm">
+          <table className="w-full min-w-[640px] border-collapse text-[13px]">
             <caption className="sr-only">% favorable por dimensión, contra el promedio de la empresa y contra la medición anterior</caption>
             <thead>
-              <tr className="text-left text-xs text-slate-600">
+              <tr className="text-left text-[12.5px] text-slate-600">
                 <th scope="col" className="pb-2.5 pr-2 font-semibold">Dimensión</th>
                 <th scope="col" className="w-[34%] px-2 pb-2.5 font-semibold">Cómo respondieron</th>
                 <th scope="col" className="px-2 pb-2.5 text-right font-semibold">Favorable</th>
@@ -262,7 +273,7 @@ function Dimensiones({ cl, comp }) {
           </table>
         </div>
       ) : (
-        <p className="mt-2 text-sm text-slate-600">Esta encuesta no tiene dimensiones.</p>
+        <p className="mt-2 text-[13px] text-slate-600">Esta encuesta no tiene dimensiones.</p>
       )}
       <p className="mt-3 text-[12.5px] text-slate-600">
         {comp
@@ -276,14 +287,14 @@ function Dimensiones({ cl, comp }) {
 function Lectura({ lectura }) {
   if (!lectura) return null;
   return (
-    <section aria-label="Lectura de resultados" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-4">
-      <div className={`${TARJETA} p-[18px]`}>
-        <h2 className="text-[15px] font-extrabold text-slate-900">Lo más fuerte</h2>
-        <p className="mt-2 text-sm leading-relaxed text-slate-700">{lectura.texto.fuerte}</p>
+    <section aria-label="Lectura de resultados" className={`${SECCION} grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-x-8 gap-y-4`}>
+      <div className="min-w-0">
+        <h2 className={TITULO}>Lo más fuerte</h2>
+        <p className="mt-2 text-[13px] leading-relaxed text-slate-700">{lectura.texto.fuerte}</p>
       </div>
-      <div className={`${TARJETA} p-[18px]`}>
-        <h2 className="text-[15px] font-extrabold text-slate-900">Lo que pide atención</h2>
-        <p className="mt-2 text-sm leading-relaxed text-slate-700">{lectura.texto.atencion}</p>
+      <div className="min-w-0">
+        <h2 className={TITULO}>Lo que pide atención</h2>
+        <p className="mt-2 text-[13px] leading-relaxed text-slate-700">{lectura.texto.atencion}</p>
       </div>
     </section>
   );
@@ -295,9 +306,9 @@ function Preguntas({ preguntas }) {
   if (!lista.length) return null;
   const visibles = todas ? lista : lista.slice(0, PREGUNTAS_VISIBLES);
   return (
-    <section aria-labelledby="titulo-preguntas" className={`${TARJETA} p-5`}>
+    <section aria-labelledby="titulo-preguntas" className={SECCION}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="titulo-preguntas" className="text-[17px] font-extrabold text-slate-900">
+        <h2 id="titulo-preguntas" className={TITULO}>
           Pregunta por pregunta
         </h2>
         <span className="text-[12.5px] text-slate-600">de la más favorable a la menos</span>
@@ -305,13 +316,13 @@ function Preguntas({ preguntas }) {
       <ul id="lista-preguntas" className="mt-3 divide-y divide-slate-100">
         {visibles.map((q) => (
           <li key={q.clave} className="grid gap-x-3 gap-y-1.5 py-2.5 sm:grid-cols-[minmax(0,1fr)_200px_44px] sm:items-center">
-            <span className="min-w-0 text-sm text-slate-900">
+            <span className="min-w-0 text-[13px] text-slate-900">
               {q.dimensionNombre ? <b className="block text-[11.5px] font-bold uppercase tracking-wide text-slate-600">{q.dimensionNombre}</b> : null}
               {q.texto}
             </span>
             <span className="flex items-center gap-2 sm:contents">
               <Barra alto="h-3.5" redondeo="rounded" className="flex-1" segmentos={segmentosFavorabilidad(q.favorabilidad)} etiqueta={etiquetaFavorabilidad(q.favorabilidad)} />
-              <b className="w-11 text-right text-sm text-slate-900">{q.favorabilidad.favorable} %</b>
+              <b className="w-11 text-right text-[13px] text-slate-900">{q.favorabilidad.favorable} %</b>
             </span>
           </li>
         ))}
@@ -322,7 +333,7 @@ function Preguntas({ preguntas }) {
           aria-expanded={todas}
           aria-controls="lista-preguntas"
           onClick={() => setTodas((v) => !v)}
-          className="mt-2 min-h-11 rounded-xl px-2 text-sm font-semibold text-[#1D5CF5] hover:bg-blue-50"
+          className={`mt-2 ${ENLACE}`}
         >
           {todas ? "Ver menos" : `Ver las ${lista.length} preguntas`}
         </button>
@@ -337,21 +348,21 @@ function PorArea({ r, cl }) {
   if (!pg) return null;
   const quien = r.agruparPor === "jefe" ? "jefe directo" : "área";
   return (
-    <section aria-labelledby="titulo-area" className={`${TARJETA} p-5`}>
+    <section aria-labelledby="titulo-area" className={SECCION}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="titulo-area" className="text-[17px] font-extrabold text-slate-900">
+        <h2 id="titulo-area" className={TITULO}>
           Participación por {quien}
         </h2>
         {!mapa ? <span className="text-[12.5px] text-slate-600">el mapa de resultados por {quien} aparece con 2 grupos o más</span> : null}
       </div>
       {pg.sinDesglose ? (
-        <p data-sin-desglose className="mt-3 text-sm leading-relaxed text-slate-700">
+        <p data-sin-desglose className="mt-3 text-[13px] leading-relaxed text-slate-700">
           Contestaron <b className="text-slate-900">{pg.total?.contestadas ?? 0} de {pg.total?.invitados ?? 0}</b>. Esta encuesta guardó las
           respuestas sin {quien} (se lanzó con la regla anterior de mínimo 5 personas por {quien}), así que no se puede saber
           cuántos contestaron de cada una. La siguiente encuesta sí mostrará la participación por {quien}.
         </p>
       ) : null}
-      <ul className="mt-3.5 space-y-3 text-sm">
+      <ul className="mt-3.5 space-y-3 text-[13px]">
         {pg.grupos.map((g) => {
           const t = textoParticipacion(g.contestadas, g.invitados);
           return (
@@ -376,7 +387,7 @@ function PorArea({ r, cl }) {
       )}
       {mapa ? (
         <div className="mt-4 overflow-x-auto">
-          <table lang="es" className="w-full min-w-[600px] table-fixed border-separate border-spacing-1 text-sm">
+          <table lang="es" className="w-full min-w-[600px] table-fixed border-separate border-spacing-1 text-[13px]">
             <caption className="mb-1 text-left text-[13px] font-bold text-slate-700">% favorable por {quien} y dimensión</caption>
             <thead>
               <tr>
@@ -414,14 +425,14 @@ function Comentarios({ comentarios }) {
   const [todos, setTodos] = useState(false);
   const { total, grupos } = resumenComentarios(comentarios, 2);
   return (
-    <section aria-labelledby="titulo-comentarios" className={`${TARJETA} p-5`}>
+    <section aria-labelledby="titulo-comentarios" className={SECCION}>
       <div className="flex items-center justify-between gap-2">
-        <h2 id="titulo-comentarios" className="text-[17px] font-extrabold text-slate-900">
+        <h2 id="titulo-comentarios" className={TITULO}>
           Lo que dicen
         </h2>
         <span className="text-[12.5px] text-slate-600">{total === 1 ? "1 comentario" : `${total} comentarios`}</span>
       </div>
-      {!total ? <p className="mt-2 text-[13.5px] text-slate-600">Nadie dejó comentarios abiertos en esta medición.</p> : null}
+      {!total ? <p className="mt-2 text-[13px] text-slate-600">Nadie dejó comentarios abiertos en esta medición.</p> : null}
       <div id="lista-comentarios">
         {grupos.map((q) => (
           <div key={q.clave}>
@@ -429,7 +440,7 @@ function Comentarios({ comentarios }) {
             <ul className="space-y-1.5">
               {(todos ? q.respuestas : q.visibles).map((t, i) => (
                 <li key={i}>
-                  <blockquote className="break-words rounded-[10px] bg-[#F8FAFC] px-3 py-2.5 text-[13.5px] leading-normal text-slate-700">«{t}»</blockquote>
+                  <blockquote className="break-words border-l-2 border-slate-200 py-1 pl-3 text-[13px] leading-normal text-slate-700">«{t}»</blockquote>
                 </li>
               ))}
             </ul>
@@ -442,7 +453,7 @@ function Comentarios({ comentarios }) {
           aria-expanded={todos}
           aria-controls="lista-comentarios"
           onClick={() => setTodos((v) => !v)}
-          className="mt-2 min-h-11 rounded-xl px-2 text-sm font-semibold text-[#1D5CF5] hover:bg-blue-50"
+          className={`mt-2 ${ENLACE}`}
         >
           {todos ? "Ver menos" : `Ver los ${total} comentarios →`}
         </button>
@@ -455,8 +466,8 @@ function Comentarios({ comentarios }) {
 function Evolucion({ evolucion, cl, cierra }) {
   const l = lineaEvolucion(evolucion);
   return (
-    <section aria-labelledby="titulo-evolucion" className={`${TARJETA} p-5`}>
-      <h2 id="titulo-evolucion" className="text-[17px] font-extrabold text-slate-900">
+    <section aria-labelledby="titulo-evolucion" className={SECCION}>
+      <h2 id="titulo-evolucion" className={TITULO}>
         Evolución
       </h2>
       {l ? (
@@ -483,7 +494,7 @@ function Evolucion({ evolucion, cl, cierra }) {
           ))}
         </svg>
       ) : (
-        <p className="mt-2 text-[13.5px] text-slate-600">
+        <p className="mt-2 text-[13px] text-slate-600">
           Primera medición{cl.favorabilidad ? `: ${cl.favorabilidad.favorable} % favorable` : ""}. Con la siguiente verás la línea y qué
           subió o bajó.{sugerenciaSiguiente(cierra) ? ` Sugerencia: repetirla en ${sugerenciaSiguiente(cierra)}.` : ""}
         </p>
@@ -498,26 +509,37 @@ function Abiertas({ abiertas }) {
     <Tarjeta
       titulo="Encuestas abiertas"
       accion={
-        <Link href="/panel/clima/encuestas" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand">
+        <Link href="/panel/clima/encuestas" className={ENLACE}>
           Ver todas →
         </Link>
       }
     >
-      <ul className="divide-y divide-slate-100">
-        {abiertas.map((c) => {
-          const pct = c.invitados ? Math.round((c.contestadas / c.invitados) * 100) : 0;
-          return (
-            <li key={c.id} className="flex flex-wrap items-center gap-3 py-2">
-              <span className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-800">{c.nombre}</span>
-              <ChipEstado estado={c.estado} />
-              <span className="text-[13px] text-slate-600">
-                {c.contestadas} de {c.invitados} · {pct} % · cierra {fechaCorta(c.cierra_el)}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-      <p className="mt-2 text-xs text-slate-600">
+      <div className={`${DESPLAZA_TABLA} rounded-xl border border-slate-200`}>
+        <table className="w-full min-w-[560px]">
+          <thead>
+            <tr className={FILA_ENCABEZADO}>
+              <th scope="col" className={TH_NOMBRE}>Encuesta</th>
+              <th scope="col" className={TH}>Estado</th>
+              <th scope="col" className={TH}>Contestaron</th>
+              <th scope="col" className={TH}>Cierra</th>
+            </tr>
+          </thead>
+          <tbody>
+            {abiertas.map((c) => {
+              const pct = c.invitados ? Math.round((c.contestadas / c.invitados) * 100) : 0;
+              return (
+                <tr key={c.id} className={FILA}>
+                  <td className={CELDA_NOMBRE}>{c.nombre}</td>
+                  <td><ChipEstado estado={c.estado} /></td>
+                  <td>{c.contestadas} de {c.invitados} · {pct} %</td>
+                  <td>{fechaCorta(c.cierra_el)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-[12.5px] text-slate-600">
         Mientras está abierta solo ves la participación: los resultados aparecen al cerrar, para proteger el anonimato.
       </p>
     </Tarjeta>
@@ -543,7 +565,7 @@ export default function Tablero({ idEmpresa, extra = null }) {
           titulo="Aún no hay resultados de clima"
           texto="Lanza una encuesta con una plantilla profesional. Los resultados aparecen al cerrarla, aunque conteste una sola persona."
         >
-          <Link href="/panel/clima/encuestas" className="inline-flex min-h-11 items-center rounded-xl bg-brand px-4 text-sm font-semibold text-white">
+          <Link href="/panel/clima/encuestas" className="inline-flex h-9 items-center rounded-xl bg-brand px-3.5 text-[13px] font-semibold text-white">
             Nueva encuesta
           </Link>
         </Vacio>
@@ -561,11 +583,11 @@ export default function Tablero({ idEmpresa, extra = null }) {
   };
 
   return (
-    <div data-dashboard-clima className="flex flex-col gap-4">
+    <div data-dashboard-clima className="flex flex-col gap-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-2xl font-extrabold text-slate-900">Clima organizacional</h2>
-          <p className="mt-1 text-sm text-slate-600">
+          <h2 className={TITULO}>Clima organizacional</h2>
+          <p className="mt-1 text-[13px] text-slate-600">
             «{r.campania.nombre}» · cerró el {fechaCorta(r.campania.cierra_el)} · respuestas anónimas
             {data.anterior ? ` · comparado con «${data.anterior.nombre}»` : ""}
           </p>
@@ -576,7 +598,7 @@ export default function Tablero({ idEmpresa, extra = null }) {
               Medición
               <select
                 aria-label="Medición"
-                className="h-11 max-w-[60vw] rounded-xl border border-slate-300 bg-white px-2.5 text-sm text-slate-900"
+                className="h-9 max-w-[60vw] rounded-xl border border-slate-200 bg-white px-2.5 text-[13px] font-semibold text-slate-700"
                 value={r.campania.id}
                 onChange={(e) => setCampania(Number(e.target.value))}
               >
@@ -588,10 +610,10 @@ export default function Tablero({ idEmpresa, extra = null }) {
               </select>
             </label>
           ) : null}
-          <Boton className="min-h-11" onClick={bajar} disabled={!r.disponibles || bajando}>
+          <Boton onClick={bajar} disabled={!r.disponibles || bajando}>
             <Download className="size-[18px]" aria-hidden="true" /> {bajando ? "Preparando…" : "Descargar informe PDF"}
           </Boton>
-          <Link href="/panel/clima/encuestas" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-brand px-4 text-sm font-semibold text-white">
+          <Link href="/panel/clima/encuestas" className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-brand px-3.5 text-[13px] font-semibold text-white">
             <Plus className="size-4" aria-hidden="true" /> Nueva encuesta
           </Link>
         </div>
@@ -603,14 +625,14 @@ export default function Tablero({ idEmpresa, extra = null }) {
         <>
           <AvisoConfianza clima={cl} />
           <Kpis r={r} cl={cl} comp={comp} nom={nom} />
-          <div className="flex flex-wrap items-start gap-4">
-            <div className="flex min-w-0 flex-[999_1_680px] flex-col gap-4">
+          <div className="flex flex-col gap-5">
+            <div className="flex min-w-0 flex-col gap-5">
               <Dimensiones cl={cl} comp={comp} />
               <Lectura lectura={cl.lectura} />
               <Preguntas preguntas={cl.preguntas} />
               <PorArea r={r} cl={cl} />
             </div>
-            <aside aria-label="Plan, comentarios y evolución" className="flex min-w-0 flex-[1_1_360px] flex-col gap-4">
+            <aside aria-label="Plan, comentarios y evolución" className="flex min-w-0 flex-col gap-5">
               <PlanAccion
                 idEmpresa={idEmpresa}
                 idCampania={r.campania.id}

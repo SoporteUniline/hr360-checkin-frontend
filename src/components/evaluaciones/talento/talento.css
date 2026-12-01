@@ -12,13 +12,10 @@
   font-size: 13px;
 }
 .tl button,
-.tl .ev-input,
+.tl input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
 .tl select,
 .tl a[role="button"] {
   min-height: 44px;
-}
-.tl .ev-input {
-  font-size: 14px;
 }
 .tl-toolbar {
   display: flex;
@@ -280,17 +277,8 @@
     flex: 1 1 100%;
   }
 }
-/* Piezas compartidas de evaluaciones (insignias, descripciones, pestañas, tablas, barras) dentro de las vistas de
-   talento: mínimo 13 px, también en móvil. No cambia las demás vistas del módulo. */
-.ev-module .tl :is(.ev-badge, .ev-heading p, .ev-panel-head p, .ev-empty p, .ev-segments button, .ev-progress-wrap,
-  .ev-progress-wrap > div, .ev-progress-wrap span, .ev-table th, .ev-table td, .ev-actions > button, .ev-actions > a,
-  .ev-pagination, small) {
-  font-size: 13px;
-}
-.ev-module .tl .ev-progress-wrap > div:first-child:not(.ev-progress) {
-  font-size: 13px;
-}
-/* Etiquetas de cada dato en la tabla convertida a tarjetas (móvil): pseudo-elemento, no entra en :is(). */
-.ev-module .tl .ev-table td::before {
+/* (01/12/2026, homologación) Las piezas del módulo ya son las del estándar (etiquetas de 12 px, encabezados de tabla de
+   12.5 px); dentro de talento se mantienen en 13 px como pide docs/evaluaciones/talento.md. */
+.ev-module .tl :is([data-ev-etiqueta], th, small) {
   font-size: 13px;
 }

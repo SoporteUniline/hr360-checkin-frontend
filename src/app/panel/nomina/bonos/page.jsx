@@ -1,19 +1,26 @@
 "use client";
 
 // Nómina → Bonos y descuentos: catálogo y a quién se le aplica cada uno. Clic en el renglón → su detalle.
-import { useState } from "react";
+// (01/12/2026, homologación: docs/estandar-listas.md) Las 4 tarjetas de números pasaron a una ResumenFranja (Bonos /
+// Descuentos / Inactivos filtran; «Para todos» y «Condicionados» van en la leyenda), los sugeridos a una fila sin
+// tarjeta y la tabla es la del estándar con la BarraTabla arriba y «Ver» en la columna de acciones.
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import useSWR from "swr";
 import { Plus } from "lucide-react";
 import axios from "@/lib/axios";
-import { Button } from "@/components/ui/button";
-import { Chip, Kpi, SelectorEmpresa, useEmpresaNomina } from "@/components/nomina/comun";
-import { ModuloNomina, Tabla, FilaEnlace, CeldaEnlace, celda, Cargando, ErrorCarga, Vacio } from "@/components/nomina/ModuloNomina";
+import ResumenFranja from "@/components/tabla/estandar/ResumenFranja";
+import BarraTabla from "@/components/tabla/estandar/BarraTabla";
+import { BotonTexto } from "@/components/tabla/estandar/Acciones";
+import { FILA_FILTROS } from "@/components/tabla/estandar/estilos";
+import { Chip, SelectorEmpresa, useEmpresaNomina } from "@/components/nomina/comun";
+import { ModuloNomina, Tabla, FilaEnlace, CeldaEnlace, CeldaAcciones, Cargando, ErrorCarga, Vacio, usePaginacion } from "@/components/nomina/ModuloNomina";
 import FormConcepto, { CONDICION, FORMA, VACIO } from "@/components/nomina/FormConcepto";
 import { dinero } from "@/lib/nomina/nomina.mjs";
 import { textoSatConcepto } from "@/lib/nomina/formal.mjs";
 
 const get = (url) => axios.get(url).then((r) => r.data);
+const FILTRA = { bono: (c) => c.activo && c.tipo !== "descuento", descuento: (c) => c.activo && c.tipo === "descuento", inactivo: (c) => !c.activo };
 const SUGERIDOS = [
   { nombre: "Bono de puntualidad", tipo: "percepcion", forma: "condicionado", condicion: "sin_retardos" },
   { nombre: "Bono de asistencia", tipo: "percepcion", forma: "condicionado", condicion: "sin_faltas" },
@@ -26,41 +33,55 @@ export default function BonosNomina() {
   const empresa = useEmpresaNomina();
   const { data, error, isLoading, mutate } = useSWR(empresa.idEmpresa ? `/checador/nomina/conceptos?empresa=${empresa.idEmpresa}` : null, get);
   const [form, setForm] = useState(null);
-  const conceptos = data?.conceptos ?? [];
+  const conceptos = useMemo(() => data?.conceptos ?? [], [data]);
+  // Filtro desde la franja: bonos activos, descuentos activos o inactivos.
+  const [filtro, setFiltro] = useState("");
+  const lista = useMemo(() => (filtro ? conceptos.filter(FILTRA[filtro]) : conceptos), [conceptos, filtro]);
+  const pag = usePaginacion(lista);
   const faltantes = SUGERIDOS.filter((s) => !conceptos.some((c) => c.nombre.toLowerCase() === s.nombre.toLowerCase()));
   const quien = (c) => (Number(c.para_todos) ? "Todos" : Number(c.asignados) ? `${c.asignados} ${Number(c.asignados) === 1 ? "persona" : "personas"}` : "Nadie aún");
 
   return (
-    <ModuloNomina acciones={<><SelectorEmpresa {...empresa} /><Button onClick={() => setForm({ ...VACIO })} disabled={!empresa.idEmpresa}><Plus className="size-4" /> Nuevo bono o descuento</Button></>}>
+    <ModuloNomina acciones={<><SelectorEmpresa {...empresa} /><BotonTexto variante="primario" Icono={Plus} onClick={() => setForm({ ...VACIO })} disabled={!empresa.idEmpresa}>Nuevo bono o descuento</BotonTexto></>}>
       {error ? <ErrorCarga error={error} texto="No se pudo cargar el catálogo." /> : isLoading || !empresa.idEmpresa ? <Cargando /> : (
         <>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <Kpi titulo="Bonos activos" valor={conceptos.filter((c) => c.activo && c.tipo !== "descuento").length} />
-            <Kpi titulo="Descuentos activos" valor={conceptos.filter((c) => c.activo && c.tipo === "descuento").length} />
-            <Kpi titulo="Para todos" valor={conceptos.filter((c) => c.activo && Number(c.para_todos)).length} />
-            <Kpi titulo="Condicionados a asistencia" valor={conceptos.filter((c) => c.activo && c.forma === "condicionado").length} />
-          </div>
+          <ResumenFranja cifra={conceptos.length} etiqueta={<>Bonos y<br />descuentos</>}
+            segmentos={[
+              ...[["bono", "Bonos activos", "#16a34a"], ["descuento", "Descuentos activos", "#ef4444"], ["inactivo", "Inactivos", "#94a3b8"]].map(([id, label, color]) => ({
+                id, label, color, n: conceptos.filter(FILTRA[id]).length, activo: filtro === id, onClick: () => setFiltro(filtro === id ? "" : id),
+              })),
+              { id: "todos", label: "Para todos", color: "#2563eb", enBarra: false, n: conceptos.filter((c) => c.activo && Number(c.para_todos)).length },
+              { id: "condicionado", label: "Condicionados a asistencia", color: "#f59e0b", enBarra: false, n: conceptos.filter((c) => c.activo && c.forma === "condicionado").length },
+            ]}>
+            <button type="button" onClick={() => setFiltro("")} aria-pressed={!filtro} data-franja-todos
+              className={`inline-flex items-center gap-1.5 rounded-md px-1 text-xs font-semibold transition-colors ${!filtro ? "text-brand shadow-[0_1.5px_0_0_#2563eb]" : "text-gray-600 hover:text-gray-900"}`}>
+              Todos <b className="font-bold tabular-nums text-gray-900">{conceptos.length}</b>
+            </button>
+          </ResumenFranja>
           {faltantes.length ? (
-            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-blue-100 bg-blue-50/60 p-3 text-sm">
-              <span className="font-semibold text-[#080d36]">Sugeridos:</span>
-              {faltantes.map((s) => <Button key={s.nombre} size="sm" variant="outline" onClick={() => setForm({ ...VACIO, ...s })}>+ {s.nombre}</Button>)}
+            <div className={FILA_FILTROS} data-sugeridos>
+              <span className="text-[13px] font-semibold text-slate-600">Sugeridos:</span>
+              {faltantes.map((s) => <BotonTexto key={s.nombre} Icono={Plus} onClick={() => setForm({ ...VACIO, ...s })}>{s.nombre}</BotonTexto>)}
             </div>
           ) : null}
           {conceptos.length === 0 ? (
             <Vacio titulo="Aún no hay bonos ni descuentos." texto="Crea los de tu empresa (puntualidad, asistencia, despensa…) y asígnalos a quien corresponda o a todos." />
           ) : (
-            <Tabla minimo={data?.sat?.disponible ? 900 : 720} columnas={[{ titulo: "Concepto" }, { titulo: "Tipo" }, { titulo: "Cómo se aplica" }, { titulo: "Valor" }, ...(data?.sat?.disponible ? [{ titulo: "Clave SAT" }] : []), { titulo: "Quién lo tiene" }, { titulo: "Estado" }]}>
-              {conceptos.map((c) => {
+            <Tabla etiqueta="Bonos y descuentos" acciones minimo={data?.sat?.disponible ? 980 : 800} vacio={lista.length ? null : "No hay bonos ni descuentos con este filtro."}
+              barra={<BarraTabla page={pag.page} limit={pag.limit} total={pag.total} onPageChange={pag.onPageChange} onLimitChange={pag.onLimitChange} />}
+              columnas={[{ titulo: "Concepto" }, { titulo: "Tipo" }, { titulo: "Cómo se aplica" }, { titulo: "Valor" }, ...(data?.sat?.disponible ? [{ titulo: "Clave SAT" }] : []), { titulo: "Quién lo tiene" }, { titulo: "Estado" }]}>
+              {pag.visibles.map((c) => {
                 const href = `/panel/nomina/bonos/${c.id}`;
                 return (
                   <FilaEnlace key={c.id} href={href} etiqueta={c.nombre}>
                     <CeldaEnlace href={href}>{c.nombre}</CeldaEnlace>
-                    <td className={celda}>{c.tipo === "descuento" ? <Chip tono="rojo">Descuento</Chip> : <Chip tono="verde">Bono</Chip>}</td>
-                    <td className={celda}>{FORMA[c.forma]}{c.forma === "condicionado" ? ` (${CONDICION[c.condicion]})` : ""}</td>
-                    <td className={celda}>{dinero(c.valor)}</td>
-                    {data?.sat?.disponible ? <td className={celda} data-clave-sat={c.id}>{textoSatConcepto(c, data.sat)}</td> : null}
-                    <td className={celda}>{Number(c.para_todos) ? <Chip tono="azul">Todos</Chip> : quien(c)}</td>
-                    <td className={celda}>{c.activo ? <Chip tono="verde">Activo</Chip> : <Chip>Inactivo</Chip>}</td>
+                    <td>{c.tipo === "descuento" ? <Chip tono="rojo">Descuento</Chip> : <Chip tono="verde">Bono</Chip>}</td>
+                    <td>{FORMA[c.forma]}{c.forma === "condicionado" ? ` (${CONDICION[c.condicion]})` : ""}</td>
+                    <td>{dinero(c.valor)}</td>
+                    {data?.sat?.disponible ? <td data-clave-sat={c.id}>{textoSatConcepto(c, data.sat)}</td> : null}
+                    <td>{Number(c.para_todos) ? <Chip tono="azul">Todos</Chip> : quien(c)}</td>
+                    <td>{c.activo ? <Chip tono="verde">Activo</Chip> : <Chip>Inactivo</Chip>}</td>
+                    <CeldaAcciones acciones={[{ accion: "ver", etiqueta: "Ver bono o descuento", href }]} />
                   </FilaEnlace>
                 );
               })}

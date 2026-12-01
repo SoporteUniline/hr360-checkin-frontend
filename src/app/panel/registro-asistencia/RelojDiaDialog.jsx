@@ -33,6 +33,7 @@ import PermisoDelDia from "./PermisoDelDia";
 import CeldaEstadoDia from "./CeldaEstadoDia";
 import useTiposPermisoData from "@/hooks/useTiposPermisoData";
 import { avisosRespuesta } from "@/lib/actasEstatus.mjs";
+import { ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
 
 const CAMPO = "h-9 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 text-[13.5px] text-slate-900 "
   + "focus:outline-none focus:ring-2 focus:ring-blue-500/30 disabled:bg-slate-50 disabled:text-slate-400 max-sm:h-11 max-sm:text-base";
@@ -156,7 +157,7 @@ function Renglon({ r, n, error, motivos, autorizadores, nocturno, horario, h, on
           <div className="w-[260px] min-w-0 max-sm:w-full">
             <SelectConIconos aria="Quién autoriza" valor={autorizaValor(r)} onCambio={(v) => onCambio(conAutoriza(v))}
               error={!autorizaValor(r)} vacio="Elige quién autoriza…"
-              opciones={[...autorizadores.map((a) => ({ valor: String(a.id), texto: a.nombre, ...ICONO_AUTORIZA.persona })),
+              opciones={[...ordenarEmpleados(autorizadores, (a) => a.nombre).map((a) => ({ valor: String(a.id), texto: a.nombre, ...ICONO_AUTORIZA.persona })),
                 { valor: "no", texto: "No se autoriza", ...ICONO_AUTORIZA.no }]} />
           </div>
           <span className="text-[12px] text-slate-500">Dobles o triples: lo decide la ley por semana.</span>

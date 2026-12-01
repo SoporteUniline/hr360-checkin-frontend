@@ -2,10 +2,19 @@
 // «Seguridad: dispositivos y Face ID» (25/11/2026): las passkeys de la cuenta (renombrar, quitar, activar aquí) y las
 // sesiones abiertas (cerrar una o todas). La misma pantalla para RH/dueño (/panel/seguridad, /dashboard/seguridad) y
 // para el empleado (/empleado/panel/seguridad). Ver docs/passkeys-sesiones.md.
+// (01/12/2026, homologación: docs/homologacion.md) Secciones planas a todo el ancho (SeccionFicha, 13 px) en lugar de
+// tarjetas; las passkeys y las sesiones en tablas del estándar con «Renombrar», «Quitar» y «Cerrar sesión» en la columna
+// de acciones (AccionesFila); los avisos en AvisoFicha y los botones con texto de 36 px (BotonTexto). Las ventanas de
+// confirmación se quedan. Mismas llamadas y la misma lógica (también en /empleado/panel/seguridad).
 import { useCallback, useEffect, useState } from "react";
 import { useSnackbar } from "notistack";
-import { LogOut, MonitorSmartphone, Pencil, ShieldCheck, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Loader2, LogOut, ShieldCheck } from "lucide-react";
+import { AvisoFicha, SeccionFicha } from "@/components/ficha/estandar/Ficha";
+import { AccionesFila, BotonTexto } from "@/components/tabla/estandar/Acciones";
+import {
+  CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA, FILA_ENCABEZADO, TARJETA_TABLA, TH, TH_ACCIONES, TH_NOMBRE, etiqueta,
+} from "@/components/tabla/estandar/estilos";
+import { CLASE_CONTROL } from "@/components/formulario";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
   AlertDialogHeader, AlertDialogTitle,
@@ -18,7 +27,25 @@ import { fechaCorta, marcarActivada, marcarQuitada, mensajeFalla, nombreMetodo, 
 import usePlataforma, { passkeysBloqueadasEnApp } from "./usePlataforma";
 import { IconoMetodo } from "./OfertaPasskey";
 
-const tarjeta = "rounded-2xl border border-slate-200 bg-white p-4 sm:p-5";
+// Tabla del estándar: primera columna fija y las acciones a la derecha.
+function Tabla({ etiqueta: nombre, columnas, children }) {
+  return (
+    <div className={TARJETA_TABLA} role="region" aria-label={nombre}>
+      <div className={DESPLAZA_TABLA}>
+        <table className="w-full min-w-[560px] border-collapse">
+          <thead>
+            <tr className={FILA_ENCABEZADO}>
+              {columnas.map((c, i) => <th key={c} scope="col" className={i === 0 ? TH_NOMBRE : TH}>{c}</th>)}
+              <th scope="col" className={TH_ACCIONES}><span className="sr-only">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>{children}</tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+const NOTA = "m-0 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-[13px] text-slate-700";
 const almacenLocal = () => {
   try { return window.localStorage; } catch { return null; }
 };
@@ -52,35 +79,32 @@ function FilaPasskey({ p, plataforma, onRenombrar, onQuitar }) {
     if (ok) setEditando(false);
   };
   return (
-    <li className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center">
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-brand max-sm:hidden"><IconoMetodo plataforma={plataforma} /></span>
-      {editando ? (
-        <form onSubmit={guardar} className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row">
-          <label className="sr-only" htmlFor={`nombre-passkey-${p.id}`}>Nombre del dispositivo</label>
-          <input id={`nombre-passkey-${p.id}`} value={nombre} maxLength={80} autoFocus onChange={(e) => setNombre(e.target.value)}
-            className="min-h-11 min-w-0 flex-1 rounded-xl border border-slate-300 px-3 text-base sm:text-sm" />
-          <div className="flex gap-2">
-            <Button type="submit" loading={guardando} className="min-h-11 flex-1 rounded-xl bg-brand text-white sm:flex-none">Guardar</Button>
-            <Button type="button" variant="ghost" onClick={() => { setNombre(p.nombre); setEditando(false); }} className="min-h-11 flex-1 rounded-xl sm:flex-none">Cancelar</Button>
-          </div>
-        </form>
-      ) : (
-        <>
-          <div className="min-w-0 flex-1">
-            <p className="break-words font-semibold text-[#080d36]">{p.nombre}</p>
-            <p className="text-[13px] text-slate-500">Agregado: {fechaCorta(p.creado_en)} · Último uso: {fechaCorta(p.ultimo_uso_en)}</p>
-          </div>
-          <div className="flex gap-2">
-            <Button type="button" variant="outline" onClick={() => setEditando(true)} className="min-h-11 flex-1 rounded-xl sm:flex-none" aria-label={`Renombrar ${p.nombre}`}>
-              <Pencil className="size-4" aria-hidden="true" />Renombrar
-            </Button>
-            <Button type="button" variant="outline" onClick={() => onQuitar(p)} className="min-h-11 flex-1 rounded-xl border-red-200 text-red-700 hover:bg-red-50 sm:flex-none" aria-label={`Quitar ${p.nombre}`}>
-              <Trash2 className="size-4" aria-hidden="true" />Quitar
-            </Button>
-          </div>
-        </>
-      )}
-    </li>
+    <tr className={FILA} data-passkey={p.id}>
+      <td className={CELDA_NOMBRE}>
+        {editando ? (
+          <form onSubmit={guardar} className="flex items-center gap-2">
+            <label className="sr-only" htmlFor={`nombre-passkey-${p.id}`}>Nombre del dispositivo</label>
+            <input id={`nombre-passkey-${p.id}`} value={nombre} maxLength={80} autoFocus onChange={(e) => setNombre(e.target.value)}
+              className={`${CLASE_CONTROL} w-56 font-normal`} />
+            <BotonTexto type="submit" variante="primario" disabled={guardando} Icono={guardando ? Loader2 : false} className={guardando ? "[&_svg]:animate-spin" : ""}>Guardar</BotonTexto>
+            <BotonTexto onClick={() => { setNombre(p.nombre); setEditando(false); }}>Cancelar</BotonTexto>
+          </form>
+        ) : (
+          <span className="inline-flex items-center gap-2">
+            <IconoMetodo plataforma={plataforma} className="size-4 shrink-0 text-[#2563eb]" />
+            <span className="max-w-[260px] truncate" title={p.nombre}>{p.nombre}</span>
+          </span>
+        )}
+      </td>
+      <td>{fechaCorta(p.creado_en)}</td>
+      <td>{fechaCorta(p.ultimo_uso_en)}</td>
+      <td className={CELDA_ACCIONES}>
+        <AccionesFila acciones={[
+          { accion: "editar", etiqueta: `Renombrar ${p.nombre}`, onClick: () => setEditando(true), disabled: editando },
+          { accion: "eliminar", etiqueta: `Quitar ${p.nombre}`, onClick: () => onQuitar(p) },
+        ]} />
+      </td>
+    </tr>
   );
 }
 
@@ -178,83 +202,74 @@ export default function SeguridadDispositivos({ encabezado = null }) {
   };
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-5">
+    <div className="w-full space-y-5 text-[13px] text-slate-700" data-vista="seguridad-dispositivos">
       {encabezado}
       {errorCarga ? (
-        <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">
-          No pudimos consultar toda la información. <button type="button" onClick={() => cargar()} className="min-h-11 font-semibold text-blue-700">Reintentar</button>
-        </div>
+        <AvisoFicha accion={{ texto: "Reintentar", onClick: () => cargar() }}>No pudimos consultar toda la información.</AvisoFicha>
       ) : null}
 
-      <section className={tarjeta} aria-labelledby="titulo-passkeys">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-          <div className="min-w-0 flex-1">
-            <h2 id="titulo-passkeys" className="text-base font-bold text-[#080d36]">Face ID, huella y passkeys</h2>
-            <p className="mt-1 text-sm text-slate-600">Entra sin contraseña desde los dispositivos que actives. Tu cara o tu huella nunca salen de tu teléfono: ADAMIA solo guarda una llave pública.</p>
-          </div>
-          {!aviso && !enAppSinPasskeys ? (
-            <Button type="button" onClick={activar} loading={activando} startIcon={<IconoMetodo plataforma={plataforma} />} className="min-h-11 shrink-0 rounded-xl bg-brand px-4 text-white">
-              Activar en este dispositivo
-            </Button>
+      <SeccionFicha primera id="seccion-passkeys" aria-labelledby="titulo-passkeys" titulo={<span id="titulo-passkeys">Face ID, huella y passkeys</span>}
+        subtitulo="Entra sin contraseña desde los dispositivos que actives. Tu cara o tu huella nunca salen de tu teléfono: ADAMIA solo guarda una llave pública."
+        acciones={!aviso && !enAppSinPasskeys ? (
+          <BotonTexto variante="primario" onClick={activar} disabled={activando} Icono={activando ? Loader2 : false} className={activando ? "[&_svg]:animate-spin" : ""}>
+            {activando ? null : <IconoMetodo plataforma={plataforma} className="size-4" />}
+            Activar en este dispositivo
+          </BotonTexto>
+        ) : null}>
+        <div className="grid gap-3">
+          {enAppSinPasskeys && !aviso ? (
+            <p role="status" data-passkeys-app className={NOTA}>
+              En la app de ADAMIA llega en la próxima versión. Mientras, actívalo desde el navegador de tu celular o de tu computadora en adamia.com.mx.
+            </p>
           ) : null}
-        </div>
-        {enAppSinPasskeys && !aviso ? (
-          <p role="status" data-passkeys-app className="mt-3 rounded-xl bg-slate-100 p-3 text-sm text-slate-700">
-            En la app de ADAMIA llega en la próxima versión. Mientras, actívalo desde el navegador de tu celular o de tu computadora en adamia.com.mx.
-          </p>
-        ) : null}
-        {errorActivar ? <p role="alert" className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{errorActivar}</p> : null}
-        {aviso ? <p role="status" className="mt-3 rounded-xl bg-slate-100 p-3 text-sm text-slate-600">{aviso}</p> : null}
-        <div className="mt-4">
+          {errorActivar ? <AvisoFicha>{errorActivar}</AvisoFicha> : null}
+          {aviso ? <p role="status" className={NOTA}>{aviso}</p> : null}
           {passkeys === null ? (
-            <p role="status" className="text-sm text-slate-500">Consultando…</p>
+            <p role="status" className="m-0 text-slate-500">Consultando…</p>
           ) : passkeys.length === 0 ? (
-            !aviso ? <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600">Aún no activas {metodo === "passkey" ? "Face ID, huella ni passkeys" : metodo} en ningún dispositivo.</p> : null
+            !aviso ? <p className={NOTA}>Aún no activas {metodo === "passkey" ? "Face ID, huella ni passkeys" : metodo} en ningún dispositivo.</p> : null
           ) : (
-            <ul className="divide-y divide-slate-100">
+            <Tabla etiqueta="Dispositivos con Face ID, huella o passkey" columnas={["Dispositivo", "Agregado", "Último uso"]}>
               {passkeys.map((p) => (
                 <FilaPasskey key={p.id} p={p} plataforma={plataforma} onRenombrar={renombrar}
                   onQuitar={(x) => setConfirmar({ tipo: "passkey", x })} />
               ))}
-            </ul>
+            </Tabla>
           )}
         </div>
-      </section>
+      </SeccionFicha>
 
-      <section className={tarjeta} aria-labelledby="titulo-sesiones">
-        <h2 id="titulo-sesiones" className="text-base font-bold text-[#080d36]">Sesiones abiertas</h2>
-        <p className="mt-1 text-sm text-slate-600">Dispositivos donde tu cuenta está abierta. Si no reconoces alguno, ciérralo y cambia tu contraseña.</p>
-        <div className="mt-4">
-          {sesiones === null ? (
-            <p role="status" className="text-sm text-slate-500">Consultando…</p>
-          ) : sesiones.length === 0 ? (
-            <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600">No hay otras sesiones registradas. Las sesiones se registran desde que entras de nuevo.</p>
-          ) : (
-            <ul className="divide-y divide-slate-100">
-              {sesiones.map((s) => (
-                <li key={s.id} className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center">
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600 max-sm:hidden"><MonitorSmartphone className="size-5" aria-hidden="true" /></span>
-                  <div className="min-w-0 flex-1">
-                    <p className="flex flex-wrap items-center gap-2 font-semibold text-[#080d36]">
-                      <span className="break-words">{s.dispositivo || "Dispositivo"}</span>
-                      {s.actual ? <span className="rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-semibold text-green-800">Este dispositivo</span> : null}
-                    </p>
-                    <p className="text-[13px] text-slate-500">
-                      {s.via === "passkey" ? `Entró con ${metodo === "passkey" ? "passkey" : metodo}` : "Entró con contraseña"} · Último uso: {fechaCorta(s.ultimo_uso_en)}
-                    </p>
-                  </div>
-                  <Button type="button" variant="outline" onClick={() => (s.actual ? cerrarUna(s) : setConfirmar({ tipo: "sesion", x: s }))} className="min-h-11 rounded-xl">
-                    <LogOut className="size-4" aria-hidden="true" />{s.actual ? "Cerrar sesión" : "Cerrar"}
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        <Button type="button" variant="outline" onClick={() => setConfirmar({ tipo: "todas" })} className="mt-4 min-h-11 w-full rounded-xl border-red-200 text-red-700 hover:bg-red-50 sm:w-auto">
-          <ShieldCheck className="size-4" aria-hidden="true" />Cerrar sesión en todos mis dispositivos
-        </Button>
-      </section>
+      <SeccionFicha id="seccion-sesiones" titulo={<span id="titulo-sesiones">Sesiones abiertas</span>}
+        subtitulo="Dispositivos donde tu cuenta está abierta. Si no reconoces alguno, ciérralo y cambia tu contraseña."
+        acciones={<BotonTexto variante="peligro" Icono={ShieldCheck} onClick={() => setConfirmar({ tipo: "todas" })}>Cerrar sesión en todos mis dispositivos</BotonTexto>}>
+        {sesiones === null ? (
+          <p role="status" className="m-0 text-slate-500">Consultando…</p>
+        ) : sesiones.length === 0 ? (
+          <p className={NOTA}>No hay otras sesiones registradas. Las sesiones se registran desde que entras de nuevo.</p>
+        ) : (
+          <Tabla etiqueta="Sesiones abiertas" columnas={["Dispositivo", "Cómo entró", "Último uso"]}>
+            {sesiones.map((s) => (
+              <tr key={s.id} className={FILA} data-sesion={s.id}>
+                <td className={CELDA_NOMBRE}>
+                  <span className="inline-flex items-center gap-2">
+                    <span className="max-w-[260px] truncate" title={s.dispositivo || "Dispositivo"}>{s.dispositivo || "Dispositivo"}</span>
+                    {s.actual ? <span className={etiqueta("exito")}>Este dispositivo</span> : null}
+                  </span>
+                </td>
+                <td>{s.via === "passkey" ? `Entró con ${metodo === "passkey" ? "passkey" : metodo}` : "Entró con contraseña"}</td>
+                <td>{fechaCorta(s.ultimo_uso_en)}</td>
+                <td className={CELDA_ACCIONES}>
+                  <AccionesFila acciones={[{
+                    accion: "cerrar", Icono: LogOut, tono: s.actual ? "azul" : "rojo",
+                    etiqueta: s.actual ? "Cerrar sesión" : `Cerrar sesión en ${s.dispositivo || "ese dispositivo"}`,
+                    onClick: () => (s.actual ? cerrarUna(s) : setConfirmar({ tipo: "sesion", x: s })),
+                  }]} />
+                </td>
+              </tr>
+            ))}
+          </Tabla>
+        )}
+      </SeccionFicha>
 
       <Confirmar
         abierto={confirmar?.tipo === "passkey"}

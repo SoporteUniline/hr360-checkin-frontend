@@ -18,43 +18,65 @@ import React, { useEffect, useMemo, useState } from "react";
 import axios from "@/lib/axios";
 import { useAuth } from "@/context/AuthContext";
 import useUnidadesNegocio from "@/hooks/useUnidadesNegocio";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import TablePagination from "@/components/TablePagination";
 import styles from "./vacaciones-theme.module.css";
 import { formatDateDMY } from "@/lib/formatDate";
 import AccesosRapidos from "@/components/AccesosRapidos";
-import StatCard from "@/components/StatCard";
 import {
+  CalendarCheck,
   CalendarDays,
-  CheckCircle2,
+  CalendarPlus,
   ChevronRight,
-  ClipboardList,
   RotateCcw,
+  Save,
   Search,
-  Users,
-  XCircle,
+  X,
 } from "lucide-react";
+import { AccionesFila, BotonTexto } from "@/components/tabla/estandar/Acciones";
+import { Campo, Campos, PestanasFicha } from "@/components/ficha/estandar/Ficha";
 import { Combobox } from "@/components/Combobox";
-import { FiltrosGrid, CampoFiltro } from "@/components/filtros/CampoFiltro";
 import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
+import ResumenFranja from "@/components/tabla/estandar/ResumenFranja";
+import BarraTabla from "@/components/tabla/estandar/BarraTabla";
+import { Pestanas } from "@/components/tabla/estandar/Segmentado";
+import {
+  BOTON_LIMPIAR,
+  BUSCADOR,
+  BUSCADOR_CAMPO,
+  BUSCADOR_ICONO,
+  CELDA_ACCIONES,
+  CELDA_NOMBRE,
+  DESPLAZA_TABLA,
+  FILA,
+  FILA_CLIC,
+  FILA_ENCABEZADO,
+  FILA_FILTROS,
+  SELECT_FILTRO,
+  SIN_DATOS,
+  TARJETA_TABLA,
+  TH,
+  TH_ACCIONES,
+  TH_NOMBRE,
+  etiqueta,
+} from "@/components/tabla/estandar/estilos";
 import { enqueueSnackbar } from "notistack";
+
+// Valor centinela de los Select (Radix no admite value="")
+const TODOS = "__todos__";
 
 function numberFormat(n) {
   try {
@@ -91,10 +113,9 @@ export default function VacacionesPage() {
   const [vistaPanel, setVistaPanel] = useState("resumen");
 
   // Paginación (cliente)
-  // - Controla el pie de página (paginador y "Mostrar N")
+  // - Controla la paginación de BarraTabla (arriba de la tabla: 10/50/100 y «1–10 de N»)
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
-  const pageSizeOptions = [10, 25, 50, 100];
 
   // Buscador con sugerencias (typeahead)
   // - Lista de empleados coincidentes para seleccionar rápidamente
@@ -368,7 +389,7 @@ export default function VacacionesPage() {
   // Badges de colores según guía (días cargados/tomados/disponibles)
   const BadgeNum = ({ bg, text, children }) => (
     <span
-      className="inline-flex min-w-7 justify-center rounded-lg px-2 py-1 text-xs font-semibold"
+      className="inline-flex min-w-7 justify-center rounded-lg px-2 py-0.5 text-[12px] font-semibold tabular-nums"
       style={{ backgroundColor: bg, color: text }}
     >
       {children}
@@ -512,651 +533,408 @@ export default function VacacionesPage() {
     }
   };
 
-  return (
-    <div className={`${styles.vacacionesTheme} space-y-6`}>
+  // Tabla de periodos (días cargados): misma tabla en el panel bajo la fila y en el diálogo
+  const tablaPeriodos = (periodos = []) => {
+    if (periodos.length === 0) {
+      return <div className={SIN_DATOS}>No tiene periodos registrados</div>;
+    }
+    return (
+      <table className="w-full max-w-3xl border-collapse rounded-xl bg-white">
+        <thead>
+          <tr className={FILA_ENCABEZADO}>
+            <th className={TH}>Año</th>
+            <th className={`${TH} text-center`}>Días</th>
+            <th className={TH}>Inicio</th>
+            <th className={TH}>Fin</th>
+            <th className={`${TH} text-center`}>Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          {periodos.map((p) => (
+            <tr key={`${p.id}-${p.anios}`} className={FILA}>
+              <td className="font-semibold text-slate-800">Año {p?.anios}</td>
+              <td className="text-center">{numberFormat(p?.dias)} días</td>
+              <td>{p?.fecha_inicio ? formatDateDMY(p.fecha_inicio) : "-"}</td>
+              <td>{p?.fecha_fin ? formatDateDMY(p.fecha_fin) : "-"}</td>
+              <td className="text-center">
+                <span className={etiqueta(p?.estado === "Activa" ? "exito" : "neutro")}>{p?.estado}</span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    );
+  };
 
+  // Detalle de días cargados (periodos) dentro del panel insertado bajo la fila
+  const renderDetalleCargados = (emp) => tablaPeriodos(cacheCargados[emp.id_empleado]?.periodos ?? []);
+
+  // Detalle de días tomados: totales, período y los días agrupados por año y mes
+  const renderDetalleTomados = (emp) => {
+    const info = cacheTomados[emp.id_empleado];
+    const vacaciones = info?.vacaciones ?? [];
+    return (
+      <div className="space-y-3">
+        <Campos columnas={4}>
+          <Campo etiqueta="Total días" valor={<span className="tabular-nums">{numberFormat(info?.total ?? vacaciones.length ?? 0)}</span>} />
+          <Campo etiqueta="Período" valor={rangoVacaciones(vacaciones)} />
+        </Campos>
+        {vacaciones.length === 0 ? (
+          <div className={SIN_DATOS}>No ha tomado vacaciones</div>
+        ) : (
+          <table className="w-full max-w-3xl border-collapse rounded-xl bg-white">
+            <thead>
+              <tr className={FILA_ENCABEZADO}>
+                <th className={TH}>Día</th>
+                <th className={TH}>Día de la semana</th>
+                <th className={TH}>Notas</th>
+              </tr>
+            </thead>
+            <tbody>
+              {groupVacacionesByYearMonth(vacaciones).map((g) => (
+                <React.Fragment key={`${g.year}-${g.month}`}>
+                  <tr className="border-b border-gray-100 bg-slate-50/60">
+                    <td colSpan={3} className="px-3 py-1.5 text-[12px] font-bold text-slate-600">
+                      {mesesLargos[g.month]} {g.year}
+                    </td>
+                  </tr>
+                  {g.vacaciones.map((v) => {
+                    const f = formatSpanishDate(v.fecha);
+                    return (
+                      <tr key={v.id} className={FILA}>
+                        <td className="font-semibold text-slate-800">{f.day}</td>
+                        <td>
+                          <span className={etiqueta("info")}>{f.weekday}</span>
+                        </td>
+                        <td className="text-slate-500">{v.notas || "Sin notas"}</td>
+                      </tr>
+                    );
+                  })}
+                </React.Fragment>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    );
+  };
+
+  const colorDisponibles = (n) => (n === 0 ? "#991b1b" : n < 5 ? "#92400e" : "#065f46");
+
+  const barraTabla = (
+    <BarraTabla
+      page={currentPage}
+      limit={rowsPerPage}
+      total={totalRegistros}
+      onPageChange={setCurrentPage}
+      onLimitChange={setRowsPerPage}
+    />
+  );
+
+  return (
+    <div className={`${styles.vacacionesTheme} space-y-5`}>
       <div>
         <EncabezadoPagina
           icono={CalendarDays}
           titulo="Panel de vacaciones"
           subtitulo="Control de días cargados, tomados y disponibles por empleado."
+          acciones={
+            <Pestanas
+              etiqueta="Vistas de vacaciones"
+              valor={vistaPanel}
+              onElegir={setVistaPanel}
+              opciones={[
+                { id: "resumen", texto: "Panel", ayuda: "Días cargados, tomados y disponibles" },
+                { id: "masivas", texto: "Masivas", ayuda: "Editar días disponibles de varios empleados" },
+              ]}
+            />
+          }
         />
       </div>
 
-      <div className="inline-flex rounded-lg border border-blue-100 bg-blue-50 p-1">
-        <button
-          type="button"
-          onClick={() => setVistaPanel("resumen")}
-          className={`px-4 py-2 text-sm font-semibold rounded-md transition-colors ${
-            vistaPanel === "resumen"
-              ? "bg-white text-[#2563EB] shadow-sm"
-              : "text-gray-600 hover:bg-white/60"
-          }`}
-        >
-          Panel
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setVistaPanel("masivas")}
-          className={`px-4 py-2 text-sm font-semibold rounded-md transition-colors ${
-            vistaPanel === "masivas"
-              ? "bg-white text-[#2563EB] shadow-sm"
-              : "text-gray-600 hover:bg-white/60"
-          }`}
-        >
-          Masivas
-        </button>
-      </div>
-
-      {/* KPIs */}
+      {/* Indicadores */}
       {vistaPanel === "resumen" && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <StatCard
-            title="Total empleados"
-            value={numberFormat(kpis.total)}
-            icon={Users}
-          />
-          <StatCard
-            title="Con vacaciones"
-            value={numberFormat(kpis.conV)}
-            icon={CheckCircle2}
-          />
-          <StatCard
-            title="Sin vacaciones"
-            value={numberFormat(kpis.sinV)}
-            icon={XCircle}
-          />
-          <StatCard
-            title="Total días disponibles"
-            value={numberFormat(kpis.totalDias)}
-            icon={ClipboardList}
-          />
-        </div>
+        <ResumenFranja
+          cargando={loading}
+          cifra={numberFormat(kpis.totalDias)}
+          etiqueta={
+            <>
+              Días disponibles
+              <br />
+              del equipo
+            </>
+          }
+          segmentos={[
+            {
+              id: "con",
+              label: "Con vacaciones",
+              n: kpis.conV,
+              color: "#22c55e",
+              activo: filterEstado === "con",
+              onClick: () => setFilterEstado((prev) => (prev === "con" ? "" : "con")),
+            },
+            {
+              id: "sin",
+              label: "Sin vacaciones",
+              n: kpis.sinV,
+              color: "#94a3b8",
+              activo: filterEstado === "sin",
+              onClick: () => setFilterEstado((prev) => (prev === "sin" ? "" : "sin")),
+            },
+          ]}
+        >
+          <span className="px-1 text-xs font-semibold text-gray-500">
+            Total empleados{" "}
+            <b className="font-extrabold tabular-nums text-gray-900">{loading ? "—" : numberFormat(kpis.total)}</b>
+          </span>
+        </ResumenFranja>
       )}
 
-
-      <div className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
-        <FiltrosGrid columnas={5}>
-          <CampoFiltro etiqueta="Unidad de negocio">
-            <div className="[&_button]:h-[38px] [&_button]:w-full [&_button]:rounded-md [&_button]:border-gray-200 [&_button]:text-[13px] [&_button]:font-medium">
-              <Combobox
-                options={[
-                  { value: "all", label: "Todas las unidades de negocio" },
-                  ...unidadOptions,
-                ]}
-                value={unidadActiva}
-                onChange={(value) => setUnidadActiva(value || "all")}
-                placeholder="Seleccionar unidad de negocio"
-                emptyText="No hay unidades disponibles."
-              />
+      {/* Filtros */}
+      <div className={FILA_FILTROS}>
+        {/* Búsqueda de Empleado (Typeahead) */}
+        <div className={BUSCADOR}>
+          <Search className={BUSCADOR_ICONO} />
+          <Input
+            className={BUSCADOR_CAMPO}
+            placeholder="Buscar empleado…"
+            value={filterEmpleado}
+            onChange={(e) => {
+              setFilterEmpleado(e.target.value);
+              setIsSuggestionsOpen(true);
+              setHoveredSuggestionIndex(0);
+            }}
+            onFocus={() => setIsSuggestionsOpen(!!filterEmpleado)}
+            onBlur={() => setTimeout(() => setIsSuggestionsOpen(false), 120)}
+            onKeyDown={(e) => {
+              if (!isSuggestionsOpen || sugerencias.length === 0) return;
+              if (e.key === "ArrowDown") {
+                e.preventDefault();
+                setHoveredSuggestionIndex((prev) => (prev + 1 >= sugerencias.length ? 0 : prev + 1));
+              } else if (e.key === "ArrowUp") {
+                e.preventDefault();
+                setHoveredSuggestionIndex((prev) => (prev - 1 < 0 ? sugerencias.length - 1 : prev - 1));
+              } else if (e.key === "Enter") {
+                e.preventDefault();
+                handleSelectEmpleado(sugerencias[hoveredSuggestionIndex] || sugerencias[0]);
+              } else if (e.key === "Escape") {
+                setIsSuggestionsOpen(false);
+              }
+            }}
+          />
+          {/* Sugerencias flotantes */}
+          {isSuggestionsOpen && sugerencias.length > 0 && (
+            <div className="absolute left-0 right-0 top-[calc(100%+4px)] z-50 overflow-hidden rounded-xl border bg-white shadow-lg">
+              <ul className="max-h-60 overflow-auto py-1">
+                {sugerencias.map((emp, idx) => (
+                  <li
+                    key={emp.id_empleado}
+                    onMouseDown={() => handleSelectEmpleado(emp)}
+                    onMouseEnter={() => setHoveredSuggestionIndex(idx)}
+                    className={`cursor-pointer px-3 py-2 text-[13px] ${
+                      idx === hoveredSuggestionIndex ? "bg-blue-50 text-blue-700" : "text-gray-700"
+                    }`}
+                  >
+                    {emp.nombre_completo}
+                  </li>
+                ))}
+              </ul>
             </div>
-          </CampoFiltro>
+          )}
+        </div>
 
-          {/* Búsqueda de Empleado (Typeahead) */}
-          <CampoFiltro etiqueta="Empleado">
-            <div className="relative">
-              <Search className="h-4 w-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <Input
-                className="h-[38px] rounded-md border-gray-200 bg-white pl-9 text-[13px]"
-                placeholder="Nombre del empleado..."
-                value={filterEmpleado}
-                onChange={(e) => {
-                  setFilterEmpleado(e.target.value);
-                  setIsSuggestionsOpen(true);
-                  setHoveredSuggestionIndex(0);
-                }}
-                onFocus={() => setIsSuggestionsOpen(!!filterEmpleado)}
-                onBlur={() =>
-                  setTimeout(() => setIsSuggestionsOpen(false), 120)
-                }
-                onKeyDown={(e) => {
-                  if (!isSuggestionsOpen || sugerencias.length === 0) return;
-                  if (e.key === "ArrowDown") {
-                    e.preventDefault();
-                    setHoveredSuggestionIndex((prev) =>
-                      prev + 1 >= sugerencias.length ? 0 : prev + 1,
-                    );
-                  } else if (e.key === "ArrowUp") {
-                    e.preventDefault();
-                    setHoveredSuggestionIndex((prev) =>
-                      prev - 1 < 0 ? sugerencias.length - 1 : prev - 1,
-                    );
-                  } else if (e.key === "Enter") {
-                    e.preventDefault();
-                    handleSelectEmpleado(
-                      sugerencias[hoveredSuggestionIndex] || sugerencias[0],
-                    );
-                  } else if (e.key === "Escape") {
-                    setIsSuggestionsOpen(false);
-                  }
-                }}
-              />
-              {/* Sugerencias flotantes */}
-              {isSuggestionsOpen && sugerencias.length > 0 && (
-                <div className="absolute left-0 right-0 top-[calc(100%+4px)] z-50 rounded-md border bg-white shadow-lg overflow-hidden">
-                  <ul className="max-h-60 overflow-auto py-1">
-                    {sugerencias.map((emp, idx) => (
-                      <li
-                        key={emp.id_empleado}
-                        onMouseDown={() => handleSelectEmpleado(emp)}
-                        onMouseEnter={() => setHoveredSuggestionIndex(idx)}
-                        className={`px-3 py-2 cursor-pointer text-sm ${
-                          idx === hoveredSuggestionIndex
-                            ? "bg-blue-50 text-blue-700"
-                            : "text-gray-700"
-                        }`}
-                      >
-                        {emp.nombre_completo}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
-          </CampoFiltro>
+        <Combobox
+          className={`${SELECT_FILTRO} justify-between bg-white`}
+          options={[{ value: "all", label: "Todas las unidades de negocio" }, ...unidadOptions]}
+          value={unidadActiva}
+          onChange={(value) => setUnidadActiva(value || "all")}
+          placeholder="Unidad de negocio"
+          emptyText="No hay unidades disponibles."
+        />
 
-          <CampoFiltro etiqueta="Departamento">
-            <select
-              className="h-[38px] w-full rounded-md border border-gray-200 bg-white px-3 text-[13px] font-medium text-gray-900 focus-visible:border-blue-300 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-blue-500/15"
-              value={filterDepartamento}
-              onChange={(e) => setFilterDepartamento(e.target.value)}
-            >
-              <option value="">Todos los departamentos</option>
-              {departamentos.map((d) => (
-                <option key={d} value={d}>
-                  {d}
-                </option>
-              ))}
-            </select>
-          </CampoFiltro>
+        <Select
+          value={filterDepartamento || TODOS}
+          onValueChange={(v) => setFilterDepartamento(v === TODOS ? "" : v)}
+        >
+          <SelectTrigger className={SELECT_FILTRO} aria-label="Departamento">
+            <SelectValue placeholder="Departamento" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={TODOS}>Todos los departamentos</SelectItem>
+            {departamentos.map((d) => (
+              <SelectItem key={d} value={d}>
+                {d}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
 
-          <CampoFiltro etiqueta="Estado vacaciones">
-            <select
-              className="h-[38px] w-full rounded-md border border-gray-200 bg-white px-3 text-[13px] font-medium text-gray-900 focus-visible:border-blue-300 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-blue-500/15"
-              value={filterEstado}
-              onChange={(e) => setFilterEstado(e.target.value)}
-            >
-              <option value="">Todos los estados</option>
-              <option value="con">Con vacaciones</option>
-              <option value="sin">Sin vacaciones</option>
-            </select>
-          </CampoFiltro>
+        <Select
+          value={filterEstado || TODOS}
+          onValueChange={(v) => setFilterEstado(v === TODOS ? "" : v)}
+        >
+          <SelectTrigger className={SELECT_FILTRO} aria-label="Estado vacaciones">
+            <SelectValue placeholder="Estado" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={TODOS}>Todos los estados</SelectItem>
+            <SelectItem value="con">Con vacaciones</SelectItem>
+            <SelectItem value="sin">Sin vacaciones</SelectItem>
+          </SelectContent>
+        </Select>
 
-          <CampoFiltro>
-            <Button
-              variant="outline"
-              onClick={limpiarFiltros}
-              className="h-[38px] w-full gap-2 rounded-md border-gray-200 text-[13px] font-medium text-gray-700 hover:bg-gray-50"
-            >
-              <RotateCcw className="h-4 w-4" />
-              Limpiar filtros
-            </Button>
-          </CampoFiltro>
-        </FiltrosGrid>
+        <Button onClick={limpiarFiltros} variant="ghost" className={BOTON_LIMPIAR}>
+          <RotateCcw className="mr-1.5 h-4 w-4" />
+          Limpiar
+        </Button>
       </div>
 
       {vistaPanel === "resumen" ? (
-        <Card className="p-0 overflow-hidden border-gray-100">
+        <div className={TARJETA_TABLA}>
+          {barraTabla}
           {loading ? (
-            <div className="text-center text-slate-400 py-16">
-              Cargando datos...
-            </div>
+            <div className={SIN_DATOS}>Cargando datos...</div>
           ) : error ? (
-            <div className="text-center text-red-500 py-16">{error}</div>
+            <div className="py-12 text-center text-sm text-red-500">{error}</div>
           ) : datosFiltrados.length === 0 ? (
-            <div className="text-center text-slate-400 py-16">
-              No se encontraron resultados
-            </div>
+            <div className={SIN_DATOS}>No se encontraron resultados</div>
           ) : (
-            <>
-              <div className="overflow-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="bg-slate-50/80">
-                      <TableHead className="text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500">
-                        Empleado
-                      </TableHead>
-                      <TableHead className="text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500">
-                        Departamento
-                      </TableHead>
-                      <TableHead className="text-center text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500">
-                        Días cargados
-                      </TableHead>
-                      <TableHead className="text-center text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500">
-                        Días tomados
-                      </TableHead>
-                      <TableHead className="text-center text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500">
-                        Días disponibles
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {datosPagina.map((emp) => {
-                      const dDisp = emp?.dias_disponibles ?? 0;
-                      const badgeVariant =
-                        dDisp === 0
-                          ? "destructive"
-                          : dDisp < 5
-                          ? "secondary"
-                          : "default";
-                      return (
-                        <React.Fragment key={`emp-${emp.id_empleado}`}>
-                          <TableRow
-                            className="cursor-pointer hover:bg-slate-50"
-                            onClick={() => handleRowClick(emp.id_empleado)}
-                          >
-                            <TableCell className="font-semibold">
-                              <span
-                                className={`mr-2 inline-flex transition-transform ${
-                                  expandedRow === emp.id_empleado
-                                    ? "rotate-90"
-                                    : ""
-                                }`}
-                              >
-                                <ChevronRight className="h-4 w-4 text-gray-500" />
-                              </span>
+            <div className={DESPLAZA_TABLA}>
+              <table className="w-full border-collapse">
+                <thead>
+                  <tr className={FILA_ENCABEZADO}>
+                    <th className={TH_NOMBRE}>Empleado</th>
+                    <th className={TH}>Departamento</th>
+                    <th className={`${TH} text-center`}>Días cargados</th>
+                    <th className={`${TH} text-center`}>Días tomados</th>
+                    <th className={`${TH} text-center`}>Días disponibles</th>
+                    <th className={TH_ACCIONES}>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {datosPagina.map((emp) => {
+                    const dDisp = emp?.dias_disponibles ?? 0;
+                    const abierta = expandedRow === emp.id_empleado;
+                    return (
+                      <React.Fragment key={`emp-${emp.id_empleado}`}>
+                        <tr className={FILA_CLIC} onClick={() => handleRowClick(emp.id_empleado)} aria-expanded={abierta}>
+                          <td className={CELDA_NOMBRE}>
+                            <span className="inline-flex items-center gap-1.5">
+                              <ChevronRight
+                                className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${abierta ? "rotate-90" : ""}`}
+                              />
                               <NombreEmpleado id={emp.id_empleado}>{emp.nombre_completo}</NombreEmpleado>
-                            </TableCell>
-                            <TableCell>{emp.departamento}</TableCell>
-                            <TableCell className="text-center">
-                              {badgeCargados(emp.dias_cargados)}
-                            </TableCell>
-                            <TableCell className="text-center">
-                              {badgeTomados(emp.dias_tomados)}
-                            </TableCell>
-                            <TableCell className="text-center">
-                              {badgeDisponibles(dDisp)}
-                            </TableCell>
-                          </TableRow>
-                          {expandedRow === emp.id_empleado ? (
-                            <TableRow>
-                              <TableCell
-                                colSpan={5}
-                                className="p-0 bg-slate-50"
-                              >
-                                <div className="border-t p-3">
-                                  {/* Tabs tipo botones */}
-                                  <div className="inline-flex rounded-lg border border-blue-100 bg-blue-50 p-1 mb-3">
-                                    <button
-                                      className={`px-3 py-1.5 text-sm font-semibold rounded ${
-                                        expandedTab === "cargados"
-                                          ? "bg-white text-[#2563EB] shadow-sm"
-                                          : "text-gray-600 hover:bg-white/60"
-                                      }`}
-                                      onClick={() => setExpandedTab("cargados")}
-                                    >
-                                      Días cargados
-                                    </button>
-                                    <button
-                                      className={`px-3 py-1.5 text-sm font-semibold rounded ${
-                                        expandedTab === "tomados"
-                                          ? "bg-white text-[#2563EB] shadow-sm"
-                                          : "text-gray-600 hover:bg-white/60"
-                                      }`}
-                                      onClick={() => setExpandedTab("tomados")}
-                                    >
-                                      Días tomados
-                                    </button>
-                                  </div>
-
-                                  {/* Resumen del empleado */}
-                                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3">
-                                    <Card className="p-3">
-                                      <div className="text-[11px] uppercase text-slate-500">
-                                        Días Cargados
-                                      </div>
-                                      <div className="text-xl font-bold">
-                                        {numberFormat(emp.dias_cargados)}
-                                      </div>
-                                    </Card>
-                                    <Card className="p-3">
-                                      <div className="text-[11px] uppercase text-slate-500">
-                                        Días Tomados
-                                      </div>
-                                      <div className="text-xl font-bold">
-                                        {numberFormat(emp.dias_tomados)}
-                                      </div>
-                                    </Card>
-                                    <Card className="p-3">
-                                      <div className="text-[11px] uppercase text-slate-500">
-                                        Disponibles
-                                      </div>
-                                      <div
-                                        className="text-xl font-bold"
-                                        style={{
-                                          color:
-                                            dDisp === 0
-                                              ? "#991b1b"
-                                              : dDisp < 5
-                                              ? "#92400e"
-                                              : "#065f46",
-                                        }}
-                                      >
-                                        {numberFormat(dDisp)}
-                                      </div>
-                                    </Card>
-                                  </div>
-
-                                  {/* Contenido */}
-                                  <div className="bg-white rounded-md border">
-                                    {rowLoading ? (
-                                      <div className="text-center text-slate-400 py-10">
-                                        Cargando...
-                                      </div>
-                                    ) : expandedTab === "cargados" ? (
-                                      <div className="overflow-auto">
-                                        {(
-                                          cacheCargados[emp.id_empleado]
-                                            ?.periodos ?? []
-                                        ).length === 0 ? (
-                                          <div className="text-center text-slate-400 py-8">
-                                            No tiene periodos registrados
-                                          </div>
-                                        ) : (
-                                          <Table>
-                                            <TableHeader>
-                                              <TableRow className="bg-slate-50/80">
-                                                <TableHead className="text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500">
-                                                  Año
-                                                </TableHead>
-                                                <TableHead className="text-center text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500">
-                                                  Días
-                                                </TableHead>
-                                                <TableHead className="text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500">
-                                                  Inicio
-                                                </TableHead>
-                                                <TableHead className="text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500">
-                                                  Fin
-                                                </TableHead>
-                                                <TableHead className="text-center text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500">
-                                                  Estado
-                                                </TableHead>
-                                              </TableRow>
-                                            </TableHeader>
-                                            <TableBody>
-                                              {(
-                                                cacheCargados[emp.id_empleado]
-                                                  ?.periodos ?? []
-                                              ).map((p) => {
-                                                const activa =
-                                                  p?.estado === "Activa";
-                                                return (
-                                                  <TableRow
-                                                    key={`${p.id}-${p.anios}`}
-                                                  >
-                                                    <TableCell className="font-semibold">
-                                                      Año {p?.anios}
-                                                    </TableCell>
-                                                    <TableCell className="text-center">
-                                                      <Badge variant="outline">
-                                                        {numberFormat(p?.dias)}{" "}
-                                                        días
-                                                      </Badge>
-                                                    </TableCell>
-                                                    <TableCell>
-                                                      {p?.fecha_inicio
-                                                        ? formatDateDMY(
-                                                            p.fecha_inicio,
-                                                          )
-                                                        : "-"}
-                                                    </TableCell>
-                                                    <TableCell>
-                                                      {p?.fecha_fin
-                                                        ? formatDateDMY(
-                                                            p.fecha_fin,
-                                                          )
-                                                        : "-"}
-                                                    </TableCell>
-                                                    <TableCell className="text-center">
-                                                      <Badge
-                                                        variant={
-                                                          activa
-                                                            ? "default"
-                                                            : "secondary"
-                                                        }
-                                                      >
-                                                        {p?.estado}
-                                                      </Badge>
-                                                    </TableCell>
-                                                  </TableRow>
-                                                );
-                                              })}
-                                            </TableBody>
-                                          </Table>
-                                        )}
-                                      </div>
-                                    ) : (
-                                      <div className="p-3">
-                                        {/* Métricas simples */}
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
-                                          <Card className="p-3">
-                                            <div className="text-[11px] uppercase text-slate-500">
-                                              Total Días
-                                            </div>
-                                            <div className="text-2xl font-bold">
-                                              {numberFormat(
-                                                cacheTomados[emp.id_empleado]
-                                                  ?.total ??
-                                                  cacheTomados[emp.id_empleado]
-                                                    ?.vacaciones?.length ??
-                                                  0,
-                                              )}
-                                            </div>
-                                          </Card>
-                                          <Card className="p-3">
-                                            <div className="text-[11px] uppercase text-slate-500">
-                                              Período
-                                            </div>
-                                            <div className="text-base font-semibold">
-                                              {rangoVacaciones(
-                                                cacheTomados[emp.id_empleado]
-                                                  ?.vacaciones ?? [],
-                                              )}
-                                            </div>
-                                          </Card>
-                                        </div>
-
-                                        {/* Grid de días tomados (estilo ejemplo HTML) */}
-                                        {(() => {
-                                          const vacaciones =
-                                            cacheTomados[emp.id_empleado]
-                                              ?.vacaciones ?? [];
-                                          if (vacaciones.length === 0) {
-                                            return (
-                                              <div className="text-center text-slate-400 py-8">
-                                                No ha tomado vacaciones
-                                              </div>
-                                            );
-                                          }
-                                          const grupos =
-                                            groupVacacionesByYearMonth(
-                                              vacaciones,
-                                            );
-                                          return (
-                                            <div className="flex flex-col gap-5">
-                                              {grupos.map((g) => (
-                                                <div
-                                                  key={`${g.year}-${g.month}`}
-                                                  className="pl-4 border-l-4 border-slate-300"
-                                                >
-                                                  <div className="mb-3">
-                                                    <div className="text-lg font-bold text-slate-700">
-                                                      {g.year}
-                                                    </div>
-                                                    <div className="text-sm font-semibold text-slate-500">
-                                                      {mesesLargos[g.month]}
-                                                    </div>
-                                                  </div>
-                                                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                                                    {g.vacaciones.map((v) => {
-                                                      const f =
-                                                        formatSpanishDate(
-                                                          v.fecha,
-                                                        );
-                                                      return (
-                                                        <div
-                                                          key={v.id}
-                                                          className="flex items-center gap-3 rounded-md border bg-white p-3 shadow-sm transition hover:shadow-md"
-                                                        >
-                                                          <div className="w-12 h-12 rounded-md text-white flex items-center justify-center font-bold text-xl bg-brand ">
-                                                            {f.day}
-                                                          </div>
-                                                          <div className="min-w-0">
-                                                            <div className="mb-1">
-                                                              <span className="inline-block text-[11px] font-bold text-white rounded-full px-2 py-0.5 bg-[#2563EB]">
-                                                                {f.weekday.toUpperCase()}
-                                                              </span>
-                                                            </div>
-                                                            <div className="text-xs text-slate-600 truncate">
-                                                              {v.notas ||
-                                                                "Sin notas"}
-                                                            </div>
-                                                          </div>
-                                                        </div>
-                                                      );
-                                                    })}
-                                                  </div>
-                                                </div>
-                                              ))}
-                                            </div>
-                                          );
-                                        })()}
-                                      </div>
-                                    )}
-                                  </div>
-                                </div>
-                              </TableCell>
-                            </TableRow>
-                          ) : null}
-                        </React.Fragment>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </div>
-              {/* Pie de página: usa el mismo paginador que la página de Permisos */}
-              {true ? (
-                <TablePagination
-                  page={currentPage}
-                  limit={rowsPerPage}
-                  total={totalRegistros}
-                  onPageChange={setCurrentPage}
-                  onLimitChange={setRowsPerPage}
-                />
-              ) : (
-                // Bloque legado (se conserva por compatibilidad, no se renderiza)
-                <div className="flex flex-col sm:flex-row gap-3 sm:items-center justify-between border-t px-3 py-3 text-sm">
-                  <div className="text-slate-600">
-                    Página <span className="font-semibold">{currentPage}</span>{" "}
-                    de <span className="font-semibold">{totalPaginas}</span> —{" "}
-                    <span className="font-semibold">
-                      {numberFormat(totalRegistros)}
-                    </span>{" "}
-                    registros
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <div className="flex items-center gap-2">
-                      <span className="text-slate-600">Mostrar:</span>
-                      <select
-                        className="border rounded-md px-2 py-1 text-sm"
-                        value={rowsPerPage}
-                        onChange={(e) => setRowsPerPage(Number(e.target.value))}
-                      >
-                        {pageSizeOptions.map((n) => (
-                          <option key={n} value={n}>
-                            {n}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={currentPage <= 1}
-                        onClick={() =>
-                          setCurrentPage((p) => Math.max(1, p - 1))
-                        }
-                      >
-                        ◀ Anterior
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={currentPage >= totalPaginas}
-                        onClick={() =>
-                          setCurrentPage((p) => Math.min(totalPaginas, p + 1))
-                        }
-                      >
-                        Siguiente ▶
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </>
+                            </span>
+                          </td>
+                          <td>{emp.departamento}</td>
+                          <td className="text-center">{badgeCargados(emp.dias_cargados)}</td>
+                          <td className="text-center">{badgeTomados(emp.dias_tomados)}</td>
+                          <td className="text-center">{badgeDisponibles(dDisp)}</td>
+                          <td className={CELDA_ACCIONES}>
+                            <AccionesFila
+                              acciones={[
+                                {
+                                  accion: "ver",
+                                  etiqueta: "Ver días cargados",
+                                  Icono: CalendarPlus,
+                                  onClick: () => toggleExpand(emp.id_empleado, "cargados"),
+                                },
+                                {
+                                  accion: "ver",
+                                  etiqueta: "Ver días tomados",
+                                  Icono: CalendarCheck,
+                                  onClick: () => toggleExpand(emp.id_empleado, "tomados"),
+                                },
+                              ]}
+                            />
+                          </td>
+                        </tr>
+                        {abierta ? (
+                          <tr className="border-b border-gray-100">
+                            <td colSpan={6} className="bg-slate-50/60 px-6 py-4 text-[13px] text-slate-700">
+                              <div className="mb-4 space-y-4">
+                                {/* Resumen del empleado: etiqueta y valor a 13 px (estándar de fichas) */}
+                                <Campos columnas={4}>
+                                  <Campo etiqueta="Cargados" valor={<span className="tabular-nums">{numberFormat(emp.dias_cargados)}</span>} />
+                                  <Campo etiqueta="Tomados" valor={<span className="tabular-nums">{numberFormat(emp.dias_tomados)}</span>} />
+                                  <Campo etiqueta="Disponibles">
+                                    <span className="font-semibold tabular-nums" style={{ color: colorDisponibles(dDisp) }}>
+                                      {numberFormat(dDisp)}
+                                    </span>
+                                  </Campo>
+                                </Campos>
+                                <PestanasFicha
+                                  etiqueta="Detalle de vacaciones"
+                                  valor={expandedTab}
+                                  onElegir={setExpandedTab}
+                                  pestanas={[
+                                    { id: "cargados", texto: "Días cargados" },
+                                    { id: "tomados", texto: "Días tomados" },
+                                  ]}
+                                />
+                              </div>
+                              {rowLoading ? (
+                                <div className="py-8 text-center text-[13px] text-slate-400">Cargando...</div>
+                              ) : expandedTab === "cargados" ? (
+                                renderDetalleCargados(emp)
+                              ) : (
+                                renderDetalleTomados(emp)
+                              )}
+                            </td>
+                          </tr>
+                        ) : null}
+                      </React.Fragment>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           )}
-        </Card>
+        </div>
       ) : (
         <div className="space-y-3">
-          <Card className="p-0 overflow-hidden border-gray-100">
-            <div className="overflow-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-slate-50/80">
-                    <TableHead className="text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500">
-                      Empleado
-                    </TableHead>
-
-                    <TableHead className="text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500">
-                      Departamento
-                    </TableHead>
-
-                    <TableHead className="text-center text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500">
-                      Días disponibles
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-
-                <TableBody>
+          <div className={TARJETA_TABLA}>
+            {barraTabla}
+            <div className={DESPLAZA_TABLA}>
+              <table className="w-full border-collapse">
+                <thead>
+                  <tr className={FILA_ENCABEZADO}>
+                    <th className={TH_NOMBRE}>Empleado</th>
+                    <th className={TH}>Departamento</th>
+                    <th className={`${TH} text-center`}>Días disponibles</th>
+                  </tr>
+                </thead>
+                <tbody>
                   {datosPagina.map((emp) => (
-                    <TableRow key={emp.id_empleado}>
-                      <TableCell className="font-semibold">
+                    <tr key={emp.id_empleado} className={FILA}>
+                      <td className={CELDA_NOMBRE}>
                         <NombreEmpleado id={emp.id_empleado}>{emp.nombre_completo}</NombreEmpleado>
-                      </TableCell>
-
-                      <TableCell>{emp.departamento}</TableCell>
-
-                      <TableCell className="text-center">
+                      </td>
+                      <td>{emp.departamento}</td>
+                      <td className="text-center">
                         <Input
                           type="number"
                           step="1"
-                          value={
-                            cambiosMasivos[emp.id_empleado] ??
-                            emp.dias_disponibles ??
-                            0
-                          }
+                          value={cambiosMasivos[emp.id_empleado] ?? emp.dias_disponibles ?? 0}
                           onChange={(e) => {
                             const value = e.target.value;
-
                             setCambiosMasivos((prev) => ({
                               ...prev,
                               [emp.id_empleado]: value,
                             }));
                           }}
-                          className="mx-auto h-9 w-24 text-center"
+                          className="mx-auto h-8 w-24 rounded-lg text-center text-[13px]"
                         />
-                      </TableCell>
-                    </TableRow>
+                      </td>
+                    </tr>
                   ))}
-                </TableBody>
-              </Table>
+                </tbody>
+              </table>
             </div>
-          </Card>
+          </div>
           {cambiosPendientes.length > 0 && (
             <div className="fixed bottom-5 right-5 z-50 flex items-center gap-4 rounded-xl border border-gray-200 bg-white/95 px-4 py-3 shadow-[0_12px_35px_rgba(15,23,42,0.18)] backdrop-blur">
-              <div className="hidden sm:block min-w-[145px] text-sm text-slate-500">
+              <div className="hidden min-w-[145px] text-[13px] text-slate-500 sm:block">
                 <span className="font-bold text-[#2563EB]">
                   {cambiosPendientes.length}
                 </span>{" "}
@@ -1165,21 +943,23 @@ export default function VacacionesPage() {
               </div>
 
               <div className="flex gap-2">
-                <Button
-                  variant="outline"
+                <BotonTexto
+                  accion="descartar"
+                  etiqueta="Descartar"
+                  Icono={X}
+                  variante="secundario"
                   disabled={guardandoMasivos}
                   onClick={() => setCambiosMasivos({})}
-                >
-                  Descartar
-                </Button>
+                />
 
-                <Button
+                <BotonTexto
+                  accion="guardar"
+                  etiqueta={guardandoMasivos ? "Guardando..." : "Guardar cambios"}
+                  Icono={Save}
+                  variante="primario"
                   disabled={guardandoMasivos}
                   onClick={guardarCambiosMasivos}
-                  size="lg"
-                >
-                  {guardandoMasivos ? "Guardando..." : "Guardar cambios"}
-                </Button>
+                />
               </div>
             </div>
           )}
@@ -1199,138 +979,61 @@ export default function VacacionesPage() {
           </DialogHeader>
           <div className="max-h-[70vh] overflow-y-auto p-5">
             {detalleLoading ? (
-              <div className="text-center text-slate-400 py-10">
+              <div className="py-10 text-center text-[13px] text-slate-400">
                 Cargando...
               </div>
             ) : !detalleData ? (
-              <div className="text-center text-slate-400 py-10">Sin datos</div>
+              <div className="py-10 text-center text-[13px] text-slate-400">Sin datos</div>
             ) : dialogTitle.includes("Cargados") ? (
               <div className="space-y-4">
-                <Card className="p-4">
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-sm">
-                    <div>
-                      <div className="text-[11px] uppercase text-slate-500">
-                        Nombre
-                      </div>
-                      <div className="font-semibold">
-                        <NombreEmpleado id={detalleData?.empleado?.id_empleado}>{detalleData?.empleado?.nombre_completo}</NombreEmpleado>
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-[11px] uppercase text-slate-500">
-                        Empresa
-                      </div>
-                      <div className="font-semibold">
-                        {detalleData?.empleado?.empresa}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-[11px] uppercase text-slate-500">
-                        Departamento
-                      </div>
-                      <div className="font-semibold">
-                        {detalleData?.empleado?.departamento}
-                      </div>
-                    </div>
-                  </div>
-                </Card>
-                <div className="space-y-2">
-                  {(detalleData?.periodos ?? []).length === 0 ? (
-                    <div className="text-center text-slate-400 py-6">
-                      No tiene periodos registrados
-                    </div>
-                  ) : (
-                    (detalleData?.periodos ?? []).map((p) => {
-                      const activa = p?.estado === "Activa";
-                      return (
-                        <Card key={p.id} className="p-4">
-                          <div className="flex items-center justify-between mb-1">
-                            <div className="font-semibold">Año {p?.anios}</div>
-                            <div className="text-xl font-bold text-emerald-600">
-                              {numberFormat(p?.dias)} días
-                            </div>
-                          </div>
-                          <div className="text-sm text-slate-500 mb-2">
-                            {p?.fecha_inicio
-                              ? formatDateDMY(p?.fecha_inicio)
-                              : "-"}{" "}
-                            → {p?.fecha_fin ? formatDateDMY(p?.fecha_fin) : "-"}
-                          </div>
-                          <Badge variant={activa ? "default" : "secondary"}>
-                            {p?.estado}
-                          </Badge>
-                        </Card>
-                      );
-                    })
-                  )}
-                </div>
+                <Campos columnas={3}>
+                  <Campo etiqueta="Nombre">
+                    {detalleData?.empleado?.nombre_completo ? (
+                      <NombreEmpleado id={detalleData?.empleado?.id_empleado}>{detalleData?.empleado?.nombre_completo}</NombreEmpleado>
+                    ) : null}
+                  </Campo>
+                  <Campo etiqueta="Empresa" valor={detalleData?.empleado?.empresa} />
+                  <Campo etiqueta="Departamento" valor={detalleData?.empleado?.departamento} />
+                </Campos>
+                {tablaPeriodos(detalleData?.periodos ?? [])}
               </div>
             ) : (
               <div className="space-y-4">
-                <Card className="p-4">
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-sm">
-                    <div>
-                      <div className="text-[11px] uppercase text-slate-500">
-                        Nombre
-                      </div>
-                      <div className="font-semibold">
-                        <NombreEmpleado id={detalleData?.empleado?.id_empleado}>{detalleData?.empleado?.nombre_completo}</NombreEmpleado>
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-[11px] uppercase text-slate-500">
-                        Empresa
-                      </div>
-                      <div className="font-semibold">
-                        {detalleData?.empleado?.empresa}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-[11px] uppercase text-slate-500">
-                        Total días tomados
-                      </div>
-                      <div className="font-bold text-red-600">
-                        {numberFormat(detalleData?.total)} días
-                      </div>
-                    </div>
-                  </div>
-                </Card>
-                <Card className="p-0 overflow-hidden">
-                  <div className="max-h-[400px] overflow-auto">
-                    <Table>
-                      <TableHeader>
-                        <TableRow className="bg-slate-50/80">
-                          <TableHead className="text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500">
-                            Fecha
-                          </TableHead>
-                          <TableHead className="text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500">
-                            Notas
-                          </TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {(detalleData?.vacaciones ?? []).length === 0 ? (
-                          <TableRow>
-                            <TableCell colSpan={2} className="text-center">
-                              No ha tomado vacaciones
-                            </TableCell>
-                          </TableRow>
-                        ) : (
-                          (detalleData?.vacaciones ?? []).map((v) => (
-                            <TableRow key={v.id}>
-                              <TableCell className="font-semibold">
-                                {v.fecha}
-                              </TableCell>
-                              <TableCell className="text-sm text-slate-500">
-                                {v.notas || "-"}
-                              </TableCell>
-                            </TableRow>
-                          ))
-                        )}
-                      </TableBody>
-                    </Table>
-                  </div>
-                </Card>
+                <Campos columnas={3}>
+                  <Campo etiqueta="Nombre">
+                    {detalleData?.empleado?.nombre_completo ? (
+                      <NombreEmpleado id={detalleData?.empleado?.id_empleado}>{detalleData?.empleado?.nombre_completo}</NombreEmpleado>
+                    ) : null}
+                  </Campo>
+                  <Campo etiqueta="Empresa" valor={detalleData?.empleado?.empresa} />
+                  <Campo etiqueta="Total días tomados" tono="error" valor={`${numberFormat(detalleData?.total)} días`} />
+                </Campos>
+                <div className="max-h-[400px] overflow-auto">
+                  <table className="w-full border-collapse">
+                    <thead>
+                      <tr className={FILA_ENCABEZADO}>
+                        <th className={TH}>Fecha</th>
+                        <th className={TH}>Notas</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(detalleData?.vacaciones ?? []).length === 0 ? (
+                        <tr>
+                          <td colSpan={2} className={SIN_DATOS}>
+                            No ha tomado vacaciones
+                          </td>
+                        </tr>
+                      ) : (
+                        (detalleData?.vacaciones ?? []).map((v) => (
+                          <tr key={v.id} className={FILA}>
+                            <td className="font-semibold text-slate-800">{v.fecha}</td>
+                            <td className="text-slate-500">{v.notas || "-"}</td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             )}
           </div>

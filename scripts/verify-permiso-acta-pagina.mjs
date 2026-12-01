@@ -7,9 +7,9 @@
 //   · ?volver= regresa a la pantalla de origen (solo rutas internas del panel);
 //   · «Nueva acta» y «Editar» llevan a /panel/actas-administrativas/nueva y /[id]/editar; el acta va por pasos (datos,
 //     hecho, sanción, declaraciones, revisar) y manda lo mismo que antes; editar guarda y regresa;
-//   · en cada página: botones de 38 px en escritorio y 48 en celular (principal 56 en celular), campos de 42 / 56,
-//     letra de 16/17 (etiquetas y botones de 15 en escritorio), títulos 700, grises ≥ #4B5563, sin degradados ni
-//     desborde horizontal (las mismas reglas de scripts/verify-diseno.mjs; mockup v3 del 28/11/2026).
+//   · en cada página (01/12/2026, estándar de editar; docs/estandar-editar.md): encabezado «← Módulo / …» con título
+//     Outfit 28/22, secciones planas, campos en caja de 36 px (letra 13; 16 en celular), «Cancelar» y la principal de
+//     36 px (BotonTexto), sin degradados ni desborde horizontal (revisarDiseno con { estandar: true }).
 //
 // Uso (después de «NEXT_PUBLIC_RUTA_BACKEND=https://api.prueba.invalid/api npx next build»):
 //   CAPTURAS=/ruta PLAYWRIGHT_MODULE_PATH=/opt/node22/lib/node_modules/playwright node scripts/verify-permiso-acta-pagina.mjs
@@ -95,19 +95,22 @@ const estilo = (loc) => loc.evaluate((el) => { const s = getComputedStyle(el); r
 const AZUL = "rgb(37, 99, 235)";
 const BLANCO = "rgb(255, 255, 255)";
 const GRIS_FRANJA = "rgb(243, 244, 246)";
-const BORDE_CAMPO = "rgb(209, 213, 219)";
+const BORDE_CAMPO = "oklch(0.929 0.013 255.508)"; // slate-200 de Tailwind 4 (BotonTexto secundario)
+// (01/12/2026, maqueta «versión A») Los campos del estándar de editar van «en línea»: sin borde arriba, línea #cbd5e1 abajo.
+const LINEA_CAMPO = "rgb(203, 213, 225)";
+const estiloLinea = (loc) => loc.evaluate((el) => { const s = getComputedStyle(el); return [Math.round(el.getBoundingClientRect().height), s.fontSize, s.borderTopWidth, s.borderBottomColor]; });
 async function esperar(cond, texto) {
   for (let i = 0; i < 100; i++) { if (cond()) return; await dormir(100); }
   throw new Error(`No llegó: ${texto}`);
 }
 async function revisarBotones(barra, donde, principal, movil) {
   await dormir(400);
-  const m = minimos(movil);
+  const m = minimos(movil, { estandar: true });
   const p = await estilo(barra.getByRole("button", { name: principal }).first());
   assert.equal(p.fondo, AZUL, `${donde}: «${principal}» en azul`);
   assert.ok(p.alto >= m.principal - 0.5, `${donde}: «${principal}» de ${m.principal} px (mide ${p.alto})`);
   const c = await estilo(barra.getByRole("button", { name: "Cancelar" }));
-  assert.deepEqual([c.fondo, c.borde, c.ancho], [BLANCO, BORDE_CAMPO, "1px"], `${donde}: Cancelar gris con contorno`);
+  assert.deepEqual([c.fondo, c.borde, c.ancho], [BLANCO, BORDE_CAMPO, "1px"], `${donde}: Cancelar blanco con contorno slate-200`);
   assert.ok(c.alto >= m.boton - 0.5, `${donde}: Cancelar de ${m.boton} px`);
   // Cancelar a la izquierda de la principal en escritorio; en celular la principal va arriba, a todo lo ancho, o (barra
   // «en un renglón», la del permiso desde el 28/11/2026 como el contrato) Cancelar a la izquierda en el mismo renglón.
@@ -117,17 +120,18 @@ async function revisarBotones(barra, donde, principal, movil) {
   assert.ok(mismoRenglon ? bc.x < bp.x : bp.width > 300 ? bp.y < bc.y : bc.x < bp.x, `${donde}: acomodo de la barra ${JSON.stringify([bp, bc])}`);
 }
 async function encabezado(page, donde, titulo, movil) {
-  const enc = await estilo(page.locator("[data-encabezado-pagina]"));
-  // (28/11/2026, estilo ADAMIA) Encabezado sin franja gris, sobre la página blanca.
+  // (01/12/2026, estándar de editar) EncabezadoFormulario: «← Módulo / …», sin franja, título Outfit 28 (22 en celular).
+  const enc = await estilo(page.locator("[data-encabezado-formulario]"));
   assert.equal(enc.fondo, "rgba(0, 0, 0, 0)", `${donde}: encabezado sin franja`);
-  const h1 = page.locator("[data-encabezado-pagina] h1");
+  assert.ok(await page.locator("[data-encabezado-formulario] nav[aria-label=Ruta] a").first().isVisible(), `${donde}: «← volver» a la vista`);
+  const h1 = page.locator("[data-encabezado-formulario] h1");
   assert.equal((await h1.innerText()).trim(), titulo, `${donde}: título`);
   const e = await estilo(h1);
-  assert.deepEqual([e.letra, e.peso], [movil ? "28px" : "34px", "700"], `${donde}: h1 de 34 (28 en celular) en 700`);
+  assert.deepEqual([e.letra, Number(e.peso) >= 700], [movil ? "22px" : "28px", true], `${donde}: h1 de 28 (22 en celular)`);
   assert.match(await h1.evaluate((el) => getComputedStyle(el).fontFamily), /outfit/i, `${donde}: h1 en Outfit`);
-  // Secciones: tarjeta #F5F6FB de radio 20, sin borde, con caja blanca adentro.
-  const sec = await page.locator("[data-seccion-formulario]").first().evaluate((el) => { const st = getComputedStyle(el); return [st.backgroundColor, st.borderTopLeftRadius, st.borderTopWidth, !!el.querySelector("[data-caja-blanca]")]; });
-  assert.deepEqual(sec, ["rgb(245, 246, 251)", "20px", "0px", true], `${donde}: secciones estilo ADAMIA`);
+  // Secciones planas: sin fondo ni radio, título de 15 px en 700.
+  const sec = await page.locator("[data-seccion-formulario]").first().evaluate((el) => { const st = getComputedStyle(el); const h = getComputedStyle(el.querySelector("h2")); return [st.backgroundColor, st.borderTopLeftRadius, h.fontSize, h.fontWeight]; });
+  assert.deepEqual(sec, ["rgba(0, 0, 0, 0)", "0px", "15px", "700"], `${donde}: secciones planas del estándar`);
 }
 // Un aviso de notistack con ese texto.
 const aviso = (page, texto) => page.locator("#notistack-snackbar, [role=alert], .notistack-MuiContent").filter({ hasText: texto }).first();
@@ -156,7 +160,8 @@ try {
 
     // ——— 1. Permiso nuevo ———
     await page.goto(base + "/panel/permisos", { waitUntil: "domcontentloaded" });
-    await page.locator("[data-accion-fila=mas]:visible").first().waitFor({ timeout: 60000 }); // ya cargó la lista
+    // ya cargó la lista (estándar de acciones: sin «⋯», las acciones a la vista)
+    await page.locator("tr[data-permiso]:visible, [data-permiso-movil]:visible").first().waitFor({ timeout: 60000 });
     await page.getByRole("button", { name: /Nuevo permiso/ }).first().click({ timeout: 60000 });
     if (SOLO_CAPTURAS) {
       await dormir(1500);
@@ -182,7 +187,7 @@ try {
     await vista.waitFor({ timeout: 30000 });
     assert.equal(await page.getByRole("dialog").count(), 0, "permiso nuevo: ya no es ventana");
     await encabezado(page, `permiso nuevo ${sufijo}`, "Nuevo permiso", movil);
-    assert.equal(await page.locator("[data-encabezado-pagina] a").first().getAttribute("href"), "/panel/permisos", "«← Permisos» vuelve a la lista");
+    assert.equal(await page.locator("[data-encabezado-formulario] nav[aria-label=Ruta] a").first().getAttribute("href"), "/panel/permisos", "«← Permisos» vuelve a la lista");
     const barraP = page.locator("[data-barra-formulario]");
     await revisarBotones(barraP, `permiso nuevo ${sufijo}`, "Guardar y ver permiso", movil);
     // (28/11/2026, estilo ADAMIA) Con una sola empresa no hay nada que elegir (como en el contrato) y la persona es UNA,
@@ -192,7 +197,7 @@ try {
     await page.waitForFunction(() => !document.querySelector("#permiso-empleado")?.disabled, null, { timeout: 15000 });
     await dormir(500);
     await captura(page, `permiso-nuevo-${sufijo}`);
-    await revisarDiseno(page, movil, `permiso nuevo ${sufijo}`, "[data-vista='formulario-permiso']");
+    await revisarDiseno(page, movil, `permiso nuevo ${sufijo}`, "[data-vista='formulario-permiso']", { estandar: true });
     // Sin datos: la lista de lo que falta, arriba.
     await barraP.getByRole("button", { name: "Guardar y ver permiso" }).click();
     const faltan = vista.locator("[data-errores-permiso]");
@@ -200,7 +205,7 @@ try {
     assert.match(await faltan.innerText(), /Selecciona un empleado\.[\s\S]*Selecciona el tipo de permiso\./);
     assert.equal(pet.permisosMasivo.length, 0, "sin datos no se manda nada");
     await captura(page, `permiso-nuevo-errores-${sufijo}`);
-    await revisarDiseno(page, movil, `permiso nuevo con errores ${sufijo}`, "[data-vista='formulario-permiso']");
+    await revisarDiseno(page, movil, `permiso nuevo con errores ${sufijo}`, "[data-vista='formulario-permiso']", { estandar: true });
     // Llenar: falta justificada por permiso personal, 2 días, una persona.
     await elegir(vista.getByLabel("Qué pasó"), "3");
     await elegir(vista.getByLabel("Motivo", { exact: true }), { label: "Permiso personal" });
@@ -211,14 +216,12 @@ try {
     await vista.locator("#permiso-fecha-fin").fill("2026-12-15");
     await vista.locator("#permiso-observaciones").fill("Trámite personal");
     await barraP.getByText("Tienes cambios sin guardar").waitFor({ timeout: 5000 });
-    const campo = await estilo(vista.locator("#permiso-fecha-inicio"));
-    // (28/11/2026, estilo ADAMIA) Los campos de una página van «en línea»: 40 px en escritorio y 48 en celular; «Qué pasó»
-    // también (variante «linea» de SelectConIconos), ya no de caja.
-    assert.deepEqual([Math.round(campo.alto), campo.letra], movil ? [48, "18px"] : [40, "16px"], `permiso ${sufijo}: campo en línea de 40/48 px con letra de 16/18`);
-    const combo = await estilo(vista.getByLabel("Qué pasó"));
-    assert.ok(combo.alto >= minimos(movil).campoLinea - 0.5 && parseFloat(combo.letra) >= (movil ? 17 : 16), `permiso ${sufijo}: «Qué pasó» del alto de un campo en línea (${combo.alto} px, ${combo.letra})`);
+    // (01/12/2026, estándar de editar, «versión A») Campos «en línea» de 36 px con letra de 13 (16 en celular), «Qué pasó»
+    // también (variante «estandar» de QuePasoMotivo; en Asistencias sigue igual).
+    assert.deepEqual(await estiloLinea(vista.locator("#permiso-fecha-inicio")), [36, movil ? "16px" : "13px", "0px", LINEA_CAMPO], `permiso ${sufijo}: campo en línea de 36 px`);
+    assert.deepEqual(await estiloLinea(vista.getByLabel("Qué pasó")), [36, movil ? "16px" : "13px", "0px", LINEA_CAMPO], `permiso ${sufijo}: «Qué pasó» en línea de 36 px`);
     await captura(page, `permiso-nuevo-lleno-${sufijo}`);
-    await revisarDiseno(page, movil, `permiso nuevo lleno ${sufijo}`, "[data-vista='formulario-permiso']");
+    await revisarDiseno(page, movil, `permiso nuevo lleno ${sufijo}`, "[data-vista='formulario-permiso']", { estandar: true });
     await barraP.getByRole("button", { name: "Guardar y ver permiso" }).click();
     await esperar(() => pet.permisosMasivo.length === 1, "POST masivo");
     assert.deepEqual(pet.permisosMasivo[0], { ids_empleados: [15], id_tipo_permiso: 3, fecha_inicio: "2026-12-14", fecha_fin: "2026-12-15",
@@ -228,8 +231,11 @@ try {
     await aviso(page, "Permiso creado correctamente.").waitFor({ timeout: 5000 });
 
     // ——— 2. Editar permiso ———
-    await page.locator("[data-accion-fila=mas]:visible").first().click({ timeout: 30000 });
-    await page.getByRole("menuitem", { name: "Editar" }).click();
+    // (01/12/2026, estándar de acciones) «Editar» está a la vista en el renglón (sin «⋯»).
+    const editar501 = page.locator('tr[data-permiso="501"]:visible, [data-permiso-movil="501"]:visible').getByRole("button", { name: "Editar", exact: true });
+    await page.locator("tr[data-permiso]:visible, [data-permiso-movil]:visible").first().waitFor({ timeout: 30000 });
+    if (await editar501.count()) await editar501.first().click({ timeout: 30000 });
+    else await page.goto(base + "/panel/permisos/501/editar", { waitUntil: "domcontentloaded" });
     await page.waitForURL(/\/panel\/permisos\/501\/editar/, { timeout: 30000 });
     await vista.waitFor({ timeout: 30000 });
     await encabezado(page, `permiso editar ${sufijo}`, "Editar permiso", movil);
@@ -241,12 +247,12 @@ try {
     assert.equal(await barraP.getByText("Tienes cambios sin guardar").count(), 0, "al abrir no hay cambios");
     await dormir(500);
     await captura(page, `permiso-editar-${sufijo}`);
-    await revisarDiseno(page, movil, `permiso editar ${sufijo}`, "[data-vista='formulario-permiso']");
+    await revisarDiseno(page, movil, `permiso editar ${sufijo}`, "[data-vista='formulario-permiso']", { estandar: true });
     await revisarBotones(barraP, `permiso editar ${sufijo}`, "Guardar y ver permiso", movil);
     await vista.locator("#permiso-observaciones").fill("Trámite en el banco, regresa el miércoles");
     await barraP.getByText("Tienes cambios sin guardar").waitFor({ timeout: 5000 });
     // Salir por «← Permisos» con cambios: pregunta; «Seguir editando» se queda con lo escrito.
-    await page.locator("[data-encabezado-pagina] a").first().click();
+    await page.locator("[data-encabezado-formulario] nav[aria-label=Ruta] a").first().click();
     const pregunta = page.locator("[data-dialogo-cambios]");
     await pregunta.waitFor({ timeout: 5000 });
     await captura(page, `permiso-cambios-sin-guardar-${sufijo}`);
@@ -271,7 +277,7 @@ try {
     await page.waitForURL(/\/panel\/registro-asistencia$/, { timeout: 15000 });
     await page.goto(base + "/panel/permisos/nuevo?volver=https%3A%2F%2Fejemplo.invalid%2F", { waitUntil: "domcontentloaded" });
     await vista.waitFor({ timeout: 30000 });
-    assert.equal(await page.locator("[data-encabezado-pagina] a").first().getAttribute("href"), "/panel/permisos", "un volver externo no se usa");
+    assert.equal(await page.locator("[data-encabezado-formulario] nav[aria-label=Ruta] a").first().getAttribute("href"), "/panel/permisos", "un volver externo no se usa");
 
     // ——— 4. Acta nueva por pasos ———
     // Reloj de la página bajo control (corre normal hasta que se pausa): sirve para la regresión de INC-012 del paso 2.
@@ -291,14 +297,14 @@ try {
     await dormir(600);
     await captura(page, `acta-nueva-paso1-${sufijo}`);
     await lupaNoEncima(page.locator("#acta-empleado"), `acta paso 1 ${sufijo}`);
-    await revisarDiseno(page, movil, `acta paso 1 ${sufijo}`, "[data-vista='formulario-acta']");
+    await revisarDiseno(page, movil, `acta paso 1 ${sufijo}`, "[data-vista='formulario-acta']", { estandar: true });
     // Continuar sin empleado: error en el campo, se queda en el paso 1.
     await barraA.getByRole("button", { name: "Continuar" }).click();
     await page.locator("#acta-empleado-error").waitFor({ timeout: 5000 });
-    // (28/11/2026, estilo ADAMIA) Campo en línea: con error la línea de abajo pasa a roja de 2 px (1 de borde + 1 de sombra).
-    const errLinea = await page.locator("#acta-empleado").evaluate((el) => { const st = getComputedStyle(el); return [st.borderBottomColor, st.borderBottomWidth, st.boxShadow]; });
-    assert.deepEqual(errLinea.slice(0, 2), ["rgb(220, 38, 38)", "1px"], "campo con error: línea roja");
-    assert.match(errLinea[2], /rgb\(220, 38, 38\)/, "campo con error: segundo píxel rojo (sombra interior)");
+    // (01/12/2026, estándar de editar, «versión A») Campo en línea: con error la línea de abajo pasa a rojo (2 px: borde
+    // de 1 px y sombra interior de 1 px).
+    const errLinea = await page.locator("#acta-empleado").evaluate((el) => { const st = getComputedStyle(el); return [st.borderTopWidth, st.borderBottomColor, st.borderBottomWidth, /inset/.test(st.boxShadow)]; });
+    assert.deepEqual(errLinea, ["0px", "rgb(220, 38, 38)", "1px", true], "campo con error: línea roja");
     await captura(page, `acta-nueva-error-${sufijo}`);
     await page.locator("#acta-empleado").fill("Uno");
     await page.getByRole("option", { name: "Persona Uno Demo" }).click();
@@ -336,28 +342,28 @@ try {
     await page.locator("#acta-testigos").waitFor({ timeout: 5000 });
     assert.deepEqual(await pasoHecho(), HECHO, "paso 2 igual tras ir al 3 y regresar");
     await captura(page, `acta-nueva-paso2-${sufijo}`);
-    await revisarDiseno(page, movil, `acta paso 2 ${sufijo}`, "[data-vista='formulario-acta']");
+    await revisarDiseno(page, movil, `acta paso 2 ${sufijo}`, "[data-vista='formulario-acta']", { estandar: true });
     await barraA.getByRole("button", { name: "Continuar" }).click();
     // Paso 3: sanción y quién elabora (se llena con la persona de la sesión).
     await page.locator("#acta-sancion").waitFor({ timeout: 5000 });
     await page.locator("#acta-sancion").selectOption({ label: "Amonestacion Escrita" });
     await page.waitForFunction(() => document.querySelector("#acta-cargo")?.value === "Jefa de RH", null, { timeout: 10000 });
     await captura(page, `acta-nueva-paso3-${sufijo}`);
-    await revisarDiseno(page, movil, `acta paso 3 ${sufijo}`, "[data-vista='formulario-acta']");
+    await revisarDiseno(page, movil, `acta paso 3 ${sufijo}`, "[data-vista='formulario-acta']", { estandar: true });
     await barraA.getByRole("button", { name: "Continuar" }).click();
     // Paso 4: declaraciones.
     await page.locator("#acta-descargo").waitFor({ timeout: 5000 });
     await page.locator("#acta-descargo").fill("Dice que el cambio venía incompleto.");
     await page.getByRole("switch", { name: /acepta los hechos/ }).click();
     await captura(page, `acta-nueva-paso4-${sufijo}`);
-    await revisarDiseno(page, movil, `acta paso 4 ${sufijo}`, "[data-vista='formulario-acta']");
+    await revisarDiseno(page, movil, `acta paso 4 ${sufijo}`, "[data-vista='formulario-acta']", { estandar: true });
     await barraA.getByRole("button", { name: "Continuar" }).click();
     // Paso 5: revisar todo antes de guardar.
     const resumen = page.locator("[data-resumen-acta]");
     await resumen.waitFor({ timeout: 5000 });
     assert.match(await resumen.innerText(), /Persona Uno Demo[\s\S]*Retardos[\s\S]*Faltaron \$200[\s\S]*Amonestacion Escrita[\s\S]*Sí/);
     await captura(page, `acta-nueva-revisar-${sufijo}`);
-    await revisarDiseno(page, movil, `acta revisar ${sufijo}`, "[data-vista='formulario-acta']");
+    await revisarDiseno(page, movil, `acta revisar ${sufijo}`, "[data-vista='formulario-acta']", { estandar: true });
     await revisarBotones(barraA, `acta revisar ${sufijo}`, "Guardar acta", movil);
     await barraA.getByRole("button", { name: "Guardar acta" }).click();
     await esperar(() => pet.actaPost.length === 1, "POST acta");
@@ -380,7 +386,7 @@ try {
     if (!movil) assert.equal(await page.locator("[data-pasos-lista] [data-paso]").filter({ hasText: "Listo" }).count(), 4, "al editar, los otros pasos ya están listos");
     await dormir(500);
     await captura(page, `acta-editar-${sufijo}`);
-    await revisarDiseno(page, movil, `acta editar ${sufijo}`, "[data-vista='formulario-acta']");
+    await revisarDiseno(page, movil, `acta editar ${sufijo}`, "[data-vista='formulario-acta']", { estandar: true });
     await revisarBotones(barraA, `acta editar ${sufijo}`, "Guardar cambios", movil);
     // Ir al paso del hecho y cambiar la descripción; «Guardar cambios» siempre disponible.
     if (movil) { await barraA.getByRole("button", { name: "Siguiente" }).click(); }

@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
-import { Plus, Trash2, Eye } from "lucide-react";
+import { Plus, Eye } from "lucide-react";
+import { BotonAccion } from "@/components/tabla/estandar/Acciones";
+import { BarraAccionesFormulario } from "@/components/formulario";
 import { useEvaluations } from "./EvaluationContext";
 import {
   Heading,
@@ -19,6 +21,14 @@ import {
   Errors,
   Reorder,
   moveItem,
+  PILA,
+  RENGLON,
+  EDITOR,
+  LATERAL,
+  REJILLA_3,
+  ANCHO_2,
+  ANCHO_3,
+  FormularioEv,
 } from "./ui";
 import {
   TYPES,
@@ -86,22 +96,17 @@ export function TemplateEditor({ id }) {
         description="Diseña el formato una vez. Después elige quién lo responde en cada campaña."
         back="plantillas"
         actions={
-          <>
-            <Badge tone={dirty ? "amber" : "gray"}>
-              {dirty ? "Cambios sin guardar" : `Versión ${template.version}`}
-            </Badge>
-            <Button
-              disabled={busy}
-              onClick={save}
-              className="bg-blue-600 hover:bg-blue-700"
-            >
-              Guardar plantilla
-            </Button>
-          </>
+          <Badge tone={dirty ? "amber" : "gray"}>
+            {dirty ? "Cambios sin guardar" : `Versión ${template.version}`}
+          </Badge>
         }
       />
       <Errors errors={errors} />
-      <div className="ev-stack">
+      {/* (01/12/2026, homologación, parte 3; docs/estandar-editar.md) Campos en línea y grillas de 3 sin renglones a
+          medias: Nombre | Área | Puesto ; Descripción a lo ancho. Categoría: Nombre (2) | Peso. Pregunta: Enunciado a lo
+          ancho ; Tipo | (Mínimo | Máximo o puntos Sí | No) ; Obligatoria | Aporta. Pesos: Peso | Distribución (2) ;
+          escala Nivel | Descripción (2) ; semáforo Nombre | Desde | Hasta. Interruptores planos. */}
+      <FormularioEv>
         <Segments
           value={tab}
           onChange={setTab}
@@ -112,10 +117,10 @@ export function TemplateEditor({ id }) {
           ]}
         />
         {tab === "content" && (
-          <div className="ev-editor-grid">
-            <div className="ev-stack">
+          <div className={EDITOR}>
+            <div className="flex min-w-0 flex-col gap-6">
               <Panel title="Información de la plantilla">
-                <div className="ev-pad ev-stack">
+                <div className={REJILLA_3}>
                   <Field label="Nombre">
                     <Input
                       label="Nombre de plantilla"
@@ -125,47 +130,45 @@ export function TemplateEditor({ id }) {
                       maxLength={capabilities.limits?.templateName || 160}
                     />
                   </Field>
-                  <Field label="Descripción">
+                  <Field label="Área objetivo">
+                    <Select
+                      label="Área objetivo"
+                      value={template.areaId || ""}
+                      onChange={(e) =>
+                        change({ areaId: e.target.value || null })
+                      }
+                    >
+                      <option value="">Todas</option>
+                      {(state.catalogs.areas || []).map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.name || a.nombre}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                  <Field label="Puesto objetivo">
+                    <Select
+                      label="Puesto objetivo"
+                      value={template.positionId || ""}
+                      onChange={(e) =>
+                        change({ positionId: e.target.value || null })
+                      }
+                    >
+                      <option value="">Todos</option>
+                      {(state.catalogs.positions || []).map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name || p.nombre}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                  <Field label="Descripción" className={ANCHO_3}>
                     <Textarea
                       label="Descripción de plantilla"
                       value={template.description}
                       onChange={(e) => change({ description: e.target.value })}
                     />
                   </Field>
-                  <div className="ev-grid">
-                    <Field label="Área objetivo">
-                      <Select
-                        label="Área objetivo"
-                        value={template.areaId || ""}
-                        onChange={(e) =>
-                          change({ areaId: e.target.value || null })
-                        }
-                      >
-                        <option value="">Todas</option>
-                        {(state.catalogs.areas || []).map((a) => (
-                          <option key={a.id} value={a.id}>
-                            {a.name || a.nombre}
-                          </option>
-                        ))}
-                      </Select>
-                    </Field>
-                    <Field label="Puesto objetivo">
-                      <Select
-                        label="Puesto objetivo"
-                        value={template.positionId || ""}
-                        onChange={(e) =>
-                          change({ positionId: e.target.value || null })
-                        }
-                      >
-                        <option value="">Todos</option>
-                        {(state.catalogs.positions || []).map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.name || p.nombre}
-                          </option>
-                        ))}
-                      </Select>
-                    </Field>
-                  </div>
                 </div>
               </Panel>
               {template.categories.map((c, ci) => (
@@ -185,9 +188,9 @@ export function TemplateEditor({ id }) {
                     />
                   }
                 >
-                  <div className="ev-pad">
-                    <div className="ev-grid">
-                      <Field label="Nombre de categoría">
+                  <div className="flex flex-col">
+                    <div className={REJILLA_3}>
+                      <Field label="Nombre de categoría" className={ANCHO_2}>
                         <Input
                           label={`Nombre de categoría ${ci + 1}`}
                           value={c.name}
@@ -211,10 +214,10 @@ export function TemplateEditor({ id }) {
                       </Field>
                     </div>
                     {c.questions.map((q, qi) => (
-                      <div className="ev-question-editor" key={q.id}>
-                        <div className="ev-category-row">
-                          <strong>Pregunta {qi + 1}</strong>
-                          <div className="ev-actions">
+                      <div className="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-4" key={q.id}>
+                        <div className={RENGLON}>
+                          <strong className="font-semibold text-slate-900">Pregunta {qi + 1}</strong>
+                          <div className="flex items-center gap-0.5">
                             <Reorder
                               label={`pregunta ${ci + 1}.${qi + 1}`}
                               index={qi}
@@ -225,12 +228,9 @@ export function TemplateEditor({ id }) {
                                 })
                               }
                             />
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              aria-label={`Eliminar pregunta ${ci + 1}.${
-                                qi + 1
-                              }`}
+                            <BotonAccion
+                              accion="eliminar"
+                              etiqueta={`Eliminar pregunta ${ci + 1}.${qi + 1}`}
                               onClick={() =>
                                 category(ci, {
                                   questions: c.questions.filter(
@@ -238,22 +238,20 @@ export function TemplateEditor({ id }) {
                                   ),
                                 })
                               }
-                            >
-                              <Trash2 size={14} />
-                            </Button>
+                            />
                           </div>
                         </div>
-                        <Field label="Enunciado">
-                          <Input
-                            label={`Pregunta ${ci + 1}.${qi + 1}`}
-                            value={q.text}
-                            maxLength={500}
-                            onChange={(e) =>
-                              question(ci, qi, { text: e.target.value })
-                            }
-                          />
-                        </Field>
-                        <div className="ev-grid">
+                        <div className={REJILLA_3}>
+                          <Field label="Enunciado" className={ANCHO_3}>
+                            <Input
+                              label={`Pregunta ${ci + 1}.${qi + 1}`}
+                              value={q.text}
+                              maxLength={500}
+                              onChange={(e) =>
+                                question(ci, qi, { text: e.target.value })
+                              }
+                            />
+                          </Field>
                           <Field label="Tipo de respuesta">
                             <Select
                               label={`Tipo de pregunta ${ci + 1}.${qi + 1}`}
@@ -276,27 +274,7 @@ export function TemplateEditor({ id }) {
                               ))}
                             </Select>
                           </Field>
-                          <div>
-                            <Toggle
-                              label="Respuesta obligatoria"
-                              checked={q.required}
-                              onChange={(required) =>
-                                question(ci, qi, { required })
-                              }
-                            />
-                            {q.type !== "text" && (
-                              <Toggle
-                                label="Aporta a la calificación"
-                                checked={q.scored}
-                                onChange={(scored) =>
-                                  question(ci, qi, { scored })
-                                }
-                              />
-                            )}
-                          </div>
-                        </div>
-                        {q.type === "number" && (
-                          <div className="ev-grid">
+                          {q.type === "number" && (<>
                             <Field label="Mínimo">
                               <Input
                                 type="number"
@@ -317,10 +295,8 @@ export function TemplateEditor({ id }) {
                                 }
                               />
                             </Field>
-                          </div>
-                        )}
-                        {q.type === "boolean" && q.scored && (
-                          <div className="ev-grid">
+                          </>)}
+                          {q.type === "boolean" && q.scored && (<>
                             {["yesScore", "noScore"].map((k) => (
                               <Field
                                 key={k}
@@ -341,16 +317,36 @@ export function TemplateEditor({ id }) {
                                 />
                               </Field>
                             ))}
-                          </div>
-                        )}
+                          </>)}
+                          <Toggle
+                            separado={false}
+                            className={`justify-start py-1 md:self-end ${q.type === "text" ? ANCHO_2 : ""}`}
+                            label="Respuesta obligatoria"
+                            checked={q.required}
+                            onChange={(required) =>
+                              question(ci, qi, { required })
+                            }
+                          />
+                          {q.type !== "text" && (
+                            <Toggle
+                              separado={false}
+                              className={`justify-start py-1 md:self-end ${q.type === "number" || (q.type === "boolean" && q.scored) ? ANCHO_2 : ""}`}
+                              label="Aporta a la calificación"
+                              checked={q.scored}
+                              onChange={(scored) =>
+                                question(ci, qi, { scored })
+                              }
+                            />
+                          )}
+                        </div>
                         {q.type === "choice" && (
                           <div>
-                            <p>
+                            <p className="m-0 mb-1 text-[13px] font-semibold text-slate-900">
                               Opciones de respuesta{" "}
                               {q.scored ? "· puntuación de 1 a 5" : ""}
                             </p>
                             {q.options.map((o, oi) => (
-                              <div className="ev-category-row" key={o.id}>
+                              <div className={RENGLON} key={o.id}>
                                 <Input
                                   label={`Opción ${oi + 1} de ${q.text}`}
                                   value={o.label}
@@ -371,7 +367,7 @@ export function TemplateEditor({ id }) {
                                     min={1}
                                     max={5}
                                     step="0.01"
-                                    style={{ maxWidth: 80 }}
+                                    className="max-w-20"
                                     value={o.score}
                                     onChange={(e) =>
                                       question(ci, qi, {
@@ -384,9 +380,9 @@ export function TemplateEditor({ id }) {
                                     }
                                   />
                                 )}
-                                <Button
-                                  variant="ghost"
-                                  aria-label={`Eliminar opción ${oi + 1}`}
+                                <BotonAccion
+                                  accion="eliminar"
+                                  etiqueta={`Eliminar opción ${oi + 1}`}
                                   onClick={() =>
                                     question(ci, qi, {
                                       options: q.options.filter(
@@ -394,9 +390,7 @@ export function TemplateEditor({ id }) {
                                       ),
                                     })
                                   }
-                                >
-                                  <Trash2 size={14} />
-                                </Button>
+                                />
                               </div>
                             ))}
                             <Button
@@ -417,7 +411,7 @@ export function TemplateEditor({ id }) {
                         )}
                       </div>
                     ))}
-                    <div className="ev-footer">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
                       <Button
                         variant="outline"
                         onClick={() =>
@@ -464,12 +458,12 @@ export function TemplateEditor({ id }) {
                 <Plus size={15} /> Agregar categoría
               </Button>
             </div>
-            <div className="ev-sticky ev-stack">
+            <div className={LATERAL}>
               <Panel title="Estructura del formato">
-                <div className="ev-pad ev-stack">
+                <div className={PILA}>
                   {template.categories.map((c, i) => (
-                    <div className="ev-category-row" key={c.id}>
-                      <span>
+                    <div className={`${RENGLON} border-b border-slate-100`} key={c.id}>
+                      <span className="min-w-0">
                         {i + 1}. {c.name}
                       </span>
                       <Badge>{c.weight || 0}%</Badge>
@@ -478,7 +472,7 @@ export function TemplateEditor({ id }) {
                   <Notice tone={total === 100 ? "green" : "amber"}>
                     Peso total: <strong>{total}% / 100%</strong>
                   </Notice>
-                  <p>
+                  <p className="m-0 text-[13px] text-slate-500">
                     {questions(template).length} preguntas ·{" "}
                     {template.categories.length} categorías
                   </p>
@@ -495,12 +489,12 @@ export function TemplateEditor({ id }) {
           </div>
         )}
         {tab === "weights" && (
-          <div className="ev-stack">
+          <div className="flex min-w-0 flex-col gap-6">
             <Panel
               title="Peso por categoría"
               description="El resultado combina las categorías según su importancia."
             >
-              <div className="ev-pad ev-stack">
+              <div className={PILA}>
                 <Notice tone={total === 100 ? "green" : "amber"}>
                   Total asignado: <strong>{total}%</strong> ·{" "}
                   {total === 100
@@ -508,8 +502,8 @@ export function TemplateEditor({ id }) {
                     : "Debe sumar exactamente 100%"}
                 </Notice>
                 {template.categories.map((c, ci) => (
-                  <div key={c.id} className="ev-question-editor">
-                    <div className="ev-grid">
+                  <div key={c.id} className="flex flex-col gap-3 border-t border-slate-100 pt-4 first:border-t-0 first:pt-0">
+                    <div className={REJILLA_3}>
                       <Field label={c.name}>
                         <Input
                           label={`Peso ${c.name}`}
@@ -523,7 +517,7 @@ export function TemplateEditor({ id }) {
                           }
                         />
                       </Field>
-                      <Field label="Peso de las preguntas">
+                      <Field label="Peso de las preguntas" className={ANCHO_2}>
                         <Select
                           label={`Distribución ${c.name}`}
                           value={c.questionWeights}
@@ -539,10 +533,10 @@ export function TemplateEditor({ id }) {
                     {c.questionWeights === "custom" && (
                       <div>
                         {c.questions.filter(isScored).map((q) => (
-                          <div key={q.id} className="ev-category-row">
+                          <div key={q.id} className={RENGLON}>
                             <span>{q.text || "Pregunta sin título"}</span>
                             <Input
-                              style={{ width: 85 }}
+                              className="w-[85px]"
                               type="number"
                               label={`Peso pregunta ${q.text}`}
                               value={q.weight}
@@ -586,9 +580,9 @@ export function TemplateEditor({ id }) {
               title="Escala de calificación"
               description="Los valores 1 a 5 se mantienen para comparar. Puedes cambiar sus descripciones."
             >
-              <div className="ev-pad ev-stack">
+              <div className={PILA}>
                 {template.scale.map((s, i) => (
-                  <div key={s.value} className="ev-grid">
+                  <div key={s.value} className={REJILLA_3}>
                     <Field label={`Nivel ${s.value}`}>
                       <Input
                         label={`Nombre nivel ${s.value}`}
@@ -602,7 +596,7 @@ export function TemplateEditor({ id }) {
                         }
                       />
                     </Field>
-                    <Field label="Descripción">
+                    <Field label="Descripción" className={ANCHO_2}>
                       <Input
                         label={`Descripción nivel ${s.value}`}
                         value={s.description}
@@ -625,9 +619,9 @@ export function TemplateEditor({ id }) {
               title="Semáforo de resultados"
               description="Rangos a dos decimales, de 1.00 a 5.00. Sin huecos ni superposiciones."
             >
-              <div className="ev-pad ev-stack">
+              <div className={PILA}>
                 {template.bands.map((b, i) => (
-                  <div className="ev-grid" key={i}>
+                  <div className={REJILLA_3} key={i}>
                     <Field label={`Nombre del nivel ${i + 1}`}>
                       <Input
                         label={`Semáforo ${i + 1}`}
@@ -641,7 +635,6 @@ export function TemplateEditor({ id }) {
                         }
                       />
                     </Field>
-                    <div className="ev-grid">
                       <Field label="Desde">
                         <Input
                           type="number"
@@ -672,7 +665,6 @@ export function TemplateEditor({ id }) {
                           }
                         />
                       </Field>
-                    </div>
                   </div>
                 ))}
               </div>
@@ -680,10 +672,7 @@ export function TemplateEditor({ id }) {
           </div>
         )}
         {tab === "preview" && (
-          <div
-            className="ev-stack"
-            style={{ maxWidth: 860, margin: "0 auto", width: "100%" }}
-          >
+          <div className="mx-auto flex w-full max-w-[860px] flex-col gap-6">
             <Notice>
               Vista previa interactiva. Las respuestas de esta sección no se
               guardan.
@@ -692,12 +681,10 @@ export function TemplateEditor({ id }) {
               title={template.name || "Tu evaluación"}
               description={template.description}
             >
-              <div className="ev-pad">
-                <p>
-                  {template.categories.length} secciones ·{" "}
-                  {questions(template).length} preguntas
-                </p>
-              </div>
+              <p className="m-0 text-[13px] text-slate-500">
+                {template.categories.length} secciones ·{" "}
+                {questions(template).length} preguntas
+              </p>
             </Panel>
             {template.categories.map((c) => (
               <Panel
@@ -705,10 +692,10 @@ export function TemplateEditor({ id }) {
                 title={c.name}
                 actions={<Badge>{c.weight}%</Badge>}
               >
-                <div className="ev-pad">
+                <div className="flex flex-col">
                   {c.questions.map((q) => (
-                    <div className="ev-question" key={q.id}>
-                      <div className="ev-question-title">
+                    <div className="border-b border-slate-100 py-4 first:pt-1 last:border-b-0" key={q.id}>
+                      <div className="mb-3 text-[13px] font-semibold leading-relaxed text-slate-800">
                         {q.text || "Escribe el enunciado de la pregunta"}{" "}
                         {q.required && <span aria-label="Obligatoria">*</span>}
                       </div>
@@ -727,7 +714,19 @@ export function TemplateEditor({ id }) {
             ))}
           </div>
         )}
-      </div>
+      </FormularioEv>
+      {/* (01/12/2026, homologación) Guardar en la barra pegada abajo (estándar de editar). */}
+      <BarraAccionesFormulario
+        className="-mx-4 lg:-mx-8 print:hidden"
+        aviso={
+          dirty ? (
+            <span className="font-medium text-amber-700">Cambios sin guardar</span>
+          ) : (
+            `Versión ${template.version}`
+          )
+        }
+        principal={{ texto: "Guardar plantilla", clave: "guardar", deshabilitado: busy, onClick: save }}
+      />
     </>
   );
 }

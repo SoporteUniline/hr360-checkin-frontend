@@ -29,10 +29,15 @@ function generar() {
   return c.sort(() => (crypto.getRandomValues(new Uint8Array(1))[0] % 2 ? 1 : -1)).join("");
 }
 
-// conTexto: botón con texto (en la ficha); sin él, solo el ícono (en la tabla).
-export default function CambiarContrasenaEmpleado({ empleado, conTexto = false }) {
+// conTexto: botón con texto; sin él, solo el ícono.
+// Controlado (01/12/2026, estándar de acciones): con `open` / `onOpenChange` no pinta botón propio; quien lo usa abre
+// la ventana desde su propia acción (AccionesFila de la tabla, menú «⋯» de la ficha). Sin ellos, todo sigue igual.
+export default function CambiarContrasenaEmpleado({ empleado, conTexto = false, open, onOpenChange }) {
   const { enqueueSnackbar } = useSnackbar();
-  const [abierto, setAbierto] = useState(false);
+  const controlado = open !== undefined;
+  const [abiertoInterno, setAbiertoInterno] = useState(false);
+  const abierto = controlado ? Boolean(open) : abiertoInterno;
+  const setAbierto = (v) => (controlado ? onOpenChange?.(v) : setAbiertoInterno(v));
   const [nueva, setNueva] = useState("");
   const [repetir, setRepetir] = useState("");
   const [guardando, setGuardando] = useState(false);
@@ -70,7 +75,7 @@ export default function CambiarContrasenaEmpleado({ empleado, conTexto = false }
   // Todo dentro de un contenedor que corta los clics: la ventana flotante no debe abrir la ficha del renglón.
   return (
     <span onClick={(e) => e.stopPropagation()} className="contents">
-      {conTexto ? (
+      {controlado ? null : conTexto ? (
         // (29/11/2026, estilo ADAMIA) El botón con contorno del sistema de diseño (38 / 48 px, letra de 15 / 17).
         <button type="button" onClick={() => setAbierto(true)} className={buttonVariants({ variant: "outline" })} data-accion="cambiar-contrasena">
           <KeyRound className="size-4" aria-hidden="true" /> Cambiar contraseña

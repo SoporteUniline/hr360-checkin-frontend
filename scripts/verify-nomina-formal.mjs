@@ -5,9 +5,12 @@
 //  3) /dashboard/tablas-fiscales (admin de ADAMIA): cada valor con vigencia, fuente y estado; «Confirmar» manda la huella.
 //  4) Encender (confirmación en la página, no ventana) y el detalle de una nómina formal: totales de ISR e IMSS, quién
 //     quedó sin calcular y el desglose del recibo (ISR e IMSS no se editan a mano; «Pre-nómina, no timbrada»).
-// En cada pantalla: letra ≥ 16 px, títulos en 700, botones ≥ 48 px, sin degradados ni desborde horizontal.
+// En cada pantalla: letra ≥ 16 px, títulos en 700, botones ≥ 48 px, sin degradados ni desborde horizontal. (01/12/2026)
+// Nómina › Configuración ya es del estándar (docs/homologacion.md): 13 px, botones y campos de 36 px, avisos en AvisoFicha
+// y las personas en una tabla con «Completar datos» en la columna de acciones (scripts/lib/estandarNomina.mjs).
 // Uso: NEXT_PUBLIC_RUTA_BACKEND=https://api.prueba.invalid/api npx next build && node scripts/verify-nomina-formal.mjs
 import assert from "node:assert/strict";
+import { revisarEstandarNomina } from "./lib/estandarNomina.mjs";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { createRequire } from "node:module";
@@ -195,7 +198,8 @@ try {
     // 1) Configuración apagada: pestaña, por qué no se enciende y «Lo que falta».
     await page.goto(base + "/panel/nomina/configuracion", { waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { name: "Manejar nómina formal" }).waitFor({ timeout: 20000 });
-    assert.equal(await page.getByRole("link", { name: "Configuración" }).getAttribute("aria-current"), "page", "pestaña Configuración activa");
+    // (01/12/2026) Sin pestañas: «Configuración» (grupo Nómina) es la entrada activa del menú lateral.
+    if (ancho >= 1024) assert.equal((await page.locator('[data-sidebar="menu-button"][aria-current="page"]').innerText()).trim(), "Configuración", "entrada Configuración activa");
     const raiz = page.locator("[data-pagina=configuracion-nomina]");
     if (ancho === 1440) {
       await raiz.getByText("Apagada", { exact: true }).waitFor();
@@ -204,7 +208,9 @@ try {
       await raiz.getByText("Falta en la empresa: Registro patronal.").waitFor();
       assert.equal(await page.getByRole("button", { name: "Encender nómina formal" }).isDisabled(), true, "no se enciende con pendientes");
     }
-    await legible(page, "[data-pagina=configuracion-nomina]", { ancho, nombre: `configuración ${ancho}` });
+    // (01/12/2026, homologación: docs/homologacion.md) La configuración ya no son tarjetas azul-gris de 16–17 px: secciones
+    // planas a todo el ancho, 13 px, botones y campos de 36 px (scripts/lib/estandarNomina.mjs).
+    await revisarEstandarNomina(page, `configuración ${ancho}`, "[data-pagina=configuracion-nomina]");
     await captura(page, `nomina-formal-configuracion${sufijo}`);
     if (ancho === 1440) {
       assert.equal(await page.getByRole("button", { name: "Guardar datos de la empresa" }).isDisabled(), true, "sin cambios no guarda");
@@ -228,8 +234,10 @@ try {
       estado.cfg.base_exenciones = "uma";
     }
     // «Lo que falta»: la persona y su página.
+    // (01/12/2026) Las personas van en una tabla del estándar: lo que bloquea en su columna y «Completar datos» a la derecha.
     const persona = raiz.locator("[data-persona='16']");
-    await persona.getByText("Bloquea el cálculo").waitFor();
+    await persona.getByText(/Número de seguridad social/).first().waitFor();
+    await raiz.getByRole("columnheader", { name: "Bloquea el cálculo" }).waitFor();
     await persona.getByRole("link", { name: "Completar datos" }).click();
     await page.waitForURL("**/panel/nomina/configuracion/personas/16");
 
@@ -237,7 +245,10 @@ try {
     await page.getByRole("heading", { name: "Beto Ruiz" }).waitFor({ timeout: 20000 });
     await page.getByText("Sin esto no se le puede calcular el ISR ni el IMSS").waitFor();
     assert.match(await page.locator("[data-sdi-ley]").innerText(), /\$420\.84/);
-    await legible(page, "[data-pagina=datos-fiscales-persona]", { ancho, nombre: `persona ${ancho}` });
+    // (01/12/2026, homologación) Ya es un formulario a página completa del estándar (docs/estandar-editar.md): 13 px,
+    // campos y botones de 36 px, la barra de Guardar pegada abajo.
+    await revisarEstandarNomina(page, `persona ${ancho}`, "[data-pagina=datos-fiscales-persona]");
+    await page.locator("[data-pagina=datos-fiscales-persona] [data-barra-formulario]").waitFor();
     await captura(page, `nomina-formal-persona${sufijo}`);
     if (ancho === 1440) {
       await page.getByRole("button", { name: "Usar la sugerida: 01" }).click();
@@ -277,7 +288,9 @@ try {
       await pa.locator("[data-valor='ceav.2027.4_01']").getByText("8.603 %").waitFor();
       await pa.locator("[data-procedimiento]").getByText(/Salario mínimo · Cada 1 de enero/).waitFor();
     }
-    await legible(pa, "[data-pagina=tablas-fiscales]", { ancho, nombre: `tablas ${ancho}` });
+    // (01/12/2026) Sus secciones (TarjetaAdamia, pieza compartida ya homologada) llevan título de 15 px y subtítulo de 13 px
+    // del estándar: aquí basta con 13 px o más.
+    await legible(pa, "[data-pagina=tablas-fiscales]", { ancho, nombre: `tablas ${ancho}`, minLetra: 13 });
     await captura(pa, `nomina-formal-tablas${sufijo}`);
     if (ancho === 1440) {
       await uma.getByLabel("Nota (opcional)").fill("Cotejado contra el DOF");

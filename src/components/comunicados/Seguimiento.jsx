@@ -1,21 +1,41 @@
 "use client";
-// Seguimiento de lectura (maqueta «Seguimiento», aprobada 27/11/2026): quién confirmó, quién lo abrió sin confirmar, quién
-// no lo ha abierto y quién no tiene canal (avisar en persona); recordar a los que faltan (1 vez por hora), constancia PDF,
-// entregas por canal y «así lo ven». También fijar en el muro (máx. 3), archivar, editar (borrador/programado) y
-// aprobar/rechazar posts de empleados. Backend: GET /:id, GET /:id/destinatarios, POST /:id/recordar,
-// POST /:id/destinatarios/:idEmpleado/avisado-persona, GET /:id/constancia.pdf, POST /:id/fijar, POST /:id/archivar.
+// Seguimiento de lectura de un comunicado, ESTÁNDAR DE FICHAS ADAMIA (01/12/2026, docs/estandar-fichas.md y
+// docs/homologacion.md; referencia: permisos/[id]). Antes (maqueta «Seguimiento», 27/11/2026): encabezado con 6 botones,
+// 4 tarjetas de cifras, lista en rejilla y una columna derecha con «Así lo ven» y «Entregas por canal» en tarjetas.
+// Ahora, de arriba a abajo y sin tarjetas dentro de tarjetas:
+//   EncabezadoFicha: «← Comunicados», título, estado (etiqueta) y la línea de siempre (nivel, para quién, cuándo, quién).
+//     A la vista: Editar (borrador/programado), Aprobar y publicar / Rechazar (post de un empleado) y «Recordar a los N que
+//     faltan» (primario). En «⋯»: Fijar/Desfijar del muro, Descargar constancia (PDF) y Archivar.
+//   FranjaDatos: Tipo, Para y las cifras de lectura (confirmaron, lo abrieron sin confirmar / lo vieron, no lo han
+//     abierto, sin canal), cada una con data-dato=<clave> (antes data-kpi).
+//   AvisoFicha: por qué aún no hay lista (programado, por aprobar o borrador).
+//   Secciones planas: Destinatarios (pestañas Faltan / Confirmaron / Todos, tabla estándar con BarraTabla y la acción
+//     «Marcar avisado en persona»), Así lo ven (Campos) y Entregas por canal (tabla).
+// Quién confirmó, quién lo abrió sin confirmar, quién no lo ha abierto y quién no tiene canal (avisar en persona); recordar
+// a los que faltan (1 vez por hora), constancia PDF, entregas por canal y «así lo ven». También fijar en el muro (máx. 3),
+// archivar, editar (borrador/programado) y aprobar/rechazar posts de empleados.
+// Backend (sin cambios): GET /:id, GET /:id/destinatarios, POST /:id/recordar, POST /:id/destinatarios/:idEmpleado/
+// avisado-persona, GET /:id/constancia.pdf, POST /:id/fijar, POST /:id/archivar, POST /:id/aprobar, POST /:id/rechazar.
 import { useState } from "react";
 import Link from "next/link";
 import useSWR from "swr";
-import { Archive, BellRing, ChevronLeft, Download, Pencil, Pin, PinOff } from "lucide-react";
+import { Archive, BellRing, ChevronLeft, Download, Loader2, Pin, PinOff, UserCheck } from "lucide-react";
 import axios from "@/lib/axios";
 import { Ventana } from "@/components/avisos/Ventana";
 import { descargar } from "@/components/nomina/comun";
+import { AccionesFila, BotonTexto } from "@/components/tabla/estandar/Acciones";
+import BarraTabla from "@/components/tabla/estandar/BarraTabla";
+import { Pestanas } from "@/components/tabla/estandar/Segmentado";
+import { AvisoFicha, Campo, Campos, EncabezadoFicha, FranjaDatos, SeccionFicha } from "@/components/ficha/estandar/Ficha";
+import {
+  CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA, FILA_ENCABEZADO, SIN_DATOS, TARJETA_TABLA, TH, TH_ACCIONES, TH_NOMBRE,
+} from "@/components/tabla/estandar/estilos";
 import {
   API, FILTROS_DESTINATARIOS, RUTA_PANEL, errorDe, etiquetaEstado, faltan, fechaRelativa, fotosDe, pdfDe, principal, rutaEditar, tarjetasSeguimiento,
   textoDestinatario, textoEntregas, textoTipo, totalesPestanas,
 } from "@/lib/comunicados/comunicados.mjs";
-import { AvisoError, Insignia, Mensaje, TextoPlano, botonPrimario, botonSecundario, conEmpresa, get, opcionesSwr, tarjeta, useEmpresa, usePuedeEditar, useZona } from "./comun";
+import { tonoEtiqueta } from "./estandar";
+import { AvisoError, Mensaje, TextoPlano, botonPrimario, botonSecundario, conEmpresa, get, opcionesSwr, useEmpresa, usePuedeEditar, useZona } from "./comun";
 
 const POR_PAGINA = 50;
 
@@ -43,7 +63,8 @@ function Destinatarios({ id, empresa, nivel, tz, lista, filtro, setFiltro, pagin
   const items = data?.items ?? [];
   const total = totalesPestanas(data?.conteos ?? {}, nivel);
   const filtros = nivel === "confirmacion" ? FILTROS_DESTINATARIOS : FILTROS_DESTINATARIOS.map((f) => ({ ...f, texto: { faltan: "Sin ver", confirmaron: "Ya lo vieron", todos: "Todos" }[f.clave] }));
-  const enFiltro = data?.total ?? total[filtro] ?? items.length;
+  const enFiltro = Number(data?.total ?? total[filtro] ?? items.length);
+  const porPagina = Number(data?.por_pagina) || POR_PAGINA;
   const avisado = async (d) => {
     setMensaje(null);
     try {
@@ -53,46 +74,56 @@ function Destinatarios({ id, empresa, nivel, tz, lista, filtro, setFiltro, pagin
     } catch (e) { setMensaje({ tipo: "error", texto: errorDe(e) }); }
   };
   return (
-    <section aria-label="Destinatarios" className={`${tarjeta} overflow-hidden`} data-destinatarios>
-      <div role="tablist" aria-label="Filtrar personas" className="flex flex-wrap gap-1.5 border-b border-slate-200 p-3">
-        {filtros.map((f) => (
-          <button key={f.clave} type="button" role="tab" aria-selected={filtro === f.clave} onClick={() => { setFiltro(f.clave); setPagina(1); }}
-            className={`min-h-11 rounded-full px-3.5 text-sm font-semibold ${filtro === f.clave ? "bg-[#2563EB] text-white" : "border border-slate-300 bg-white text-slate-700"}`}>
-            {f.texto} ({total[f.clave] ?? 0})
-          </button>
-        ))}
+    <SeccionFicha titulo="Destinatarios" primera data-destinatarios
+      subtitulo="Si RH o el jefe lo marca «avisado en persona» queda registrado con su nombre y hora.">
+      <div className="space-y-3">
+        <div className="max-w-full overflow-x-auto [scrollbar-width:none]">
+          <Pestanas opciones={filtros.map((f) => ({ id: f.clave, texto: `${f.texto} (${total[f.clave] ?? 0})` }))} valor={filtro}
+            onElegir={(f) => { setFiltro(f); setPagina(1); }} etiqueta="Filtrar personas" />
+        </div>
+        <Mensaje mensaje={mensaje} />
+        <AvisoError error={error} porDefecto="No se pudo cargar la lista." reintentar={mutate} />
+        <div className={TARJETA_TABLA}>
+          <BarraTabla page={pagina} limit={porPagina} total={enFiltro} onPageChange={setPagina} />
+          {isLoading && !data ? <p role="status" className={SIN_DATOS}>Cargando…</p> : null}
+          {data && !items.length ? <p className={SIN_DATOS}>{filtro === "faltan" ? "¡Nadie falta!" : "Sin personas en esta lista."}</p> : null}
+          {items.length ? (
+            <div className={DESPLAZA_TABLA}>
+              <table className="w-full border-collapse" data-tabla-destinatarios>
+                <thead>
+                  <tr className={FILA_ENCABEZADO}>
+                    <th scope="col" className={TH_NOMBRE}>Empleado</th>
+                    <th scope="col" className={TH}>Puesto</th>
+                    <th scope="col" className={TH}>Estado</th>
+                    <th scope="col" className={TH}>Recordatorios</th>
+                    {puedeRecordar ? <th scope="col" className={TH_ACCIONES}><span className="sr-only">Acciones</span></th> : null}
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map((d) => {
+                    const est = textoDestinatario(d, { tz });
+                    const sinCanal = d.estado === "sin_canal" && !d.avisado_persona_en;
+                    return (
+                      <tr key={d.id_empleado} data-destinatario={d.id_empleado} className={FILA}>
+                        <td className={CELDA_NOMBRE}>{d.nombre}</td>
+                        <td>{d.puesto || <span className="text-slate-300">—</span>}</td>
+                        <td className={`font-semibold ${est.tono}`}>{est.texto}</td>
+                        <td>{d.estado === "confirmado" ? <span className="text-slate-300">—</span> : `${Number(d.recordatorios) || 0} ${Number(d.recordatorios) === 1 ? "recordatorio" : "recordatorios"}`}</td>
+                        {puedeRecordar ? (
+                          <td className={CELDA_ACCIONES}>
+                            <AccionesFila acciones={[sinCanal ? { accion: "avisado", etiqueta: "Marcar avisado en persona", Icono: UserCheck, onClick: () => avisado(d) } : null].filter(Boolean)} />
+                          </td>
+                        ) : null}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
+        </div>
       </div>
-      <Mensaje mensaje={mensaje} className="m-3" />
-      <AvisoError error={error} porDefecto="No se pudo cargar la lista." reintentar={mutate} />
-      <div className="hidden grid-cols-[1.6fr_1fr_1.6fr_1fr] gap-3 bg-slate-100 px-4 py-2.5 text-[13px] font-bold tracking-wide text-slate-600 md:grid" aria-hidden="true">
-        <span>EMPLEADO</span><span>PUESTO</span><span>ESTADO</span><span>RECORDATORIOS</span>
-      </div>
-      {isLoading && !data ? <p role="status" className="p-4 text-sm text-slate-500">Cargando…</p> : null}
-      {data && !items.length ? <p className="p-5 text-center text-sm text-slate-600">{filtro === "faltan" ? "¡Nadie falta!" : "Sin personas en esta lista."}</p> : null}
-      <ul>
-        {items.map((d) => {
-          const est = textoDestinatario(d, { tz });
-          const sinCanal = d.estado === "sin_canal" && !d.avisado_persona_en;
-          return (
-            <li key={d.id_empleado} data-destinatario={d.id_empleado} className="grid gap-1 border-t border-slate-100 px-4 py-3 first:border-t-0 md:grid-cols-[1.6fr_1fr_1.6fr_1fr] md:items-center md:gap-3">
-              <span className="text-sm font-bold text-slate-900">{d.nombre}</span>
-              <span className="text-sm text-slate-600">{d.puesto || "—"}</span>
-              <span className={`text-sm font-semibold ${est.tono}`}>{est.texto}</span>
-              <span className="text-sm text-slate-600">
-                {sinCanal && puedeRecordar
-                  ? <button type="button" className={`${botonSecundario} min-h-11 px-3 text-[13px]`} onClick={() => avisado(d)}>Marcar avisado en persona</button>
-                  : d.estado === "confirmado" ? "—" : `${Number(d.recordatorios) || 0} ${Number(d.recordatorios) === 1 ? "recordatorio" : "recordatorios"}`}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-      <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 px-4 py-3 text-[13px] text-slate-600">
-        <span className="flex-1">Mostrando {items.length} de {enFiltro} · Si RH o el jefe lo marca «avisado en persona» queda registrado con su nombre y hora.</span>
-        {pagina > 1 ? <button type="button" className={botonSecundario} onClick={() => setPagina((p) => p - 1)}>Anterior</button> : null}
-        {pagina * (Number(data?.por_pagina) || POR_PAGINA) < enFiltro ? <button type="button" className={botonSecundario} onClick={() => setPagina((p) => p + 1)}>Siguiente</button> : null}
-      </div>
-    </section>
+    </SeccionFicha>
   );
 }
 
@@ -128,72 +159,112 @@ export default function Seguimiento({ id }) {
   const aprobar = () => accion("aprobar", () => axios.post(`${API}/${encodeURIComponent(id)}/aprobar`, cuerpoEmpresa()), "Publicado en el muro.");
   const constancia = () => accion("constancia", () => descargar(axios, conEmpresa(`${API}/${encodeURIComponent(id)}/constancia.pdf`, empresa.idEmpresa), `constancia-comunicado-${id}.pdf`));
 
-  if (isLoading && !data) return <p role="status" className="p-6 text-sm text-slate-500">Cargando comunicado…</p>;
-  if (error || !c) return <div className="mx-auto max-w-3xl space-y-3 p-1"><Link href={RUTA_PANEL} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-slate-600"><ChevronLeft className="size-4" aria-hidden="true" />Comunicados</Link><AvisoError error={error ?? { message: "x" }} porDefecto="Ese comunicado no existe o no lo puedes ver." reintentar={mutate} /></div>;
+  if (isLoading && !data) return <p role="status" className="p-6 text-[13px] text-slate-500">Cargando comunicado…</p>;
+  if (error || !c) return <div className="mx-auto max-w-3xl space-y-3 p-1"><Link href={RUTA_PANEL} className="inline-flex min-h-11 items-center gap-1 text-[13px] font-semibold text-[#2563eb]"><ChevronLeft className="size-4" aria-hidden="true" />Comunicados</Link><AvisoError error={error ?? { message: "x" }} porDefecto="Ese comunicado no existe o no lo puedes ver." reintentar={mutate} /></div>;
 
   const opciones = { tz };
   const conAdjuntos = { ...c, adjuntos: c.adjuntos ?? data?.adjuntos ?? [] };
   const fotos = fotosDe(conAdjuntos);
   const pdf = pdfDe(conAdjuntos);
+  const entregas = c.entregas ?? data?.entregas;
   const linea = [conf ? "Requiere confirmación" : "Normal", c.audiencia_texto, c.publicado_en ? `publicado ${fechaRelativa(c.publicado_en, opciones).toLowerCase()}` : null, c.autor?.nombre ? `por ${c.autor.nombre}${c.autor.rol ? ` (${c.autor.rol})` : ""}` : null].filter(Boolean).join(" · ");
+  const etq = etiquetaEstado(c);
+  const estado = etq ? { texto: etq.texto, tono: tonoEtiqueta(etq) } : null;
+
+  // A la vista: Editar, Aprobar/Rechazar y Recordar (la principal). Lo demás en «⋯» (mismas reglas de permiso que antes).
+  const acciones = (
+    <>
+      {editar && c.estado === "pendiente_aprobacion" ? (
+        <>
+          <BotonTexto accion="rechazar" onClick={() => setPregunta("rechazar")} data-accion="rechazar" />
+          <BotonTexto accion="aprobar" variante="primario" disabled={ocupado === "aprobar"} onClick={aprobar} data-accion="aprobar">Aprobar y publicar</BotonTexto>
+        </>
+      ) : null}
+      {editar && ["borrador", "programado"].includes(c.estado) ? <BotonTexto accion="editar" variante="primario" href={rutaEditar(id)} data-accion="editar" /> : null}
+      {editar && conf && publicado && nfaltan > 0 ? (
+        <BotonTexto accion="recordar" Icono={BellRing} variante="primario" disabled={ocupado === "recordar"} onClick={recordar} data-accion="recordar">
+          {ocupado === "recordar" ? "Enviando…" : `Recordar a ${nfaltan === 1 ? "la persona que falta" : `los ${nfaltan} que faltan`}`}
+        </BotonTexto>
+      ) : null}
+      {ocupado === "constancia" ? <span className="inline-flex items-center gap-1.5 text-[13px] text-slate-500" role="status"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Preparando constancia…</span> : null}
+    </>
+  );
+  const menu = [
+    editar && publicado ? { accion: "fijar", etiqueta: c.fijado ? "Desfijar del muro" : "Fijar en el muro", Icono: c.fijado ? PinOff : Pin, onClick: fijar, disabled: ocupado === "fijar" } : null,
+    conf && publicado ? { accion: "descargar", etiqueta: "Descargar constancia (PDF)", Icono: Download, onClick: constancia, disabled: ocupado === "constancia" } : null,
+    editar && publicado ? { accion: "archivar", etiqueta: "Archivar", Icono: Archive, onClick: () => setPregunta("archivar") } : null,
+  ].filter(Boolean);
+
+  const cifras = conLista ? tarjetasSeguimiento(conteos, c.nivel).map((t) => ({ etiqueta: t.texto, valor: <span className={t.tono}>{t.valor}</span>, destacado: true, dato: t.clave })) : [];
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-4 p-1" data-pantalla="seguimiento">
-      <Link href={RUTA_PANEL} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-slate-600 hover:text-slate-900"><ChevronLeft className="size-4" aria-hidden="true" />Comunicados</Link>
-      <header className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-        <div className="min-w-0">
-          <h1 className="flex flex-wrap items-center gap-2 break-words text-2xl font-extrabold tracking-tight text-slate-900">{c.titulo}<Insignia etiqueta={etiquetaEstado(c)} /></h1>
-          <p className="mt-1 text-sm text-slate-600">{linea}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {editar && ["borrador", "programado"].includes(c.estado) ? <Link href={rutaEditar(id)} data-accion="editar" className={botonSecundario}><Pencil className="size-4" aria-hidden="true" />Editar</Link> : null}
-          {editar && c.estado === "pendiente_aprobacion" ? (
-            <>
-              <button type="button" className={botonSecundario} onClick={() => setPregunta("rechazar")}>Rechazar</button>
-              <button type="button" className={botonPrimario} disabled={ocupado === "aprobar"} onClick={aprobar}>Aprobar y publicar</button>
-            </>
-          ) : null}
-          {editar && publicado ? <button type="button" className={botonSecundario} disabled={ocupado === "fijar"} onClick={fijar} aria-pressed={Boolean(c.fijado)}>{c.fijado ? <PinOff className="size-4" aria-hidden="true" /> : <Pin className="size-4" aria-hidden="true" />}{c.fijado ? "Desfijar del muro" : "Fijar en el muro"}</button> : null}
-          {conf && publicado ? <button type="button" className={botonSecundario} disabled={ocupado === "constancia"} onClick={constancia} data-permiso="libre"><Download className="size-4" aria-hidden="true" />{ocupado === "constancia" ? "Preparando…" : "Descargar constancia (PDF)"}</button> : null}
-          {editar && conf && publicado && nfaltan > 0 ? <button type="button" className={botonPrimario} disabled={ocupado === "recordar"} onClick={recordar}><BellRing className="size-4" aria-hidden="true" />{ocupado === "recordar" ? "Enviando…" : `Recordar a ${nfaltan === 1 ? "la persona que falta" : `los ${nfaltan} que faltan`}`}</button> : null}
-          {editar && publicado ? <button type="button" className={botonSecundario} onClick={() => setPregunta("archivar")}><Archive className="size-4" aria-hidden="true" />Archivar</button> : null}
-        </div>
-      </header>
+    <div className="space-y-5 text-slate-800" data-pantalla="seguimiento" data-estilo="ficha-estandar">
+      <EncabezadoFicha
+        volver={{ href: RUTA_PANEL, texto: "Comunicados" }}
+        titulo={<span className="break-words">{c.titulo}</span>}
+        migas={c.titulo}
+        estado={estado}
+        subtitulo={linea}
+        acciones={acciones}
+        menu={menu}
+      />
       <Mensaje mensaje={mensaje} />
 
-      {conLista ? <section aria-label="Resumen de lectura" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {tarjetasSeguimiento(conteos, c.nivel).map((t) => (
-          <div key={t.clave} className={`${tarjeta} p-4`} data-kpi={t.clave}>
-            <p className="text-[13px] text-slate-600">{t.texto}</p>
-            <p className={`mt-1.5 text-[28px] font-extrabold leading-none ${t.tono}`}>{t.valor}</p>
-          </div>
-        ))}
-      </section> : null}
+      <FranjaDatos datos={[
+        { etiqueta: "Tipo", valor: textoTipo(c.tipo) },
+        { etiqueta: "Para", valor: c.audiencia_texto || "Toda la empresa" },
+        ...cifras,
+      ]} />
 
-      <div className="grid gap-4 lg:grid-cols-[1.7fr_1fr]">
-        {!conLista
-          ? <p className={`${tarjeta} p-5 text-sm text-slate-600`}>{c.estado === "programado" ? "La lista de destinatarios se congela cuando se publique." : c.estado === "pendiente_aprobacion" ? "Publicación de un empleado: al aprobarla sale en el muro de toda la empresa." : "Aún no se publica."}</p>
-          : <Destinatarios id={id} empresa={empresa.idEmpresa} nivel={c.nivel} tz={tz} lista={lista} filtro={filtroActual} setFiltro={setFiltro} pagina={pagina} setPagina={setPagina} alCambiar={mutate} puedeRecordar={editar && publicado} />}
-        <aside className="grid content-start gap-4">
-          <section aria-labelledby="asi-lo-ven" className={`${tarjeta} grid gap-2 p-4`} data-asi-lo-ven>
-            <h2 id="asi-lo-ven" className="text-[13px] font-bold uppercase tracking-wide text-slate-500">Así lo ven</h2>
-            <p className="text-[13px] font-semibold text-[#2563EB]">{textoTipo(c.tipo)}{conf ? " · requiere confirmación" : ""}</p>
-            <p className="break-words text-base font-extrabold text-slate-900">{c.titulo}</p>
-            <TextoPlano className="text-sm leading-relaxed text-slate-700">{c.cuerpo}</TextoPlano>
-            {fotos.length ? <p className="text-[13px] text-slate-600">{fotos.length === 1 ? "1 foto" : `${fotos.length} fotos`}</p> : null}
-            {pdf ? <a href={pdf.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm font-semibold text-[#2563EB] hover:underline">Adjunto: {pdf.nombre || "documento.pdf"}</a> : null}
-            {c.youtube_id ? <p className="text-[13px] text-slate-600">Video de YouTube incrustado</p> : null}
-          </section>
-          {(c.entregas ?? data?.entregas) ? (
-            <section aria-labelledby="entregas" className={`${tarjeta} grid gap-2 p-4`} data-entregas>
-              <h2 id="entregas" className="text-[13px] font-bold uppercase tracking-wide text-slate-500">Entregas por canal</h2>
-              <ul className="grid gap-1.5">
-                {textoEntregas(c.entregas ?? data.entregas).map((e) => <li key={e.canal} className="flex justify-between gap-3 text-sm"><span className="font-semibold text-slate-800">{e.canal}</span><span className="text-right text-slate-600">{e.detalle}</span></li>)}
-              </ul>
-            </section>
-          ) : null}
-          {conf ? <p className="rounded-xl bg-blue-50 p-3 text-[13px] text-blue-900">La confirmación guarda fecha, hora, IP y dispositivo: sirve como evidencia ante una auditoría.</p> : null}
-        </aside>
+      {!conLista ? (
+        <AvisoFicha>
+          {c.estado === "programado" ? "La lista de destinatarios se congela cuando se publique." : c.estado === "pendiente_aprobacion" ? "Publicación de un empleado: al aprobarla sale en el muro de toda la empresa." : "Aún no se publica."}
+        </AvisoFicha>
+      ) : null}
+
+      <div className="space-y-5">
+        {conLista ? <Destinatarios id={id} empresa={empresa.idEmpresa} nivel={c.nivel} tz={tz} lista={lista} filtro={filtroActual} setFiltro={setFiltro} pagina={pagina} setPagina={setPagina} alCambiar={mutate} puedeRecordar={editar && publicado} /> : null}
+
+        <SeccionFicha titulo="Así lo ven" primera={!conLista} data-asi-lo-ven
+          subtitulo={conf ? "La confirmación guarda fecha, hora, IP y dispositivo: sirve como evidencia ante una auditoría." : null}>
+          <Campos columnas={3}>
+            <Campo etiqueta="Tipo" valor={`${textoTipo(c.tipo)}${conf ? " · requiere confirmación" : ""}`} />
+            <Campo etiqueta="Título" valor={c.titulo} />
+            <Campo etiqueta="Adjuntos">
+              {fotos.length || pdf || c.youtube_id ? (
+                <span className="flex flex-wrap gap-x-3 gap-y-1">
+                  {fotos.length ? <span>{fotos.length === 1 ? "1 foto" : `${fotos.length} fotos`}</span> : null}
+                  {pdf ? <a href={pdf.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#2563EB] hover:underline">Adjunto: {pdf.nombre || "documento.pdf"}</a> : null}
+                  {c.youtube_id ? <span>Video de YouTube incrustado</span> : null}
+                </span>
+              ) : null}
+            </Campo>
+          </Campos>
+          <dl className="mt-4">
+            <dt className="text-[13px] text-slate-500">Mensaje</dt>
+            <dd className="mt-0.5"><TextoPlano className="text-[13px] leading-relaxed text-slate-800">{c.cuerpo}</TextoPlano></dd>
+          </dl>
+        </SeccionFicha>
+
+        {entregas ? (
+          <SeccionFicha titulo="Entregas por canal" data-entregas>
+            <div className={`${TARJETA_TABLA} ${DESPLAZA_TABLA}`}>
+              <table className="w-full border-collapse">
+                <thead>
+                  <tr className={FILA_ENCABEZADO}>
+                    <th scope="col" className={TH_NOMBRE}>Canal</th>
+                    <th scope="col" className={TH}>Detalle</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {textoEntregas(entregas).map((e) => (
+                    <tr key={e.canal} className={FILA}><td className={CELDA_NOMBRE}>{e.canal}</td><td>{e.detalle}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </SeccionFicha>
+        ) : null}
       </div>
 
       <Confirmar abierta={pregunta === "archivar"} titulo="Archivar comunicado" accion="Archivar" alCerrar={() => setPregunta(null)}

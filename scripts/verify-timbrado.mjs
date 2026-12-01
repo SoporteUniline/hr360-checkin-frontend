@@ -14,6 +14,10 @@
 //  7) Timbrar sin timbres suficientes: botón deshabilitado, «Te faltan N timbres» y «Comprar timbres»; «Descargar todo
 //     (ZIP)» y «Vista previa del PDF»; logo del recibo en Nómina › Timbrado.
 //  8) Admin: cobro de timbres, precio de venta, paquetes (advertencia de margen), resumen del mes y regalo/ajuste.
+// (01/12/2026, homologación: docs/homologacion.md) Nómina › Timbrado, Timbrar recibos y Mis timbres ya son del estándar
+// (secciones planas, 13 px, botones de 36 px, los recibos en una tabla con XML / PDF / Reenviar / Cancelar en la columna
+// de acciones): se revisan con scripts/lib/estandarNomina.mjs. /dashboard/timbres (administración de ADAMIA) sigue con
+// scripts/lib/reglasDiseno.mjs, con { estandar: true } (sus secciones y campos son las piezas compartidas ya homologadas).
 // Uso: NEXT_PUBLIC_RUTA_BACKEND=https://api.prueba.invalid/api npx next build && node scripts/verify-timbrado.mjs
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -21,6 +25,7 @@ import { createServer } from "node:net";
 import { createRequire } from "node:module";
 import crypto from "node:crypto";
 import { revisarDiseno } from "./lib/reglasDiseno.mjs";
+import { revisarEstandarNomina } from "./lib/estandarNomina.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || "playwright");
@@ -204,13 +209,14 @@ try {
     await page.goto(base + "/panel/nomina/timbrado", { waitUntil: "domcontentloaded" });
     const raiz = page.locator("[data-pagina=timbrado-nomina]");
     await raiz.getByRole("heading", { name: "Sello digital (CSD)" }).waitFor({ timeout: 20000 });
-    assert.equal(await page.getByRole("link", { name: "Timbrado", exact: true }).getAttribute("aria-current"), "page", "pestaña Timbrado activa");
+    // (01/12/2026) Sin pestañas: «Timbrado» es la entrada activa del menú lateral (en celular el menú está cerrado).
+    if (ancho >= 1024) assert.equal((await page.locator('[data-sidebar="menu-button"][aria-current="page"]').innerText()).trim(), "Timbrado", "entrada Timbrado activa");
     await raiz.locator("[data-seccion=csd]").getByText("Vence en 22 días").waitFor();
     await raiz.getByText("Ambiente de pruebas (sandbox)").waitFor();
     await raiz.locator("[data-faltantes-empresa]").getByText("Razón social de la empresa", { exact: false }).waitFor();
     await raiz.locator("[data-seccion=consumo]").getByText(/todavía no se cobra/).waitFor();
     assert.match(await raiz.locator("[data-seccion=consumo] [data-valor-destacado]").innerText(), /^12\s+a \$1\.16 c\/u$/);
-    await revisarDiseno(page, movil, `timbrado ${ancho}`, "[data-pagina=timbrado-nomina]");
+    await revisarEstandarNomina(page, `timbrado ${ancho}`, "[data-pagina=timbrado-nomina]");
     await captura(page, `timbrado-configuracion${sufijo}`);
     if (!movil) {
       // Subir el CSD: sin archivos, no manda; con ellos, multipart con la contraseña.
@@ -257,7 +263,7 @@ try {
     await vista.getByRole("heading", { name: "Timbrar recibos" }).waitFor({ timeout: 20000 });
     await vista.locator("[data-faltantes]").getByText("Carla Díaz · Ficha de la persona").waitFor();
     await vista.locator("[data-faltantes]").getByText("Falta la CURP.").waitFor();
-    await revisarDiseno(page, movil, `timbrar ${ancho}`, "[data-vista=timbrado-periodo]");
+    await revisarEstandarNomina(page, `timbrar ${ancho}`, "[data-vista=timbrado-periodo]");
     await captura(page, `timbrado-periodo${sufijo}`);
     const boton = page.getByRole("button", { name: "Timbrar recibos", exact: true });
     assert.equal(await boton.isDisabled(), false);
@@ -277,7 +283,7 @@ try {
       assert.equal(estado.zips, 1);
       await page.getByRole("button", { name: "Vista previa del PDF" }).waitFor();
     }
-    await revisarDiseno(page, movil, `timbrado resultado ${ancho}`, "[data-vista=timbrado-periodo]");
+    await revisarEstandarNomina(page, `timbrado resultado ${ancho}`, "[data-vista=timbrado-periodo]");
     await captura(page, `timbrado-resultado${sufijo}`);
     if (!movil) {
       const [descarga] = await Promise.all([page.waitForEvent("download"), ana.getByRole("button", { name: "Descargar XML de Ana Torres Ruiz" }).click()]);
@@ -291,7 +297,7 @@ try {
     await ana.locator("[data-cancelar='101']").getByText("¿Cancelar este recibo ante el SAT?").waitFor();
     assert.equal(await page.getByRole("dialog").count(), 0, "se confirma en la página, no en una ventana");
     assert.equal(await ana.getByLabel("Motivo de cancelación").inputValue(), "02");
-    await revisarDiseno(page, movil, `cancelar ${ancho}`, "[data-vista=timbrado-periodo]");
+    await revisarEstandarNomina(page, `cancelar ${ancho}`, "[data-vista=timbrado-periodo]");
     await captura(page, `timbrado-cancelar${sufijo}`);
     await ana.getByRole("button", { name: "Sí, cancelar ante el SAT" }).click();
     await page.getByText("Recibo cancelado ante el SAT.").waitFor();
@@ -309,7 +315,7 @@ try {
     await page.locator("[data-razon][data-codigo=SIN_TIMBRES]").getByText("Te faltan 3 timbres", { exact: true }).waitFor({ timeout: 20000 });
     assert.equal(await page.getByRole("button", { name: "Timbrar recibos", exact: true }).isDisabled(), true, "sin timbres no se timbra");
     await page.locator("[data-comprar]").getByText("Comprar timbres").waitFor();
-    await revisarDiseno(page, movil, `sin timbres ${ancho}`, "[data-vista=timbrado-periodo]");
+    await revisarEstandarNomina(page, `sin timbres ${ancho}`, "[data-vista=timbrado-periodo]");
     await captura(page, `timbrado-sin-timbres${sufijo}`);
     await page.locator("[data-comprar]").click();
     await page.waitForURL("**/panel/nomina/timbres");
@@ -337,7 +343,7 @@ try {
     await mis.locator("[data-cantidad]").fill("500");
     assert.equal(await mis.locator("[data-total]").innerText(), "$580.00");
     await mis.locator("[data-historial]:visible, [data-historial-movil]:visible").getByText(/UUID 6F1C2B3A/).first().waitFor();
-    await revisarDiseno(page, movil, `mis timbres ${ancho}`, "[data-vista=mis-timbres]");
+    await revisarEstandarNomina(page, `mis timbres ${ancho}`, "[data-vista=mis-timbres]");
     assert.ok(await page.evaluate((w) => document.documentElement.scrollWidth <= w + 1, ancho), `mis timbres sin desborde ${ancho}`);
     await captura(page, `mis-timbres${sufijo}`);
     await mis.getByRole("button", { name: "Pagar con tarjeta" }).click();
@@ -380,7 +386,9 @@ try {
     await pa.locator("[data-kpi='Margen']").getByText("-$51.98").waitFor();
     await pa.locator("[data-paquete-admin='5'] [data-advertencia-margen]").getByText(/por debajo del costo de Facturama/).waitFor();
     await pa.locator("[data-empresa-timbres='9']").getByText("Comercializadora del Norte").waitFor();
-    await revisarDiseno(pa, movil, `admin timbres ${ancho}`, "[data-vista=timbres-admin]");
+    // (01/12/2026) Sus secciones (TarjetaAdamia) y campos (CampoFormulario) ya son del estándar: 15 px los títulos, 13 px
+    // el texto y las etiquetas, 12 px las etiquetas de estado, botones y campos de 36 px.
+    await revisarDiseno(pa, movil, `admin timbres ${ancho}`, "[data-vista=timbres-admin]", { estandar: true });
     assert.ok(await pa.evaluate((w) => document.documentElement.scrollWidth <= w + 1, ancho), `admin sin desborde ${ancho}`);
     await captura(pa, `timbrado-admin${sufijo}`);
     if (ancho === 1920) {

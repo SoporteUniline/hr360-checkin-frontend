@@ -73,7 +73,8 @@ import EstadoCambios from "@/components/cambios/EstadoCambios";
 import { fechaParaInput } from "@/lib/fechaInput.mjs";
 import { useRouter } from "next/navigation";
 import { useSWRConfig } from "swr";
-import { BarraAccionesFormulario, EncabezadoPagina, EtiquetaEstado, PaginaFormulario } from "@/components/formulario";
+import { BarraAccionesFormulario, EncabezadoFormulario, PaginaFormulario } from "@/components/formulario";
+import { SHADCN_ESTANDAR, TOKENS_ESTANDAR } from "@/components/formulario/estandar";
 import { VarianteControl } from "@/components/ui/variante-control";
 import { prepararFocoCampo } from "@/lib/formulario/focoCampo.mjs";
 import { tonoEstadoEmpleado } from "@/lib/empleado/detalleEmpleado.mjs";
@@ -761,7 +762,10 @@ export default function FormularioEmpleado({
       (errores) => { onInvalidSubmit(errores); resolve(false); },
     )().catch(() => resolve(false));
   });
-  const confirmarSalida = useGuardiaSalida({ hayCambios, guardar });
+  // La guardia sale solo con `true` (decidirTrasGuardar). Desde el 29/11/2026 onValidSubmit regresa el id del empleado
+  // (para «Guardar y ver empleado») y `false` si no se guardó: «Guardar y salir» guardaba pero se quedaba en la ficha.
+  const guardarParaSalir = async () => (await guardar()) !== false;
+  const confirmarSalida = useGuardiaSalida({ hayCambios, guardar: guardarParaSalir });
   const regresar = () => confirmarSalida(() => {
     setModoFormulario?.(false);
     setTab("personal");
@@ -838,7 +842,7 @@ export default function FormularioEmpleado({
   // Cada pestaña se monta la primera vez que se abre y luego solo se oculta (hidden): lo capturado no se pierde.
   const panel = (clave, contenido) => (visitadas.has(clave) ? (
     <div key={clave} id={`panel-ficha-${clave}`} role="tabpanel" aria-labelledby={`pestana-ficha-${clave}`} hidden={tab !== clave}
-      data-panel-ficha={clave} className="flex min-w-0 flex-col gap-4 lg:gap-5">
+      data-panel-ficha={clave} className="flex min-w-0 flex-col gap-6">
       {contenido}
     </div>
   ) : null);
@@ -893,16 +897,16 @@ export default function FormularioEmpleado({
           idEmpresa={values.id_empresa}
         />
       ) : ["inicio", "encabezado", "filtros", "documentos", "fin"].map((posicion) => <Fragment key={posicion}>{renderCampos(posicion, true)}</Fragment>)) : null}
-      {errorCampos && <p role="alert" className="text-cuerpo text-peligro-texto">No se pudieron cargar los campos personalizados.</p>}
-      {cargandoCampos && <p className="text-cuerpo text-texto-secundario">Cargando campos personalizados…</p>}
+      {errorCampos && <p role="alert" className="text-[13px] text-red-600">No se pudieron cargar los campos personalizados.</p>}
+      {cargandoCampos && <p className="text-[13px] text-slate-500">Cargando campos personalizados…</p>}
     </>
   );
 
   // Aviso de lo que falta, con un botón a cada pestaña con errores (como el contrato con sus secciones).
   const avisoErrores = totalErrores ? (
     <div role="alert" data-errores-ficha
-      className="flex flex-col gap-2 rounded-seccion border border-peligro-borde bg-peligro-suave px-4 py-3 text-estado-error-texto lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-4">
-      <p className="m-0 font-bold">Faltan o hay que corregir {datos(totalErrores)}:</p>
+      className="flex flex-col gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-[13px] text-red-900 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-4">
+      <p className="m-0 font-semibold">Faltan o hay que corregir {datos(totalErrores)}:</p>
       <div className="flex flex-wrap gap-2">
         {pestanas.filter((p) => erroresPestana[p.clave]).map((p) => (
           <Button key={p.clave} type="button" variant="destructive-outline" data-ir-pestana={p.clave} onClick={() => setTab(p.clave)}>
@@ -929,7 +933,7 @@ export default function FormularioEmpleado({
     <form
       id="formulario-empleado"
       onSubmit={pagina ? (e) => { e.preventDefault(); alGuardar(); } : form.handleSubmit(onValidSubmit, onInvalidSubmit)}
-      className="flex min-w-0 flex-col gap-4 lg:gap-5"
+      className="flex min-w-0 flex-col gap-6"
     >
       {paneles}
     </form>
@@ -937,9 +941,9 @@ export default function FormularioEmpleado({
 
   if (pagina) {
     const estadoBarra = soloLectura ? null : totalErrores ? (
-      <span className="font-semibold text-peligro-texto" data-estado-barra="errores">Faltan o hay que corregir {datos(totalErrores)}</span>
+      <span className="font-semibold text-red-600" data-estado-barra="errores">Faltan o hay que corregir {datos(totalErrores)}</span>
     ) : hayCambios ? (
-      <span className="font-semibold text-estado-aviso-texto" data-sin-guardar data-estado-barra="sin-guardar">Tienes cambios sin guardar</span>
+      <span className="font-semibold text-amber-700" data-sin-guardar data-estado-barra="sin-guardar">Tienes cambios sin guardar</span>
     ) : (
       <span data-estado-barra="listo" className="max-sm:hidden">{editar ? "Sin cambios" : "Llena los datos y guarda"}</span>
     );
@@ -953,19 +957,18 @@ export default function FormularioEmpleado({
               data-formulario-grande
               ancho="completo"
               encabezado={(
-                <EncabezadoPagina
-                  completo
-                  volver={{ href: volverA, texto: editar ? nombreFicha : "Empleados" }}
-                  titulo={editar ? nombreFicha : "Empleado nuevo"}
-                  junto={editar && values?.estado ? <EtiquetaEstado tono={tonoEstadoEmpleado(values.estado)} data-estado-empleado>{values.estado}</EtiquetaEstado> : null}
-                  descripcion={editar
+                // (01/12/2026, estándar de editar; docs/estandar-editar.md) «← Empleados / Nombre» y título «Editar empleado».
+                <EncabezadoFormulario
+                  volver={{ href: "/panel/empleados", texto: "Empleados" }}
+                  migas={editar ? <Link href={volverA} className="hover:text-[#2563eb] hover:underline" data-volver-ficha>{nombreFicha}</Link> : "Nuevo"}
+                  titulo={editar ? "Editar empleado" : "Empleado nuevo"}
+                  estado={editar && values?.estado ? { tono: tonoEstadoEmpleado(values.estado), texto: values.estado } : null}
+                  subtitulo={editar
                     ? lineaSubtitulo({ puesto: valoresActuales.puesto, area: valoresActuales.departamento, numero: numeroEmpleado(valoresActuales), fechaIngreso: valoresActuales.fecha_ingreso })
                     : "Llena cada pestaña y guarda: al guardar te lleva a su ficha. Lo que falte se marca en rojo."}
                   acciones={editar && values ? (
-                    <div className="flex flex-wrap items-center gap-3">
-                      {/* «Sin cambios / Tienes cambios sin guardar» va en la barra de abajo, junto a Guardar. */}
-                      <BotonCredencial empleado={{ ...values, ...valoresActuales }} empresa={values.nombre_empresa || nombreEmpresa} foto={imagePreview} hayCambios={hayCambios} />
-                    </div>
+                    // «Sin cambios / Tienes cambios sin guardar» va en la barra de abajo, junto a Guardar.
+                    <BotonCredencial empleado={{ ...values, ...valoresActuales }} empresa={values.nombre_empresa || nombreEmpresa} foto={imagePreview} hayCambios={hayCambios} />
                   ) : null}
                 />
               )}
@@ -979,7 +982,6 @@ export default function FormularioEmpleado({
                     ? { clave: "volver", texto: "Volver al empleado", onClick: () => router.push(volverA) }
                     : { clave: "guardar", etiqueta: "Guardar y ver empleado", texto: <span>Guardar<span className="max-sm:hidden"> y ver empleado</span></span>, onClick: alGuardar, cargando: isSubmitting }}
                   cancelar={soloLectura ? null : { onClick: cancelar, deshabilitado: isSubmitting }}
-                  className="lg:px-10 lg:py-3.5"
                 />
                 </BarraFijaFicha>
               )}
@@ -1002,8 +1004,9 @@ export default function FormularioEmpleado({
       {/* Contenedor principal: columna fija en mobile, flujo normal en desktop.
           data-formulario-grande (28/11/2026, docs/sistema-diseno.md): los campos toman el tamaño del sistema de diseño
           desde globals.css, sin cambiar la lógica de las pestañas. (29/11/2026) Campos «en línea» y pestañas ADAMIA,
-          igual que en la página. */}
-      <div data-vista="ficha-empleado" data-formulario-grande className={`flex flex-col text-cuerpo text-texto sm:block sm:h-auto ${enVentana ? "h-full" : "h-[calc(100dvh-3.5rem)]"}`}>
+          igual que en la página. (01/12/2026, estándar de editar) Mismas medidas que la página: TOKENS_ESTANDAR (13 px,
+          campos y botones de 36 px) y campos en caja. */}
+      <div data-vista="ficha-empleado" data-formulario-grande className={`flex flex-col text-[13px] text-slate-900 sm:block sm:h-auto ${TOKENS_ESTANDAR} ${SHADCN_ESTANDAR} ${enVentana ? "h-full" : "h-[calc(100dvh-3.5rem)]"}`}>
         {/* ── Encabezado compacto (una sola franja): regresar, foto, nombre y estado, datos clave, credencial, guardar ── */}
         <EncabezadoFicha
           textoRegresar={textoRegresar}

@@ -1,18 +1,15 @@
-// Piezas compartidas de páginas y formularios (28/11/2026, mockup aprobado). Guía con ejemplos: docs/sistema-diseno.md.
-// Todas toman sus colores y tamaños de los tokens de src/app/globals.css.
-//   ESTILO ADAMIA (28/11/2026, aprobado por el dueño, UNIVERSAL): página blanca, encabezado sin franja con título Outfit,
-//     secciones en tarjetas #F5F6FB con ícono y caja blanca (TarjetaAdamia, la comparten SeccionFormulario y las vistas
-//     de detalle: SeccionDetalle, DatoDetalle, DatoDestacado en src/components/detalle) y campos «en línea».
-//   Página grande (más de 6 campos o varias secciones): PaginaFormulario + EncabezadoPagina + SeccionFormulario +
-//     CampoFormulario + BarraAccionesFormulario (y PasosGuiados si va por pasos).
-//   Página a todo el ancho (mockup v3, el contrato): PaginaFormulario ancho="completo" + PestanasPasos (pasos arriba) +
-//     SeccionFormulario columnas="auto" + ResumenFormulario (a la derecha desde 1200 px).
-//   Formulario largo en UNA SOLA HOJA (28/11/2026, el contrato): PaginaFormulario ancho="completo" + IndiceSecciones
-//     (índice a la izquierda) + SeccionFormulario columnas="auto" una debajo de otra + ResumenFormulario. Campos «en
-//     línea» (solo línea abajo) con <EstiloCampos variante="linea">.
+// Piezas compartidas de páginas y formularios. (01/12/2026) ESTÁNDAR DE EDITAR / CREAR a página completa:
+// docs/estandar-editar.md (mismas medidas que la ficha, docs/estandar-fichas.md, y que las listas):
+//   PaginaFormulario + EncabezadoFormulario («← Módulo / Nombre», título «Editar …») + SeccionFormulario (secciones planas,
+//   título 15 px, grilla de 1 / 2–3 columnas) + CampoFormulario (etiqueta 13 px slate-500 y campo de 36 px) +
+//   BarraAccionesFormulario (barra blanca fija abajo: «Cancelar» y «Guardar» de 36 px, BotonTexto).
+//   Con pestañas: PestanasFicha de src/components/ficha/estandar/Ficha.jsx (o PestanasPasos si son pasos con avance).
+//   Formulario largo en una sola hoja: IndiceSecciones (índice a la izquierda) + ResumenFormulario (a la derecha).
 //   Lista de un catálogo o de más de 7 opciones: ListaConBuscador (con «+ Crear» en ventana chica si es catálogo).
 //   Ventana (hasta 6 campos, una sola idea): VentanaChica + CampoFormulario.
+// Las clases y los tokens del estándar viven en ./estandar.js.
 export { default as EncabezadoPagina } from "./EncabezadoPagina";
+export { default as EncabezadoFormulario } from "./EncabezadoFormulario";
 export { default as TarjetaAdamia, EncabezadoSeccion, CajaBlanca } from "./TarjetaAdamia";
 export { default as PaginaFormulario } from "./PaginaFormulario";
 export { default as SeccionFormulario, CAMPO_ANCHO, RENGLON_COMPLETO } from "./SeccionFormulario";
@@ -29,3 +26,4 @@ export { default as ResumenFormulario } from "./ResumenFormulario";
 export { default as EtiquetaEstado } from "./EtiquetaEstado";
 export { default as VentanaChica } from "./VentanaChica";
 export { Lista, Dato, Nota } from "./PiezasFormulario";
+export * as estandarFormulario from "./estandar";

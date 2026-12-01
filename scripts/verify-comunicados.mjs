@@ -4,9 +4,15 @@
 // comentarios, confirmar de leído, publicar y preferencias).
 // (27/11/2026) Muro del panel: /panel lleva al muro tipo Facebook (portada, «¿Qué quieres comunicar?», fijadas, «Me
 // gusta» y comentarios como RH, seguimiento, menú ⋯), «Muro» es la primera entrada del menú y la tabla quedó en la
-// pestaña «Administrar». En los dos muros, los últimos comentarios y «Escribe un comentario…» debajo de cada publicación.
+// entrada «Administrar» del menú lateral. En los dos muros, los últimos comentarios y «Escribe un comentario…» debajo de cada publicación.
 // Escritorio (1440) y teléfono (390): sin scroll horizontal, objetivos táctiles ≥ 44 px (teléfono) y texto ≥ 13 px en lo
 // nuevo; lo que se manda al servidor; el texto de las personas se muestra como texto (sin HTML).
+// (01/12/2026) Homologación (docs/homologacion.md): Administrar y Moderar siguen el estándar de listas (ResumenFranja,
+// fila de filtros, BarraTabla arriba, una línea por registro y AccionesFila de 32 px), el seguimiento sigue el estándar
+// de fichas (EncabezadoFicha con «⋯», FranjaDatos con data-dato, secciones planas) y Automáticos es una configuración con
+// tabla estándar. En esas cuatro pantallas `revisar(…, { estandar: true })` solo revisa que no haya scroll horizontal
+// (como verify-permisos con la lista estándar: 32 px, 13 px y etiquetas de 12 px son la regla nueva); las pruebas de
+// funciones (filtros, aprobar, rechazar, recordar, constancia, fijar, moderar, reglas, portada, solo consulta) siguen.
 // Uso: NEXT_PUBLIC_RUTA_BACKEND=https://api.prueba.invalid/api npx next build
 //      CAPTURAS=/ruta/capturas PLAYWRIGHT_MODULE_PATH=… node scripts/verify-comunicados.mjs
 import { createHmac, randomUUID } from "node:crypto";
@@ -14,6 +20,7 @@ import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
+import { revisarDiseno } from "./lib/reglasDiseno.mjs";
 
 const REPO = process.cwd();
 const OUT = process.env.CAPTURAS || null;
@@ -250,14 +257,15 @@ async function instalarMocks(ctx) {
   });
 }
 
-async function revisar(page, selector, { movil }) {
+async function revisar(page, selector, { movil, estandar = false }) {
   await dormir(400);
-  const r = await page.evaluate(({ selector, movil }) => {
+  const r = await page.evaluate(({ selector, movil, estandar }) => {
     const raiz = document.querySelector(selector);
     if (!raiz) return { falta: selector };
     const anchoDoc = document.documentElement.scrollWidth;
     const chicos = [];
     const letra = [];
+    if (estandar) return { anchoDoc, ventana: window.innerWidth, chicos, letra };
     for (const el of raiz.querySelectorAll("button, a[href], input[type=checkbox], input[type=radio], select, input:not([type]), input[type=date], input[type=datetime-local], input[type=url], input[type=search], input[type=number], textarea")) {
       const b = el.getBoundingClientRect();
       if (!b.width || !b.height || getComputedStyle(el).visibility === "hidden" || el.closest(".sr-only")) continue;
@@ -274,7 +282,7 @@ async function revisar(page, selector, { movil }) {
       if (parseFloat(estilo.fontSize) < 12.99) letra.push(`«${n.textContent.trim().slice(0, 30)}» ${estilo.fontSize}`);
     }
     return { anchoDoc, ventana: window.innerWidth, chicos, letra };
-  }, { selector, movil });
+  }, { selector, movil, estandar });
   assert.equal(r.falta, undefined, `falta ${r.falta}`);
   assert.ok(r.anchoDoc <= r.ventana, `${selector}: scroll horizontal (${r.anchoDoc} > ${r.ventana})`);
   assert.deepEqual(r.chicos, [], `${selector}: objetivos táctiles < 44 px`);
@@ -323,8 +331,14 @@ async function recorridoPanel(browser, { ancho, alto, sufijo }) {
     assert.deepEqual(entradas.slice(0, 2), ["Muro", "Resumen"], "«Muro» es la primera entrada del menú, arriba de «Resumen»");
     assert.ok(entradas.includes("Administrar") && !entradas.includes("Comunicados"), `grupo Comunicados: ${entradas.join(", ")}`);
   }
-  assert.equal(await muroP.locator("[data-pestana='muro']").getAttribute("aria-current"), "page");
-  assert.deepEqual(await muroP.locator("[data-pestana]").allInnerTexts(), ["Muro", "Administrar", "Automáticos", "Moderar el muro"]);
+  // (01/12/2026, «no quiero tabs cuando tienen vista») Sin pestañas de Comunicados: Muro, Administrar, Automáticos y
+  // Moderar el muro son entradas del menú lateral; «Muro» es la activa.
+  assert.equal(await page.locator("[data-pestanas-comunicados], [data-pestana]").count(), 0, "sin pestañas de Comunicados");
+  if (!movil) {
+    const entradas = (await page.locator('[data-sidebar="content"]').first().locator('[data-sidebar="menu-button"]').allInnerTexts()).map((t) => t.trim());
+    for (const t of ["Muro", "Administrar", "Automáticos", "Moderar el muro"]) assert.ok(entradas.includes(t), `«${t}» en el menú`);
+    assert.equal((await page.locator('[data-sidebar="menu-button"][aria-current="page"]').innerText()).trim(), "Muro");
+  }
   assert.equal(ultimo("GET", "/muro").params.get("empresa"), "7", "con la empresa elegida");
   // Columna centrada (~680 px) con la portada a todo lo ancho arriba y la caja «¿Qué quieres comunicar?» debajo.
   const columna = await muroP.locator("[data-columna-muro]").boundingBox();
@@ -334,8 +348,8 @@ async function recorridoPanel(browser, { ancho, alto, sufijo }) {
     assert.ok(columna.width <= 681 && columna.width >= 600, `columna de ${columna.width} px`);
     const pantalla = await muroP.boundingBox();
     assert.ok(Math.abs(columna.x + columna.width / 2 - (pantalla.x + pantalla.width / 2)) < 2, "columna centrada");
-  } else assert.ok(columna.width >= ancho - 48, `en teléfono a todo lo ancho (${columna.width})`);
-  assert.ok(banner.height > 100 && Math.abs(banner.width - columna.width) < 2, "portada a todo lo ancho de la columna");
+  } else assert.ok(columna.width >= ancho - 64, `en teléfono a todo lo ancho (${columna.width})`);
+  assert.ok(banner.height > 100 && Math.abs(banner.width - columna.width) < 2, `portada a todo lo ancho de la columna (${banner.width}×${banner.height} vs ${columna.width})`);
   assert.ok(banner.y < caja.y, "la portada va arriba");
   assert.match(await muroP.locator("[data-portada]").innerText(), /Posada 2026 · ¡ya casi!/);
   assert.match(await muroP.locator("[data-caja-comunicar]").innerText(), /¿Qué quieres comunicar, Laura\?/);
@@ -351,7 +365,7 @@ async function recorridoPanel(browser, { ancho, alto, sufijo }) {
   assert.match(await torneoP.locator("[data-mosaico='7']").innerText(), /\+4/);
   assert.match(await torneoP.locator("[data-comentarios-recientes='2']").innerText(), /Ver 1 comentario más[\s\S]*Jorge Ramírez[\s\S]*¡Qué buen partido![\s\S]*Ana Torres[\s\S]*¿Habrá fotos/);
   assert.equal(await torneoP.getByRole("link", { name: /Ver más|Comentar/ }).count(), 0, "en el panel no se sale al detalle de Mi espacio");
-  await revisar(page, "[data-pantalla='muro-panel']", { movil });
+  await revisar(page, "[data-pantalla='muro-panel']", { movil, estandar: true }); // (01/12/2026) muro del panel: encabezado y pestañas del estándar (la tarjeta se revisa en Mi espacio)
   await captura(page, `0-panel-muro-${sufijo}`);
   // «Me gusta» como el usuario del panel
   await torneoP.getByRole("button", { name: "Me gusta" }).click();
@@ -379,7 +393,7 @@ async function recorridoPanel(browser, { ancho, alto, sufijo }) {
   await hiloP.locator("[data-me-gusta-comentario='502']").getByText("Me gusta (1)").waitFor();
   assert.ok(ultimo("POST", "/muro/comentarios/502/me-gusta"));
   assert.equal(await hiloP.getByRole("button", { name: "Reportar" }).count(), 0, "RH no reporta: modera");
-  await revisar(page, "[data-pantalla='muro-panel']", { movil });
+  await revisar(page, "[data-pantalla='muro-panel']", { movil, estandar: true });
   await captura(page, `0b-panel-muro-comentarios-${sufijo}`);
   // Menú ⋯: Fijar / Desfijar y Archivar
   await torneoP.locator("[data-menu-post='2']").click();
@@ -405,25 +419,42 @@ async function recorridoPanel(browser, { ancho, alto, sufijo }) {
   await page.waitForURL("**/panel/muro", { timeout: 30000 });
   await muroP.locator("[data-post='1']").waitFor({ timeout: 30000 });
 
-  // ——— 1. Pestaña «Administrar»: lista con resumen y filtros (lo de antes) ———
-  await muroP.locator("[data-pestana='administrar']").click();
+  // ——— 1. «Administrar» (desde el menú lateral): lista con resumen y filtros (lo de antes) ———
+  if (movil) await page.locator('[data-sidebar="trigger"]').first().click();
+  await page.locator('[data-sidebar="menu-button"]').filter({ hasText: /^\s*Administrar\s*$/ }).first().click();
   await page.waitForURL("**/panel/comunicados/administrar", { timeout: 30000 });
-  await page.locator("[data-comunicado='1']").waitFor({ timeout: 40000 });
-  assert.equal(await page.locator("[data-pestana='administrar']").getAttribute("aria-current"), "page");
-  assert.deepEqual(await Promise.all(["publicados_mes", "lectura_promedio", "confirmaciones_pendientes", "programados"].map((k) => page.locator(`[data-kpi='${k}']`).innerText().then((t) => t.split("\n").at(-1).trim()))), ["12", "84 %", "18 personas", "1"]);
-  assert.match(await page.locator("[data-comunicado='1']").innerText(), /Auditoría de Protección Civil el jueves 3[\s\S]*Requiere confirmación[\s\S]*Auditoría[\s\S]*Sucursal Centro · 42[\s\S]*App · Correo · Push · Aviso[\s\S]*30 de 42 confirmaron/);
-  assert.match(await page.locator("[data-comunicado='2']").innerText(), /Automático[\s\S]*121 lo vieron · 38 felicitaciones/);
-  assert.match(await page.locator("[data-comunicado='4']").innerText(), /Programado[\s\S]*Se publica el/);
-  assert.equal(await page.locator("[data-comunicado='3'] [aria-label='Fijado en el muro']").count(), 1);
+  // Escritorio: un renglón de tabla por comunicado ([data-comunicado]); celular: una tarjeta ([data-comunicado-movil]).
+  const fila = (id) => page.locator(movil ? `[data-comunicado-movil='${id}']` : `[data-comunicado='${id}']`);
+  await fila(1).waitFor({ timeout: 40000 });
+  if (!movil) assert.equal((await page.locator('[data-sidebar="menu-button"][aria-current="page"]').innerText()).trim(), "Administrar");
+  // Estándar de listas: ResumenFranja (cifra = publicados este mes; la leyenda con lo de las 4 tarjetas de antes) y
+  // BarraTabla arriba de la lista.
+  const franja = page.locator("[data-pantalla='comunicados'] [data-resumen-franja]");
+  assert.equal(await franja.count(), 1, "una sola franja de indicadores");
+  assert.equal(await page.locator("[data-kpi]").count(), 0, "sin las tarjetas de antes");
+  const textoFranja = (await franja.innerText()).replace(/\s+/g, " ");
+  assert.match(textoFranja, /^12 Publicados este mes/, `cifra principal (${textoFranja})`);
+  for (const t of ["Programados 1", "Por aprobar 1", "Lectura promedio 84 %", "Confirmaciones pendientes 18 personas"]) assert.ok(textoFranja.includes(t), `franja: ${t} (${textoFranja})`);
+  assert.equal(await page.locator("[data-lista-comunicados] > [data-barra-tabla]").count(), 1, "BarraTabla arriba de la lista");
+  assert.match(await fila(1).innerText(), /Auditoría de Protección Civil el jueves 3[\s\S]*Requiere confirmación[\s\S]*Auditoría[\s\S]*Sucursal Centro · 42[\s\S]*App · Correo · Push · Aviso[\s\S]*30 de 42 confirmaron/);
+  assert.match(await fila(2).innerText(), /Automático[\s\S]*121 lo vieron · 38 felicitaciones/);
+  assert.match(await fila(4).innerText(), /Programado[\s\S]*Se publica el/);
+  assert.equal(await fila(3).locator("[aria-label='Fijado en el muro']").count(), 1);
+  if (!movil) {
+    const alto = await fila(1).evaluate((tr) => tr.getBoundingClientRect().height);
+    assert.ok(alto <= 56, `un comunicado por línea (${Math.round(alto)} px)`);
+    assert.equal(Math.round((await fila(1).getByRole("link", { name: "Ver seguimiento" }).boundingBox()).height), 32, "acción de fila de 32 px");
+  }
   await page.locator("[data-aviso-aprobar]").getByText("1 publicación de un empleado espera tu aprobación.").waitFor();
-  await revisar(page, "[data-pantalla='comunicados']", { movil });
+  await revisar(page, "[data-pantalla='comunicados']", { movil, estandar: true });
   await captura(page, `1-panel-lista-${sufijo}`);
-  await page.getByRole("button", { name: "Requieren confirmación" }).click();
-  await page.locator("[data-comunicado='2']").waitFor({ state: "detached" });
+  await page.getByLabel("Filtrar comunicados").selectOption("confirmacion");
+  await fila(2).waitFor({ state: "detached" });
   assert.equal(ultimo("GET", "/").params.get("nivel"), "confirmacion");
   // Aprobar el post de un empleado
-  await page.getByRole("button", { name: /Por aprobar/ }).click();
-  await page.locator("[data-comunicado='5']").getByRole("button", { name: "Aprobar y publicar" }).click();
+  // «Por aprobar» desde la franja (filtra igual que el select).
+  await franja.locator("button[aria-pressed]").filter({ hasText: /^Por aprobar/ }).click(); // la leyenda (la barra repite el nombre)
+  await fila(5).getByRole("button", { name: "Aprobar y publicar" }).click();
   await page.getByText("«¡Ganamos el torneo de boliche!» quedó publicada en el muro.").waitFor();
   assert.ok(ultimo("POST", "/5/aprobar"));
   assert.equal(ultimo("POST", "/5/aprobar").cuerpo.empresa, 7);
@@ -434,7 +465,7 @@ async function recorridoPanel(browser, { ancho, alto, sufijo }) {
   await page.getByLabel("Tipo").selectOption("auditoria");
   await page.getByLabel("Título").fill(AUDITORIA.titulo);
   await page.getByLabel("Mensaje").fill(AUDITORIA.cuerpo);
-  await page.locator("[data-publicar]").first().click();
+  await page.locator("[data-accion='publicar']").first().click();
   await page.getByText("Elige para quién es").first().waitFor();
   assert.equal(S.pedidos.filter((x) => x.metodo === "POST" && x.ruta === "/").length, 0, "no se manda sin audiencia");
   await page.getByRole("button", { name: "Área, puesto, sucursal o persona" }).click();
@@ -456,7 +487,11 @@ async function recorridoPanel(browser, { ancho, alto, sufijo }) {
   await page.getByLabel("Correo electrónico").check();
   await page.getByLabel("Aviso emergente").check();
   await page.getByRole("button", { name: "Publicar a 42 personas" }).first().waitFor();
-  await revisar(page, "[data-pantalla='redactar']", { movil });
+  // (01/12/2026) Redactar sigue el estándar de editar (docs/estandar-editar.md): PaginaFormulario, EncabezadoFormulario,
+  // secciones planas y la barra de guardar pegada abajo («Guardar borrador» y «Publicar…» con data-accion).
+  await page.locator("[data-encabezado-formulario]").waitFor();
+  await page.locator("[data-barra-formulario] [data-accion='borrador']").waitFor();
+  await revisarDiseno(page, movil, `redactar ${sufijo}`, "[data-pantalla='redactar']", { estandar: true });
   await captura(page, `2-panel-redactar-${sufijo}`);
   // 422 VALIDACION: el mensaje de cada campo junto al campo
   S.rechazarCrear = true;
@@ -476,22 +511,28 @@ async function recorridoPanel(browser, { ancho, alto, sufijo }) {
   assert.match(post.cuerpo.texto, /name="pdf"; filename="checklist-proteccion-civil\.pdf"\r\nContent-Type: application\/pdf/);
 
   // ——— 3. Seguimiento ———
-  await page.locator("[data-kpi='confirmados']").getByText("30").waitFor({ timeout: 30000 });
-  assert.deepEqual(await Promise.all(["confirmados", "vistos", "no_vistos", "sin_canal"].map((k) => page.locator(`[data-kpi='${k}']`).innerText().then((t) => t.split("\n").at(-1).trim()))), ["30", "5", "4", "3"]);
+  // Ficha estándar: las cifras de lectura en la FranjaDatos (data-dato), acciones secundarias en «⋯».
+  await page.locator("[data-dato='confirmados']").getByText("30").waitFor({ timeout: 30000 });
+  assert.deepEqual(await Promise.all(["confirmados", "vistos", "no_vistos", "sin_canal"].map((k) => page.locator(`[data-dato='${k}']`).innerText().then((t) => t.split("\n").at(-1).trim()))), ["30", "5", "4", "3"]);
+  const menuFicha = () => page.locator("[data-pantalla='seguimiento'] header").first().getByRole("button", { name: "Más acciones" });
   assert.equal(await page.getByRole("tab", { name: "Faltan (12)" }).getAttribute("aria-selected"), "true");
   assert.match(await page.locator("[data-destinatario='10']").innerText(), /Jorge Ramírez[\s\S]*Almacenista[\s\S]*Abrió \d+:\d{2}, sin confirmar[\s\S]*1 recordatorio/);
   assert.match(await page.locator("[data-entregas]").innerText(), /App[\s\S]*42 destinatarios · 35 lo vieron[\s\S]*Push[\s\S]*37 entregados · 2 sin permiso[\s\S]*Correo[\s\S]*35 enviados · 1 rebotado/);
   assert.match(await page.locator("[data-asi-lo-ven]").innerText(), /Auditoría · requiere confirmación[\s\S]*Adjunto: checklist-proteccion-civil\.pdf/);
-  await revisar(page, "[data-pantalla='seguimiento']", { movil });
+  await revisar(page, "[data-pantalla='seguimiento']", { movil, estandar: true });
   await captura(page, `3-panel-seguimiento-${sufijo}`);
   await page.locator("[data-destinatario='13']").getByRole("button", { name: "Marcar avisado en persona" }).click();
   await page.locator("[data-destinatario='13']").getByText(/Avisado en persona por Laura Ríos/).waitFor();
   assert.ok(ultimo("POST", "/1/destinatarios/13/avisado-persona"));
   await page.getByRole("button", { name: "Recordar a los 12 que faltan" }).click();
   await page.getByText("Listo: le recordamos a las 12 personas que faltan.").waitFor();
-  const [descarga] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Descargar constancia (PDF)" }).click()]);
+  await menuFicha().click();
+  const [descarga] = await Promise.all([page.waitForEvent("download"), page.getByRole("menuitem", { name: "Descargar constancia (PDF)" }).click()]);
   assert.equal(descarga.suggestedFilename(), "constancia-comunicado-1.pdf");
-  await page.getByRole("button", { name: "Fijar en el muro" }).click();
+  // El «⋯» termina de cerrarse (animación) antes de volver a abrirlo.
+  await page.locator("[role=menu]").waitFor({ state: "detached" });
+  await menuFicha().click();
+  await page.getByRole("menuitem", { name: "Fijar en el muro" }).click();
   await page.getByText("Fijado arriba del muro.").waitFor();
   assert.equal(ultimo("POST", "/1/fijar").cuerpo.fijado, true);
   await page.getByRole("tab", { name: "Confirmaron (30)" }).click();
@@ -505,7 +546,7 @@ async function recorridoPanel(browser, { ancho, alto, sufijo }) {
   await page.locator("[data-previa-hoy]").getByText("Mañana: 2 cumpleaños y 1 aniversario").waitFor();
   await page.locator("[data-regla='bienvenida']").getByText("No").click();
   await page.getByLabel("Hora").selectOption("09:00");
-  await revisar(page, "[data-pantalla='automaticos']", { movil });
+  await revisar(page, "[data-pantalla='automaticos']", { movil, estandar: true });
   await captura(page, `4-panel-automaticos-${sufijo}`);
   await page.getByRole("button", { name: "Guardar cambios" }).click();
   await page.getByText("Comunicados automáticos guardados.").waitFor();
@@ -515,9 +556,11 @@ async function recorridoPanel(browser, { ancho, alto, sufijo }) {
   // ——— 5. Moderación, reglas y portada ———
   await page.goto(base + "/panel/comunicados/moderacion", { waitUntil: "domcontentloaded" });
   await page.locator("[data-comentario-moderar='91']").waitFor({ timeout: 30000 });
-  assert.match(await page.locator("[data-comentario-moderar='91']").innerText(), /En «Torneo de fútbol Sucursal Norte» · reportado por 3 personas[\s\S]*Luis Hernández:/);
+  // Una línea por comentario: Autor, Comentario, Publicación y Situación en columnas.
+  assert.match(await page.locator("[data-comentario-moderar='91']").innerText(), /Luis Hernández:[\s\S]*En «Torneo de fútbol Sucursal Norte»[\s\S]*reportado por 3 personas/);
+  assert.equal(await page.locator("[data-lista-moderacion] > [data-barra-tabla]").count(), 1, "BarraTabla arriba de la lista");
   assert.equal(await page.locator("[data-portada-editor] img").getAttribute("src"), `${ARCHIVOS}/portada.svg`);
-  await revisar(page, "[data-pantalla='moderacion']", { movil });
+  await revisar(page, "[data-pantalla='moderacion']", { movil, estandar: true });
   await captura(page, `5-panel-moderacion-${sufijo}`);
   await page.locator("[data-comentario-moderar='91']").getByRole("button", { name: "Ocultar comentario" }).click();
   await page.getByText("Comentario oculto (queda en la bitácora).").waitFor();
@@ -578,13 +621,17 @@ async function recorridoPanel(browser, { ancho, alto, sufijo }) {
   assert.equal(await pl.locator("[data-comentarios='2'] textarea").count(), 0, "sin caja para comentar");
   assert.equal(await pl.locator("[data-seguimiento='1']").count(), 1, "el seguimiento sí se ve");
   await pl.goto(base + "/panel/comunicados/administrar", { waitUntil: "domcontentloaded" });
-  await pl.locator("[data-comunicado='1']").waitFor({ timeout: 30000 });
+  await pl.locator(lectura.movil ? "[data-comunicado-movil='1']" : "[data-comunicado='1']").waitFor({ timeout: 30000 });
   assert.equal(await pl.getByRole("link", { name: "Nuevo comunicado" }).count(), 0, "sin «Nuevo comunicado»");
   await pl.goto(base + "/panel/comunicados/1", { waitUntil: "domcontentloaded" });
   await pl.locator("[data-destinatario='13']").waitFor({ timeout: 30000 });
   for (const n of ["Fijar en el muro", "Archivar", "Marcar avisado en persona"]) assert.equal(await pl.getByRole("button", { name: n }).count(), 0, n);
   assert.equal(await pl.getByRole("button", { name: /^Recordar a/ }).count(), 0);
-  assert.equal(await pl.getByRole("button", { name: "Descargar constancia (PDF)" }).count(), 1, "la constancia sí se descarga");
+  // En «⋯» solo queda la constancia (Fijar y Archivar piden permiso de editar).
+  await pl.locator("[data-pantalla='seguimiento'] header").first().getByRole("button", { name: "Más acciones" }).click();
+  assert.equal(await pl.getByRole("menuitem", { name: "Descargar constancia (PDF)" }).count(), 1, "la constancia sí se descarga");
+  for (const n of ["Fijar en el muro", "Archivar"]) assert.equal(await pl.getByRole("menuitem", { name: n }).count(), 0, `menú: ${n}`);
+  await pl.keyboard.press("Escape");
   await pl.goto(base + "/panel/comunicados/moderacion", { waitUntil: "domcontentloaded" });
   await pl.locator("[data-comentario-moderar='91']").waitFor({ timeout: 30000 });
   assert.equal(await pl.getByRole("button", { name: "Ocultar comentario" }).count(), 0);

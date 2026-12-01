@@ -30,6 +30,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import ModalArea from "@/components/ModalArea";
 import { Button } from "@/components/ui/button";
 import { useSnackbar } from "notistack";
+import { compararNombres } from "@/lib/ordenEmpleados.mjs";
 
 // Ficha en 5 pestañas: este componente pinta «Puesto y organización» (seccion="trabajo", pestaña Trabajo) o
 // «Checador y acceso» (seccion="checador"). Los campos personalizados siguen en su clave «laborales».
@@ -180,7 +181,7 @@ export default function TabLaborales({ renderCampos = () => null, form, soloLect
       value: emp.id_empleado,
       label: [emp.nombre, emp.apellido_paterno, emp.apellido_materno].filter(Boolean).join(" "),
       detalle: emp.puesto || null,
-    })) || [];
+    })).sort((a, b) => compararNombres(a.label, b.label)) || []; // A→Z
   // Los ids se guardan como número, igual que con la lista anterior (Combobox).
   const comoId = (v) => (v === "" ? "" : Number(v));
 
@@ -191,6 +192,12 @@ export default function TabLaborales({ renderCampos = () => null, form, soloLect
         subtitulo={seccion === "checador" ? "Cómo checa y cómo entra a su app" : "Dónde trabaja, qué hace y quién lo autoriza"}
         icono={seccion === "checador" ? ScanFace : BriefcaseBusiness}>
         <div className="employee-fields">
+          {/* (01/12/2026, homologación de formularios; docs/estandar-editar.md) 3 columnas sin renglones a medias.
+              Trabajo: Empresa | Unidad de negocio | Departamento ; Puesto | Fecha de ingreso | Jefe inmediato ;
+              Autoriza vacaciones | CC vacaciones (2) ; Autoriza permisos | CC permisos (2).
+              Checador: Método de chequeo (2) | Cierre de turno ; Código de empleado | Contraseña | Confirmar (o la
+              contraseña de la app, 2) ; Checar GPS | Asistencia automática (2) ; las áreas a lo ancho.
+              (parte 3) Interruptores, contraseña de la app y áreas sin caja: renglones planos (etiqueta + ayuda + switch). */}
           {ver("trabajo") && (<>
           {renderCampos("inicio")}
           <CampoLista name="id_empresa" form={form} etiqueta="Empresa" obligatorio opciones={empresasOptions} vacio="Seleccionar empresa"
@@ -211,13 +218,14 @@ export default function TabLaborales({ renderCampos = () => null, form, soloLect
             alCambiar={() => form.setValue("departamento", "", { shouldDirty: true })} />
           {renderCampos("sucursal")}
 
-          <CampoCatalogo tipo="puesto" name="puesto" form={form} etiqueta="Puesto" obligatorio contexto={{ idEmpresa }} className="sm:col-span-2"
-            vacio={idEmpresa ? "Elige el puesto" : "Primero elige la empresa"} buscar="Buscar puesto…" disabled={!idEmpresa} soloLectura={soloLectura} />
-          {renderCampos("puesto")}
 
           <CampoCatalogo tipo="departamento" name="departamento" form={form} etiqueta="Departamento" contexto={{ idEmpresa, idSucursal }}
             vacio={idSucursal ? "Elige el departamento" : "Primero elige la unidad de negocio"} buscar="Buscar departamento…" disabled={!idSucursal} soloLectura={soloLectura} />
           {renderCampos("departamento")}
+
+          <CampoCatalogo tipo="puesto" name="puesto" form={form} etiqueta="Puesto" obligatorio contexto={{ idEmpresa }}
+            vacio={idEmpresa ? "Elige el puesto" : "Primero elige la empresa"} buscar="Buscar puesto…" disabled={!idEmpresa} soloLectura={soloLectura} />
+          {renderCampos("puesto")}
 
           {[
             {
@@ -252,16 +260,13 @@ export default function TabLaborales({ renderCampos = () => null, form, soloLect
           </>)}
 
           {ver("checador") && (<>
-          <div className="col-span-1 sm:col-span-2">
+          <div className="sm:col-span-2">
             <FormField
               name="metodo_chequeo"
               control={form.control}
               render={({ field }) => (
-                <FormItem className="flex flex-col gap-1 rounded-lg border p-4">
-                  <FormLabel className="text-base">Método de chequeo</FormLabel>
-                  <div className="text-cuerpo text-texto-secundario mb-2">
-                    Selecciona cómo el empleado registrará su entrada/salida
-                  </div>
+                <FormItem>
+                  <FormLabel>Método de chequeo</FormLabel>
                   <Select
                     value={field.value}
                     onValueChange={field.onChange}
@@ -282,8 +287,9 @@ export default function TabLaborales({ renderCampos = () => null, form, soloLect
                       <SelectItem value="codigo_cara">Código y cara</SelectItem>
                     </SelectContent>
                   </Select>
+                  <p data-chico className="m-0 text-[12.5px] text-slate-700">Selecciona cómo el empleado registrará su entrada/salida.</p>
                   {field.value === "codigo_cara" ? (
-                    <p className="text-cuerpo text-texto-secundario" data-ayuda-codigo-cara>
+                    <p data-chico className="m-0 text-[12.5px] text-slate-700" data-ayuda-codigo-cara>
                       En el reloj escribe su código y la cámara confirma que es él. La cara sola no basta: es más rápido y más seguro.
                     </p>
                   ) : null}
@@ -294,18 +300,13 @@ export default function TabLaborales({ renderCampos = () => null, form, soloLect
           </div>
           {renderCampos("metodo_chequeo")}
 
-          <div className="col-span-1 sm:col-span-2">
+          <div>
             <FormField
               control={form.control}
               name="cierre_turno"
               render={({ field }) => (
-                <FormItem className="flex flex-col gap-1 rounded-lg border p-4">
-                  <FormLabel className="text-base">Cierre de turno</FormLabel>
-
-                  <div className="text-cuerpo text-texto-secundario mb-2">
-                    Define si el sistema cierra el turno automáticamente o si el
-                    empleado debe hacerlo manualmente
-                  </div>
+                <FormItem>
+                  <FormLabel>Cierre de turno</FormLabel>
 
                   <Select
                     value={field.value}
@@ -323,6 +324,7 @@ export default function TabLaborales({ renderCampos = () => null, form, soloLect
                       <SelectItem value="Manual">Manual</SelectItem>
                     </SelectContent>
                   </Select>
+                  <p data-chico className="m-0 text-[12.5px] text-slate-700">Define si el sistema cierra el turno automáticamente o si el empleado debe hacerlo manualmente.</p>
 
                   <FormMessage />
                 </FormItem>
@@ -331,68 +333,6 @@ export default function TabLaborales({ renderCampos = () => null, form, soloLect
           </div>
           {renderCampos("cierre_turno")}
 
-
-          {cambiarContrasena ? (
-            <div className="col-span-1 flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4 sm:col-span-2">
-              <div>
-                <p className="text-cuerpo font-semibold">Contraseña de la app</p>
-                <p className="text-cuerpo text-texto-secundario">Entra a su app con su correo y esta contraseña.</p>
-              </div>
-              {cambiarContrasena}
-            </div>
-          ) : (<>
-          <div className="col-span-1 sm:col-span-2">
-            <FormField
-              name="new_pass"
-              control={form.control}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Contraseña</FormLabel>
-                  <FormControl>
-                    <PasswordInput
-                      placeholder="Nueva contraseña"
-                      name="new_pass_laboral"
-                      autoComplete="new-password"
-                      {...field}
-                      disabled={soloLectura}
-                      value={field.value ?? ""}
-                    />
-                  </FormControl>
-                  <FormDescription>
-                    Deja vacío si no deseas cambiar la contraseña.
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-          {renderCampos("new_pass")}
-
-          <div className="col-span-1 sm:col-span-2">
-            <FormField
-              name="confirm_pass"
-              control={form.control}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Confirmar contraseña</FormLabel>
-                  <FormControl>
-                    <PasswordInput
-                      {...field}
-                      value={field.value ?? ""}
-                      placeholder="Repite la nueva contraseña"
-                      autoComplete="new-password"
-                      visibilityLabel="confirmación de contraseña"
-                      disabled={soloLectura}
-                    />
-                  </FormControl>
-                  <FormDescription>Repite la contraseña si ingresaste una nueva.</FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-          {renderCampos("confirm_pass")}
-          </>)}
 
           {[{ name: "nip", label: "Código de empleado", required: false }].map(
             ({ name, label, type = "text", required = false }) => (
@@ -421,19 +361,85 @@ export default function TabLaborales({ renderCampos = () => null, form, soloLect
             ),
           )}
 
+          {cambiarContrasena ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 py-1 sm:col-span-2" data-renglon-plano="contrasena">
+              <div>
+                <p className="m-0 text-[13px] font-semibold text-slate-900">Contraseña de la app</p>
+                <p data-chico className="m-0 text-[12.5px] text-slate-700">Entra a su app con su correo y esta contraseña.</p>
+              </div>
+              {cambiarContrasena}
+            </div>
+          ) : (<>
+          <div>
+            <FormField
+              name="new_pass"
+              control={form.control}
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Contraseña</FormLabel>
+                  <FormControl>
+                    <PasswordInput
+                      placeholder="Nueva contraseña"
+                      name="new_pass_laboral"
+                      autoComplete="new-password"
+                      {...field}
+                      disabled={soloLectura}
+                      value={field.value ?? ""}
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    Deja vacío si no deseas cambiar la contraseña.
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+          {renderCampos("new_pass")}
+
+          <div>
+            <FormField
+              name="confirm_pass"
+              control={form.control}
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Confirmar contraseña</FormLabel>
+                  <FormControl>
+                    <PasswordInput
+                      {...field}
+                      value={field.value ?? ""}
+                      placeholder="Repite la nueva contraseña"
+                      autoComplete="new-password"
+                      visibilityLabel="confirmación de contraseña"
+                      disabled={soloLectura}
+                    />
+                  </FormControl>
+                  <FormDescription>Repite la contraseña si ingresaste una nueva.</FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+          {renderCampos("confirm_pass")}
+          </>)}
+
+
           </>)}
 
           {ver("trabajo") && (<>
-          {responsables.map(({ name, label }) => (
+          {responsables.filter((r) => r.name === "id_jefe_inmediato").map(({ name, label }) => (
             <Fragment key={name}><CampoLista name={name} form={form} etiqueta={label} opciones={opcionesEmpleados} vacio="Sin asignar"
               opcionVacia="Sin asignar" buscar="Buscar por nombre o puesto…" sinResultados="Nadie con ese nombre." disabled={soloLectura} convertir={comoId} />{renderCampos(name)}</Fragment>
           ))}
-
+          {responsables.filter((r) => r.name === "id_autoriza_vacaciones").map(({ name, label }) => (
+            <Fragment key={name}><CampoLista name={name} form={form} etiqueta={label} opciones={opcionesEmpleados} vacio="Sin asignar"
+              opcionVacia="Sin asignar" buscar="Buscar por nombre o puesto…" sinResultados="Nadie con ese nombre." disabled={soloLectura} convertir={comoId} />{renderCampos(name)}</Fragment>
+          ))}
           <FormField
             name="cc_vacaciones"
             control={form.control}
             render={({ field }) => (
-              <FormItem>
+              <FormItem className="sm:col-span-2">
                 <FormLabel>CC vacaciones (opcional)</FormLabel>
                 <FormControl>
                   <Input
@@ -448,12 +454,15 @@ export default function TabLaborales({ renderCampos = () => null, form, soloLect
             )}
           />
           {renderCampos("cc_vacaciones")}
-
+          {responsables.filter((r) => r.name === "id_autoriza_permisos").map(({ name, label }) => (
+            <Fragment key={name}><CampoLista name={name} form={form} etiqueta={label} opciones={opcionesEmpleados} vacio="Sin asignar"
+              opcionVacia="Sin asignar" buscar="Buscar por nombre o puesto…" sinResultados="Nadie con ese nombre." disabled={soloLectura} convertir={comoId} />{renderCampos(name)}</Fragment>
+          ))}
           <FormField
             name="cc_permisos"
             control={form.control}
             render={({ field }) => (
-              <FormItem>
+              <FormItem className="sm:col-span-2">
                 <FormLabel>CC permisos (opcional)</FormLabel>
                 <FormControl>
                   <Input
@@ -476,12 +485,12 @@ export default function TabLaborales({ renderCampos = () => null, form, soloLect
             name="checar_gps"
             control={form.control}
             render={({ field }) => (
-              <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+              <FormItem className="flex flex-row items-start justify-between gap-4 py-1" data-interruptor="checar_gps">
                 <div className="space-y-0.5">
-                  <FormLabel className="text-base">Checar GPS</FormLabel>
-                  <div className="text-cuerpo text-texto-secundario">
+                  <FormLabel>Checar GPS</FormLabel>
+                  <p data-chico className="m-0 text-[12.5px] text-slate-700">
                     Requerir ubicación GPS al checar entrada/salida
-                  </div>
+                  </p>
                 </div>
                 <FormControl>
                   <Switch
@@ -499,16 +508,16 @@ export default function TabLaborales({ renderCampos = () => null, form, soloLect
             name="enviar_asistencia_automatica"
             control={form.control}
             render={({ field }) => (
-              <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4 shadow-sm">
+              <FormItem className="flex flex-row items-start justify-between gap-4 py-1 sm:col-span-2" data-interruptor="enviar_asistencia_automatica">
                 <div className="space-y-0.5">
-                  <FormLabel className="text-base">
+                  <FormLabel>
                     Asistencia Automática
                   </FormLabel>
-                  <div className="text-cuerpo text-texto-secundario">
+                  <p data-chico className="m-0 text-[12.5px] text-slate-700">
                     El sistema generará los registros de entrada y salida
                     basados en su horario sin que el empleado tenga que checar
                     manualmente.
-                  </div>
+                  </p>
                 </div>
                 <FormControl>
                   <Switch
@@ -523,27 +532,28 @@ export default function TabLaborales({ renderCampos = () => null, form, soloLect
           {renderCampos("enviar_asistencia_automatica")}
 
           {form.watch("checar_gps") && idEmpresa && (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setMostrarModalArea(true)}
-              type="button"
-              className="col-span-1 sm:col-span-2"
-            >
-              + Crear nueva área
-            </Button>
+            <div className="sm:col-span-3">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setMostrarModalArea(true)}
+                type="button"
+              >
+                + Crear nueva área
+              </Button>
+            </div>
           )}
 
           {/* 🔹 Áreas permitidas (solo si usar_reloj_checador = true) */}
           {form.watch("checar_gps") && (
-            <div className="col-span-1 sm:col-span-2">
-              <div className="rounded-seccion border border-borde p-4">
-                <FormLabel className="text-base font-semibold block mb-3">
+            <div className="sm:col-span-3">
+              <div className="border-t border-slate-100 pt-4" data-areas-checar>
+                <FormLabel className="mb-3 block">
                   Áreas donde el empleado puede checar
                 </FormLabel>
 
                 {areas.length === 0 ? (
-                  <p className="text-cuerpo text-texto-secundario">
+                  <p className="m-0 text-[13px] text-slate-700">
                     No hay áreas registradas todavía. Crea una con «+ Crear nueva área».
                   </p>
                 ) : (
@@ -553,15 +563,12 @@ export default function TabLaborales({ renderCampos = () => null, form, soloLect
                       return (
                         <div
                           key={area.id_area ?? `area-temp-${index}`}
-                          className={`border rounded-lg p-3 flex items-center justify-between ${
-                            asignada
-                              ? "bg-seleccion border-brand"
-                              : "bg-white border-borde"
-                          }`}
+                          data-area-asignada={asignada ? "si" : "no"}
+                          className="flex items-start justify-between gap-3 py-1"
                         >
-                          <div>
-                            <p className="font-medium">{area.nombre_area}</p>
-                            <p data-chico className="text-[15px] text-texto-secundario">
+                          <div className="min-w-0">
+                            <p className="m-0 text-[13px] font-semibold text-slate-900">{area.nombre_area}</p>
+                            <p data-chico className="m-0 text-[12.5px] text-slate-700">
                               {area.latitud}, {area.longitud}
                             </p>
                           </div>
@@ -569,6 +576,7 @@ export default function TabLaborales({ renderCampos = () => null, form, soloLect
                             <Checkbox
                               checked={asignada}
                               onCheckedChange={() => toggleArea(area.id_area)}
+                              aria-label={`Puede checar en ${area.nombre_area}`}
                             />
                           )}
                         </div>

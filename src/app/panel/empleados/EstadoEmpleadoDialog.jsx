@@ -23,12 +23,26 @@ export default function EstadoEmpleadoDialog({
   className,
   mutate,
   onEmployeeChanged,
+  // (01/12/2026, estándar de acciones) Controlado: con `open` / `onOpenChange` no pinta su botón; la acción
+  // (baja / reactivar) se decide por el estado del empleado al abrir. Sin ellos, todo sigue igual.
+  open: openControlado,
+  onOpenChange,
 }) {
   const { enqueueSnackbar } = useSnackbar();
-  const [open, setOpen] = useState(false);
+  const controlado = openControlado !== undefined;
+  const accionDe = (emp) => (emp?.estado === "Activo" ? "baja" : "reactivar");
+  const [openInterno, setOpenInterno] = useState(false);
+  const open = controlado ? Boolean(openControlado) : openInterno;
+  const setOpen = (v) => (controlado ? onOpenChange?.(v) : setOpenInterno(v));
   const [motivo, setMotivo] = useState("");
   const [preguntarFiniquito, setPreguntarFiniquito] = useState(false);
-  const [accionDialog, setAccionDialog] = useState(null);
+  const [accionDialog, setAccionDialog] = useState(() => (controlado && openControlado ? accionDe(item) : null));
+  // Controlado: al abrirse se fija la acción con el estado de ese momento (no cambia si el registro se refresca).
+  const [abiertoAntes, setAbiertoAntes] = useState(open);
+  if (controlado && open !== abiertoAntes) {
+    setAbiertoAntes(open);
+    if (open) setAccionDialog(accionDe(item));
+  }
 
   const router = useRouter();
 
@@ -91,6 +105,7 @@ export default function EstadoEmpleadoDialog({
 
   return (
     <>
+      {controlado ? null : (
       <button
         className={`p-2 rounded-lg transition-colors ${
           item.estado === "Activo"
@@ -112,6 +127,7 @@ export default function EstadoEmpleadoDialog({
           <ShieldCheck className="h-4 w-4 text-green-600" />
         )}
       </button>
+      )}
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-md">

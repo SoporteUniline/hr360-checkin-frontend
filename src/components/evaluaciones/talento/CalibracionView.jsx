@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { useEvaluationQuery } from "../EvaluationContext";
 import { Heading, Panel, Badge, Empty, Modal, Button, QueryState, Textarea, Segments, Notice, DataTable } from "../ui";
+import { CONTROL } from "@/components/formulario/estandar";
 import { cajas, DESEMPENO, rangoFila, scoreSugerido, pesos, ESTADO_BONO, problemasReglas } from "@/lib/evaluaciones/talento.mjs";
 import { useTalento, useCompaneros, fecha, Elegir } from "./comun";
 
@@ -26,7 +27,7 @@ export function CalibracionView() {
       <div className="tl-toolbar">
         <label className="tl-label" style={{ minWidth: 260 }}>
           Campaña
-          <select className="ev-input" value={actual ?? ""} onChange={(e) => setCampana(Number(e.target.value))}>
+          <select className={CONTROL} value={actual ?? ""} onChange={(e) => setCampana(Number(e.target.value))}>
             {!opciones.length && <option value="">Sin campañas lanzadas</option>}
             {opciones.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
@@ -55,7 +56,7 @@ function NineBox({ campaignId }) {
           action={esRh && <Button onClick={() => setAbrir({ labels: ["Bajo", "Medio", "Alto"] })}>Abrir calibración</Button>} />
         <Modal open={!!abrir} onOpenChange={() => setAbrir(null)} title="Abrir calibración" description="Nombre de los 3 niveles de potencial (de menor a mayor)."
           footer={<><Button variant="outline" onClick={() => setAbrir(null)}>Cancelar</Button><Button onClick={async () => { if (await enviar("POST", `/campaigns/${campaignId}/calibration`, { potentialLabels: abrir.labels }, "Calibración abierta")) setAbrir(null); }}>Abrir</Button></>}>
-          {abrir && <div className="tl-form">{abrir.labels.map((l, i) => <label key={i}>Potencial {i + 1}<input className="ev-input" maxLength={40} value={l} onChange={(e) => setAbrir({ labels: abrir.labels.map((x, j) => (j === i ? e.target.value : x)) })} /></label>)}</div>}
+          {abrir && <div className="tl-form">{abrir.labels.map((l, i) => <label key={i}>Potencial {i + 1}<input className={CONTROL} maxLength={40} value={l} onChange={(e) => setAbrir({ labels: abrir.labels.map((x, j) => (j === i ? e.target.value : x)) })} /></label>)}</div>}
         </Modal>
       </>
     );
@@ -77,7 +78,7 @@ function NineBox({ campaignId }) {
         <div className="tl-kpi"><strong><Badge tone={s.status === "abierta" ? "amber" : "green"}>{s.status === "abierta" ? "Abierta" : "Cerrada"}</Badge></strong><span>{s.closedAt ? `Cerrada el ${fecha(s.closedAt)}` : "No se publica hasta cerrarla"}</span></div>
       </div>
       {esRh && (
-        <div className="ev-actions">
+        <div className="flex flex-wrap items-center gap-2">
           {s.status === "abierta" ? (
             <>
               <Button variant="outline" onClick={() => enviar("POST", `/calibrations/${s.id}/refresh`, undefined, "Calibración actualizada")}>Agregar a quien ya terminó</Button>
@@ -88,7 +89,7 @@ function NineBox({ campaignId }) {
         </div>
       )}
       <Panel title="9-box" description={`Desempeño (calificación calibrada; cortes ${s.cuts.low} y ${s.cuts.high}) contra potencial. ${puede ? "Toca a una persona para moverla." : ""}`}>
-        <div className="ev-pad">
+        <div className="min-w-0">
           <div className="tl-ninebox">
             {[3, 2, 1].map((d) => (
               <FilaCaja key={d} d={d} boxes={boxes} chip={chip} labels={s.potentialLabels} />
@@ -128,7 +129,7 @@ function NineBox({ campaignId }) {
             <div className="tl-full"><Elegir label="Desempeño" value={mover.performanceLevel} items={DESEMPENO.map((d, i) => ({ value: i + 1, label: d, hint: `${rangoFila(i + 1, s.cuts).min} a ${rangoFila(i + 1, s.cuts).max}` }))}
               onChange={(v) => setMover({ ...mover, performanceLevel: v, score: scoreSugerido(mover.score, v, s.cuts) })} /></div>
             <div className="tl-full"><Elegir label="Potencial" value={mover.potentialLevel} items={s.potentialLabels.map((l, i) => ({ value: i + 1, label: l }))} onChange={(v) => setMover({ ...mover, potentialLevel: v })} /></div>
-            <label>Calificación calibrada<input className="ev-input" type="number" inputMode="decimal" step="0.01" min={rangoFila(mover.performanceLevel, s.cuts).min} max={rangoFila(mover.performanceLevel, s.cuts).max} value={mover.score} onChange={(e) => setMover({ ...mover, score: e.target.value })} /></label>
+            <label>Calificación calibrada<input className={CONTROL} type="number" inputMode="decimal" step="0.01" min={rangoFila(mover.performanceLevel, s.cuts).min} max={rangoFila(mover.performanceLevel, s.cuts).max} value={mover.score} onChange={(e) => setMover({ ...mover, score: e.target.value })} /></label>
             <label className="tl-full">Motivo (obligatorio)<Textarea label="Motivo del cambio" maxLength={500} rows={3} value={mover.reason} onChange={(e) => setMover({ ...mover, reason: e.target.value })} /></label>
           </div>
         )}
@@ -136,7 +137,7 @@ function NineBox({ campaignId }) {
       <MiembrosModal sesion={s} valor={miembros} onCerrar={() => setMiembros(null)} companeros={companeros} />
       <Modal open={!!reabrir} onOpenChange={() => setReabrir(null)} title="Reabrir calibración" description="No se puede si ya se publicó a alguien calibrado."
         footer={<><Button variant="outline" onClick={() => setReabrir(null)}>Cancelar</Button><Button onClick={async () => { if (await enviar("POST", `/calibrations/${s.id}/reopen`, { reason: reabrir.reason, revision: s.revision }, "Calibración reabierta")) setReabrir(null); }}>Reabrir</Button></>}>
-        {reabrir && <label className="tl-label">Motivo<input className="ev-input" maxLength={500} value={reabrir.reason} onChange={(e) => setReabrir({ reason: e.target.value })} /></label>}
+        {reabrir && <label className="tl-label">Motivo<input className={CONTROL} maxLength={500} value={reabrir.reason} onChange={(e) => setReabrir({ reason: e.target.value })} /></label>}
       </Modal>
     </>
   );
@@ -193,17 +194,17 @@ function Bono({ campaignId }) {
     <>
       <Panel title="Reglas por banda de calificación" description="Sobre la calificación publicada (ya calibrada). Monto fijo o porcentaje del sueldo mensual (diario × 30 de su ficha de nómina)."
         actions={<Button variant="outline" onClick={() => setEditar((reglas.data || []).map((r) => ({ ...r })))}>Editar reglas</Button>}>
-        <div className="ev-pad">
+        <div className="min-w-0">
           {(reglas.data || []).length ? (
             <ul className="tl-list">{reglas.data.map((r) => <li key={r.id}><strong>{r.name}</strong> · de {r.min} a {r.max} → {r.type === "fijo" ? pesos(r.value) : `${r.value} % del sueldo mensual`}</li>)}</ul>
           ) : <p className="tl-muted">Sin reglas: define al menos una banda para calcular el bono.</p>}
         </div>
       </Panel>
       <Panel title="Generar bonos" description="Crea un bono en BORRADOR por persona publicada para la nómina elegida (en borrador). Repetir no duplica.">
-        <div className="ev-pad tl-toolbar">
+        <div className="tl-toolbar">
           <label className="tl-label" style={{ minWidth: 280 }}>
             Nómina destino
-            <select className="ev-input" value={periodo} onChange={(e) => setPeriodo(e.target.value)}>
+            <select className={CONTROL} value={periodo} onChange={(e) => setPeriodo(e.target.value)}>
               <option value="">Elige una nómina en borrador</option>
               {(periodos.data || []).map((p) => <option key={p.id} value={p.id}>{p.frequency} · {fecha(p.start)} – {fecha(p.end)}</option>)}
             </select>
@@ -211,7 +212,7 @@ function Bono({ campaignId }) {
           <Button disabled={!periodo} onClick={async () => { const r = await enviar("POST", `/campaigns/${campaignId}/bonuses/generate`, { periodId: Number(periodo) }, "Bonos calculados"); if (r) setResumen(r.summary); }}>Calcular bonos</Button>
         </div>
         {resumen && (
-          <div className="ev-pad">
+          <div className="min-w-0">
             <Notice>Nuevos {resumen.created} · recalculados {resumen.updated} · reabiertos {resumen.reopened} · sin cambio {resumen.unchanged}{resumen.skipped.length ? ` · omitidos ${resumen.skipped.length}` : ""}.</Notice>
             {resumen.skipped.length > 0 && <ul className="tl-list">{resumen.skipped.map((s) => <li key={s.employeeId}>{lista.find((b) => b.employeeId === s.employeeId)?.name ?? `Persona ${s.employeeId}`}: {s.reason}</li>)}</ul>}
           </div>
@@ -219,7 +220,7 @@ function Bono({ campaignId }) {
       </Panel>
       <Panel title="Bonos de la campaña" description={bonos.totals ? `Total vigente ${pesos(bonos.totals.amount)} en ${bonos.totals.count} persona(s).` : ""}
         actions={borradores.length > 0 && (
-          <div className="ev-actions">
+          <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" onClick={() => setSel(sel.length === borradores.length ? [] : borradores.map((b) => b.id))}>{sel.length === borradores.length ? "Quitar selección" : "Seleccionar borradores"}</Button>
             <Button className="bg-blue-600 text-white hover:bg-blue-700" disabled={!sel.length} onClick={async () => { if (await enviar("POST", "/bonuses/approve", { ids: sel }, "Bonos aprobados")) setSel([]); }}>Aprobar ({sel.length})</Button>
           </div>
@@ -241,7 +242,7 @@ function Bono({ campaignId }) {
               { key: "period", label: "Nómina", render: (b) => etiquetaPeriodo(b.payrollPeriod) },
               { key: "status", label: "Estado", render: (b) => {
                 const [t, tono] = ESTADO_BONO[b.status] ?? [b.status, "gray"];
-                return <span className="ev-actions"><Badge tone={tono}>{t}</Badge>{b.status === "aprobado" && (b.inPayroll ? <Badge tone="blue">En el recibo</Badge> : <small>Calcula la nómina</small>)}</span>;
+                return <span className="flex flex-wrap items-center gap-2"><Badge tone={tono}>{t}</Badge>{b.status === "aprobado" && (b.inPayroll ? <Badge tone="blue">En el recibo</Badge> : <small>Calcula la nómina</small>)}</span>;
               } },
               { key: "acc", label: "", render: (b) => b.status !== "cancelado" && b.payrollPeriod?.status !== "autorizado" && b.payrollPeriod?.status !== "por_autorizar" && (
                 <Button variant="ghost" onClick={() => setCancelar({ b, reason: "" })}>Cancelar</Button>
@@ -256,11 +257,11 @@ function Bono({ campaignId }) {
           <div className="tl">
             {editar.map((r, i) => (
               <div key={i} className="tl-form tl-card">
-                <label className="tl-full">Nombre<input className="ev-input" maxLength={80} value={r.name} onChange={(e) => setEditar(editar.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} /></label>
-                <label>Desde<input className="ev-input" type="number" step="0.01" min={1} max={5} inputMode="decimal" value={r.min} onChange={(e) => setEditar(editar.map((x, j) => (j === i ? { ...x, min: e.target.value } : x)))} /></label>
-                <label>Hasta<input className="ev-input" type="number" step="0.01" min={1} max={5} inputMode="decimal" value={r.max} onChange={(e) => setEditar(editar.map((x, j) => (j === i ? { ...x, max: e.target.value } : x)))} /></label>
-                <label>Tipo<select className="ev-input" value={r.type} onChange={(e) => setEditar(editar.map((x, j) => (j === i ? { ...x, type: e.target.value } : x)))}><option value="fijo">Monto fijo</option><option value="porcentaje">% del sueldo mensual</option></select></label>
-                <label>{r.type === "fijo" ? "Monto (MXN)" : "Porcentaje"}<input className="ev-input" type="number" step="0.01" min={0} inputMode="decimal" value={r.value} onChange={(e) => setEditar(editar.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)))} /></label>
+                <label className="tl-full">Nombre<input className={CONTROL} maxLength={80} value={r.name} onChange={(e) => setEditar(editar.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} /></label>
+                <label>Desde<input className={CONTROL} type="number" step="0.01" min={1} max={5} inputMode="decimal" value={r.min} onChange={(e) => setEditar(editar.map((x, j) => (j === i ? { ...x, min: e.target.value } : x)))} /></label>
+                <label>Hasta<input className={CONTROL} type="number" step="0.01" min={1} max={5} inputMode="decimal" value={r.max} onChange={(e) => setEditar(editar.map((x, j) => (j === i ? { ...x, max: e.target.value } : x)))} /></label>
+                <label>Tipo<select className={CONTROL} value={r.type} onChange={(e) => setEditar(editar.map((x, j) => (j === i ? { ...x, type: e.target.value } : x)))}><option value="fijo">Monto fijo</option><option value="porcentaje">% del sueldo mensual</option></select></label>
+                <label>{r.type === "fijo" ? "Monto (MXN)" : "Porcentaje"}<input className={CONTROL} type="number" step="0.01" min={0} inputMode="decimal" value={r.value} onChange={(e) => setEditar(editar.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)))} /></label>
                 <div className="tl-full"><Button variant="ghost" onClick={() => setEditar(editar.filter((_, j) => j !== i))}>Quitar regla</Button></div>
               </div>
             ))}
@@ -271,7 +272,7 @@ function Bono({ campaignId }) {
       </Modal>
       <Modal open={!!cancelar} onOpenChange={() => setCancelar(null)} title="Cancelar bono" description="Sale del borrador de nómina al recalcularla. Si la nómina ya se envió o autorizó no se puede."
         footer={<><Button variant="outline" onClick={() => setCancelar(null)}>No</Button><Button onClick={async () => { if (await enviar("POST", `/bonuses/${cancelar.b.id}/cancel`, { reason: cancelar.reason, revision: cancelar.b.revision }, "Bono cancelado")) setCancelar(null); }}>Cancelar bono</Button></>}>
-        {cancelar && <label className="tl-label">Motivo<input className="ev-input" maxLength={300} value={cancelar.reason} onChange={(e) => setCancelar({ ...cancelar, reason: e.target.value })} /></label>}
+        {cancelar && <label className="tl-label">Motivo<input className={CONTROL} maxLength={300} value={cancelar.reason} onChange={(e) => setCancelar({ ...cancelar, reason: e.target.value })} /></label>}
       </Modal>
     </>
   );

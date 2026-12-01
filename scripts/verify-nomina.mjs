@@ -1,6 +1,9 @@
 // Verificación en navegador de las pantallas de Nómina R1, con el backend simulado en memoria:
 // RH crea la nómina, revisa un recibo, edita un importe con motivo, envía a autorizar (no ve «Autorizar»);
 // el dueño autoriza; el empleado ve «Mis recibos» y firma. También: celular sin desbordes.
+// (01/12/2026, homologación: docs/homologacion.md) Lista con ResumenFranja + BarraTabla + «Ver» en la columna de
+// acciones; el detalle es una ficha del estándar (EncabezadoFicha con lo secundario en «⋯», FranjaDatos, PestanasFicha)
+// y se revisan sus medidas (13 px, botones de 36 px) con scripts/lib/estandarNomina.mjs.
 // Uso: NEXT_PUBLIC_RUTA_BACKEND=https://api.prueba.invalid/api npm run build && node scripts/verify-nomina.mjs
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -8,6 +11,7 @@ import { createServer } from "node:net";
 import { createRequire } from "node:module";
 import crypto from "node:crypto";
 import { elegir, textosOpciones, valorDe } from "./lib/desplegable.mjs";
+import { revisarEstandarNomina } from "./lib/estandarNomina.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || "playwright");
@@ -136,9 +140,14 @@ try {
   await page.waitForURL("**/panel/nomina/5");
   await page.getByRole("heading", { name: /Nómina del/ }).waitFor();
   await page.getByText("$1,600.00").first().waitFor();
+  // Ficha del estándar: a la vista la acción principal y la destructiva; Recalcular y Excel de pagos en «⋯».
+  await page.getByRole("button", { name: "Más acciones" }).first().click();
+  for (const t of ["Recalcular", "Excel de pagos"]) await page.getByRole("menuitem", { name: t }).waitFor();
+  await page.keyboard.press("Escape");
+  await revisarEstandarNomina(page, "ficha de nómina 1440", "[data-ficha-nomina]");
   // La tabla dice cuánto trabajó, faltas, retardos y horas extra (no solo el total). Está en la pestaña «Asistencia y pago».
   await page.getByRole("tab", { name: "Asistencia y pago" }).click();
-  await page.getByText("Asistencia del periodo").waitFor();
+  await page.getByRole("region", { name: "Asistencia del periodo y pago" }).waitFor();
   const fila = page.getByRole("row", { name: /Ana Torres/ });
   for (const t of ["4 d", "34 h", "2 h", "4.67"]) assert.ok((await fila.innerText()).includes(t), `fila con ${t}`);
   assert.equal(await page.getByRole("button", { name: "Autorizar y enviar recibos" }).count(), 0, "RH no ve Autorizar");
@@ -245,6 +254,19 @@ try {
   await page.getByRole("tab", { name: "Asistencia y pago" }).click(); // el estado del envío está en esa tabla
   await page.getByText("Enviado").first().waitFor({ timeout: 5000 });
   assert.deepEqual(estado.posts.map((x) => [x.accion, x.rol]), [["enviar", "rh"], ["autorizar", "dueno"]]);
+
+  // 4b) La lista (estándar de listas): franja con el estado, la fila y «Ver nómina» a la derecha.
+  await page.goto(base + "/panel/nomina/nominas", { waitUntil: "domcontentloaded" });
+  await page.locator("[data-resumen-franja]").getByText("Autorizadas").waitFor({ timeout: 20000 });
+  await page.locator("[data-barra-tabla] [data-rango]").getByText("1–1 de 1").waitFor();
+  assert.equal(await page.locator("[data-periodo='5']").getByRole("link", { name: "Ver nómina" }).getAttribute("href"), "/panel/nomina/5");
+  await page.locator("[data-resumen-franja]").getByRole("button", { name: /^En borrador/ }).click();
+  await page.getByText("No hay nóminas en este estado.").waitFor();
+  await page.locator("[data-franja-todos]").click();
+  await page.locator("[data-periodo='5']").waitFor();
+  await revisarEstandarNomina(page, "lista de nóminas 1440", "[data-modulo-nomina]");
+  await page.goto(base + "/panel/nomina/5", { waitUntil: "domcontentloaded" });
+  await page.getByRole("heading", { name: /Nómina del/ }).waitFor({ timeout: 20000 });
 
   // 5) Celular: el detalle no se desborda.
   await page.setViewportSize({ width: 390, height: 844 });

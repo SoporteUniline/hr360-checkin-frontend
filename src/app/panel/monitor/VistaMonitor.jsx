@@ -14,6 +14,7 @@ import { contadorTablero, CONTADORES_TABLERO, resumenTablero } from "@/lib/asist
 import { gruposTabla, ordenUrgencia } from "@/lib/asistencia/vistasMonitor.mjs";
 import { ICONO_CONCEPTO, ICONO_ROL } from "@/components/asistencia/iconosAsistencia";
 import { useCuentasHoras } from "@/app/panel/registro-asistencia/CuentaHorasContext";
+import { etiqueta } from "@/components/tabla/estandar/estilos";
 import { cn } from "@/lib/utils";
 import { areaDe, nombreDe } from "./comunes";
 import LineaDia from "./LineaDia";
@@ -34,15 +35,6 @@ const ICONO = {
   tarde: ICONO_ROL.entrada,
   permiso: ICONO_ROL.ley,
 };
-const TITULO = {
-  por_entrar: "text-slate-700",
-  trabajando: "text-blue-700",
-  comida: "text-yellow-800",
-  salio: "text-slate-600",
-  no_ha_llegado: "text-red-700",
-  tarde: "text-orange-800",
-  permiso: "text-violet-700",
-};
 // Celular: contadores con lo urgente primero (en escritorio, el orden de la maqueta).
 const ORDEN_CONTADOR = {
   no_ha_llegado: "max-lg:order-1",
@@ -54,9 +46,10 @@ const ORDEN_CONTADOR = {
   permiso: "max-lg:order-7",
 };
 const porNombre = (r) => nombreDe(r.dia.registro);
+// (01/12/2026) En escritorio, como los filtros del estándar de listas (36 px, radio 12, 13 px); en celular, 44 px.
 const CAMPO =
   "h-11 rounded-[10px] border border-slate-300 bg-white text-[15px] text-slate-900 focus:border-brand focus:outline-none " +
-  "focus:ring-2 focus:ring-brand/30 lg:h-10 lg:text-sm";
+  "focus:ring-2 focus:ring-brand/30 lg:h-9 lg:rounded-xl lg:border-gray-200 lg:text-[13px] lg:font-semibold lg:text-gray-700";
 
 function Icono({ clave }) {
   const { icono: I, tono } = ICONO[clave];
@@ -70,6 +63,9 @@ function Icono({ clave }) {
   );
 }
 
+// (01/12/2026, propuesta de homologación; docs/homologacion.md «Tableros») Contador compacto dentro de una franja
+// (como ResumenFranja / FranjaDatos): ícono + título 13 px, número 18 px y el pie en línea; si hay alerta, el pie va en
+// la etiqueta roja del estándar (etiqueta("error")). Sigue siendo el filtro (aria-pressed; otra vez lo quita).
 function Contador({ c, dato, activo, onClick }) {
   return (
     <button
@@ -77,25 +73,29 @@ function Contador({ c, dato, activo, onClick }) {
       aria-pressed={activo}
       onClick={onClick}
       data-contador={c.clave}
+      data-alerta={dato.alerta ? "true" : undefined}
+      title={activo ? "Clic para quitar el filtro" : "Clic para filtrar"}
       className={cn(
-        "flex min-h-11 w-[138px] shrink-0 flex-col gap-0.5 rounded-[14px] px-3 py-2.5 text-left transition-colors lg:w-auto lg:min-w-0 lg:px-3.5",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2",
+        "flex min-h-11 w-[156px] shrink-0 flex-col justify-center gap-1 px-3.5 py-2.5 text-left transition-colors lg:w-auto lg:min-w-0",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand",
         ORDEN_CONTADOR[c.clave],
-        activo
-          ? "border-2 border-brand bg-white"
-          : dato.alerta
-          ? "border border-red-300 bg-red-50"
-          : "border border-slate-200 bg-white hover:border-slate-300"
+        activo ? "bg-blue-50 shadow-[inset_0_-2px_0_0_#2563eb]" : "bg-white hover:bg-slate-50"
       )}
     >
-      <span className={cn("flex items-center gap-1.5 text-[12.5px] font-semibold leading-tight", TITULO[c.clave])}>
+      <span className={cn("flex items-center gap-1.5 text-[13px] font-semibold leading-tight", activo ? "text-[#2563eb]" : "text-slate-700")}>
         <Icono clave={c.clave} />
         {c.titulo}
       </span>
-      <span data-n className="text-[26px] font-bold leading-tight tabular-nums text-slate-900">
-        {dato.n}
+      <span className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+        <span data-n className="text-[18px] font-bold leading-tight tabular-nums text-slate-900">
+          {dato.n}
+        </span>
+        {dato.alerta ? (
+          <span data-pie className={etiqueta("error")}>{dato.pie}</span>
+        ) : (
+          <span data-pie className="text-[12.5px] leading-snug text-slate-500">{dato.pie}</span>
+        )}
       </span>
-      <span className={cn("text-[11.5px] leading-snug", dato.alerta ? "text-red-800" : "text-slate-600")}>{dato.pie}</span>
     </button>
   );
 }
@@ -169,7 +169,13 @@ export default function VistaMonitor({ registros, zona, cargando, onAbrirDia, vi
       <div
         role="group"
         aria-label="Contadores de hoy"
-        className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:grid lg:grid-cols-4 lg:gap-2.5 lg:overflow-visible lg:px-0 lg:pb-0 xl:grid-cols-7"
+        data-contadores-franja
+        className={cn(
+          "-mx-4 flex gap-px overflow-x-auto border-y border-slate-200 bg-slate-200 [scrollbar-width:thin]",
+          "lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-hidden lg:rounded-2xl lg:border lg:shadow-sm xl:grid-cols-7",
+          // Con 4 columnas (7 contadores) la celda que sobra queda blanca, no gris.
+          "lg:after:bg-white lg:after:content-[''] xl:after:hidden"
+        )}
       >
         {CONTADORES_TABLERO.map((c) => (
           <Contador

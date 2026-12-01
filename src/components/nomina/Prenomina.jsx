@@ -5,34 +5,41 @@
 // persona con percepciones, deducciones, ISR, IMSS, neto, diferencia contra la nómina anterior y avisos. Picar a una
 // persona abre su recibo (el EditorRecibo de siempre). Excel con lo que se ve (utils/exportExcelJS, el de las listas).
 // Datos: GET /checador/nomina/periodos/:id/prenomina. ?filtro=cambios|nuevas|avisos llega desde «Antes de autorizar».
+// (01/12/2026, homologación: docs/estandar-listas.md) Totales en una fila compacta de cifras, filtros en una fila sin
+// tarjeta y la tabla del estándar (TARJETA_TABLA con la BarraTabla arriba: Exportar Excel a la izquierda, registros por
+// página a la derecha), una línea por persona (puesto y departamento en columnas propias), 13 px.
 import { useMemo, useState } from "react";
 import useSWR from "swr";
 import { useSnackbar } from "notistack";
 import { Download, Search, X } from "lucide-react";
 import axios from "@/lib/axios";
 import { Button } from "@/components/ui/button";
-import EtiquetaEstado from "@/components/formulario/EtiquetaEstado";
+import BarraTabla from "@/components/tabla/estandar/BarraTabla";
+import {
+  BOTON_BARRA, BUSCADOR, BUSCADOR_ICONO, CELDA_NOMBRE, DESPLAZA_TABLA, FILA_CLIC, FILA_ENCABEZADO, FILA_FILTROS, SECUNDARIO, TARJETA_TABLA, TH, TH_NOMBRE, etiqueta,
+} from "@/components/tabla/estandar/estilos";
 import { exportToExcel } from "@/utils/exportExcelJS";
 import { COLUMNAS_EXCEL, FILTROS_PRENOMINA, dineroExacto, filasExcel, filtrarPrenomina, personas, textoDiferencia, totalesDe } from "@/lib/nomina/resumen.mjs";
-import { mensajeError } from "./comun";
+import { FranjaCifras, mensajeError } from "./comun";
+import { usePaginacion } from "./ModuloNomina";
 
 const get = (url) => axios.get(url).then((r) => r.data);
 const TOTALES = [["personas", "Personas"], ["percepciones", "Percepciones"], ["deducciones", "Deducciones"], ["isr", "ISR"], ["imss", "IMSS"], ["neto", "Neto a pagar"]];
 
 function Diferencia({ fila }) {
   const d = textoDiferencia(fila);
-  if (d.tono === "info") return <EtiquetaEstado tono="info">{d.texto}</EtiquetaEstado>;
+  if (d.tono === "info") return <span className={etiqueta("info")}>{d.texto}</span>;
   return (
-    <span className={d.tono === "aviso" ? "font-semibold text-estado-aviso-texto" : d.texto === "—" ? "text-texto-apagado" : ""}>
-      {d.texto}{d.cambio != null && d.tono === "aviso" ? <span className="block text-[15px]" data-chico>{d.cambio > 0 ? "+" : ""}{d.cambio} %</span> : null}
+    <span className={d.tono === "aviso" ? "font-semibold text-amber-700" : d.texto === "—" ? SECUNDARIO : ""}>
+      {d.texto}{d.cambio != null && d.tono === "aviso" ? <span className="ml-1" data-chico>({d.cambio > 0 ? "+" : ""}{d.cambio} %)</span> : null}
     </span>
   );
 }
 
 function Avisos({ avisos = [] }) {
-  if (!avisos.length) return <span className="text-texto-apagado">—</span>;
+  if (!avisos.length) return <span className={SECUNDARIO}>—</span>;
   return (
-    <span className="block max-w-[280px] truncate text-[15px] text-estado-aviso-texto" title={avisos.join("\n")} data-chico>
+    <span className="block max-w-[280px] truncate text-amber-800" title={avisos.join("\n")} data-chico>
       {avisos[0]}{avisos.length > 1 ? ` (+${avisos.length - 1})` : ""}
     </span>
   );
@@ -49,9 +56,10 @@ export default function Prenomina({ idPeriodo, alAbrir, filtroInicial = "", fech
   const departamentos = Array.isArray(data?.departamentos) ? data.departamentos : [];
   const filas = useMemo(() => filtrarPrenomina(todas, { buscar, depto, filtro }), [todas, buscar, depto, filtro]);
   const tot = totalesDe(filas);
+  const pag = usePaginacion(filas);
 
-  if (error) return <p role="alert" className="rounded-seccion bg-estado-error p-4 text-cuerpo text-estado-error-texto">{mensajeError(error, "No se pudo cargar la prenómina.")}</p>;
-  if (isLoading || !data) return <p role="status" className="text-cuerpo text-texto-apagado">Cargando la prenómina…</p>;
+  if (error) return <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-[13px] text-red-800">{mensajeError(error, "No se pudo cargar la prenómina.")}</p>;
+  if (isLoading || !data) return <p role="status" className="text-[13px] text-slate-500">Cargando la prenómina…</p>;
 
   const exportar = () => exportToExcel(filasExcel(filas), COLUMNAS_EXCEL, `prenomina-${fechaInicio || idPeriodo}`, { sheetName: "Prenómina" })
     .catch(() => enqueueSnackbar("No se pudo exportar el Excel.", { variant: "error" }));
@@ -59,91 +67,90 @@ export default function Prenomina({ idPeriodo, alAbrir, filtroInicial = "", fech
   const teclas = (e, f) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrir(f); } };
 
   return (
-    <section className="flex flex-col gap-4" aria-label="Prenómina" data-prenomina>
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5 xl:grid-cols-6" data-totales-prenomina>
-        {TOTALES.map(([k, texto]) => (
-          <div key={k} className="flex min-w-0 flex-col gap-1 rounded-[18px] bg-suave px-4 py-3" data-total={k}>
-            <span className="text-etiqueta font-semibold text-texto-apagado">{texto}</span>
-            <span className={`font-titulo text-[24px] font-bold leading-tight tabular-nums lg:text-[26px] ${k === "neto" ? "text-brand" : "text-navy"}`}>{k === "personas" ? tot.personas : dineroExacto(tot[k])}</span>
-          </div>
-        ))}
+    <section className="flex flex-col gap-4 text-[13px] text-slate-700" aria-label="Prenómina" data-prenomina>
+      <div>
+        <FranjaCifras data-totales-prenomina items={TOTALES.map(([k, texto]) => ({
+          clave: k, etiqueta: texto, valor: k === "personas" ? tot.personas : dineroExacto(tot[k]), tono: k === "neto" ? "dinero" : null, atributos: { "data-total": k },
+        }))} />
+        <p className="m-0 mt-2 text-[12px] text-slate-500" data-chico>{data?.anterior ? `La diferencia es contra la ${data.anterior.texto.toLowerCase()}.` : "No hay nómina anterior de esta periodicidad para comparar."}</p>
       </div>
-      {data?.anterior ? <p className="m-0 text-[15px] text-texto-apagado" data-chico>La diferencia es contra la {data.anterior.texto.toLowerCase()}.</p> : <p className="m-0 text-[15px] text-texto-apagado" data-chico>No hay nómina anterior de esta periodicidad para comparar.</p>}
 
-      <div className="flex flex-wrap items-center gap-2.5">
-        <label className="relative w-full sm:w-[340px]">
-          <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-[18px] -translate-y-1/2 text-texto-apagado" />
+      <div className={FILA_FILTROS} role="search" aria-label="Filtros de la prenómina">
+        <label className={BUSCADOR}>
+          <Search aria-hidden="true" className={BUSCADOR_ICONO} />
           <input type="search" aria-label="Buscar persona" data-compacto data-buscar-prenomina value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Buscar persona o departamento…"
-            className="h-12 w-full rounded-boton border border-borde-campo bg-white pl-10 pr-3 text-campo text-texto outline-none focus:border-brand lg:h-10" />
+            className="h-9 w-full rounded-xl border border-gray-200 bg-white pl-9 pr-3 text-[13px] text-slate-800 outline-none focus:border-[#2563eb]" />
         </label>
-        <label className="flex items-center gap-2">
-          <select aria-label="Departamento" data-compacto data-depto-prenomina value={depto} onChange={(e) => setDepto(e.target.value)}
-            className="h-12 rounded-boton border border-borde-campo bg-white px-3 text-campo text-texto outline-none focus:border-brand lg:h-10">
-            <option value="">Todos los departamentos</option>
-            {departamentos.map((d) => <option key={d} value={d}>{d}</option>)}
-          </select>
-        </label>
+        <select aria-label="Departamento" data-compacto data-depto-prenomina value={depto} onChange={(e) => setDepto(e.target.value)}
+          className="h-9 rounded-xl border border-gray-200 bg-white px-3 text-[13px] font-semibold text-gray-700 outline-none focus:border-[#2563eb]">
+          <option value="">Todos los departamentos</option>
+          {departamentos.map((d) => <option key={d} value={d}>{d}</option>)}
+        </select>
         {filtro ? (
-          <button type="button" onClick={() => setFiltro("")} className="inline-flex min-h-12 items-center gap-1.5 rounded-full bg-icono-seccion px-4 text-boton font-semibold text-estado-info-texto lg:min-h-10" data-filtro-activo={filtro}>
+          <button type="button" onClick={() => setFiltro("")} className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-blue-300 bg-blue-50 px-3 text-[13px] font-semibold text-[#1d4ed8]" data-filtro-activo={filtro}>
             {FILTROS_PRENOMINA[filtro].texto} <X aria-hidden="true" className="size-4" /><span className="sr-only">Quitar filtro</span>
           </button>
         ) : null}
-        <div className="flex-1" />
-        <Button variant="outline" onClick={exportar} disabled={!filas.length} data-exportar-prenomina><Download aria-hidden="true" className="size-4" /> Exportar Excel</Button>
       </div>
 
-      {!filas.length ? (
-        <p className="rounded-seccion border border-dashed border-borde-campo p-6 text-center text-cuerpo text-texto-apagado">{todas.length ? "Nadie coincide con la búsqueda." : "Nadie entra en esta nómina."}</p>
-      ) : (
-        <>
-          <div className="hidden overflow-x-auto rounded-tarjeta border border-[#E6E8F0] lg:block">
-            <table className="w-full min-w-[1080px] border-collapse text-cuerpo tabular-nums" data-tabla-adamia data-tabla-prenomina>
-              <thead>
-                <tr className="bg-suave text-left text-texto-apagado">
-                  <th className="px-5 py-3">Persona</th>
-                  <th className="px-3 py-3 text-right">Percepciones</th><th className="px-3 py-3 text-right">Deducciones</th>
-                  <th className="px-3 py-3 text-right">ISR</th><th className="px-3 py-3 text-right">IMSS</th><th className="px-3 py-3 text-right">Neto</th>
-                  <th className="px-3 py-3 text-right">Vs. anterior</th><th className="px-5 py-3">Avisos</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filas.map((f) => (
-                  <tr key={f.id_recibo} tabIndex={0} onClick={() => abrir(f)} onKeyDown={(e) => teclas(e, f)} aria-label={`Abrir el recibo de ${f.nombre}`}
-                    className="cursor-pointer border-t border-[#F0F1F6] hover:bg-suave focus-visible:bg-suave focus-visible:outline-none" data-fila-prenomina={f.id_empleado}>
-                    <td className="px-5 py-3"><div className="font-semibold text-navy">{f.nombre}</div><div className="text-[15px] text-texto-apagado" data-chico>{[f.puesto, f.departamento].filter(Boolean).join(" · ")}</div></td>
-                    <td className="px-3 py-3 text-right">{dineroExacto(f.percepciones)}</td>
-                    <td className="px-3 py-3 text-right">{dineroExacto(f.deducciones)}</td>
-                    <td className="px-3 py-3 text-right">{dineroExacto(f.isr)}</td>
-                    <td className="px-3 py-3 text-right">{dineroExacto(f.imss)}</td>
-                    <td className={`px-3 py-3 text-right font-bold ${f.neto < 0 ? "text-peligro-texto" : "text-navy"}`}>{dineroExacto(f.neto)}</td>
-                    <td className="px-3 py-3 text-right"><Diferencia fila={f} /></td>
-                    <td className="px-5 py-3"><Avisos avisos={f.avisos} /></td>
+      <section className={TARJETA_TABLA} aria-label="Personas de la prenómina">
+        <BarraTabla page={pag.page} limit={pag.limit} total={pag.total} onPageChange={pag.onPageChange} onLimitChange={pag.onLimitChange}
+          izquierda={<Button variant="outline" onClick={exportar} disabled={!filas.length} data-exportar-prenomina className={`h-9 px-3.5 text-[13px] lg:h-9 ${BOTON_BARRA}`}><Download aria-hidden="true" className="size-4" /> Exportar Excel</Button>} />
+        {!filas.length ? (
+          <p className="py-12 text-center text-[13px] text-slate-400">{todas.length ? "Nadie coincide con la búsqueda." : "Nadie entra en esta nómina."}</p>
+        ) : (
+          <>
+            <div className={`hidden lg:block ${DESPLAZA_TABLA}`}>
+              <table className="w-full min-w-[1180px] border-collapse" data-tabla-adamia data-tabla-prenomina>
+                <thead>
+                  <tr className={FILA_ENCABEZADO}>
+                    <th scope="col" className={TH_NOMBRE}>Persona</th><th scope="col" className={TH}>Puesto</th><th scope="col" className={TH}>Departamento</th>
+                    <th scope="col" className={`${TH} text-right`}>Percepciones</th><th scope="col" className={`${TH} text-right`}>Deducciones</th>
+                    <th scope="col" className={`${TH} text-right`}>ISR</th><th scope="col" className={`${TH} text-right`}>IMSS</th><th scope="col" className={`${TH} text-right`}>Neto</th>
+                    <th scope="col" className={`${TH} text-right`}>Vs. anterior</th><th scope="col" className={TH}>Avisos</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {/* Celular: una tarjeta por persona (sin tabla ancha). */}
-          <ul className="m-0 flex list-none flex-col gap-2.5 p-0 lg:hidden" data-lista-prenomina>
-            {filas.map((f) => (
-              <li key={f.id_recibo}>
-                <button type="button" onClick={() => abrir(f)} className="flex w-full flex-col gap-2 rounded-[18px] bg-suave p-4 text-left text-cuerpo" data-fila-prenomina={f.id_empleado}>
-                  <span className="flex w-full items-start justify-between gap-3">
-                    <span className="min-w-0"><span className="block font-semibold text-navy">{f.nombre}</span><span className="block text-[15px] text-texto-apagado" data-chico>{[f.puesto, f.departamento].filter(Boolean).join(" · ")}</span></span>
-                    <span className="shrink-0 text-right font-titulo text-[22px] font-bold tabular-nums text-navy">{dineroExacto(f.neto)}</span>
-                  </span>
-                  <span className="grid w-full grid-cols-2 gap-x-3 gap-y-1 text-[15px] tabular-nums text-texto" data-chico>
-                    <span>Percepciones {dineroExacto(f.percepciones)}</span><span>Deducciones {dineroExacto(f.deducciones)}</span>
-                    <span>ISR {dineroExacto(f.isr)}</span><span>IMSS {dineroExacto(f.imss)}</span>
-                  </span>
-                  <span className="flex w-full flex-wrap items-center justify-between gap-2"><Diferencia fila={f} /><Avisos avisos={f.avisos} /></span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          <p className="m-0 text-[15px] text-texto-apagado" data-chico>{personas(filas.length)} de {todas.length}. Pica una persona para abrir su recibo.</p>
-        </>
-      )}
+                </thead>
+                <tbody>
+                  {pag.visibles.map((f) => (
+                    <tr key={f.id_recibo} tabIndex={0} onClick={() => abrir(f)} onKeyDown={(e) => teclas(e, f)} aria-label={`Abrir el recibo de ${f.nombre}`}
+                      className={`${FILA_CLIC} focus-visible:bg-gray-50 focus-visible:outline-none`} data-fila-prenomina={f.id_empleado}>
+                      <td className={CELDA_NOMBRE}>{f.nombre}</td>
+                      <td>{f.puesto || <span className={SECUNDARIO}>—</span>}</td>
+                      <td>{f.departamento || <span className={SECUNDARIO}>—</span>}</td>
+                      <td className="text-right">{dineroExacto(f.percepciones)}</td>
+                      <td className="text-right">{dineroExacto(f.deducciones)}</td>
+                      <td className="text-right">{dineroExacto(f.isr)}</td>
+                      <td className="text-right">{dineroExacto(f.imss)}</td>
+                      <td className={`text-right font-bold ${f.neto < 0 ? "text-red-700" : "text-slate-900"}`}>{dineroExacto(f.neto)}</td>
+                      <td className="text-right"><Diferencia fila={f} /></td>
+                      <td><Avisos avisos={f.avisos} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {/* Celular: una tarjeta por persona (sin tabla ancha). */}
+            <ul className="m-0 flex list-none flex-col p-0 lg:hidden" data-lista-prenomina>
+              {pag.visibles.map((f) => (
+                <li key={f.id_recibo} className="border-b border-gray-100 last:border-b-0">
+                  <button type="button" onClick={() => abrir(f)} className="flex w-full flex-col gap-1.5 px-4 py-3 text-left text-[13px] hover:bg-gray-50" data-fila-prenomina={f.id_empleado}>
+                    <span className="flex w-full items-start justify-between gap-3">
+                      <span className="min-w-0"><span className="block font-semibold text-slate-800">{f.nombre}</span><span className="block text-[12px] text-slate-500" data-chico>{[f.puesto, f.departamento].filter(Boolean).join(" · ")}</span></span>
+                      <span className="shrink-0 text-right text-[15px] font-bold tabular-nums text-slate-900">{dineroExacto(f.neto)}</span>
+                    </span>
+                    <span className="grid w-full grid-cols-2 gap-x-3 gap-y-0.5 text-[12px] tabular-nums text-slate-600" data-chico>
+                      <span>Percepciones {dineroExacto(f.percepciones)}</span><span>Deducciones {dineroExacto(f.deducciones)}</span>
+                      <span>ISR {dineroExacto(f.isr)}</span><span>IMSS {dineroExacto(f.imss)}</span>
+                    </span>
+                    <span className="flex w-full flex-wrap items-center justify-between gap-2"><Diferencia fila={f} /><Avisos avisos={f.avisos} /></span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
+      {filas.length ? <p className="m-0 text-[12px] text-slate-500" data-chico>{personas(filas.length)} de {todas.length}. Pica una persona para abrir su recibo.</p> : null}
     </section>
   );
 }

@@ -97,6 +97,14 @@ try {
   assert.match(textoDet, /Iván Delgado[\s\S]*salió 09:02[\s\S]*11:04[\s\S]*Trabajando[\s\S]*suma 19 h seguidas/);
   assert.match(textoDet, /Hilda Ramos[\s\S]*Llegó 42 min tarde/);
   assert.match(textoDet, /Luis Ochoa[\s\S]*No se ha presentado/);
+  // Homologación (01/12/2026): la semana es una tabla compacta (una línea por turno, el elegido resaltado como fila
+  // seleccionada) y las cifras del detalle van en FranjaDatos.
+  const filaTurno = page.getByRole("table", { name: "Turnos extra de la semana" }).locator("tbody tr[data-turno='7']");
+  assert.equal(await filaTurno.getAttribute("aria-selected"), "true", "el turno elegido se marca como fila seleccionada");
+  assert.match(await filaTurno.innerText(), /Doble turno · Producción[\s\S]*11:00–19:00[\s\S]*3[\s\S]*En curso/);
+  const altoTurno = await filaTurno.evaluate((el) => el.getBoundingClientRect().height);
+  assert.ok(altoTurno <= 48, `fila de turno en una línea (${altoTurno}px)`);
+  assert.equal(await det.locator("[data-dato]").count(), 4, "cuatro cifras en la franja de datos");
   if (OUT) await page.screenshot({ path: `${OUT}/turnos-extra-detalle.png`, fullPage: true });
 
   // Nuevo turno: avisos por persona, filtro «salieron hoy», confirmación de graves.

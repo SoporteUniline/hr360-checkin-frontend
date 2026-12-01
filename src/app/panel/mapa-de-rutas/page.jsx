@@ -63,9 +63,6 @@ import {
   MapPin,
   Download,
   BarChart3,
-  List,
-  Map as MapIcon,
-  CalendarDays,
 } from "lucide-react";
 
 import styles from "./mapa-rutas-theme.module.css";
@@ -73,7 +70,24 @@ import { Combobox } from "@/components/Combobox";
 import useUnidadesNegocio from "@/hooks/useUnidadesNegocio";
 import { SelectorBoton } from "@/components/filtros/CampoFiltro";
 import RangoFechasModal from "@/components/filtros/RangoFechasModal";
-import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
+import { EncabezadoPagina } from "@/components/formulario";
+import { FranjaDatos } from "@/components/ficha/estandar/Ficha";
+import {
+  DESPLAZA_TABLA,
+  FILA_CLIC,
+  FILA_ENCABEZADO,
+  TARJETA_TABLA,
+  TH,
+} from "@/components/tabla/estandar/estilos";
+import { ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
+
+// (01/12/2026, homologación; docs/homologacion.md) Encabezado estándar y columna izquierda plana: filtros sin tarjeta
+// (etiquetas y campos de 13 px / 36 px), cifras en FranjaDatos y la lista de días en tabla estándar (una línea por día;
+// picar el renglón lo elige, igual que antes la tarjeta). Las pestañas Mapa · Reporte · Detallado van con subrayado.
+// El mapa, la animación y los reportes (resumido, detallado y PDF) no cambian.
+const ETIQUETA_FILTRO = "block text-[13px] font-semibold text-slate-500";
+const PESTANA_MAPA =
+  "-mb-px rounded-none border-0 border-b-2 border-transparent bg-transparent px-3 pb-2.5 pt-1 text-[14px] font-normal text-slate-500 shadow-none hover:text-slate-900 data-[state=active]:border-[#2563eb] data-[state=active]:bg-transparent data-[state=active]:font-semibold data-[state=active]:text-[#2563eb] data-[state=active]:shadow-none";
 
 // Leaflet se carga SOLO en cliente para evitar "window is not defined" en SSR al recargar.
 // - Relación: `leaflet-maps.jsx` contiene los imports de leaflet/react-leaflet.
@@ -352,7 +366,7 @@ export default function PageMapaDeRutas() {
           limit: 1000,
         });
 
-        setEmpleados(resp?.data || []);
+        setEmpleados(ordenarEmpleados(resp?.data || [], (e) => e.nombre_completo)); // A→Z
       } catch (e) {
         console.error(e);
         setErrorMsg("❌ No se pudieron cargar empleados.");
@@ -1579,28 +1593,20 @@ export default function PageMapaDeRutas() {
   };
 
   return (
-    <div className={cn(styles.mrTheme, "space-y-4")}>
-      {/* Encabezado compacto homologado Adamia */}
-      <div>
-        <EncabezadoPagina
-          icono={Route}
-          titulo="Mapa de rutas"
-          subtitulo="Auditoría de ubicaciones y recorridos."
-        />
-      </div>
+    <div className={cn(styles.mrTheme, "space-y-5")} data-vista="mapa-de-rutas" data-estilo="estandar">
+      <EncabezadoPagina
+        titulo="Mapa de rutas"
+        descripcion="Auditoría de ubicaciones y recorridos."
+      />
 
       {/* Layout principal (Días a la izquierda / Mapa a la derecha como el legacy) */}
       {/* Nota: se baja el breakpoint a `lg` para que en desktop común no se apile (el usuario lo pidió). */}
-      <div className="grid grid-cols-1 lg:grid-cols-[380px_1fr] gap-4">
-        {/* Sidebar */}
-        <div className="space-y-4">
-          <Card
-            className={cn(styles.cardShadow, "border")}
-            style={{ borderColor: "var(--mr-border)" }}
-          >
-            <CardContent className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="block text-[11px] font-semibold text-gray-500">
+      <div className="grid grid-cols-1 lg:grid-cols-[380px_1fr] gap-6">
+        {/* Columna izquierda: filtros, cifras y días (plana, sin tarjetas) */}
+        <div className="min-w-0 space-y-5">
+          <div className="space-y-4" data-filtros-mapa>
+              <div className="space-y-1.5 [&_button]:h-9 [&_button]:rounded-xl [&_button]:text-[13px]">
+                <label className={ETIQUETA_FILTRO}>
                   Unidad de negocio
                 </label>
                 <Combobox
@@ -1620,14 +1626,14 @@ export default function PageMapaDeRutas() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-[11px] font-semibold text-gray-500">
+                <label className={ETIQUETA_FILTRO}>
                   Empleado
                 </label>
                 {/* Buscador tipo "Nuevo Contrato" (Contratos) */}
                 <div className="relative">
                   <Search className="h-4 w-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <Input
-                    className="h-[38px] rounded-md border-gray-200 pl-9 text-[13px]"
+                    className="h-9 rounded-xl border-gray-200 pl-9 text-[13px]"
                     placeholder="Buscar empleado..."
                     value={empSearch}
                     onChange={(e) => {
@@ -1642,10 +1648,10 @@ export default function PageMapaDeRutas() {
                   />
 
                   {openEmpSug ? (
-                    <div className="absolute left-0 right-0 mt-1 z-20 rounded-md border bg-white shadow max-h-64 overflow-auto">
+                    <div className="absolute left-0 right-0 mt-1 z-20 rounded-xl border bg-white shadow max-h-64 overflow-auto">
                       {/* Opción para limpiar selección (útil para volver a "sin empleado") */}
                       <div
-                        className="px-3 py-2 cursor-pointer text-sm hover:bg-blue-50 font-semibold text-slate-700"
+                        className="px-3 py-2 cursor-pointer text-[13px] hover:bg-blue-50 font-semibold text-slate-700"
                         onMouseDown={() => {
                           setEmpleadoId("");
                           setEmpSearch("");
@@ -1669,7 +1675,7 @@ export default function PageMapaDeRutas() {
                         .map((emp) => (
                           <div
                             key={`emp-sel-mr-${emp.id_empleado}`}
-                            className="px-3 py-2 cursor-pointer text-sm hover:bg-blue-50"
+                            className="px-3 py-2 cursor-pointer text-[13px] text-slate-700 hover:bg-blue-50"
                             onMouseDown={() => {
                               setEmpleadoId(String(emp.id_empleado));
                               setEmpSearch(emp.nombre_completo || "");
@@ -1680,7 +1686,7 @@ export default function PageMapaDeRutas() {
                               {emp.nombre_completo}
                             </div>
                             {emp.puesto ? (
-                              <div className="text-xs text-muted-foreground">
+                              <div className="text-[12px] text-slate-400">
                                 {emp.puesto}
                               </div>
                             ) : null}
@@ -1707,14 +1713,14 @@ export default function PageMapaDeRutas() {
                   </Select>
                 */}
                 {empleadoLabel ? (
-                  <div className="text-[11px] text-muted-foreground">
+                  <div className="text-[13px] text-slate-500">
                     {empleadoLabel}
                   </div>
                 ) : null}
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-[11px] font-semibold text-gray-500">
+                <label className={ETIQUETA_FILTRO}>
                   Rango de fechas
                 </label>
                 <SelectorBoton
@@ -1739,7 +1745,7 @@ export default function PageMapaDeRutas() {
               <div className="grid grid-cols-2 gap-2">
                 <Button
                   onClick={buscarMovimientos}
-                  className="h-[38px] rounded-md bg-brand font-bold text-white shadow-[0_8px_20px_rgba(37,99,235,0.32)] hover:opacity-95"
+                  className="h-9 rounded-xl bg-brand text-[13px] font-semibold text-white hover:bg-[#1d4ed8]"
                 >
                   <Search className="h-4 w-4 mr-2" />
                   Buscar
@@ -1750,7 +1756,7 @@ export default function PageMapaDeRutas() {
                     limpiarTodo();
                     setRangoEtiqueta("Hoy");
                   }}
-                  className="h-[38px] rounded-md border-gray-200 font-semibold text-gray-700 hover:bg-gray-50"
+                  className="h-9 rounded-xl border-gray-200 text-[13px] font-semibold text-gray-700 hover:bg-gray-50"
                 >
                   <RotateCcw className="h-4 w-4 mr-2" />
                   Limpiar
@@ -1760,7 +1766,7 @@ export default function PageMapaDeRutas() {
               {!!errorMsg ? (
                 <div
                   className={cn(
-                    "rounded-lg px-4 py-3 text-sm font-semibold",
+                    "rounded-xl px-4 py-2.5 text-[13px] font-semibold",
                     errorMsg.includes("✅")
                       ? "bg-green-50 text-green-800"
                       : errorMsg.includes("⚠️")
@@ -1773,155 +1779,102 @@ export default function PageMapaDeRutas() {
                   {errorMsg}
                 </div>
               ) : null}
-            </CardContent>
-          </Card>
+          </div>
 
-          <Card
-            className={cn(styles.cardShadow, "border")}
-            style={{ borderColor: "var(--mr-border)" }}
-          >
-            <CardHeader>
-              <CardTitle className="text-base">Estadísticas</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-lg bg-[#f9fafb] p-4 text-center">
-                  <div
-                    className="text-2xl font-bold"
-                    style={{ color: "var(--mr-primary)" }}
-                  >
-                    {diasAgrupados.length}
-                  </div>
-                  <div className="text-[11px] uppercase tracking-wide text-muted-foreground">
-                    Días
-                  </div>
-                </div>
-                <div className="rounded-lg bg-[#f9fafb] p-4 text-center">
-                  <div
-                    className="text-2xl font-bold"
-                    style={{ color: "var(--mr-primary)" }}
-                  >
-                    {movimientos.length}
-                  </div>
-                  <div className="text-[11px] uppercase tracking-wide text-muted-foreground">
-                    Registros
-                  </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+          <FranjaDatos
+            data-cifras-mapa
+            datos={[
+              { etiqueta: "Días", valor: diasAgrupados.length, destacado: true },
+              { etiqueta: "Registros", valor: movimientos.length, destacado: true },
+            ]}
+          />
 
-          <Card
-            className={cn(styles.cardShadow, "border")}
-            style={{ borderColor: "var(--mr-border)" }}
-          >
-            <CardHeader>
-              <CardTitle className="text-base">Días</CardTitle>
-            </CardHeader>
-            <CardContent>
+          <section data-dias-mapa>
+            <h2 className="text-[15px] font-bold text-slate-900">Días</h2>
+            <div className={`${TARJETA_TABLA} mt-3`}>
               {diasAgrupados.length === 0 ? (
-                <div className="text-center py-10 text-muted-foreground">
-                  <div className="text-3xl mb-2">
-                    <Route className="h-8 w-8 mx-auto text-[#2563EB]" />
-                  </div>
-                  <div className="font-semibold">Sin resultados</div>
-                  <div className="text-sm">Selecciona un empleado y busca</div>
+                <div className="py-10 text-center text-[13px] text-slate-400">
+                  <Route className="mx-auto mb-2 h-6 w-6 text-[#2563EB]" />
+                  <div className="font-semibold text-slate-500">Sin resultados</div>
+                  <div>Selecciona un empleado y busca</div>
                 </div>
               ) : (
-                <div className="space-y-2 max-h-[420px] overflow-auto pr-1">
-                  {diasAgrupados.map((d, idx) => {
-                    const selected = idx === diaSeleccionado;
-                    return (
-                      <button
-                        key={d.fecha}
-                        onClick={() => {
+                <div className={`${DESPLAZA_TABLA} max-h-[420px] overflow-y-auto`}>
+                  <table className="w-full">
+                    <thead>
+                      <tr className={FILA_ENCABEZADO}>
+                        <th className={TH}>Día</th>
+                        <th className={`${TH} text-right`}>Registros</th>
+                        <th className={`${TH} text-right`}>Puntos GPS</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {diasAgrupados.map((d, idx) => {
+                        const selected = idx === diaSeleccionado;
+                        const elegir = () => {
                           setDiaSeleccionado(idx);
                           resetearAnimacion();
-                        }}
-                        className={cn(
-                          "w-full text-left rounded-lg border-2 p-4 transition-all",
-                          selected
-                            ? "bg-[#f0f4f7] border-[var(--mr-primary)]"
-                            : "bg-white border-[var(--mr-border)] hover:border-[var(--mr-primary)] hover:shadow-sm",
-                        )}
-                      >
-                        <div className="flex items-center gap-3">
-                          <div
-                            className="h-12 w-12 rounded-lg flex items-center justify-center text-white text-lg"
-                            style={{
-                              background:
-                                "linear-gradient(135deg, var(--mr-primary) 0%, var(--mr-primary-dark) 100%)",
-                            }}
+                        };
+                        return (
+                          <tr
+                            key={d.fecha}
+                            onClick={elegir}
+                            aria-selected={selected}
+                            data-dia={d.fecha}
+                            title={d.empleado || undefined}
+                            className={cn(FILA_CLIC, selected && "bg-blue-50 hover:bg-blue-50")}
                           >
-                            <CalendarDays className="h-6 w-6" />
-                          </div>
-                          <div className="min-w-0">
-                            <div className="font-semibold text-sm truncate">
-                              {formatearFechaLarga(d.fecha)}
-                            </div>
-                            <div className="text-xs text-muted-foreground truncate">
-                              {d.empleado}
-                            </div>
-                          </div>
-                        </div>
-                        <div
-                          className="grid grid-cols-2 gap-2 mt-3 pt-3 border-t"
-                          style={{ borderColor: "var(--mr-border)" }}
-                        >
-                          <div className="text-center">
-                            <div
-                              className="text-lg font-bold"
-                              style={{ color: "var(--mr-primary)" }}
-                            >
-                              {d.movimientos.length}
-                            </div>
-                            <div className="text-[10px] uppercase tracking-wide text-muted-foreground">
-                              Registros
-                            </div>
-                          </div>
-                          <div className="text-center">
-                            <div
-                              className="text-lg font-bold"
-                              style={{ color: "var(--mr-primary)" }}
-                            >
-                              {calcularPuntosTotales(d.movimientos)}
-                            </div>
-                            <div className="text-[10px] uppercase tracking-wide text-muted-foreground">
-                              Puntos GPS
-                            </div>
-                          </div>
-                        </div>
-                      </button>
-                    );
-                  })}
+                            <td className="max-w-[220px] truncate">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  elegir();
+                                }}
+                                aria-pressed={selected}
+                                className={cn(
+                                  "font-semibold hover:underline",
+                                  selected ? "text-[#2563eb]" : "text-slate-800",
+                                )}
+                              >
+                                {formatearFechaLarga(d.fecha)}
+                              </button>
+                            </td>
+                            <td className="text-right">{d.movimientos.length}</td>
+                            <td className="text-right">{calcularPuntosTotales(d.movimientos)}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </section>
         </div>
 
         {/* Main content */}
         <div className="space-y-4">
           <Tabs value={vista} onValueChange={(v) => setVista(v)}>
-            <div className="border-b border-blue-200 bg-blue-50/60 overflow-x-auto rounded-xl">
-              <TabsList className="bg-transparent h-auto p-0 min-w-max w-full justify-start">
+            <div className="overflow-x-auto border-b border-slate-200 [scrollbar-width:none]">
+              <TabsList className="h-auto w-full min-w-max justify-start gap-1 rounded-none bg-transparent p-0">
                 <TabsTrigger
                   value="mapa"
-                  className="data-[state=active]:bg-white/80 data-[state=active]:border-b-2 data-[state=active]:border-[#2563EB] text-sm px-4 py-2.5 font-medium"
+                  className={PESTANA_MAPA}
                 >
-                  <MapIcon className="h-4 w-4 mr-2 flex-shrink-0" /> Mapa
+                  Mapa
                 </TabsTrigger>
                 <TabsTrigger
                   value="reporte"
-                  className="data-[state=active]:bg-white/80 data-[state=active]:border-b-2 data-[state=active]:border-[#2563EB] text-sm px-4 py-2.5 font-medium"
+                  className={PESTANA_MAPA}
                 >
-                  <BarChart3 className="h-4 w-4 mr-2 flex-shrink-0" /> Reporte
+                  Reporte
                 </TabsTrigger>
                 <TabsTrigger
                   value="detallado"
-                  className="data-[state=active]:bg-white/80 data-[state=active]:border-b-2 data-[state=active]:border-[#2563EB] text-sm px-4 py-2.5 font-medium"
+                  className={PESTANA_MAPA}
                 >
-                  <List className="h-4 w-4 mr-2 flex-shrink-0" /> Detallado
+                  Detallado
                 </TabsTrigger>
               </TabsList>
             </div>

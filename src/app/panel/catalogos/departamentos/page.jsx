@@ -1,5 +1,8 @@
 "use client";
 
+// Lista del catálogo, ESTÁNDAR DE LISTAS ADAMIA (01/12/2026, docs/estandar-listas.md): EncabezadoPagina con el alta,
+// y la tabla de catálogo estándar (../TablaCatalogo.jsx: filtros, BarraTabla arriba y acciones por fila). Ventanas igual.
+
 import React, { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
@@ -7,8 +10,9 @@ import DepartamentosTable from "./DepartamentosTable";
 import DepartamentoFormDialog from "./DepartamentoFormDialog";
 import DepartamentoDeleteDialog from "./DepartamentoDeleteDialog";
 import AccesosRapidos from "@/components/AccesosRapidos";
-import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
-import { Building2 } from "lucide-react";
+import { Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { EncabezadoPagina } from "@/components/formulario";
 
 export default function Departamentos() {
   const [departamentos, setDepartamentos] = useState([]);
@@ -36,20 +40,20 @@ export default function Departamentos() {
     : null;
 
   return (
-    <div className="min-h-screen space-y-5 bg-[#F9FAFB] p-6">
+    <div className="space-y-5" data-estilo="adamia">
       <EncabezadoPagina
-        icono={Building2}
         titulo="Departamentos"
-        subtitulo="Catálogo de departamentos por unidad de negocio"
+        descripcion="Catálogo de departamentos por unidad de negocio"
+        acciones={(
+          <Button className="rounded-xl" data-accion="nuevo" onClick={() => { setEditDep(null); setOpenFormModal(true); }}>
+            <Plus aria-hidden="true" /> Nuevo departamento
+          </Button>
+        )}
       />
 
       <DepartamentosTable
         id_empresa={id_empresa}
         swrKey={key}
-        onCreate={() => {
-          setEditDep(null);
-          setOpenFormModal(true);
-        }}
         onEdit={(dep, lista) => {
           setEditDep(dep);
           setDepartamentos(lista);

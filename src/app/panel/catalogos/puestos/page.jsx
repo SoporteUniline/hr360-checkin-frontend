@@ -1,5 +1,8 @@
 "use client";
 
+// Lista del catálogo, ESTÁNDAR DE LISTAS ADAMIA (01/12/2026, docs/estandar-listas.md): EncabezadoPagina con el alta,
+// y la tabla de catálogo estándar (../TablaCatalogo.jsx: filtros, BarraTabla arriba y acciones por fila). Ventanas igual.
+
 import React, { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
@@ -7,8 +10,9 @@ import PositionFormDialog from "./PositionFormDialog";
 import PositionDeleteDialog from "./PositionDeleteDialog";
 import PositionsTable from "./PositionsTable";
 import AccesosRapidos from "@/components/AccesosRapidos";
-import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
-import { Briefcase } from "lucide-react";
+import { Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { EncabezadoPagina } from "@/components/formulario";
 
 export default function Positions() {
   const [positions, setPositions] = useState([]);
@@ -32,20 +36,20 @@ export default function Positions() {
   const key = id_empresa ? `/checador/puestos?id_empresa=${id_empresa}` : null;
 
   return (
-    <div className="min-h-screen space-y-5 bg-[#F9FAFB] p-6">
+    <div className="space-y-5" data-estilo="adamia">
       <EncabezadoPagina
-        icono={Briefcase}
         titulo="Puestos"
-        subtitulo="Catálogo de puestos por unidad de negocio"
+        descripcion="Catálogo de puestos por unidad de negocio"
+        acciones={(
+          <Button className="rounded-xl" data-accion="nuevo" onClick={() => { setEditPosition(null); setOpenFormModal(true); }}>
+            <Plus aria-hidden="true" /> Nuevo puesto
+          </Button>
+        )}
       />
 
       <PositionsTable
         id_empresa={id_empresa}
         swrKey={key}
-        onCreate={() => {
-          setEditPosition(null);
-          setOpenFormModal(true);
-        }}
         onEdit={(position, lista) => {
           setEditPosition(position);
           setPositions(lista);

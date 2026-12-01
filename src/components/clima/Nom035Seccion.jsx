@@ -25,7 +25,7 @@ export default function Nom035Seccion({ sub = "resultados", idEmpresa, inicio, e
             key={v.clave}
             href={v.href}
             aria-current={v.clave === sub ? "page" : undefined}
-            className={`inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-[13.5px] font-semibold ${
+            className={`inline-flex min-h-9 shrink-0 items-center rounded-full border px-4 text-[13px] font-semibold ${
               v.clave === sub ? "border-brand bg-blue-50 text-brand" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
             }`}
           >

@@ -1,14 +1,14 @@
 "use client";
 
-// Módulos Tareas (Tablero, Proyectos) y Checklists (Checklists, Revisar, Cumplimiento): una dirección por vista y
-// se activan juntos por empresa. Mismo marco que Nómina.
+// Módulos Tareas (Tablero, Proyectos) y Checklists (Checklists, Revisar, Cumplimiento): una dirección por vista (cada
+// una con su entrada en el menú lateral) y se activan juntos por empresa. Mismo marco que Nómina.
 import { useEffect, useState } from "react";
 import useSWR from "swr";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ClipboardCheck, ListChecks } from "lucide-react";
 import axios from "@/lib/axios";
-import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
+import { EncabezadoPagina } from "@/components/formulario";
 import { SelectorEmpresa, useEmpresaNomina } from "@/components/nomina/comun";
 import { TareasProvider, errorDe, useTareas } from "./store";
 import Tablero from "./Tablero";
@@ -26,15 +26,15 @@ export const MODULOS = {
     titulo: "Tareas", icono: ListChecks, etiqueta: "Secciones de tareas",
     pestanas: [
       { clave: "tablero", href: "/panel/tareas", texto: "Tablero", subtitulo: "Las tareas de tu equipo: quién tiene qué y cómo va. Arrastra para moverlas." },
-      { clave: "proyectos", href: "/panel/tareas/proyectos", texto: "Proyectos", subtitulo: "Tareas agrupadas que se hacen una vez y tienen fin." },
+      { clave: "proyectos", href: "/panel/tareas/proyectos", texto: "Proyectos", titulo: "Proyectos", subtitulo: "Tareas agrupadas que se hacen una vez y tienen fin." },
     ],
   },
   checklists: {
     titulo: "Checklists", icono: ClipboardCheck, etiqueta: "Secciones de checklists",
     pestanas: [
       { clave: "checklists", href: "/panel/checklists", texto: "Checklists", subtitulo: "Lo que se repite cada día o semana: preguntas con respuestas que valen, y su calificación." },
-      { clave: "revisar", href: "/panel/checklists/revisar", texto: "Revisar", subtitulo: "Checklists enviados: revisa cada respuesta, corrígela si hace falta y aprueba o regresa." },
-      { clave: "cumplimiento", href: "/panel/checklists/cumplimiento", texto: "Cumplimiento", subtitulo: "Porcentaje de cada persona en el periodo, para bonos. Exporta a Excel." },
+      { clave: "revisar", href: "/panel/checklists/revisar", texto: "Revisar", titulo: "Revisar checklists", subtitulo: "Checklists enviados: revisa cada respuesta, corrígela si hace falta y aprueba o regresa." },
+      { clave: "cumplimiento", href: "/panel/checklists/cumplimiento", texto: "Cumplimiento", titulo: "Cumplimiento de checklists", subtitulo: "Porcentaje de cada persona en el periodo, para bonos. Exporta a Excel." },
     ],
   },
 };
@@ -46,8 +46,8 @@ const get = (url) => axios.get(url).then((r) => r.data);
 function Estado({ titulo, texto, children }) {
   return (
     <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
-      <p className="font-semibold text-[#080d36]">{titulo}</p>
-      {texto ? <p className="mx-auto mt-1 max-w-lg text-sm text-slate-500">{texto}</p> : null}
+      <p className="text-[15px] font-bold text-slate-900">{titulo}</p>
+      {texto ? <p className="mx-auto mt-1 max-w-lg text-[13px] text-slate-500">{texto}</p> : null}
       {children ? <div className="mt-4 flex justify-center">{children}</div> : null}
     </div>
   );
@@ -68,7 +68,7 @@ function Contenido({ clave }) {
     const codigo = error?.response?.data?.codigo;
     return <Estado titulo={codigo === "SIN_MIGRACION" ? "Falta preparar la base de datos" : "No se pudo cargar Tareas"} texto={errorDe(error, "Intenta de nuevo en un momento.")} />;
   }
-  if (cargando || modulo.activo == null) return <p role="status" className="text-sm text-slate-500">Cargando tareas…</p>;
+  if (cargando || modulo.activo == null) return <p role="status" className="text-[13px] text-slate-500">Cargando tareas…</p>;
   // Mismo aviso que cualquier módulo apagado (Módulos por empresa). Con derecho, RH lo activa aquí mismo;
   // sin derecho (su plan no lo incluye), Contratar.
   if (!modulo.activo) {
@@ -79,18 +79,16 @@ function Contenido({ clave }) {
   }
   return (
     <>
-      <nav aria-label={config.etiqueta} className="-mt-1 flex gap-1 overflow-x-auto border-b border-slate-200">
-        {config.pestanas.map((p) => {
-          const activa = p === vista;
-          return (
-            <Link key={p.clave} href={p.href} aria-current={activa ? "page" : undefined}
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2 text-[13.5px] font-semibold transition-colors ${activa ? "border-brand text-brand" : "border-transparent text-slate-500 hover:text-slate-800"}`}>
-              {p.texto}
-              {p.clave === "revisar" && nPorRevisar ? <span className="rounded-full bg-violet-600 px-1.5 text-[11px] font-bold text-white">{nPorRevisar}</span> : null}
-            </Link>
-          );
-        })}
-      </nav>
+      {/* (01/12/2026, pedido del dueño: «no quiero tabs cuando tienen vista») Sin barra de pestañas: cada vista es su
+          página y se llega desde el menú lateral (grupos TAREAS y CHECKLISTS). Lo que la pestaña «Revisar» contaba se
+          avisa aquí con su enlace. */}
+      {clave === "checklists" && nPorRevisar && vista.clave !== "revisar" ? (
+        <Link href="/panel/checklists/revisar" data-por-revisar
+          className="inline-flex items-center gap-1.5 self-start text-[13px] font-semibold text-[#2563eb] hover:underline">
+          <span className="rounded-full bg-slate-100 px-1.5 text-[11.5px] font-bold text-slate-600">{nPorRevisar}</span>
+          {nPorRevisar === 1 ? "checklist por revisar" : "checklists por revisar"}
+        </Link>
+      ) : null}
       {vista.clave === "tablero" ? <Tablero alAbrir={setTarea} alNueva={() => setTarea({ nueva: true })} /> : null}
       {vista.clave === "proyectos" ? <Proyectos alAbrirTarea={setTarea} /> : null}
       {vista.clave === "checklists" ? <Checklists /> : null}
@@ -110,13 +108,13 @@ function Marco({ clave }) {
   const empresa = useEmpresaNomina();
   const vieja = VISTA_VIEJA[params.get("vista")];
   useEffect(() => { if (vieja && vieja !== pathname) router.replace(vieja); }, [vieja, pathname, router]);
-  if (vieja && vieja !== pathname) return <p role="status" className="p-6 text-sm text-slate-500">Cargando…</p>;
+  if (vieja && vieja !== pathname) return <p role="status" className="p-6 text-[13px] text-slate-500">Cargando…</p>;
   return (
-    <div className="space-y-4 p-1">
-      <EncabezadoPagina icono={config.icono} titulo={config.titulo} subtitulo={vista.subtitulo} acciones={<SelectorEmpresa {...empresa} />} />
+    <div className="space-y-5">
+      <EncabezadoPagina titulo={vista.titulo ?? config.titulo} descripcion={vista.subtitulo} acciones={<SelectorEmpresa {...empresa} />} />
       {empresa.idEmpresa ? (
         <TareasProvider key={empresa.idEmpresa} modo="panel" idEmpresa={empresa.idEmpresa}><Contenido clave={clave} /></TareasProvider>
-      ) : <p role="status" className="text-sm text-slate-500">Cargando…</p>}
+      ) : <p role="status" className="text-[13px] text-slate-500">Cargando…</p>}
     </div>
   );
 }

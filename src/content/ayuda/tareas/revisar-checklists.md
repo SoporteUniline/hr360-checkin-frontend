@@ -12,7 +12,7 @@ fuentes: [src/components/tareas/Revisar.jsx, src/lib/tareas/preguntas.mjs, src/c
 
 ## Para qué sirve
 
-Cuando alguien envía un checklist que debe revisarse, aparece en **Checklists → Revisar** (con un número en la pestaña). Aquí ves cada respuesta y decides si lo apruebas o lo regresas.
+Cuando alguien envía un checklist que debe revisarse, aparece en **Checklists → Revisar** (las otras vistas de Checklists te avisan cuántos hay por revisar). Aquí ves cada respuesta y decides si lo apruebas o lo regresas.
 
 ![Revisar un checklist enviado](/ayuda/capturas/tareas/revisar-checklist.webp "Revisa cada respuesta y aprueba o regresa")
 
@@ -24,7 +24,7 @@ Quien el checklist diga en **¿Quién lo revisa?**: el jefe inmediato o Recursos
 
 - El módulo **Tareas y checklists** debe estar activo.
 - Solo llegan aquí los checklists que en **¿Quién lo revisa?** tienen un revisor. Los de «Nadie, se aprueba solo» se aprueban al enviarse. Ve [Cómo crear un checklist](/ayuda/tareas/crear-checklist).
-- La pestaña **Revisar** muestra un número con los envíos que esperan tu revisión.
+- En **Checklists** y **Cumplimiento**, arriba, un aviso dice cuántos envíos esperan tu revisión y te lleva a **Revisar**.
 
 ## Cómo revisar un checklist
 

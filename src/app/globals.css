@@ -610,8 +610,10 @@ html.adamia-native .adamia-web-only {
    tocar su lógica. Los campos se reconocen por data-control="campo" (lo ponen Input, SelectTrigger y Textarea de
    components/ui; data-slot no sirve porque FormControl lo cambia). Hoy lo usan la ficha del empleado (src/app/panel/empleados/FormularioEmpleado.jsx) y las páginas de Permiso y Acta. Los formularios
    nuevos usan CampoFormulario y no necesitan esto. Un campo que deba quedarse chico lleva data-compacto.
-   Fuera de @layer a propósito: le gana a las clases h-12 / text-base que cada campo trae escritas. */
-[data-formulario-grande] [data-control="campo"]:is(input, button):not([data-compacto]):not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
+   Fuera de @layer a propósito: le gana a las clases h-12 / text-base que cada campo trae escritas.
+   (01/12/2026, homologación parte 4) Las mismas reglas valen dentro de las ventanas flotantes ([data-ventana-campos], lo
+   ponen Dialog, AlertDialog y Sheet de components/ui): ahí los campos de shadcn van «en línea» (versión A). */
+:is([data-formulario-grande], [data-ventana-campos]) [data-control="campo"]:is(input, button):not([data-compacto]):not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
   height: var(--adamia-alto-campo);
   font-size: var(--adamia-letra-campo);
   border-radius: var(--adamia-radio-boton);
@@ -621,7 +623,7 @@ html.adamia-native .adamia-web-only {
 }
 /* (28/11/2026) El relleno de la izquierda solo si el campo no trae el suyo (`pl-10` de un campo con lupa o ícono): este
    bloque está fuera de @layer y le ganaba al `pl-*`, y el ícono quedaba encima del texto. */
-[data-formulario-grande] [data-control="campo"]:is(input, button):not([data-compacto]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([class*="pl-"]) {
+:is([data-formulario-grande], [data-ventana-campos]) [data-control="campo"]:is(input, button):not([data-compacto]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([class*="pl-"]) {
   padding-inline-start: 16px;
 }
 /* (28/11/2026) Campo «en línea» del contrato (CampoFormulario variante="linea"): la lista nativa pierde su caja, así
@@ -636,72 +638,75 @@ select[data-variante="linea"] {
 }
 /* El desplegable con iconos (SelectConIconos con `grande`, p. ej. «Qué pasó» y «Motivo» en la página de Permiso): si el
    texto no cabe baja a un segundo renglón, así que crece en lugar de cortarse. */
-[data-formulario-grande] [data-control="campo"][data-select-grande] {
+:is([data-formulario-grande], [data-ventana-campos]) [data-control="campo"][data-select-grande] {
   height: auto;
   min-height: var(--adamia-alto-campo);
 }
-[data-formulario-grande] textarea[data-control="campo"]:not([data-compacto]) {
+:is([data-formulario-grande], [data-ventana-campos]) textarea[data-control="campo"]:not([data-compacto]) {
   font-size: var(--adamia-letra-campo);
   border-radius: var(--adamia-radio-boton);
   border-color: var(--adamia-borde-campo);
   padding: 12px 16px;
 }
-[data-formulario-grande] [data-control="campo"][aria-invalid="true"] {
+/* (01/12/2026) El segundo selector iguala al de arriba (+1 atributo) para ganarle a su border-color: con los campos en
+   caja (estándar de editar) el error se quedaba con 2 px pero en gris. */
+:is([data-formulario-grande], [data-ventana-campos]) [data-control="campo"][aria-invalid="true"],
+:is([data-formulario-grande], [data-ventana-campos]) [data-control="campo"][aria-invalid="true"]:is(input, button, textarea):not([data-compacto]):not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
   border: 2px solid var(--adamia-peligro);
 }
-[data-formulario-grande] :is([data-slot="form-label"], [data-slot="label"]) {
+:is([data-formulario-grande], [data-ventana-campos]) :is([data-slot="form-label"], [data-slot="label"]) {
   font-size: var(--adamia-letra-etiqueta);
   font-weight: 600;
   line-height: 1.35;
   color: var(--adamia-texto);
 }
-[data-formulario-grande] [data-slot="form-label"][data-error="true"] { color: var(--adamia-texto); }
+:is([data-formulario-grande], [data-ventana-campos]) [data-slot="form-label"][data-error="true"] { color: var(--adamia-texto); }
 /* (29/11/2026, estilo ADAMIA en la ficha del empleado) Los campos de shadcn «en línea»: dentro de
    <VarianteControl.Provider value="linea"> (src/components/ui/variante-control.js) Input, Textarea y SelectTrigger llevan
    data-variante="linea" y se dibujan como CampoFormulario variante="linea": sin caja, solo una línea gris de 1 px abajo,
    40 px en escritorio y 48 en celular (--adamia-alto-campo-linea), sin relleno a los lados (el valor queda alineado con
    la etiqueta); al enfocar la línea pasa a azul de 2 px y con error a rojo de 2 px (el segundo píxel es una sombra
    interior: el campo no brinca). Van después de las reglas de arriba para ganarles. */
-[data-formulario-grande] [data-control="campo"][data-variante="linea"]:is(input, button, textarea):not([data-compacto]):not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
+:is([data-formulario-grande], [data-ventana-campos]) [data-control="campo"][data-variante="linea"]:is(input, button, textarea):not([data-compacto]):not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
   height: var(--adamia-alto-campo-linea);
   border: 0;
-  border-bottom: 1px solid var(--adamia-borde-campo);
+  border-bottom: 1px solid var(--adamia-linea-campo, var(--adamia-borde-campo)); /* #cbd5e1 en los formularios del estándar */
   border-radius: 0;
   background-color: transparent;
   box-shadow: none;
   padding-inline-end: 4px;
 }
-[data-formulario-grande] [data-control="campo"][data-variante="linea"]:is(input, button, textarea):not([data-compacto]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([class*="pl-"]) {
+:is([data-formulario-grande], [data-ventana-campos]) [data-control="campo"][data-variante="linea"]:is(input, button, textarea):not([data-compacto]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([class*="pl-"]) {
   padding-inline-start: 0;
 }
-[data-formulario-grande] textarea[data-control="campo"][data-variante="linea"]:not([data-compacto]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([data-x]) {
+:is([data-formulario-grande], [data-ventana-campos]) textarea[data-control="campo"][data-variante="linea"]:not([data-compacto]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([data-x]) {
   height: auto;
   min-height: var(--adamia-alto-campo-linea);
   padding-block: 8px;
 }
-[data-formulario-grande] [data-control="campo"][data-variante="linea"]:is(input, button, textarea):not([data-compacto]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):is(:focus, :focus-visible, [data-state="open"]) {
+:is([data-formulario-grande], [data-ventana-campos]) [data-control="campo"][data-variante="linea"]:is(input, button, textarea):not([data-compacto]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):is(:focus, :focus-visible, [data-state="open"]) {
   outline: none;
   border-bottom-color: var(--adamia-blue);
   box-shadow: inset 0 -1px 0 0 var(--adamia-blue);
 }
 /* Con error le gana a todo lo anterior (incluido el foco): un atributo más en el selector. */
-[data-formulario-grande] [data-control="campo"][data-variante="linea"][aria-invalid="true"]:is(input, button, textarea):not([data-compacto]):not([type="checkbox"]):not([type="radio"]):not([type="file"]), [data-formulario-grande] [data-control="campo"][data-variante="linea"][aria-invalid="true"]:is(input, button, textarea):not([data-compacto]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):is(:focus, :focus-visible) {
+:is([data-formulario-grande], [data-ventana-campos]) [data-control="campo"][data-variante="linea"][aria-invalid="true"]:is(input, button, textarea):not([data-compacto]):not([type="checkbox"]):not([type="radio"]):not([type="file"]), :is([data-formulario-grande], [data-ventana-campos]) [data-control="campo"][data-variante="linea"][aria-invalid="true"]:is(input, button, textarea):not([data-compacto]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):is(:focus, :focus-visible) {
   border: 0;
   border-bottom: 1px solid var(--adamia-peligro);
   box-shadow: inset 0 -1px 0 0 var(--adamia-peligro);
 }
-[data-formulario-grande] [data-control="campo"][data-variante="linea"]:is(input, button, textarea):not([data-compacto]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):disabled {
+:is([data-formulario-grande], [data-ventana-campos]) [data-control="campo"][data-variante="linea"]:is(input, button, textarea):not([data-compacto]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):disabled {
   border-bottom-style: dashed;
   background-color: transparent;
   opacity: 1;
   color: var(--adamia-text-secondary);
 }
-[data-formulario-grande] [data-slot="form-message"] {
+:is([data-formulario-grande], [data-ventana-campos]) [data-slot="form-message"] {
   font-size: var(--adamia-letra-ayuda);
   font-weight: 500;
   color: var(--adamia-peligro-texto);
 }
-[data-formulario-grande] [data-slot="form-description"] {
+:is([data-formulario-grande], [data-ventana-campos]) [data-slot="form-description"] {
   font-size: var(--adamia-letra-ayuda);
   color: var(--adamia-text-secondary);
 }
@@ -759,4 +764,202 @@ body:has([data-bandeja-completa]) [data-slot="sidebar-inset"] {
 body:has([data-bandeja-completa]) .panel-modules-content {
   min-height: 0;
   padding: 0;
+}
+
+/* ==========================================================================
+   (02/12/2026) Hoja única del panel (aprobado por el dueño): fondo gris claro y TODO el contenido de cada página en un
+   solo cuadro blanco. Dentro de la hoja, las tarjetas blancas (tablas, franjas, Card de shadcn…) se aplanan: sin caja,
+   sombra ni esquinas; solo una línea fina arriba y abajo. Al pasar por una fila se pinta del gris del fondo.
+   Las ventanas flotantes (Dialog, Sheet, menús) van fuera de la hoja y no cambian.
+   ========================================================================== */
+:root { --fondo-panel: #f4f6fa; }
+.panel-modules-content { background: var(--fondo-panel); }
+/* (01/12/2026, pedido del dueño) La hoja blanca mide lo que su contenido: no se estira a todo el alto de la pantalla (debajo
+   se ve el gris del fondo) y la barra de guardar de un formulario queda justo después del último campo. Solo la bandeja
+   de WhatsApp a pantalla completa ocupa todo el alto. */
+.hoja-panel {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  min-width: 0;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  padding: 20px;
+}
+@media (max-width: 767px) {
+  .panel-modules-content { padding: 8px !important; }
+  .hoja-panel { border-radius: 14px; }
+}
+body:has([data-bandeja-completa]) .hoja-panel {
+  flex: 1 1 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.hoja-panel :is(div, section, article, aside, dl, ul, form, fieldset):is([class~="rounded-2xl"], [class~="rounded-xl"], [class~="rounded-3xl"])[class~="border"][class~="bg-white"]:not([role="dialog"]),
+.hoja-panel [data-slot="card"] {
+  border-width: 1px 0 !important;
+  border-color: #eef1f5 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.hoja-panel tbody tr:hover,
+.hoja-panel tbody tr:hover > td {
+  background-color: var(--fondo-panel) !important;
+}
+
+/* ==========================================================================
+   (01/12/2026, homologación parte 4, maqueta «Ventanas flotantes» aprobada por el dueño) TODAS las ventanas flotantes
+   desde las piezas base (src/components/ui/dialog.jsx, alert-dialog.jsx, sheet.jsx y ventana-estilo.js), sin tocar su
+   lógica. data-ventana="estandar": la ventana usa el relleno de la base (20 px) → encabezado con línea debajo y pie en
+   franja gris, los dos pegados (el cuerpo se desplaza entre ellos) y la ✕ fija arriba a la derecha. "propia": arma su
+   propio relleno (franjas de color, p-0, hojas de abajo en celular) → solo toma lo de la base (velo, esquinas, sombra, ✕ de
+   32 px, campos y botones) y los tamaños de letra del título. "clasica" (Asistencias, WhatsApp) y "menu" no cambian.
+   Fuera de @layer a propósito: le gana a los rellenos y radios que cada ventana trae escritos (p-6, rounded-3xl…).
+   ========================================================================== */
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"])[data-ventana="estandar"] {
+  padding: 20px;
+  border-radius: 16px;
+}
+[data-slot="sheet-content"][data-ventana="estandar"] { padding: 20px; }
+/* Título de 17 px en negrita y descripción de 13 px (el color lo pone cada ventana: hay franjas de color con texto blanco).
+   La pregunta «Tienes cambios sin guardar» (src/components/cambios/CambiosPendientes.jsx) conserva su letra grande a
+   propósito: se lee a los 60 años (scripts/verify-contratos.mjs). */
+:is([data-ventana="estandar"], [data-ventana="propia"]):not([data-dialogo-cambios]) :is([data-slot="dialog-title"], [data-slot="alert-dialog-title"], [data-slot="sheet-title"]) {
+  font-size: 17px;
+  line-height: 1.3;
+  font-weight: 700;
+}
+:is([data-ventana="estandar"], [data-ventana="propia"]):not([data-dialogo-cambios]) :is([data-slot="dialog-description"], [data-slot="alert-dialog-description"], [data-slot="sheet-description"]) {
+  font-size: 13px;
+}
+/* Encabezado: franja blanca con línea fina abajo, pegada arriba al desplazar el cuerpo. Es el primer hijo de la ventana (o
+   el primero de su <form>). */
+:is([data-slot="dialog-content"], [data-slot="sheet-content"])[data-ventana="estandar"] > :is([data-slot="dialog-header"], [data-slot="sheet-header"]):nth-child(1 of :not(.sr-only, [data-slot="sheet-cerrar"])),
+:is([data-slot="dialog-content"], [data-slot="sheet-content"])[data-ventana="estandar"] > form:nth-child(1 of :not(.sr-only, [data-slot="sheet-cerrar"])) > :is([data-slot="dialog-header"], [data-slot="sheet-header"]):first-child {
+  margin-top: -20px;
+  margin-inline: -20px;
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid #eef1f5;
+  background: #fff;
+  text-align: left;
+  position: sticky;
+  top: -20px;
+  z-index: 2;
+}
+:is([data-slot="dialog-content"][data-con-cerrar], [data-slot="sheet-content"])[data-ventana="estandar"] > :is([data-slot="dialog-header"], [data-slot="sheet-header"]):nth-child(1 of :not(.sr-only, [data-slot="sheet-cerrar"])),
+:is([data-slot="dialog-content"][data-con-cerrar], [data-slot="sheet-content"])[data-ventana="estandar"] > form:nth-child(1 of :not(.sr-only, [data-slot="sheet-cerrar"])) > :is([data-slot="dialog-header"], [data-slot="sheet-header"]):first-child {
+  padding-right: 56px;
+}
+/* Pie: franja gris del panel con línea arriba y los botones a la derecha (Cancelar a la izquierda de la acción), pegada
+   abajo al desplazar el cuerpo. Es el último hijo de la ventana (sin contar la ✕) o el último de su <form>. */
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"], [data-slot="sheet-content"])[data-ventana="estandar"] > :is([data-slot="dialog-footer"], [data-slot="alert-dialog-footer"], [data-slot="sheet-footer"]):nth-last-child(1 of :not([data-slot="dialog-cerrar"])),
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"], [data-slot="sheet-content"])[data-ventana="estandar"] > form:nth-last-child(1 of :not([data-slot="dialog-cerrar"])) > :is([data-slot="dialog-footer"], [data-slot="alert-dialog-footer"], [data-slot="sheet-footer"]):last-child {
+  margin-inline: -20px;
+  margin-bottom: -20px;
+  padding: 12px 20px;
+  background: var(--fondo-panel, #f4f6fa);
+  border-top: 1px solid #eef1f5;
+  position: sticky;
+  bottom: -20px;
+  z-index: 2;
+}
+/* La ✕ (último hijo, para no robarle el foco al primer campo) se queda fija arriba a la derecha aunque el cuerpo se
+   desplace: comparte el primer renglón de la grilla con el encabezado y es «sticky». En ventanas flex/block queda
+   absoluta, como antes. */
+[data-slot="dialog-content"][data-ventana="estandar"]:not([class~="flex"], [class~="block"]) > [data-slot="dialog-cerrar"] {
+  position: sticky;
+  top: -6px;
+  right: auto;
+  grid-row: 1;
+  grid-column: 1 / -1;
+  justify-self: end;
+  align-self: start;
+  margin: -6px -6px 0 0;
+}
+[data-slot="dialog-content"][data-ventana="estandar"]:not([class~="flex"], [class~="block"]) > :nth-child(1 of :not(.sr-only, [data-slot="dialog-cerrar"])) {
+  grid-row: 1;
+  grid-column: 1 / -1;
+}
+/* Campos de texto largo dentro de una ventana: unos 3 renglones y crecen (como CLASE_TEXTO_LARGO). */
+[data-ventana-campos] textarea[data-control="campo"][data-variante="linea"]:not([data-compacto]) {
+  min-height: 76px;
+}
+/* Confirmación que borra o da de baja (botón rojo): ícono rojo a la izquierda del título y la descripción. Solo si el
+   encabezado trae únicamente título y descripción (sin su propio ícono). */
+[data-slot="alert-dialog-content"][data-ventana="estandar"]:has([data-slot="alert-dialog-action"]:is([class*="bg-red-"], [class*="bg-peligro"], [class*="bg-destructive"], [data-variante="destructive"])) > [data-slot="alert-dialog-header"]:first-child:not(:has(> :not([data-slot="alert-dialog-title"], [data-slot="alert-dialog-description"]))):not(:has(svg, img)) {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  column-gap: 14px;
+  row-gap: 4px;
+  align-items: start;
+}
+[data-slot="alert-dialog-content"][data-ventana="estandar"]:has([data-slot="alert-dialog-action"]:is([class*="bg-red-"], [class*="bg-peligro"], [class*="bg-destructive"], [data-variante="destructive"])) > [data-slot="alert-dialog-header"]:first-child:not(:has(> :not([data-slot="alert-dialog-title"], [data-slot="alert-dialog-description"]))):not(:has(svg, img)) > * {
+  grid-column: 2;
+}
+[data-slot="alert-dialog-content"][data-ventana="estandar"]:has([data-slot="alert-dialog-action"]:is([class*="bg-red-"], [class*="bg-peligro"], [class*="bg-destructive"], [data-variante="destructive"])) > [data-slot="alert-dialog-header"]:first-child:not(:has(> :not([data-slot="alert-dialog-title"], [data-slot="alert-dialog-description"]))):not(:has(svg, img))::before {
+  content: "";
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #fee2e2 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23dc2626' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18'/%3E%3Cpath d='M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6'/%3E%3Cpath d='M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2'/%3E%3C/svg%3E") center / 20px no-repeat;
+}
+/* Ventanas con franja de color arriba (p-0 + encabezado bg-brand / bg-red-600 con texto blanco, el diseño anterior): la
+   franja pasa a ser el encabezado blanco de la regla (título oscuro, descripción gris, línea fina abajo) y su ícono queda
+   en un recuadro azul (o rojo si la franja era roja: borrar o dar de baja). Su pie gris (bg-gray-50) toma la franja gris
+   del panel. Solo cambia el dibujo; el contenido y los botones son los mismos. */
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"])[data-ventana="propia"] > :nth-child(1 of :not(.sr-only)):is([class~="bg-brand"], [class~="bg-red-600"], [class~="bg-blue-600"], [class~="bg-[#2563EB]"])[class~="text-white"] {
+  background: #fff;
+  color: #0f172a;
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid #eef1f5;
+  border-radius: 0;
+  text-align: left;
+}
+[data-slot="dialog-content"][data-ventana="propia"][data-con-cerrar] > :nth-child(1 of :not(.sr-only)):is([class~="bg-brand"], [class~="bg-red-600"], [class~="bg-blue-600"], [class~="bg-[#2563EB]"])[class~="text-white"] {
+  padding-right: 56px;
+}
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"])[data-ventana="propia"] > :nth-child(1 of :not(.sr-only)):is([class~="bg-brand"], [class~="bg-red-600"], [class~="bg-blue-600"], [class~="bg-[#2563EB]"])[class~="text-white"] :is([data-slot="dialog-title"], [data-slot="alert-dialog-title"], h2, h3) {
+  color: #0f172a;
+}
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"])[data-ventana="propia"] > :nth-child(1 of :not(.sr-only)):is([class~="bg-brand"], [class~="bg-red-600"], [class~="bg-blue-600"], [class~="bg-[#2563EB]"])[class~="text-white"] :is(p, [data-slot="dialog-description"], [data-slot="alert-dialog-description"]) {
+  color: #64748b;
+}
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"])[data-ventana="propia"] > :nth-child(1 of :not(.sr-only)):is([class~="bg-brand"], [class~="bg-blue-600"], [class~="bg-[#2563EB]"])[class~="text-white"] [class*="bg-white/"] {
+  background: #eff6ff;
+  color: #2563eb;
+}
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"])[data-ventana="propia"] > :nth-child(1 of :not(.sr-only))[class~="bg-red-600"][class~="text-white"] [class*="bg-white/"] {
+  background: #fee2e2;
+  color: #dc2626;
+}
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"])[data-ventana="propia"] > :nth-child(1 of :not(.sr-only)):is([class~="bg-brand"], [class~="bg-red-600"], [class~="bg-blue-600"], [class~="bg-[#2563EB]"])[class~="text-white"] [class*="bg-white/"] svg {
+  color: inherit;
+}
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"])[data-ventana="propia"] > :is([data-slot="dialog-footer"], [data-slot="alert-dialog-footer"]):nth-last-child(1 of :not([data-slot="dialog-cerrar"])):is([class~="bg-gray-50"], [class~="bg-slate-50"]) {
+  background: var(--fondo-panel, #f4f6fa);
+  border-top: 1px solid #eef1f5;
+  padding: 12px 20px;
+}
+/* Etiquetas sueltas (<label> sin pieza de shadcn) arriba de un campo dentro de una ventana: negras, en negritas, 13 px. */
+[data-ventana-campos] label:not([data-slot]):has(+ [data-control="campo"], + div [data-control="campo"], + input:not([type="checkbox"], [type="radio"]), + select, + textarea) {
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+}
+/* Botones del pie de 36 px en escritorio aunque la ventana les haya puesto 44 px (min-h-11, pensado para el dedo). */
+@media (min-width: 768px) {
+  [data-ventana-campos] :is([data-slot="dialog-footer"], [data-slot="alert-dialog-footer"], [data-slot="sheet-footer"]) :is(button, a)[class~="min-h-11"] {
+    min-height: 36px;
+  }
+}
+/* Esas ventanas ya traen su relleno en cada parte (franja, cuerpo p-5 y pie): sin el hueco extra de la grilla. */
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"])[data-ventana="propia"]:has(> :nth-child(1 of :not(.sr-only)):is([class~="bg-brand"], [class~="bg-red-600"], [class~="bg-blue-600"], [class~="bg-[#2563EB]"])[class~="text-white"]) {
+  row-gap: 0;
 }

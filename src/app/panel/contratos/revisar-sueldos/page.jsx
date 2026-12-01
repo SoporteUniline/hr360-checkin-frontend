@@ -10,7 +10,13 @@ import useSWR from "swr";
 import { useSnackbar } from "notistack";
 import { Loader2 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { TarjetaDetalle, BotonAccion, FilaDato, ListaDatos } from "@/components/detalle";
+import { BotonAccion } from "@/components/detalle";
+import EncabezadoPagina from "@/components/formulario/EncabezadoPagina";
+import { AvisoFicha, SeccionFicha } from "@/components/ficha/estandar/Ficha";
+import { BotonTexto } from "@/components/tabla/estandar/Acciones";
+import {
+  CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA, FILA_ENCABEZADO, FILA_FILTROS, TARJETA_TABLA, TH, TH_ACCIONES, TH_NOMBRE, VACIO, etiqueta,
+} from "@/components/tabla/estandar/estilos";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { contratosApi } from "@/lib/contratosApi";
 import { dinero, porPeriodo, fechaCorta, TIPOS, mensajeDeError } from "@/lib/contratos/detalleContrato.mjs";
@@ -66,108 +72,172 @@ export default function RevisarSueldosPage() {
   const duplicados = data?.duplicados ?? [];
   const periodicidades = data?.periodicidades ?? [];
   const tituloConfirmar = !confirmar ? "" : confirmar.tipo === "periodicidad" ? confirmar.texto : confirmar.tipo === "sueldo" ? OPCIONES[confirmar.decision].texto : "Conservar un contrato";
+  const abrir = (c) => { setErrorDialogo(""); setConfirmar(c); };
+  const enlaceContrato = (id, folio) => <Link href={`/panel/contratos/${id}`} className="font-semibold text-[#2563eb] hover:underline">{folio ?? "Ver contrato"}</Link>;
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 text-[17px] text-[#111827] lg:text-[16px]" data-vista="revisar-sueldos">
-      <nav aria-label="Ruta"><Link href="/panel/contratos" className="inline-flex min-h-12 items-center text-[17px] font-semibold text-[#1E40C4] no-underline lg:text-[16px]">‹ Contratos</Link></nav>
-      <header className="flex flex-col gap-1">
-        <h1 className="m-0 text-[26px] font-bold lg:text-[28px]">Revisar sueldos</h1>
-        <p className="m-0 max-w-3xl text-[#374151]">
-          El sueldo vive en el contrato vigente: es el que usan la nómina, los finiquitos y los aguinaldos. Aquí decides los sueldos que hay que revisar; mientras no los resuelvas, la nómina de esas personas no se puede crear ni autorizar.
-        </p>
-      </header>
+    // (01/12/2026) Homologado (docs/homologacion.md): todo el ancho, secciones planas, una tabla estándar por grupo, 13 px.
+    <div className="flex w-full flex-col gap-5 text-[13px] text-slate-700" data-vista="revisar-sueldos">
+      <EncabezadoPagina
+        volver={{ href: "/panel/contratos", texto: "Contratos" }}
+        titulo="Revisar sueldos"
+        descripcion="El sueldo vive en el contrato vigente: es el que usan la nómina, los finiquitos y los aguinaldos. Aquí decides los sueldos que hay que revisar; mientras no los resuelvas, la nómina de esas personas no se puede crear ni autorizar."
+      />
       {empresas.length > 1 ? (
-        <label className="flex max-w-sm flex-col gap-1.5 font-semibold">
-          Empresa
-          <select className="min-h-12 rounded-[12px] border border-[#CBD3E3] bg-white px-3 font-normal" value={idEmpresa ?? ""} onChange={(e) => setElegida(e.target.value)}>
+        <div className={FILA_FILTROS}>
+          <label className="sr-only" htmlFor="revisar-sueldos-empresa">Empresa</label>
+          <select id="revisar-sueldos-empresa" aria-label="Empresa" className="h-9 min-w-[220px] rounded-xl border border-slate-200 bg-white px-3 text-[13px] font-semibold text-slate-700" value={idEmpresa ?? ""} onChange={(e) => setElegida(e.target.value)}>
             {empresas.map((e) => <option key={e.id_empresa} value={e.id_empresa}>{e.nombre}</option>)}
           </select>
-        </label>
+        </div>
       ) : null}
 
-      {isLoading ? <p className="flex items-center gap-2 text-[#374151]"><Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> Revisando sueldos…</p> : null}
-      {error ? <p role="alert" className="m-0 rounded-2xl bg-[#FEF2F2] px-4 py-3 text-[#991B1B]">{mensajeDeError(error, "No se pudo revisar los sueldos.")}</p> : null}
+      {isLoading ? <p className="m-0 flex items-center gap-2 text-slate-500"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Revisando sueldos…</p> : null}
+      {error ? <div role="alert"><AvisoFicha tono="error">{mensajeDeError(error, "No se pudo revisar los sueldos.")}</AvisoFicha></div> : null}
       {data && data.migracion === false ? (
-        <p className="m-0 rounded-2xl bg-[#EEF2FF] px-4 py-3 text-[#1E3A8A]">Puedes ver las diferencias; para resolverlas falta que ADAMIA termine de actualizar tu cuenta.</p>
+        <AvisoFicha>Puedes ver las diferencias; para resolverlas falta que ADAMIA termine de actualizar tu cuenta.</AvisoFicha>
       ) : null}
 
       {data && !diferencias.length && !duplicados.length && !periodicidades.length ? (
-        <TarjetaDetalle titulo="Todo en orden" data-vacio>
-          <p className="m-0 text-[#374151]">Los sueldos de las fichas coinciden con sus contratos vigentes y nadie tiene dos contratos vigentes.</p>
-        </TarjetaDetalle>
+        <SeccionFicha titulo="Todo en orden" primera data-vacio>
+          <p className="m-0 text-[13px] text-slate-500">Los sueldos de las fichas coinciden con sus contratos vigentes y nadie tiene dos contratos vigentes.</p>
+        </SeccionFicha>
       ) : null}
 
       {periodicidades.length ? (
-        <section aria-labelledby="h-periodicidad" className="flex flex-col gap-3" data-seccion="periodicidad">
-          <h2 id="h-periodicidad" className="m-0 text-[20px] font-bold">Periodicidad por confirmar ({periodicidades.length})</h2>
-          <p className="m-0 text-[#374151]">
-            Estos contratos dicen cada cuándo se paga de una forma que los cálculos no entienden (por ejemplo «quincenal» en minúsculas) y por eso hoy se pagan como <b>mensuales</b>. Confirma cada uno: el monto no cambia, solo cómo se lee. Mientras no lo hagas, su nómina no se puede crear ni autorizar.
-          </p>
-          {periodicidades.map((p) => {
-            const t = textoPeriodicidad(p);
-            return (
-              <TarjetaDetalle key={p.id_contrato} titulo={p.nombre} data-periodicidad={p.id_contrato}
-                accion={<Link href={`/panel/contratos/${p.id_contrato}`} className="inline-flex min-h-12 items-center font-semibold text-[#1E40C4]">Ver contrato {p.folio ?? ""}</Link>}>
-                <ListaDatos>
-                  <FilaDato etiqueta={`Guardado en el contrato ${p.folio ?? ""}`} valor={t.guardado} />
-                  <FilaDato etiqueta="Hoy" valor={t.hoy} tono="aviso" />
-                  {t.comoDice ? <FilaDato etiqueta="Como dice" valor={t.comoDice} /> : null}
-                </ListaDatos>
-                <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-                  {t.opciones.map((o, i) => (
-                    <BotonAccion key={o.decision} accion={{ clave: `periodicidad-${o.decision}`, texto: o.texto, tipo: i === 0 ? "contorno" : "normal",
-                      onClick: () => { setErrorDialogo(""); setConfirmar({ tipo: "periodicidad", decision: o.decision, texto: o.texto, persona: p }); } }} />
-                  ))}
-                </div>
-              </TarjetaDetalle>
-            );
-          })}
-        </section>
+        <SeccionFicha titulo={`Periodicidad por confirmar (${periodicidades.length})`} primera data-seccion="periodicidad">
+          <div className="flex flex-col gap-3">
+            <AvisoFicha>
+              Estos contratos dicen cada cuándo se paga de una forma que los cálculos no entienden (por ejemplo «quincenal» en minúsculas) y por eso hoy se pagan como <b>mensuales</b>. Confirma cada uno: el monto no cambia, solo cómo se lee. Mientras no lo hagas, su nómina no se puede crear ni autorizar.
+            </AvisoFicha>
+            <div className={TARJETA_TABLA}>
+              <div className={DESPLAZA_TABLA}>
+                <table className="w-full border-collapse">
+                  <thead>
+                    <tr className={FILA_ENCABEZADO}>
+                      <th className={TH_NOMBRE}>Empleado</th>
+                      <th className={TH}>Contrato</th>
+                      <th className={TH}>Guardado</th>
+                      <th className={TH}>Se paga como</th>
+                      <th className={TH}>Si es como dice</th>
+                      <th className={TH_ACCIONES}>Acción</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {periodicidades.map((p) => {
+                      const t = textoPeriodicidad(p);
+                      return (
+                        <tr key={p.id_contrato} className={FILA} data-periodicidad={p.id_contrato}>
+                          <td className={CELDA_NOMBRE}>{p.nombre}</td>
+                          <td>{enlaceContrato(p.id_contrato, p.folio)}</td>
+                          <td>{t.guardado}</td>
+                          <td><span className={etiqueta("aviso")}>{t.hoy}</span></td>
+                          <td>{t.comoDice ?? <span className={VACIO}>—</span>}</td>
+                          <td className={CELDA_ACCIONES}>
+                            <span className="inline-flex items-center gap-2">
+                              {t.opciones.map((o, i) => (
+                                <BotonTexto key={o.decision} data-accion={`periodicidad-${o.decision}`} variante={i === 0 ? "primario" : "secundario"}
+                                  onClick={() => abrir({ tipo: "periodicidad", decision: o.decision, texto: o.texto, persona: p })}>{o.texto}</BotonTexto>
+                              ))}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </SeccionFicha>
       ) : null}
 
       {diferencias.length ? (
-        <section aria-labelledby="h-diferencias" className="flex flex-col gap-3">
-          <h2 id="h-diferencias" className="m-0 text-[20px] font-bold">Sueldo distinto en la ficha ({diferencias.length})</h2>
-          {diferencias.map((d) => (
-            <TarjetaDetalle key={d.id_empleado} titulo={d.nombre} data-diferencia={d.id_empleado}
-              accion={<Link href={`/panel/contratos/${d.id_contrato}`} className="inline-flex min-h-12 items-center font-semibold text-[#1E40C4]">Ver contrato {d.folio ?? ""}</Link>}>
-              <ListaDatos>
-                <FilaDato etiqueta="En la ficha" valor={`${dinero(d.sueldo_ficha, { centavos: "siempre" })} ${porPeriodo(d.periodo_ficha)}`} tono="aviso" />
-                <FilaDato etiqueta={`En el contrato ${d.folio ?? ""}`} valor={`${dinero(d.salario_contrato, { centavos: "siempre" })} ${porPeriodo(d.periodicidad_contrato)}${d.periodicidad_contrato !== d.periodo_ficha ? ` (= ${dinero(d.contrato_en_periodo_ficha, { centavos: "siempre" })} ${porPeriodo(d.periodo_ficha)})` : ""}`} />
-              </ListaDatos>
-              <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-                <BotonAccion accion={{ clave: "usar_contrato", texto: OPCIONES.usar_contrato.texto, tipo: "contorno", onClick: () => { setErrorDialogo(""); setConfirmar({ tipo: "sueldo", decision: "usar_contrato", persona: d }); } }} />
-                <BotonAccion accion={{ clave: "convenio_ficha", texto: OPCIONES.convenio_ficha.texto, tipo: "normal", onClick: () => { setErrorDialogo(""); setConfirmar({ tipo: "sueldo", decision: "convenio_ficha", persona: d }); } }} />
-              </div>
-            </TarjetaDetalle>
-          ))}
-        </section>
+        <SeccionFicha titulo={`Sueldo distinto en la ficha (${diferencias.length})`} primera={!periodicidades.length} data-seccion="diferencias">
+          <div className={TARJETA_TABLA}>
+            <div className={DESPLAZA_TABLA}>
+              <table className="w-full border-collapse">
+                <thead>
+                  <tr className={FILA_ENCABEZADO}>
+                    <th className={TH_NOMBRE}>Empleado</th>
+                    <th className={TH}>Contrato</th>
+                    <th className={TH}>En la ficha</th>
+                    <th className={TH}>En el contrato</th>
+                    <th className={TH_ACCIONES}>Acción</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {diferencias.map((d) => (
+                    <tr key={d.id_empleado} className={FILA} data-diferencia={d.id_empleado}>
+                      <td className={CELDA_NOMBRE}>{d.nombre}</td>
+                      <td>{enlaceContrato(d.id_contrato, d.folio)}</td>
+                      <td><span className={etiqueta("aviso")}>{`${dinero(d.sueldo_ficha, { centavos: "siempre" })} ${porPeriodo(d.periodo_ficha)}`}</span></td>
+                      <td>{`${dinero(d.salario_contrato, { centavos: "siempre" })} ${porPeriodo(d.periodicidad_contrato)}${d.periodicidad_contrato !== d.periodo_ficha ? ` (= ${dinero(d.contrato_en_periodo_ficha, { centavos: "siempre" })} ${porPeriodo(d.periodo_ficha)})` : ""}`}</td>
+                      <td className={CELDA_ACCIONES}>
+                        <span className="inline-flex items-center gap-2">
+                          <BotonTexto data-accion="usar_contrato" variante="primario" onClick={() => abrir({ tipo: "sueldo", decision: "usar_contrato", persona: d })}>{OPCIONES.usar_contrato.texto}</BotonTexto>
+                          <BotonTexto data-accion="convenio_ficha" onClick={() => abrir({ tipo: "sueldo", decision: "convenio_ficha", persona: d })}>{OPCIONES.convenio_ficha.texto}</BotonTexto>
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </SeccionFicha>
       ) : null}
 
       {duplicados.length ? (
-        <section aria-labelledby="h-duplicados" className="flex flex-col gap-3">
-          <h2 id="h-duplicados" className="m-0 text-[20px] font-bold">Más de un contrato vigente ({duplicados.length})</h2>
-          <p className="m-0 text-[#374151]">Solo puede haber un contrato vigente por persona. Elige el que se queda; los demás se terminan (no se borra ninguno).</p>
-          {duplicados.map((p) => {
-            const elegido = conservar[p.id_empleado] ?? p.usado_por_calculos;
-            return (
-              <TarjetaDetalle key={p.id_empleado} titulo={p.nombre} data-duplicado={p.id_empleado}>
-                <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-                  <legend className="mb-1 font-semibold">¿Cuál se queda vigente?</legend>
-                  {p.contratos.map((c) => (
-                    <label key={c.id} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-[14px] border border-[#CBD3E3] px-3 py-2">
-                      <input type="radio" name={`conservar-${p.id_empleado}`} className="h-5 w-5" checked={Number(elegido) === Number(c.id)} onChange={() => setConservar((x) => ({ ...x, [p.id_empleado]: c.id }))} />
-                      <span className="min-w-0 break-words">
-                        <b>{c.folio}</b> · {TIPOS[c.tipo_contrato] ?? c.tipo_contrato} · desde {fechaCorta(c.fecha_inicio)} · {dinero(c.salario_base, { centavos: "siempre" })} {porPeriodo(c.periodicidad_pago)}
-                        {Number(c.id) === Number(p.usado_por_calculos) ? <span className="text-[#374151]"> (el que usan hoy los cálculos)</span> : null}
-                      </span>
-                    </label>
-                  ))}
-                </fieldset>
-                <BotonAccion accion={{ clave: "conservar", texto: "Conservar este y terminar los demás", tipo: "contorno", onClick: () => { setErrorDialogo(""); setConfirmar({ tipo: "duplicado", persona: p, conservar: elegido }); } }} className="mt-2 self-start" />
-              </TarjetaDetalle>
-            );
-          })}
-        </section>
+        <SeccionFicha titulo={`Más de un contrato vigente (${duplicados.length})`} primera={!periodicidades.length && !diferencias.length} data-seccion="duplicados">
+          <div className="flex flex-col gap-3">
+            <AvisoFicha>Solo puede haber un contrato vigente por persona. Elige el que se queda; los demás se terminan (no se borra ninguno).</AvisoFicha>
+            <div className={TARJETA_TABLA}>
+              <div className={DESPLAZA_TABLA}>
+                <table className="w-full border-collapse">
+                  <thead>
+                    <tr className={FILA_ENCABEZADO}>
+                      <th className={TH_NOMBRE}>Empleado</th>
+                      <th className={TH}>¿Se queda?</th>
+                      <th className={TH}>Contrato</th>
+                      <th className={TH}>Tipo</th>
+                      <th className={TH}>Desde</th>
+                      <th className={TH}>Sueldo</th>
+                      <th className={TH}>Nota</th>
+                      <th className={TH_ACCIONES}>Acción</th>
+                    </tr>
+                  </thead>
+                  {duplicados.map((p) => {
+                    const elegido = conservar[p.id_empleado] ?? p.usado_por_calculos;
+                    return (
+                      // Un <tbody> por persona: una fila por contrato; nombre y acción abarcan todas sus filas.
+                      <tbody key={p.id_empleado} data-duplicado={p.id_empleado}>
+                        {p.contratos.map((c, i) => (
+                          <tr key={c.id} className={FILA}>
+                            {i === 0 ? <td rowSpan={p.contratos.length} className={`${CELDA_NOMBRE} align-top`}>{p.nombre}</td> : null}
+                            <td>
+                              <input type="radio" name={`conservar-${p.id_empleado}`} aria-label={`Conservar ${c.folio}`} className="h-4 w-4 cursor-pointer accent-[#2563eb]"
+                                checked={Number(elegido) === Number(c.id)} onChange={() => setConservar((x) => ({ ...x, [p.id_empleado]: c.id }))} />
+                            </td>
+                            <td className="font-semibold text-slate-800">{c.folio}</td>
+                            <td>{TIPOS[c.tipo_contrato] ?? c.tipo_contrato}</td>
+                            <td>{fechaCorta(c.fecha_inicio)}</td>
+                            <td>{dinero(c.salario_base, { centavos: "siempre" })} {porPeriodo(c.periodicidad_pago)}</td>
+                            <td>{Number(c.id) === Number(p.usado_por_calculos) ? <span className={etiqueta("info")}>El que usan hoy los cálculos</span> : <span className={VACIO}>—</span>}</td>
+                            {i === 0 ? (
+                              <td rowSpan={p.contratos.length} className={`${CELDA_ACCIONES} align-top`}>
+                                <BotonTexto data-accion="conservar" variante="primario" onClick={() => abrir({ tipo: "duplicado", persona: p, conservar: elegido })}>Conservar este y terminar los demás</BotonTexto>
+                              </td>
+                            ) : null}
+                          </tr>
+                        ))}
+                      </tbody>
+                    );
+                  })}
+                </table>
+              </div>
+            </div>
+          </div>
+        </SeccionFicha>
       ) : null}
 
       <Dialog open={Boolean(confirmar)} onOpenChange={(v) => { if (!v) setConfirmar(null); }}>

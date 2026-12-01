@@ -10,17 +10,17 @@ import axios from "@/lib/axios";
 import { descargar } from "@/components/nomina/comun";
 import { fechaCorta } from "@/lib/clima/modelo.mjs";
 import { textoCelda, textoImpulsor, tonoCelda } from "@/lib/clima/inspeccion.mjs";
-import { Aviso, Boton, Cargando, Tarjeta, Vacio, errorDe, get, ruta } from "./ui";
+import { Aviso, BotonPanel as Boton, Cargando, Tarjeta, Vacio, errorDe, get, ruta } from "./ui";
 
 function MapaCalor({ mapa }) {
-  if (!mapa.filas.length) return <p className="text-[13.5px] text-slate-600">Sin grupos que mostrar con este corte.</p>;
+  if (!mapa.filas.length) return <p className="text-[13px] text-slate-600">Sin grupos que mostrar con este corte.</p>;
   return (
     <>
       {/* Teléfono: una tarjeta por grupo con sus dimensiones (sin tabla ancha). */}
       <ul className="space-y-3 sm:hidden">
         {mapa.filas.map((f) => (
           <li key={f.clave} className="rounded-xl border border-slate-200 p-3">
-            <p className="text-[14px] font-bold text-slate-900">
+            <p className="text-[13px] font-bold text-slate-900">
               {f.nombre} <span className="font-normal text-slate-500">· {f.n} resp.</span>
             </p>
             <ul className="mt-2 grid grid-cols-2 gap-1.5">
@@ -106,7 +106,7 @@ function Impulsores({ imp }) {
       <ul className="space-y-2">
         {imp.dimensiones.map((d) => (
           <li key={d.clave} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
-            <span className="min-w-0 text-[14px] font-semibold text-slate-900">
+            <span className="min-w-0 text-[13px] font-semibold text-slate-900">
               {d.nombre}
               {d.palanca ? <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-[13px] font-bold text-amber-900">Palanca</span> : null}
               <span className="block text-[13px] font-normal text-slate-500">
@@ -155,7 +155,7 @@ export default function Analitica({ idEmpresa }) {
         <label className="block min-w-0 max-w-md flex-1">
           <span className="mb-1 block text-[13px] font-semibold text-slate-700">Medición</span>
           <select
-            className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-[14px]"
+            className="min-h-9 w-full rounded-xl border border-slate-200 bg-white px-3 text-[13px]"
             value={id ?? ""}
             onChange={(e) => {
               setMedicion(Number(e.target.value));
@@ -187,7 +187,7 @@ export default function Analitica({ idEmpresa }) {
                 role="tab"
                 aria-selected={c.clave === d.corte}
                 onClick={() => setCorte(c.clave)}
-                className={`min-h-11 shrink-0 rounded-full border px-4 text-[13.5px] font-semibold ${
+                className={`min-h-9 shrink-0 rounded-full border px-4 text-[13px] font-semibold ${
                   c.clave === d.corte ? "border-brand bg-blue-50 text-brand" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
                 }`}
               >

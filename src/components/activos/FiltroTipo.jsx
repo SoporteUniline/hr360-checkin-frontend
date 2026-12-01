@@ -20,13 +20,13 @@ export default function FiltroTipo() {
     return `${pathname}?${p.toString()}`;
   };
   return (
-    <div role="group" aria-label="Tipo de artículo" className="mb-4 inline-flex overflow-hidden rounded-lg border border-slate-200 bg-white">
+    <div role="group" aria-label="Tipo de artículo" className="mb-4 inline-flex overflow-hidden rounded-xl border border-gray-200 bg-white">
       {OPCIONES.map(([tipo, texto]) => (
         <Link
           key={tipo}
           href={enlace(tipo)}
           aria-current={actual === tipo ? "true" : undefined}
-          className={`min-h-11 px-5 py-2.5 text-sm font-semibold ${actual === tipo ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-50"}`}
+          className={`inline-flex h-9 items-center px-4 text-[13px] font-semibold transition-colors ${actual === tipo ? "bg-[#2563EB] text-white" : "text-gray-600 hover:bg-gray-50"}`}
         >
           {texto}
         </Link>

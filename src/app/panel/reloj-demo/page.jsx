@@ -9,7 +9,7 @@ export default function KioscoDemo() {
   if (!demoCompartida) notFound();
   if (!dataUser?.id_empresa) return null;
   return <>
-    <p className="p-3 text-sm">Kiosco de demostración · Códigos ficticios 9101, 9102 y 9103</p>
+    <p className="p-3 text-[13px] text-slate-500" data-chico>Kiosco de demostración · Códigos ficticios 9101, 9102 y 9103</p>
     <RelojChecador idEmpresa={dataUser.id_empresa} />
   </>;
 }

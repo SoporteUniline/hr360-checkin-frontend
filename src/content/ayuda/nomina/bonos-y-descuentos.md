@@ -20,7 +20,7 @@ Recursos Humanos y el dueño de la cuenta (o un usuario con acceso con permiso *
 
 ## Antes de empezar
 
-El módulo Nómina debe estar encendido. Entra por **Nómina → Bonos y descuentos** o por la pestaña **Bonos y descuentos** dentro de Nómina.
+El módulo Nómina debe estar encendido. Entra por **Nómina → Bonos y descuentos** en el menú lateral.
 
 ## Cómo leer la lista
 

@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { useEvaluationQuery } from "../EvaluationContext";
 import { Heading, Panel, Badge, Progress, Empty, Notice, Modal, Button, QueryState, Textarea } from "../ui";
+import { CONTROL } from "@/components/formulario/estandar";
 import { periodosDe, mesesParaAvance, nombreMes, estadoObjetivos } from "@/lib/evaluaciones/talento.mjs";
 import { useTalento, useCompaneros, hoyMx, fecha } from "./comun";
 
@@ -54,14 +55,14 @@ export function ObjetivosView() {
       <div className="tl-toolbar">
         <label className="tl-label">
           Periodo
-          <select className="ev-input" value={periodo} onChange={(e) => setPeriodo(e.target.value)}>
+          <select className={CONTROL} value={periodo} onChange={(e) => setPeriodo(e.target.value)}>
             {[...periodosDe(Number(anio) - 1), ...periodosDe(anio), ...periodosDe(Number(anio) + 1)].map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
           </select>
         </label>
         {elegibles.length > 1 && (
           <label className="tl-label">
             Persona
-            <select className="ev-input" value={actual ?? ""} onChange={(e) => setPersona(Number(e.target.value))}>
+            <select className={CONTROL} value={actual ?? ""} onChange={(e) => setPersona(Number(e.target.value))}>
               {elegibles.map((p) => <option key={p.id} value={p.id}>{Number(p.id) === yo ? `Yo · ${p.name}` : p.name}</option>)}
             </select>
           </label>
@@ -75,7 +76,7 @@ export function ObjetivosView() {
             title={soyYo ? "Mis objetivos" : `Objetivos de ${info?.name ?? fila?.name ?? "la persona"}`}
             description={estado.texto}
             actions={
-              <div className="ev-actions">
+              <div className="flex flex-wrap items-center gap-2">
                 {puedeDefinir && estado.canAdd && <Button onClick={() => setForm({ modo: "nuevo", datos: { ...vacio } })}>Agregar objetivo</Button>}
                 {puedeAprobar && estado.ready && objetivos.some((o) => o.status === "borrador") && (
                   <Button className="bg-blue-600 text-white hover:bg-blue-700" onClick={() => enviar("POST", "/objectives/approve", { employeeId: actual, period: periodo }, "Objetivos aprobados")}>
@@ -85,7 +86,7 @@ export function ObjetivosView() {
               </div>
             }
           >
-            <div className="ev-pad">
+            <div className="min-w-0">
               {fila?.summary?.percent != null && <Progress label="Cumplimiento ponderado" value={fila.summary.percent} />}
               {!objetivos.length ? (
                 <Empty title="Sin objetivos en este periodo" description={puedeDefinir ? "Agrega el primero: qué se va a lograr, cómo se mide y cuánto pesa." : "Aún no tiene objetivos."} />
@@ -117,7 +118,7 @@ export function ObjetivosView() {
                         {o.comments.filter((c) => c.type === "comentario").slice(-2).map((c, i) => (
                           <p key={i}><strong>{c.by}:</strong> {c.text} <span className="tl-muted">· {fecha(c.at)}</span></p>
                         ))}
-                        <div className="ev-actions">
+                        <div className="flex flex-wrap items-center gap-2">
                           {o.status === "aprobado" && (soyYo || puedeAprobar) && meses.length > 0 && (
                             <Button onClick={() => setAvance({ o, month: meses[0], progress: o.progress, value: "", comment: "", meses })}>Registrar avance</Button>
                           )}
@@ -139,7 +140,7 @@ export function ObjetivosView() {
 
       {(esRh || (areas.data || []).length > 0) && (
         <Panel title="Objetivos de área" description="Opcional: cada objetivo personal se puede alinear a uno del área." actions={esRh && <Button variant="outline" onClick={() => setNuevaArea({ area: "", title: "" })}>Agregar objetivo de área</Button>}>
-          <div className="ev-pad">
+          <div className="min-w-0">
             {(areas.data || []).length ? (
               <ul className="tl-list">{areas.data.map((a) => <li key={a.id}><strong>{a.area}:</strong> {a.title}</li>)}</ul>
             ) : <p className="tl-muted">Sin objetivos de área en este periodo.</p>}
@@ -152,13 +153,13 @@ export function ObjetivosView() {
         footer={<><Button variant="outline" onClick={() => setForm(null)}>Cancelar</Button><Button onClick={guardar}>Guardar</Button></>}>
         {form && (
           <div className="tl-form">
-            <label className="tl-full">Objetivo<input className="ev-input" maxLength={200} value={form.datos.title} onChange={(e) => setForm({ ...form, datos: { ...form.datos, title: e.target.value } })} /></label>
-            <label className="tl-full">Métrica (cómo se mide)<input className="ev-input" maxLength={200} value={form.datos.metric} onChange={(e) => setForm({ ...form, datos: { ...form.datos, metric: e.target.value } })} /></label>
-            <label>Peso (%)<input className="ev-input" type="number" inputMode="numeric" min={1} max={100} value={form.datos.weight} onChange={(e) => setForm({ ...form, datos: { ...form.datos, weight: e.target.value } })} /></label>
-            <label>Meta (opcional)<input className="ev-input" type="number" inputMode="decimal" value={form.datos.target} onChange={(e) => setForm({ ...form, datos: { ...form.datos, target: e.target.value } })} /></label>
-            <label>Unidad<input className="ev-input" maxLength={30} placeholder="MXN, clientes, %" value={form.datos.unit} onChange={(e) => setForm({ ...form, datos: { ...form.datos, unit: e.target.value } })} /></label>
+            <label className="tl-full">Objetivo<input className={CONTROL} maxLength={200} value={form.datos.title} onChange={(e) => setForm({ ...form, datos: { ...form.datos, title: e.target.value } })} /></label>
+            <label className="tl-full">Métrica (cómo se mide)<input className={CONTROL} maxLength={200} value={form.datos.metric} onChange={(e) => setForm({ ...form, datos: { ...form.datos, metric: e.target.value } })} /></label>
+            <label>Peso (%)<input className={CONTROL} type="number" inputMode="numeric" min={1} max={100} value={form.datos.weight} onChange={(e) => setForm({ ...form, datos: { ...form.datos, weight: e.target.value } })} /></label>
+            <label>Meta (opcional)<input className={CONTROL} type="number" inputMode="decimal" value={form.datos.target} onChange={(e) => setForm({ ...form, datos: { ...form.datos, target: e.target.value } })} /></label>
+            <label>Unidad<input className={CONTROL} maxLength={30} placeholder="MXN, clientes, %" value={form.datos.unit} onChange={(e) => setForm({ ...form, datos: { ...form.datos, unit: e.target.value } })} /></label>
             <label>Objetivo de área
-              <select className="ev-input" value={form.datos.areaObjectiveId} onChange={(e) => setForm({ ...form, datos: { ...form.datos, areaObjectiveId: e.target.value } })}>
+              <select className={CONTROL} value={form.datos.areaObjectiveId} onChange={(e) => setForm({ ...form, datos: { ...form.datos, areaObjectiveId: e.target.value } })}>
                 <option value="">Ninguno</option>
                 {(areas.data || []).map((a) => <option key={a.id} value={a.id}>{a.area}: {a.title}</option>)}
               </select>
@@ -173,10 +174,10 @@ export function ObjetivosView() {
           <Button onClick={async () => { if (await enviar("POST", `/objectives/${avance.o.id}/progress`, { month: avance.month, progress: Number(avance.progress), value: avance.value === "" ? null : Number(avance.value), comment: avance.comment }, "Avance guardado")) setAvance(null); }}>Guardar avance</Button></>}>
         {avance && (
           <div className="tl-form">
-            <label>Mes<select className="ev-input" value={avance.month} onChange={(e) => setAvance({ ...avance, month: e.target.value })}>{avance.meses.map((m) => <option key={m} value={m}>{nombreMes(m)}</option>)}</select></label>
-            <label>Avance (%)<input className="ev-input" type="number" inputMode="numeric" min={0} max={100} value={avance.progress} onChange={(e) => setAvance({ ...avance, progress: e.target.value })} /></label>
+            <label>Mes<select className={CONTROL} value={avance.month} onChange={(e) => setAvance({ ...avance, month: e.target.value })}>{avance.meses.map((m) => <option key={m} value={m}>{nombreMes(m)}</option>)}</select></label>
+            <label>Avance (%)<input className={CONTROL} type="number" inputMode="numeric" min={0} max={100} value={avance.progress} onChange={(e) => setAvance({ ...avance, progress: e.target.value })} /></label>
             <label className="tl-full">Avance<input type="range" min={0} max={100} step={5} value={avance.progress} aria-label="Avance en porcentaje" onChange={(e) => setAvance({ ...avance, progress: e.target.value })} /></label>
-            <label>Valor logrado (opcional)<input className="ev-input" type="number" inputMode="decimal" value={avance.value} onChange={(e) => setAvance({ ...avance, value: e.target.value })} /></label>
+            <label>Valor logrado (opcional)<input className={CONTROL} type="number" inputMode="decimal" value={avance.value} onChange={(e) => setAvance({ ...avance, value: e.target.value })} /></label>
             <label className="tl-full">Comentario<Textarea label="Comentario" maxLength={1000} value={avance.comment} onChange={(e) => setAvance({ ...avance, comment: e.target.value })} /></label>
             <p className="tl-full tl-muted">Si ya registraste este mes, se corrige (no se duplica).</p>
           </div>
@@ -190,7 +191,7 @@ export function ObjetivosView() {
 
       <Modal open={!!cancelar} onOpenChange={() => setCancelar(null)} title="Quitar objetivo" description="Los demás vuelven a aprobación porque cambian los pesos."
         footer={<><Button variant="outline" onClick={() => setCancelar(null)}>No</Button><Button onClick={async () => { if (await enviar("POST", `/objectives/${cancelar.o.id}/cancel`, { reason: cancelar.reason, revision: cancelar.o.revision }, "Objetivo quitado")) setCancelar(null); }}>Quitar</Button></>}>
-        {cancelar && <label className="tl-label">Motivo<input className="ev-input" maxLength={300} value={cancelar.reason} onChange={(e) => setCancelar({ ...cancelar, reason: e.target.value })} /></label>}
+        {cancelar && <label className="tl-label">Motivo<input className={CONTROL} maxLength={300} value={cancelar.reason} onChange={(e) => setCancelar({ ...cancelar, reason: e.target.value })} /></label>}
       </Modal>
 
       <Modal open={!!nuevaArea} onOpenChange={() => setNuevaArea(null)} title="Objetivo de área" description={`Periodo ${periodo}`}
@@ -198,12 +199,12 @@ export function ObjetivosView() {
         {nuevaArea && (
           <div className="tl-form">
             <label>Área
-              <select className="ev-input" value={nuevaArea.area} onChange={(e) => setNuevaArea({ ...nuevaArea, area: e.target.value })}>
+              <select className={CONTROL} value={nuevaArea.area} onChange={(e) => setNuevaArea({ ...nuevaArea, area: e.target.value })}>
                 <option value="">Elige el área</option>
                 {[...new Set(companeros.map((p) => p.area).filter(Boolean))].sort().map((a) => <option key={a} value={a}>{a}</option>)}
               </select>
             </label>
-            <label className="tl-full">Objetivo<input className="ev-input" maxLength={200} value={nuevaArea.title} onChange={(e) => setNuevaArea({ ...nuevaArea, title: e.target.value })} /></label>
+            <label className="tl-full">Objetivo<input className={CONTROL} maxLength={200} value={nuevaArea.title} onChange={(e) => setNuevaArea({ ...nuevaArea, title: e.target.value })} /></label>
           </div>
         )}
       </Modal>
@@ -220,7 +221,7 @@ export function ObjetivosSeccion({ campaignId, subjectId }) {
   return (
     <div className="tl">
       <Panel title="Objetivos del periodo" description="Objetivos aprobados que se cruzan con el periodo de la campaña. Es informativo: no cambia la calificación.">
-        <div className="ev-pad">
+        <div className="min-w-0">
           <Progress label={`Cumplimiento ponderado (equivale a ${q.data.summary.score ?? "—"} / 5)`} value={q.data.summary.percent ?? 0} />
           <ul className="tl-list" style={{ marginTop: 12 }}>
             {objetivos.map((o) => <li key={o.id}><strong>{o.title}</strong> · peso {o.weight} % · avance {o.progress} %</li>)}

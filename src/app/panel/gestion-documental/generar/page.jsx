@@ -6,22 +6,7 @@ import { useAuth } from "@/context/AuthContext";
 import { fetcherWithToken } from "@/lib/fetcher";
 import { plantillasApi, docGeneradosApi } from "@/lib/gestionDocumentalApi";
 import axios from "@/lib/axios";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
-import {
-  ArrowLeft,
-  ArrowRight,
   Download,
   Loader2,
   FileText,
@@ -29,9 +14,13 @@ import {
   CheckCircle2,
   RefreshCw,
   Printer,
-  Building2,
   Search,
 } from "lucide-react";
+import {
+  BarraAccionesFormulario, CampoFormulario, CLASE_CONTROL, CLASE_TEXTO_LARGO, EncabezadoFormulario, EtiquetaEstado, PaginaFormulario, PestanasPasos, SeccionFormulario,
+} from "@/components/formulario";
+import { AvisoFicha } from "@/components/ficha/estandar/Ficha";
+import { BotonTexto } from "@/components/tabla/estandar/Acciones";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSnackbar } from "notistack";
 import { motion, AnimatePresence } from "framer-motion";
@@ -44,6 +33,7 @@ import CatalogoAdamia from "@/components/documentos/CatalogoAdamia";
 import FormularioFormatoRRHH from "@/components/documentos/FormularioFormatoRRHH";
 import { obtenerFormatoRRHH, detectarFormatoBase, completarDatosFormato, validarDatosFormato, renderFormatoRRHH, prepararBaseFormato } from "@/lib/documentos/formatosRRHH";
 import { empresasDocumentales, escapeDocumentText, guardarCopiaPlantilla } from "@/lib/plantillasAdamia";
+import { ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
 
 /* ─── Constantes ─── */
 const PASOS = ["Plantilla", "Empleado", "Vista previa", "Listo"];
@@ -161,37 +151,12 @@ function resolveTemplate(html, vars) {
   return limpiarCamposVacios(resolved);
 }
 
-/* ─── Stepper ─── */
-function Stepper({ paso }) {
-  return (
-    <div className="flex flex-wrap items-center gap-y-2">
-      {PASOS.map((label, i) => (
-        <div key={label} className="flex items-center">
-          <div className={`flex items-center gap-1.5 px-2 py-1.5 rounded-full text-xs font-medium transition-all ${
-            i === paso
-              ? "bg-[#2563EB] text-white shadow-sm"
-              : i < paso
-              ? "bg-green-50 text-green-700"
-              : "bg-gray-100 text-gray-400"
-          }`}>
-            {i < paso
-              ? <CheckCircle2 className="w-3.5 h-3.5" />
-              : <span className="w-4 h-4 rounded-full bg-current/20 flex items-center justify-center text-[10px] leading-none">{i + 1}</span>
-            }
-            {label}
-          </div>
-          {i < PASOS.length - 1 && (
-            <div className={`w-2 sm:w-6 h-px mx-1 ${i < paso ? "bg-green-300" : "bg-gray-200"}`} />
-          )}
-        </div>
-      ))}
-    </div>
-  );
-}
-
 /* ─── Página ─── */
+// (01/12/2026) Estándar de editar ADAMIA (docs/estandar-editar.md): PaginaFormulario + EncabezadoFormulario, los pasos
+// como PestanasPasos (solo se puede volver a un paso anterior), secciones planas a 13 px y la barra pegada abajo con
+// Anterior y Siguiente / Generar. Las hojas del documento (vista previa y resultado) conservan su superficie.
 export default function GenerarDocumentoPage() {
-  return <Suspense fallback={<p className="p-5 text-sm text-slate-500">Cargando generador...</p>}><GeneradorPorEmpresa /></Suspense>;
+  return <Suspense fallback={<p className="p-5 text-[13px] text-slate-500">Cargando generador...</p>}><GeneradorPorEmpresa /></Suspense>;
 }
 
 function GeneradorPorEmpresa() {
@@ -201,15 +166,18 @@ function GeneradorPorEmpresa() {
   const [elegida, setElegida] = useState("");
   const solicitada = elegida || params.get("empresa");
   const empresa = solicitada || empresas[0]?.id;
-  if (!dataUser) return <p className="p-5 text-sm text-slate-500">Cargando sesión...</p>;
-  if (!empresas.some((e) => e.id === empresa)) return <p role="alert" className="p-5 text-sm text-red-700">La empresa solicitada no está disponible en tu sesión.</p>;
-  return <div className="space-y-5">
-    {empresas.length > 1 ? <div className="max-w-sm space-y-1.5"><Label htmlFor="empresa-generador">Empresa del documento</Label><select id="empresa-generador" className="h-10 w-full rounded-md border bg-white px-3 text-sm" value={empresa} onChange={(e) => setElegida(e.target.value)}>{empresas.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}</select></div> : null}
-    <GenerarDocumentoContent key={`${empresa}-${params.get("formato") || ""}`} empresa={empresa} formatoInicial={params.get("formato") || ""} plantillaInicial={!elegida ? params.get("plantilla") || "" : ""} codigoInicial={!elegida ? params.get("codigo") || "" : ""} />
-  </div>;
+  if (!dataUser) return <p className="p-5 text-[13px] text-slate-500">Cargando sesión...</p>;
+  if (!empresas.some((e) => e.id === empresa)) return <p role="alert" className="p-5 text-[13px] text-red-700">La empresa solicitada no está disponible en tu sesión.</p>;
+  const selectorEmpresa = empresas.length > 1 ? (
+    <label htmlFor="empresa-generador" className="flex items-center gap-2 text-[13px] text-slate-500">
+      Empresa del documento
+      <select id="empresa-generador" className={`${CLASE_CONTROL} w-auto max-w-[16rem]`} value={empresa} onChange={(e) => setElegida(e.target.value)}>{empresas.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}</select>
+    </label>
+  ) : null;
+  return <GenerarDocumentoContent key={`${empresa}-${params.get("formato") || ""}`} empresa={empresa} selectorEmpresa={selectorEmpresa} formatoInicial={params.get("formato") || ""} plantillaInicial={!elegida ? params.get("plantilla") || "" : ""} codigoInicial={!elegida ? params.get("codigo") || "" : ""} />;
 }
 
-function GenerarDocumentoContent({ empresa, plantillaInicial, codigoInicial, formatoInicial }) {
+function GenerarDocumentoContent({ empresa, selectorEmpresa = null, plantillaInicial, codigoInicial, formatoInicial }) {
   const { enqueueSnackbar } = useSnackbar();
   const router = useRouter();
   const previewRef = useRef(null);
@@ -316,7 +284,8 @@ function GenerarDocumentoContent({ empresa, plantillaInicial, codigoInicial, for
     fetcherWithToken,
     { revalidateOnFocus: false },
   );
-  const empleados = useMemo(() => Array.isArray(empData?.data) ? empData.data : Array.isArray(empData) ? empData : [], [empData]);
+  // A→Z dentro de la página que llega del servidor (nombre + apellidos, como se muestra).
+  const empleados = useMemo(() => ordenarEmpleados(Array.isArray(empData?.data) ? empData.data : Array.isArray(empData) ? empData : []), [empData]);
   // empleadoSel: datos del listado (para mostrar nombre/puesto en la UI)
   const empleadoSel = empleados.find((e) => String(e.id_empleado) === String(empleadoId));
   // empleadoFinal: datos completos con nómina para resolver variables
@@ -396,242 +365,233 @@ function GenerarDocumentoContent({ empresa, plantillaInicial, codigoInicial, for
 
   const handleImprimir = () => window.print();
 
-  if (formatoInicial && !formatoCatalogo) return <p role="alert" className="rounded-lg border p-5 text-sm text-red-700">El formato solicitado no existe. Vuelve al catálogo de Plantillas ADAMIA.</p>;
+  if (formatoInicial && !formatoCatalogo) return <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-5 text-[13px] text-red-800">El formato solicitado no existe. Vuelve al catálogo de Plantillas ADAMIA.</p>;
+
+  // Pasos: solo se regresa a uno anterior (como el botón «Anterior»); con un formato del catálogo no hay paso 0.
+  const primerPaso = formatoInicial ? 1 : 0;
+  const pasos = PASOS.map((texto, i) => ({ clave: String(i), texto }));
+  const irAPaso = (clave) => {
+    const destino = Number(clave);
+    if (paso === 3 || generating || destino >= paso || destino < primerPaso) return;
+    setPaso(destino);
+  };
+  const seleccionTile = (activo) => `rounded-xl border text-left transition-colors ${activo ? "border-[#2563eb] bg-blue-50/60" : "border-slate-200 bg-white hover:border-blue-200 hover:bg-slate-50"}`;
+
+  const barra = paso === 0 ? (
+    <BarraAccionesFormulario etiqueta="Pasos del documento"
+      principal={{ clave: "siguiente", texto: "Siguiente", flecha: true, onClick: () => setPaso(1), deshabilitado: !plantillaCompleta || cargandoPlantilla || baseAlterada }} />
+  ) : paso === 1 ? (
+    <BarraAccionesFormulario etiqueta="Pasos del documento"
+      atras={{ texto: "Anterior", onClick: () => formatoInicial ? router.push("/panel/gestion-documental/plantillas") : setPaso(0) }}
+      principal={{ clave: "vista-previa", texto: cargandoPlantilla ? "Cargando plantilla…" : "Vista previa", flecha: !cargandoPlantilla, cargando: cargandoPlantilla, deshabilitado: !contextoListo, onClick: () => setPaso(2) }} />
+  ) : paso === 2 ? (
+    <BarraAccionesFormulario etiqueta="Pasos del documento"
+      atras={{ texto: "Anterior", onClick: () => setPaso(1), deshabilitado: generating }}
+      principal={{ clave: "generar", texto: esCandidato ? "Preparar documento" : "Generar documento", onClick: handleGenerar, cargando: generating, deshabilitado: !contextoListo }} />
+  ) : null;
 
   return (
-    <div className="flex flex-col gap-6 w-full min-w-0 max-w-7xl mx-auto">
-      {/* ── Header ── */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => router.back()}>
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-          <div>
-            <h1 className="text-xl font-bold text-gray-900">{formato?.nombre || "Generar documento"}</h1>
-            <p className="text-xs text-gray-400 mt-0.5">
-              Completa los pasos para generar y descargar el documento
-            </p>
+    <PaginaFormulario data-vista="generar-documento"
+      encabezado={(
+        <>
+          <EncabezadoFormulario
+            volver={{ href: "/panel/gestion-documental/plantillas", texto: "Plantillas" }}
+            migas={formato ? "Generar documento" : "Nuevo"}
+            titulo={formato?.nombre || "Generar documento"}
+            subtitulo="Completa los pasos para generar y descargar el documento"
+            acciones={selectorEmpresa}
+          />
+          <div className="pt-4">
+            <PestanasPasos pasos={pasos} actual={String(paso)} visitados={pasos.slice(0, paso).map((x) => x.clave)} todosListos={paso === 3} alElegir={irAPaso} idPanel="contenido-generar" />
           </div>
-        </div>
-        <Stepper paso={paso} />
-      </div>
-      {(errorDatos || errorPlantillas) && <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{errorDatos || "No se pudieron cargar las plantillas de la empresa."}</p>}
+        </>
+      )}
+      barra={barra}>
+      <div id="contenido-generar" role="tabpanel" className="flex flex-col gap-6">
+      {(errorDatos || errorPlantillas) && <AvisoFicha tono="error">{errorDatos || "No se pudieron cargar las plantillas de la empresa."}</AvisoFicha>}
 
-      {baseAlterada && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Esta base ADAMIA fue modificada. Revisa su contenido en Mis plantillas y restaura la base antes de usar el formulario guiado. Para crear un formato propio, utiliza una nueva plantilla sin el marcador de base ADAMIA.</p>}
-      {formato && paso < 3 && <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs leading-5 text-slate-600"><p>{formato.aviso || "Revisa el contenido y las condiciones específicas antes de generar y solicitar las firmas."}</p><p>La firma digital del sistema corresponde al empleado. {formato.firmas === "empresa" ? "Este documento requiere la firma del responsable de la empresa; la firma del empleado no la sustituye." : "Completa también la firma del representante de la empresa"}{formato.firmaExtra ? " y de quien recibe el puesto." : formato.firmas !== "empresa" ? "." : ""}</p></div>}
+      {baseAlterada && <AvisoFicha>Esta base ADAMIA fue modificada. Revisa su contenido en Mis plantillas y restaura la base antes de usar el formulario guiado. Para crear un formato propio, utiliza una nueva plantilla sin el marcador de base ADAMIA.</AvisoFicha>}
+      {formato && paso < 3 && <div className="space-y-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-[13px] text-slate-700"><p className="m-0">{formato.aviso || "Revisa el contenido y las condiciones específicas antes de generar y solicitar las firmas."}</p><p className="m-0">La firma digital del sistema corresponde al empleado. {formato.firmas === "empresa" ? "Este documento requiere la firma del responsable de la empresa; la firma del empleado no la sustituye." : "Completa también la firma del representante de la empresa"}{formato.firmaExtra ? " y de quien recibe el puesto." : formato.firmas !== "empresa" ? "." : ""}</p></div>}
       <AnimatePresence mode="wait">
         {/* ─── PASO 0: Seleccionar plantilla ─── */}
         {paso === 0 && (
-          <motion.div key="paso0" initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }}>
-            <div className="mb-6"><CatalogoAdamia compact empresa={empresa} /></div>
-            <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6">
-              <h2 className="text-base font-semibold text-gray-800 mb-1">Selecciona una plantilla</h2>
-              <p className="text-xs text-gray-400 mb-5">Elige la plantilla que deseas usar para generar el documento</p>
-              {codigoFiltro ? <Button variant="ghost" className="mb-3 text-blue-700" onClick={() => { setCodigoFiltro(""); setPlantillaId(""); }}>Ver todas mis plantillas</Button> : null}
-
+          <motion.div key="paso0" initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} className="flex flex-col gap-6">
+            {/* Catálogo ADAMIA (src/components/documentos/CatalogoAdamia: pieza compartida, se deja como está). */}
+            <div><CatalogoAdamia compact empresa={empresa} /></div>
+            <SeccionFormulario titulo="Selecciona una plantilla" descripcion="Elige la plantilla que deseas usar para generar el documento" columnas={1}
+              accion={codigoFiltro ? <BotonTexto variante="secundario" onClick={() => { setCodigoFiltro(""); setPlantillaId(""); }}>Ver todas mis plantillas</BotonTexto> : null}>
               {plantillas.length === 0 ? (
-                <div className="flex flex-col items-center py-12 gap-4">
-                  <div className="bg-blue-50 p-4 rounded-xl">
-                    <FileText className="w-8 h-8 text-[#2563EB]" />
+                <div className="flex flex-col items-center gap-3 py-10 text-center">
+                  <FileText className="size-8 text-[#2563EB]" aria-hidden="true" />
+                  <div>
+                    <p className="m-0 text-[13px] font-semibold text-slate-800">No hay plantillas disponibles</p>
+                    <p className="m-0 text-[13px] text-slate-500">Crea al menos una plantilla primero</p>
                   </div>
-                  <div className="text-center">
-                    <p className="text-gray-700 font-medium">No hay plantillas disponibles</p>
-                    <p className="text-sm text-gray-400">Crea al menos una plantilla primero</p>
-                  </div>
-                  <Button
-                    variant="outline"
-                    className="gap-2 border-[#2563EB] text-[#2563EB]"
-                    onClick={() => router.push("/panel/gestion-documental/plantillas")}
-                  >
-                    Ir a Plantillas
-                  </Button>
+                  <BotonTexto variante="secundario" onClick={() => router.push("/panel/gestion-documental/plantillas")}>Ir a Plantillas</BotonTexto>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                  {plantillas.map((p) => (
-                    <button
-                      key={p.id_plantilla}
-                      type="button"
-                      onClick={() => { setPlantillaId(String(p.id_plantilla)); setDatosFormato({}); setErrorFormato(""); setSinAlta(false); }}
-                      className={`text-left rounded-xl border-2 p-4 transition-all duration-150 hover:shadow-md ${
-                        plantillaId === String(p.id_plantilla)
-                          ? "border-[#2563EB] bg-blue-50 shadow-md"
-                          : "border-gray-100 hover:border-blue-200"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2 mb-2">
-                        <div className={`p-1.5 rounded-lg ${plantillaId === String(p.id_plantilla) ? "bg-[#2563EB]" : "bg-gray-100"}`}>
-                          <FileText className={`w-4 h-4 ${plantillaId === String(p.id_plantilla) ? "text-white" : "text-gray-500"}`} />
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
+                  {plantillas.map((p) => {
+                    const activa = plantillaId === String(p.id_plantilla);
+                    return (
+                      <button
+                        key={p.id_plantilla}
+                        type="button"
+                        aria-pressed={activa}
+                        onClick={() => { setPlantillaId(String(p.id_plantilla)); setDatosFormato({}); setErrorFormato(""); setSinAlta(false); }}
+                        className={`${seleccionTile(activa)} p-3`}
+                      >
+                        <div className="mb-2 flex items-center gap-2">
+                          <FileText className={`size-4 ${activa ? "text-[#2563eb]" : "text-slate-500"}`} aria-hidden="true" />
+                          <span data-chico className={`rounded-full px-2 py-0.5 text-[12px] font-medium ${CATEGORIA_COLORES[p.categoria] || "bg-gray-100 text-gray-600"}`}>
+                            {p.categoria}
+                          </span>
                         </div>
-                        <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${CATEGORIA_COLORES[p.categoria] || "bg-gray-100 text-gray-600"}`}>
-                          {p.categoria}
-                        </span>
-                      </div>
-                      <p className="font-semibold text-sm text-gray-900">{p.nombre}</p>
-                      <p className="text-[11px] text-gray-400 font-mono mt-0.5">{p.codigo}</p>
-                      {p.descripcion && (
-                        <p className="text-xs text-gray-500 mt-1.5 line-clamp-2">{p.descripcion}</p>
-                      )}
-                    </button>
-                  ))}
+                        <p className="m-0 text-[13px] font-semibold text-slate-900">{p.nombre}</p>
+                        <p data-chico className="m-0 mt-0.5 font-mono text-[12px] text-slate-500">{p.codigo}</p>
+                        {p.descripcion && (
+                          <p className="m-0 mt-1.5 line-clamp-2 text-[13px] text-slate-500">{p.descripcion}</p>
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
               )}
-            </div>
-
-            <div className="flex justify-end mt-4">
-              <Button
-                className="bg-[#2563EB] hover:bg-blue-700 text-white gap-2"
-                disabled={!plantillaCompleta || cargandoPlantilla || baseAlterada}
-                onClick={() => setPaso(1)}
-              >
-                Siguiente <ArrowRight className="w-4 h-4" />
-              </Button>
-            </div>
+            </SeccionFormulario>
           </motion.div>
         )}
 
         {/* ─── PASO 1: Seleccionar empleado ─── */}
         {paso === 1 && (
-          <motion.div key="paso1" initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }}>
-            <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6">
-              <h2 className="text-base font-semibold text-gray-800 mb-1">Selecciona un empleado</h2>
-              <p className="text-xs text-gray-400 mb-4">
-                Las variables del documento se llenarán con los datos de este empleado
-              </p>
-
-              {formato?.candidato && <div className="mb-5 space-y-3"><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={sinAlta} onChange={(e) => { setSinAlta(e.target.checked); cambiarEmpleado(""); setNombreCandidato(""); }} /> Candidato sin alta en ADAMIA</label>{esCandidato && <div className="space-y-2"><Label htmlFor="nombre-candidato">Nombre completo del candidato</Label><Input id="nombre-candidato" value={nombreCandidato} maxLength={200} onChange={(e) => setNombreCandidato(e.target.value)} /><p className="text-xs leading-5 text-slate-500">Podrás descargar el PDF. Para guardarlo en un expediente y solicitar firma digital, primero registra a la persona como empleado.</p></div>}</div>}
+          <motion.div key="paso1" initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} className="flex flex-col gap-6">
+            <SeccionFormulario titulo="Selecciona un empleado" descripcion="Las variables del documento se llenarán con los datos de este empleado" columnas={1}>
+              {/* (01/12/2026, homologación, parte 3; docs/estandar-editar.md) Campos en línea en la grilla de 3 sin
+                  renglones a medias: «Candidato sin alta» | Nombre del candidato (2) ; Unidad de negocio | Buscar (2). */}
+              {formato?.candidato && <div className="grid gap-x-5 gap-y-4 md:grid-cols-3">
+                <label className={`flex min-h-9 items-center gap-2 text-[13px] font-semibold text-slate-900 md:self-end ${esCandidato ? "" : "md:col-span-3"}`}><input type="checkbox" className="size-4 accent-[#2563eb]" checked={sinAlta} onChange={(e) => { setSinAlta(e.target.checked); cambiarEmpleado(""); setNombreCandidato(""); }} /> Candidato sin alta en ADAMIA</label>
+                {esCandidato && <CampoFormulario id="nombre-candidato" etiqueta="Nombre completo del candidato" className="md:col-span-2" ayuda="Podrás descargar el PDF. Para guardarlo en un expediente y solicitar firma digital, primero registra a la persona como empleado.">{(c) => <input {...c} value={nombreCandidato} maxLength={200} onChange={(e) => setNombreCandidato(e.target.value)} />}</CampoFormulario>}
+              </div>}
               {!esCandidato && <>
-              {!formato && <>
-              {/* Unidad de negocio */}
-              <div className="mb-4 space-y-1">
-                <Label className="text-xs font-medium text-gray-600 flex items-center gap-1.5">
-                  <Building2 className="w-3.5 h-3.5" />
-                  Unidad de negocio
-                </Label>
-                <Combobox
-                  options={unidadOptions.filter((item) => String(item.id_empresa) === empresa)}
-                  value={unidadCalculo}
-                  onChange={(val) => {
-                    setUnidadCalculo(val);
-                  }}
-                  placeholder="Selecciona la unidad de negocio..."
-                />
-                {unidadCalculo && unidadById[unidadCalculo] && (
-                  <p className="text-[11px] text-gray-400 mt-1">
-                    Empresa: <span className="font-medium text-gray-600">{unidadById[unidadCalculo].empresa_nombre}</span>
-                  </p>
-                )}
-              </div>
-
-              </>}
+              <div className="grid gap-x-5 gap-y-4 md:grid-cols-3">
+              {!formato && (
+                /* Unidad de negocio (Combobox compartido) */
+                <div className="flex min-w-0 flex-col gap-1.5">
+                  <span className="text-[13px] font-semibold text-slate-900">Unidad de negocio</span>
+                  <Combobox
+                    options={unidadOptions.filter((item) => String(item.id_empresa) === empresa)}
+                    value={unidadCalculo}
+                    onChange={(val) => {
+                      setUnidadCalculo(val);
+                    }}
+                    placeholder="Selecciona la unidad de negocio..."
+                  />
+                  {unidadCalculo && unidadById[unidadCalculo] && (
+                    <p data-chico className="m-0 text-[12.5px] text-slate-700">
+                      Empresa: <span className="font-medium text-slate-900">{unidadById[unidadCalculo].empresa_nombre}</span>
+                    </p>
+                  )}
+                </div>
+              )}
               {/* Buscar */}
-              <div className="relative mb-4">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                <Input
-                  className="pl-9"
-                  placeholder="Buscar empleado por nombre..."
-                  aria-label="Buscar empleado por nombre"
-                  value={searchEmp}
-                  onChange={(e) => setSearchEmp(e.target.value)}
-                />
+              <CampoFormulario id="buscar-empleado-documento" etiqueta="Buscar empleado" className={formato ? "md:col-span-3" : "md:col-span-2"}>
+                {(c) => (
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute left-0.5 top-1/2 size-4 -translate-y-1/2 text-slate-500" aria-hidden="true" />
+                    <input
+                      {...c}
+                      type="search"
+                      className={`${c.className} pl-7`}
+                      placeholder="Buscar empleado por nombre..."
+                      aria-label="Buscar empleado por nombre"
+                      value={searchEmp}
+                      onChange={(e) => setSearchEmp(e.target.value)}
+                    />
+                  </div>
+                )}
+              </CampoFormulario>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-72 overflow-y-auto pr-1">
-                {empleados.map((emp) => (
-                  <button
-                    key={emp.id_empleado}
-                    type="button"
-                    onClick={() => cambiarEmpleado(String(emp.id_empleado))}
-                    className={`text-left flex items-center gap-3 rounded-lg border-2 p-3 transition-all ${
-                      empleadoId === String(emp.id_empleado)
-                        ? "border-[#2563EB] bg-blue-50"
-                        : "border-gray-100 hover:border-blue-200"
-                    }`}
-                  >
-                    <div className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold shrink-0 ${
-                      empleadoId === String(emp.id_empleado) ? "bg-[#2563EB] text-white" : "bg-gray-100 text-gray-600"
-                    }`}>
-                      {emp.nombre?.[0]}{emp.apellido_paterno?.[0]}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-gray-900 truncate">
-                        {emp.nombre} {emp.apellido_paterno} {emp.apellido_materno || ""}
-                      </p>
-                      <p className="text-[11px] text-gray-400">{emp.puesto || emp.departamento || "—"}</p>
-                    </div>
-                  </button>
-                ))}
+              <div className="grid max-h-72 grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
+                {empleados.map((emp) => {
+                  const activo = empleadoId === String(emp.id_empleado);
+                  return (
+                    <button
+                      key={emp.id_empleado}
+                      type="button"
+                      aria-pressed={activo}
+                      onClick={() => cambiarEmpleado(String(emp.id_empleado))}
+                      className={`${seleccionTile(activo)} flex items-center gap-3 px-3 py-2`}
+                    >
+                      <div className={`flex size-8 shrink-0 items-center justify-center rounded-full text-[12px] font-bold ${activo ? "bg-[#2563EB] text-white" : "bg-slate-100 text-slate-600"}`} aria-hidden="true">
+                        {emp.nombre?.[0]}{emp.apellido_paterno?.[0]}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="m-0 truncate text-[13px] font-semibold text-slate-900">
+                          {emp.nombre} {emp.apellido_paterno} {emp.apellido_materno || ""}
+                        </p>
+                        <p data-chico className="m-0 text-[12.5px] text-slate-500">{emp.puesto || emp.departamento || "—"}</p>
+                      </div>
+                    </button>
+                  );
+                })}
                 {empleados.length === 0 && (
-                  <div className="col-span-full py-8 text-center text-gray-400 text-sm">
+                  <div className="col-span-full py-8 text-center text-[13px] text-slate-500">
                     {cargandoEmpleados ? "Buscando empleados…" : errorEmpleados ? "No se pudieron cargar los empleados. Intenta de nuevo." : "No se encontraron empleados"}
                   </div>
                 )}
               </div>
 
-              {empleadoCompleto && <p className="mt-3 text-xs text-blue-700">Seleccionado: {variables["empleado.nombre"]}</p>}
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500"><span>Página {paginaEmpleados}</span><div className="flex gap-2"><Button type="button" variant="ghost" size="sm" disabled={paginaEmpleados <= 1 || cargandoEmpleados} onClick={() => setPaginaEmpleados((p) => p - 1)}>Página anterior</Button><Button type="button" variant="ghost" size="sm" disabled={empleados.length < 50 || cargandoEmpleados} onClick={() => setPaginaEmpleados((p) => p + 1)}>Página siguiente</Button></div></div>
+              {empleadoCompleto && <p className="m-0 text-[13px] font-semibold text-[#2563eb]">Seleccionado: {variables["empleado.nombre"]}</p>}
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-slate-500"><span>Página {paginaEmpleados}</span><div className="flex gap-2"><BotonTexto variante="secundario" disabled={paginaEmpleados <= 1 || cargandoEmpleados} onClick={() => setPaginaEmpleados((p) => p - 1)}>Página anterior</BotonTexto><BotonTexto variante="secundario" disabled={empleados.length < 50 || cargandoEmpleados} onClick={() => setPaginaEmpleados((p) => p + 1)}>Página siguiente</BotonTexto></div></div>
               </>}
-              {/* Notas */}
-              <div className="mt-5 space-y-1">
-                <Label className="text-xs text-gray-600">Notas adicionales (opcional)</Label>
-                <Textarea
-                  rows={2}
-                  placeholder="Observaciones internas sobre este documento..."
-                  value={notas}
-                  onChange={(e) => setNotas(e.target.value)}
-                  className="resize-none text-sm"
-                />
-              </div>
-            </div>
-
-            <div className="flex justify-between mt-4">
-              <Button variant="outline" onClick={() => formatoInicial ? router.push("/panel/gestion-documental/plantillas") : setPaso(0)} className="gap-2">
-                <ArrowLeft className="w-4 h-4" /> Anterior
-              </Button>
-              <Button
-                className="bg-[#2563EB] hover:bg-blue-700 text-white gap-2"
-                disabled={!contextoListo || cargandoPlantilla}
-                onClick={() => setPaso(2)}
-              >
-                {cargandoPlantilla
-                  ? <><Loader2 className="w-4 h-4 animate-spin" /> Cargando plantilla…</>
-                  : <>Vista previa <ArrowRight className="w-4 h-4" /></>
-                }
-              </Button>
-            </div>
+            </SeccionFormulario>
+            {/* Notas */}
+            <SeccionFormulario titulo="Notas" columnas={1}>
+              <CampoFormulario id="notas-documento" etiqueta="Notas adicionales (opcional)">
+                {(c) => (
+                  <textarea
+                    {...c}
+                    className={`${c.className} ${CLASE_TEXTO_LARGO} resize-none`}
+                    rows={2}
+                    placeholder="Observaciones internas sobre este documento..."
+                    value={notas}
+                    onChange={(e) => setNotas(e.target.value)}
+                  />
+                )}
+              </CampoFormulario>
+            </SeccionFormulario>
           </motion.div>
         )}
 
         {/* ─── PASO 2: Vista previa ─── */}
         {paso === 2 && (
-          <motion.div key="paso2" initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }}>
+          <motion.div key="paso2" initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} className="flex flex-col gap-4">
             {/* Info selección */}
-            <div className="flex flex-wrap items-center gap-3 mb-4 bg-blue-50 border border-blue-100 rounded-xl px-4 py-3">
-              <div className="flex items-center gap-2 text-sm text-blue-800">
-                <FileText className="w-4 h-4" />
-                <span className="font-medium">{plantillaSeleccionada?.nombre}</span>
-              </div>
-              <Separator orientation="vertical" className="h-4" />
-              <div className="flex items-center gap-2 text-sm text-blue-800">
-                <User className="w-4 h-4" />
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-slate-700">
+              <span className="flex items-center gap-2">
+                <FileText className="size-4 text-slate-500" aria-hidden="true" />
+                <span className="font-semibold text-slate-900">{plantillaSeleccionada?.nombre}</span>
+              </span>
+              <span className="flex items-center gap-2">
+                <User className="size-4 text-slate-500" aria-hidden="true" />
                 <span>{variables["empleado.nombre"]}</span>
-              </div>
+              </span>
             </div>
 
-            <div className={formato ? "grid items-start gap-5 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]" : ""}>
+            <div className={formato ? "grid items-start gap-x-10 gap-y-6 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]" : ""}>
+            {/* Datos del formato (src/components/documentos/FormularioFormatoRRHH: pieza compartida, se deja como está). */}
             {formato && <FormularioFormatoRRHH formato={formato} datos={datosCompletos} disabled={generating} onChange={(key, value) => { setDatosFormato((prev) => ({ ...prev, [key]: value })); setErrorFormato(""); }} />}
-            {/* Documento */}
-            <div className="min-w-0 bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden xl:sticky xl:top-5">
-              <div className="flex items-center justify-between px-5 py-3 border-b border-gray-100 bg-gray-50/60">
-                <span className="text-xs font-medium text-gray-500">Vista previa del documento</span>
-                <Badge variant="secondary" className="text-[10px] bg-amber-50 text-amber-700 border-amber-200">
-                  Previsualización
-                </Badge>
+            {/* Documento (hoja de vista previa, se conserva) */}
+            <section aria-labelledby="titulo-vista-previa" className="flex min-w-0 flex-col gap-3 xl:sticky xl:top-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 id="titulo-vista-previa" className="m-0 text-[15px] font-bold text-slate-900">Vista previa del documento</h2>
+                <EtiquetaEstado tono="aviso">Previsualización</EtiquetaEstado>
               </div>
+              <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
               {cargandoPlantilla ? (
-                <div className="flex items-center justify-center min-h-[200px] gap-3 text-gray-400">
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                  <span className="text-sm">Cargando contenido de la plantilla…</span>
+                <div className="flex min-h-[200px] items-center justify-center gap-3 text-slate-500">
+                  <Loader2 className="size-5 animate-spin" aria-hidden="true" />
+                  <span className="text-[13px]">Cargando contenido de la plantilla…</span>
                 </div>
               ) : (
                 <div
@@ -640,23 +600,11 @@ function GenerarDocumentoContent({ empresa, plantillaInicial, codigoInicial, for
                   dangerouslySetInnerHTML={{ __html: htmlPreview }}
                 />
               )}
-            </div>
+              </div>
+            </section>
 
             </div>
-            {errorFormato && <p role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{errorFormato}</p>}
-            <div className="flex flex-wrap justify-between gap-3 mt-4">
-              <Button disabled={generating} variant="outline" onClick={() => setPaso(1)} className="gap-2">
-                <ArrowLeft className="w-4 h-4" /> Anterior
-              </Button>
-              <Button
-                className="bg-[#2563EB] hover:bg-blue-700 text-white gap-2"
-                onClick={handleGenerar}
-                disabled={generating || !contextoListo}
-              >
-                {generating ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-                {esCandidato ? "Preparar documento" : "Generar documento"}
-              </Button>
-            </div>
+            {errorFormato && <AvisoFicha tono="error">{errorFormato}</AvisoFicha>}
           </motion.div>
         )}
 
@@ -666,20 +614,18 @@ function GenerarDocumentoContent({ empresa, plantillaInicial, codigoInicial, for
             key="paso3"
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="flex flex-col items-center gap-6 py-10"
+            className="flex flex-col items-center gap-5 py-6"
           >
-            <div className="bg-green-50 p-5 rounded-2xl">
-              <CheckCircle2 className="w-12 h-12 text-green-500" />
-            </div>
+            <CheckCircle2 className="size-10 text-green-600" aria-hidden="true" />
             <div className="text-center">
-              <h2 className="text-xl font-bold text-gray-900">{docGuardado.soloPDF ? "Documento preparado" : "¡Documento generado!"}</h2>
-              <p className="text-sm text-gray-500 mt-1">{docGuardado.nombre_documento}</p>
-              {docGuardado.folio && <Badge variant="outline" className="mt-2 font-mono text-xs border-gray-300">{docGuardado.folio}</Badge>}
-              {docGuardado.soloPDF && <p className="mt-2 max-w-xl text-sm text-amber-800">Descarga el PDF antes de salir. Esta propuesta no se ha guardado en un expediente porque el candidato aún no es empleado registrado.</p>}
+              <h2 className="m-0 text-[15px] font-bold text-slate-900">{docGuardado.soloPDF ? "Documento preparado" : "¡Documento generado!"}</h2>
+              <p className="m-0 mt-1 text-[13px] text-slate-500">{docGuardado.nombre_documento}</p>
+              {docGuardado.folio && <span data-chico className="mt-2 inline-flex rounded-full border border-slate-300 px-2 py-0.5 font-mono text-[12px] text-slate-700">{docGuardado.folio}</span>}
+              {docGuardado.soloPDF && <p className="m-0 mt-2 max-w-xl text-[13px] text-amber-800">Descarga el PDF antes de salir. Esta propuesta no se ha guardado en un expediente porque el candidato aún no es empleado registrado.</p>}
             </div>
 
-            {/* Documento para descargar */}
-            <div className="w-full max-w-2xl bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+            {/* Documento para descargar (hoja, se conserva) */}
+            <div className="w-full max-w-2xl overflow-hidden rounded-xl border border-slate-200 bg-white">
               <div
                 ref={previewRef}
                 className="p-4 sm:p-10 text-sm text-gray-800 leading-relaxed prose prose-sm max-w-none max-h-96 overflow-auto"
@@ -688,22 +634,13 @@ function GenerarDocumentoContent({ empresa, plantillaInicial, codigoInicial, for
               />
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 justify-center">
-              <Button
-                className="bg-[#2563EB] hover:bg-blue-700 text-white gap-2"
-                onClick={handleDescargarPDF}
-              >
-                <Download className="w-4 h-4" />
-                Descargar PDF
-              </Button>
-              <Button variant="outline" className="gap-2" onClick={handleImprimir}>
-                <Printer className="w-4 h-4" />
-                Imprimir
-              </Button>
-              {!docGuardado.soloPDF && <Button variant="outline" className="gap-2" onClick={() => router.push(`/panel/gestion-documental/documentos?empresa=${encodeURIComponent(empresa)}`)}>Ver todos los documentos</Button>}
-              <Button
-                variant="ghost"
-                className="gap-2 text-gray-500"
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <BotonTexto variante="primario" Icono={Download} onClick={handleDescargarPDF}>Descargar PDF</BotonTexto>
+              <BotonTexto variante="secundario" Icono={Printer} onClick={handleImprimir}>Imprimir</BotonTexto>
+              {!docGuardado.soloPDF && <BotonTexto variante="secundario" Icono={false} onClick={() => router.push(`/panel/gestion-documental/documentos?empresa=${encodeURIComponent(empresa)}`)}>Ver todos los documentos</BotonTexto>}
+              <BotonTexto
+                variante="secundario"
+                Icono={RefreshCw}
                 onClick={() => {
                   setPaso(formatoInicial ? 1 : 0);
                   setDatosFormato({});
@@ -719,13 +656,13 @@ function GenerarDocumentoContent({ empresa, plantillaInicial, codigoInicial, for
                   setErroresDatos({});
                 }}
               >
-                <RefreshCw className="w-4 h-4" />
                 Generar otro
-              </Button>
+              </BotonTexto>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+      </div>
+    </PaginaFormulario>
   );
 }

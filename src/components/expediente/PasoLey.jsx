@@ -2,10 +2,17 @@
 
 // Un renglón de la lista de ley: estado (hecho / falta / no aplica…), fuente, de dónde sale y, para RH, subir el documento
 // o marcar el paso a mano (solo Ingreso y Salida) con quién y cuándo. Todo en la página, sin ventanas.
+// (01/12/2026) Estándar de fichas: es un <tbody> de la tabla de pasos (renglón de 13 px con AccionesFila y, debajo, la
+// fila que se abre para subir o para escribir por qué «no aplica»; Esc la cierra).
 import { useState } from "react";
+import { Ban, CircleCheck, Undo2, Upload } from "lucide-react";
 import { etiquetaEstado, origenItem, puedeMarcar, puedeSubir } from "@/lib/expediente/presentacion.mjs";
+import { AccionesFila } from "@/components/tabla/estandar/Acciones";
+import { CELDA_ACCIONES, CELDA_NOMBRE, FILA, SECUNDARIO as TENUE, VACIO } from "@/components/tabla/estandar/estilos";
 import FormArchivo from "./FormArchivo";
-import { BOTON, BOTON_SECUNDARIO, CAMPO, Etiqueta, SECUNDARIO } from "./Piezas";
+import { BOTON, BOTON_SECUNDARIO, CAMPO, CELDA_ABIERTA, ETIQUETA_FORM, Etiqueta } from "./Piezas";
+
+export const COLUMNAS_PASOS = 5;
 
 export default function PasoLey({ item, puedeEditar, onSubir, onMarcar }) {
   const [abierto, setAbierto] = useState(null); // "subir" | "no_aplica"
@@ -24,57 +31,56 @@ export default function PasoLey({ item, puedeEditar, onSubir, onMarcar }) {
     }
   };
   const pendiente = item.estado === "falta" || item.estado === "vencido";
+  const marcable = puedeMarcar(item, puedeEditar);
+  const acciones = puedeEditar ? [
+    puedeSubir(item, puedeEditar) ? { accion: "subir", Icono: Upload, etiqueta: item.estado === "cumplido" || item.estado === "por_vencer" ? "Subir otro" : "Subir documento", onClick: () => setAbierto(abierto === "subir" ? null : "subir") } : null,
+    marcable && pendiente ? { accion: "marcar", Icono: CircleCheck, etiqueta: "Marcar como hecho", disabled: guardando, onClick: () => marcar("hecho") } : null,
+    marcable && item.estado !== "no_aplica" && item.origen !== "documento" && item.origen !== "vinculado"
+      ? { accion: "no_aplica", Icono: Ban, etiqueta: "No aplica", disabled: guardando, onClick: () => setAbierto(abierto === "no_aplica" ? null : "no_aplica") } : null,
+    marcable && item.marca ? { accion: "quitar", Icono: Undo2, etiqueta: "Quitar marca", disabled: guardando, onClick: () => marcar("falta") } : null,
+  ].filter(Boolean) : [];
 
   return (
-    <li data-paso={item.clave} data-estado={item.estado} className="grid gap-2 border-b border-slate-200 py-4 last:border-b-0">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <Etiqueta tono={tono}>{texto}</Etiqueta>
-        <p className="min-w-0 font-bold">
+    <tbody data-paso={item.clave} data-estado={item.estado}>
+      <tr className={FILA}>
+        <td className={`${CELDA_NOMBRE} max-w-[320px] truncate`} title={item.nombre}>
           {item.nombre}
-          {item.nivel === "recomendado" ? <span className={`font-normal ${SECUNDARIO}`}> · Recomendado</span> : null}
-        </p>
-      </div>
-      <p className={SECUNDARIO}>{item.fuente}</p>
-      {origen ? <p className={SECUNDARIO}>{origen}</p> : null}
-      {puedeEditar && (puedeSubir(item, puedeEditar) || puedeMarcar(item, puedeEditar)) && !abierto ? (
-        <div className="flex flex-wrap gap-3">
-          {puedeSubir(item, puedeEditar) ? (
-            <button type="button" className={pendiente ? BOTON : BOTON_SECUNDARIO} onClick={() => setAbierto("subir")}>
-              {item.estado === "cumplido" || item.estado === "por_vencer" ? "Subir otro" : "Subir documento"}
-            </button>
-          ) : null}
-          {puedeMarcar(item, puedeEditar) && pendiente ? (
-            <button type="button" className={BOTON_SECUNDARIO} disabled={guardando} onClick={() => marcar("hecho")}>Marcar como hecho</button>
-          ) : null}
-          {puedeMarcar(item, puedeEditar) && item.estado !== "no_aplica" && item.origen !== "documento" && item.origen !== "vinculado" ? (
-            <button type="button" className={BOTON_SECUNDARIO} disabled={guardando} onClick={() => setAbierto("no_aplica")}>No aplica</button>
-          ) : null}
-          {puedeMarcar(item, puedeEditar) && item.marca ? (
-            <button type="button" className={BOTON_SECUNDARIO} disabled={guardando} onClick={() => marcar("falta")}>Quitar marca</button>
-          ) : null}
-        </div>
-      ) : null}
+          {item.nivel === "recomendado" ? <span className={`font-normal ${TENUE}`}> · Recomendado</span> : null}
+        </td>
+        <td><Etiqueta tono={tono}>{texto}</Etiqueta></td>
+        <td className="max-w-[240px] truncate" title={item.fuente || undefined}>{item.fuente || <span className={VACIO}>—</span>}</td>
+        <td className="max-w-[340px] truncate" title={origen || undefined}>{origen || <span className={VACIO}>—</span>}</td>
+        <td className={CELDA_ACCIONES}>{acciones.length ? <AccionesFila acciones={acciones} /> : null}</td>
+      </tr>
       {abierto === "subir" ? (
-        <FormArchivo
-          titulo={`Subir: ${item.nombre}`}
-          ayuda="Queda en su carpeta y cuenta en la lista de ley. La categoría se elige sola."
-          nombreInicial={item.nombre}
-          sugerirVencimiento={item.sugerir_vencimiento}
-          onCancelar={() => setAbierto(null)}
-          onEnviar={async (datos) => { await onSubir(item, datos); setAbierto(null); }}
-        />
+        <tr>
+          <td colSpan={COLUMNAS_PASOS} className={CELDA_ABIERTA}>
+            <FormArchivo
+              titulo={`Subir: ${item.nombre}`}
+              ayuda="Queda en su carpeta y cuenta en la lista de ley. La categoría se elige sola."
+              nombreInicial={item.nombre}
+              sugerirVencimiento={item.sugerir_vencimiento}
+              onCancelar={() => setAbierto(null)}
+              onEnviar={async (datos) => { await onSubir(item, datos); setAbierto(null); }}
+            />
+          </td>
+        </tr>
       ) : null}
       {abierto === "no_aplica" ? (
-        <form className="grid gap-3 rounded-xl border border-slate-300 bg-slate-50 p-4" onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); if (nota.trim()) marcar("no_aplica", nota.trim()); }}
-          onKeyDown={(e) => { if (e.key === "Escape") setAbierto(null); }}>
-          <label htmlFor={`no-aplica-${item.clave}`} className="font-bold">¿Por qué no aplica?</label>
-          <input id={`no-aplica-${item.clave}`} className={CAMPO} value={nota} maxLength={300} autoFocus onChange={(e) => setNota(e.target.value)} placeholder="Por ejemplo: trabaja por honorarios" />
-          <div className="flex flex-wrap gap-3">
-            <button type="submit" className={BOTON} disabled={guardando || !nota.trim()}>Guardar «no aplica»</button>
-            <button type="button" className={BOTON_SECUNDARIO} onClick={() => setAbierto(null)}>Cancelar</button>
-          </div>
-        </form>
+        <tr>
+          <td colSpan={COLUMNAS_PASOS} className={CELDA_ABIERTA}>
+            <form className="grid max-w-xl gap-2" onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); if (nota.trim()) marcar("no_aplica", nota.trim()); }}
+              onKeyDown={(e) => { if (e.key === "Escape") setAbierto(null); }}>
+              <label htmlFor={`no-aplica-${item.clave}`} className={ETIQUETA_FORM}>¿Por qué no aplica?</label>
+              <input id={`no-aplica-${item.clave}`} className={CAMPO} value={nota} maxLength={300} autoFocus onChange={(e) => setNota(e.target.value)} placeholder="Por ejemplo: trabaja por honorarios" />
+              <div className="flex flex-wrap gap-2">
+                <button type="submit" className={BOTON} disabled={guardando || !nota.trim()}>Guardar «no aplica»</button>
+                <button type="button" className={BOTON_SECUNDARIO} onClick={() => setAbierto(null)}>Cancelar</button>
+              </div>
+            </form>
+          </td>
+        </tr>
       ) : null}
-    </li>
+    </tbody>
   );
 }

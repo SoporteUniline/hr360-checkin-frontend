@@ -19,7 +19,7 @@ Recursos Humanos y el dueño de la cuenta. Con acceso de solo **ver** en Comunic
 
 ## Antes de empezar
 
-Entra a **Comunicados › Moderar el muro** desde el menú o con la pestaña **Moderar el muro**.
+Entra a **Comunicados › Moderar el muro** desde el menú lateral.
 
 ![Moderar el muro: comentarios por revisar a la izquierda y las reglas del muro a la derecha](/ayuda/capturas/comunicados/moderacion.webp "Moderar el muro")
 

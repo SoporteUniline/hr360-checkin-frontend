@@ -75,7 +75,10 @@ try {
 
   // 1) Crear una vacante con el asistente.
   await pg.goto(base + "/panel/reclutamiento/vacantes", { waitUntil: "domcontentloaded" });
-  await pg.getByRole("heading", { name: "Chofer" }).waitFor({ timeout: 40000 }); // vacante de antes, real
+  // (01/12/2026, homologación) Lista estándar: franja de indicadores, BarraTabla arriba y una fila por vacante.
+  await pg.locator("tr[data-vacante]").filter({ hasText: "Chofer" }).first().waitFor({ timeout: 40000 }); // vacante de antes, real
+  await pg.locator("[data-vista=lista-vacantes] [data-resumen-franja]").waitFor();
+  await pg.locator("[data-vista=lista-vacantes] [data-barra-tabla]").waitFor();
   await pg.getByRole("button", { name: "Nueva vacante" }).first().click();
   const asistente = pg.getByRole("dialog");
   await asistente.getByLabel("Nombre del puesto *").fill("Repartidor");
@@ -93,7 +96,10 @@ try {
   await pg.getByText("Vacante publicada. Ya recibe postulaciones.").waitFor({ timeout: 15000 });
 
   // 2) Detalle (publicación) y lista.
-  await pg.getByRole("heading", { name: "Repartidor", level: 2 }).waitFor({ timeout: 15000 });
+  // Ficha estándar: EncabezadoFicha (h1 con el puesto y su estado) y pestañas con subrayado.
+  await pg.getByRole("heading", { name: "Repartidor", level: 1 }).waitFor({ timeout: 15000 });
+  await pg.locator("[data-ficha=vacante] [data-estado=open]").waitFor();
+  await pg.locator('[data-ficha=vacante] [data-pestana="publication"][aria-selected="true"]').waitFor();
   const url = await pg.locator("[class*=urlBox]").innerText();
   const slug = decodeURIComponent(url.split("/vacante/")[1] || "");
   assert.match(slug, /^repartidor-/, `enlace público: ${url}`);
@@ -105,7 +111,7 @@ try {
   await pg.keyboard.press("Escape");
   await captura(pg, "rec-detalle-whatsapp");
   await pg.goto(base + "/panel/reclutamiento/vacantes", { waitUntil: "domcontentloaded" });
-  const tarjeta = pg.locator("article").filter({ hasText: "Repartidor" });
+  const tarjeta = pg.locator("tr[data-vacante]").filter({ hasText: "Repartidor" });
   await tarjeta.getByText("Publicada").waitFor({ timeout: 20000 });
   await tarjeta.getByText("1 de 1 lugar disponible").waitFor();
   await captura(pg, "rec-vacantes");
@@ -156,6 +162,7 @@ try {
   ultima = pg;
   await pg.goto(base + "/panel/reclutamiento/candidatos", { waitUntil: "domcontentloaded" });
   await pg.getByText("Wendy Ruiz").first().waitFor({ timeout: 30000 }); // llegó por WhatsApp
+  await pg.locator("[data-vista=lista-candidatos] [data-barra-tabla]").waitFor();
   await pg.getByRole("button", { name: /Ana María García López/ }).first().click();
   await pg.getByText("¿Cuánta experiencia tienes en un puesto similar?").waitFor({ timeout: 15000 });
   await pg.getByText("1 a 3 años").waitFor();
@@ -191,7 +198,7 @@ try {
   await pg.goto(base + "/panel/reclutamiento/seleccion", { waitUntil: "domcontentloaded" });
   await pg.getByRole("region", { name: "Etapa Contratados" }).getByText("Ana María García López").waitFor({ timeout: 20000 });
   await pg.goto(base + "/panel/reclutamiento/vacantes", { waitUntil: "domcontentloaded" });
-  await pg.locator("article").filter({ hasText: "Repartidor" }).getByText("Cerrada").waitFor({ timeout: 20000 });
+  await pg.locator("tr[data-vacante]").filter({ hasText: "Repartidor" }).getByText("Cerrada").waitFor({ timeout: 20000 });
 
   // 7b) Candidato de WhatsApp desde el chat (Mario, conversación 2): mismo proceso que una postulación de la página.
   const resumenWa = await (await fetch(`${API}/reclutamiento/panel/resumen`, { headers: { authorization: `Bearer ${tokenRH}` } })).json();
@@ -309,7 +316,7 @@ try {
   pm.on("pageerror", (e) => errores.push(e.message));
   const idVacante = (await (await fetch(`${API}/reclutamiento/panel/resumen`, { headers: { authorization: `Bearer ${tokenRH}` } })).json()).vacantes.find((v) => v.titulo === "Repartidor").id;
   const pantallas = [
-    ["tablero", "/panel/reclutamiento", "Encuentra talento. Hazlo avanzar."],
+    ["tablero", "/panel/reclutamiento", "Tu proceso, de un vistazo"],
     ["vacantes", "/panel/reclutamiento/vacantes", "Repartidor"],
     ["vacante", `/panel/reclutamiento/vacantes/${idVacante}`, "Acerca del puesto"],
     ["vacante-whatsapp", `/panel/reclutamiento/vacantes/${idVacante}?seccion=whatsapp`, "Candidatos de WhatsApp"],

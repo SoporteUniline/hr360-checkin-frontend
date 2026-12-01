@@ -69,20 +69,25 @@ export default function TabReconocimiento({
   // Tres columnas en vez de una tira angosta: 1) documento (consentimiento),
   // 2) firma y PIN + aviso del rostro desde la app, 3) reconocimiento facial (instrucciones, cámara y botones).
   // Por ancho del contenedor (no de la ventana): 3 columnas ≥ 1024 px; 2 + 1 en tableta; apiladas en teléfono.
+  // (01/12/2026, homologación de formularios) Si no hay firma ni aviso (p. ej. en el alta), esa columna no ocupa lugar y
+  // quedan dos columnas parejas: documento | reconocimiento (employee-fields.css), sin un hueco en medio.
   // (29/11/2026, estilo ADAMIA) Todo en una tarjeta #F5F6FB con ícono (SeccionFicha); los avisos con colores de estado.
+  // (01/12/2026, homologación, parte 3) Sin cajas: las tres columnas son bloques planos. El documento y la firma son
+  // piezas compartidas con la ficha: aquí solo se les quita el marco blanco por CSS (employee-fields.css,
+  // [data-reconocimiento-columnas]); los recuadros de color (firmado, esperando, aviso nuevo) se quedan porque dicen estado.
   return (
-    <SeccionFicha titulo="Rostro, firma y PIN" subtitulo="Consentimiento, registro del rostro y firma con PIN" icono={ScanFace} cuerpo="lg:px-5">
+    <SeccionFicha titulo="Rostro, firma y PIN" subtitulo="Consentimiento, registro del rostro y firma con PIN" icono={ScanFace}>
     <div className="@container w-full space-y-4">
       {renderCampos("inicio", true)}
       <div className="grid grid-cols-1 items-start gap-4 @2xl:grid-cols-2 @5xl:grid-cols-3" data-reconocimiento-columnas>
         <div className="min-w-0" data-columna="documento">
           <ConsentimientoRostro idEmpresa={idEmpresa} idEmpleado={valores.id_empleado} nombre={nombreEmpleado} empresa={empresaNombre} />
         </div>
-        <div className="grid min-w-0 gap-4" data-columna="firma">
+        <div className="grid min-w-0 gap-4 empty:hidden" data-columna="firma">
           <FirmaPinRh idEmpleado={valores.id_empleado} />
           <AvisoRostroApp idEmpleado={valores.id_empleado} />
         </div>
-        <section aria-labelledby="t-reconocimiento" className="min-w-0 rounded-seccion border border-borde bg-white p-4 text-cuerpo @2xl:col-span-2 @5xl:col-span-1" data-columna="reconocimiento">
+        <section aria-labelledby="t-reconocimiento" className="min-w-0 text-cuerpo @2xl:col-span-2 @5xl:col-span-1" data-columna="reconocimiento">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <h3 id="t-reconocimiento" className="flex items-center gap-2 text-titulo-seccion font-bold text-navy"><ScanFace className="size-5 text-navy" aria-hidden="true" /> Reconocimiento facial</h3>
             <span data-chico className={`rounded-full px-3 py-1 text-[15px] font-semibold ${tieneRostro ? "bg-estado-exito text-estado-exito-texto" : "bg-estado-neutro text-estado-neutro-texto"}`} data-rostro-estado>

@@ -102,19 +102,19 @@ export default function WeeklyTrend({ data = [] }) {
   return (
     <div>
       <div className="mb-3 flex flex-wrap gap-2">
-        <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700">
+        <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[12px] font-semibold text-amber-700">
           {totals.tardanzas} tardanzas
         </span>
-        <span className="rounded-full bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700">
+        <span className="rounded-full bg-rose-50 px-2.5 py-0.5 text-[12px] font-semibold text-rose-700">
           {totals.ausentes} ausencias
         </span>
-        <span className="rounded-full bg-violet-50 px-2.5 py-1 text-[11px] font-semibold text-violet-700">
+        <span className="rounded-full bg-violet-50 px-2.5 py-0.5 text-[12px] font-semibold text-violet-700">
           {totals.permisos} permisos
         </span>
       </div>
 
       {chart.width > 700 && (
-        <p className="mb-2 text-[10px] font-medium text-slate-400">
+        <p className="mb-2 text-[12px] font-medium text-slate-500">
           Desliza horizontalmente para recorrer el periodo.
         </p>
       )}

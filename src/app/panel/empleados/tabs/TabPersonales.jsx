@@ -35,11 +35,14 @@ export default function TabPersonales({ renderCampos = () => null, form, soloLec
         ) : null}
         <div className="employee-fields">
           {renderCampos("inicio")}
+          {/* (01/12/2026, homologación de formularios; docs/estandar-editar.md) 3 columnas por significado, sin renglones a
+              medias: Nombre | Apellido paterno | Apellido materno ; Fecha de nacimiento | Sexo | Estado civil ;
+              CURP | RFC | NSS ; Teléfono | Correo | Correo de notificaciones ; Dirección a lo ancho. */}
           <FormField
             name="nombre"
             control={form.control}
             render={({ field }) => (
-              <FormItem className="sm:col-span-2">
+              <FormItem>
                 <FormLabelWithAsterisk required>
                   Nombre(s)
                 </FormLabelWithAsterisk>
@@ -71,18 +74,34 @@ export default function TabPersonales({ renderCampos = () => null, form, soloLec
               label: "Apellido Materno",
               required: true,
             },
+          ].map(({ name, label, type = "text", required = false }) => (
+            <Fragment key={name}><FormField
+              key={name}
+              name={name}
+              control={form.control}
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabelWithAsterisk required={required}>
+                    {label}
+                  </FormLabelWithAsterisk>
+                  <FormControl>
+                    <Input
+                      type={type}
+                      disabled={soloLectura}
+                      {...field}
+                      value={field.value ?? ""}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />{renderCampos(name)}</Fragment>
+          ))}
+          {[
             {
               name: "fecha_nacimiento",
               label: "Fecha de nacimiento",
               type: "date",
-              required: false,
-            },
-            { name: "telefono", label: "Teléfono", required: false },
-            { name: "correo", label: "Correo", type: "email", required: true },
-            {
-              name: "correo_notificaciones",
-              label: "Correo Notificaciones",
-              type: "email",
               required: false,
             },
           ].map(({ name, label, type = "text", required = false }) => (
@@ -108,6 +127,46 @@ export default function TabPersonales({ renderCampos = () => null, form, soloLec
               )}
             />{renderCampos(name)}</Fragment>
           ))}
+          <FormField
+            name="sexo"
+            control={form.control}
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="text-sm font-medium text-gray-700">
+                  Sexo
+                </FormLabel>
+                <Select
+                  onValueChange={field.onChange}
+                  value={field.value ? String(field.value) : "sin-seleccion"}
+                  disabled={soloLectura}
+                >
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecciona el sexo" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    <SelectItem value="sin-seleccion">
+                      Selecciona una opción
+                    </SelectItem>
+                    <SelectItem value="Masculino">Masculino</SelectItem>
+                    <SelectItem value="Femenino">Femenino</SelectItem>
+                    <SelectItem value="Otro">Otro</SelectItem>
+                    {/* Dato guardado con otro texto (p. ej. «F»): se muestra tal cual para no perderlo. */}
+                    {field.value && !["sin-seleccion", "Masculino", "Femenino", "Otro"].includes(field.value) ? (
+                      <SelectItem value={String(field.value)}>{String(field.value)}</SelectItem>
+                    ) : null}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          {renderCampos("sexo")}
+
+          <CampoCatalogo tipo="estado_civil" name="estado_civil" form={form} etiqueta="Estado civil" contexto={{ idEmpresa }}
+            vacio={idEmpresa ? "Elige el estado civil" : "Primero elige la empresa"} buscar="Buscar estado civil…" disabled={!idEmpresa} soloLectura={soloLectura} />
+          {renderCampos("estado_civil")}
 
           <FormField
             name="curp"
@@ -177,52 +236,43 @@ export default function TabPersonales({ renderCampos = () => null, form, soloLec
           {renderCampos("documento_rfc")}
           {renderCampos("documento_nss")}
 
-          <FormField
-            name="sexo"
-            control={form.control}
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className="text-sm font-medium text-gray-700">
-                  Sexo
-                </FormLabel>
-                <Select
-                  onValueChange={field.onChange}
-                  value={field.value ? String(field.value) : "sin-seleccion"}
-                  disabled={soloLectura}
-                >
+          {[
+            { name: "telefono", label: "Teléfono", required: false },
+            { name: "correo", label: "Correo", type: "email", required: true },
+            {
+              name: "correo_notificaciones",
+              label: "Correo Notificaciones",
+              type: "email",
+              required: false,
+            },
+          ].map(({ name, label, type = "text", required = false }) => (
+            <Fragment key={name}><FormField
+              key={name}
+              name={name}
+              control={form.control}
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabelWithAsterisk required={required}>
+                    {label}
+                  </FormLabelWithAsterisk>
                   <FormControl>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Selecciona el sexo" />
-                    </SelectTrigger>
+                    <Input
+                      type={type}
+                      disabled={soloLectura}
+                      {...field}
+                      value={field.value ?? ""}
+                    />
                   </FormControl>
-                  <SelectContent>
-                    <SelectItem value="sin-seleccion">
-                      Selecciona una opción
-                    </SelectItem>
-                    <SelectItem value="Masculino">Masculino</SelectItem>
-                    <SelectItem value="Femenino">Femenino</SelectItem>
-                    <SelectItem value="Otro">Otro</SelectItem>
-                    {/* Dato guardado con otro texto (p. ej. «F»): se muestra tal cual para no perderlo. */}
-                    {field.value && !["sin-seleccion", "Masculino", "Femenino", "Otro"].includes(field.value) ? (
-                      <SelectItem value={String(field.value)}>{String(field.value)}</SelectItem>
-                    ) : null}
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          {renderCampos("sexo")}
-
-          <CampoCatalogo tipo="estado_civil" name="estado_civil" form={form} etiqueta="Estado civil" contexto={{ idEmpresa }}
-            vacio={idEmpresa ? "Elige el estado civil" : "Primero elige la empresa"} buscar="Buscar estado civil…" disabled={!idEmpresa} soloLectura={soloLectura} />
-          {renderCampos("estado_civil")}
-
+                  <FormMessage />
+                </FormItem>
+              )}
+            />{renderCampos(name)}</Fragment>
+          ))}
           <FormField
             name="direccion"
             control={form.control}
             render={({ field }) => (
-              <FormItem className="sm:col-span-2">
+              <FormItem className="sm:col-span-3">
                 <FormLabel className="text-sm font-medium text-gray-700">
                   Dirección
                 </FormLabel>

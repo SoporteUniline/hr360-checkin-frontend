@@ -13,7 +13,8 @@ import {
 } from "@/components/ui/table";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Pencil, Mail, Phone, UserPlus, Download } from "lucide-react";
+import { FileSpreadsheet } from "lucide-react";
+import { AccionesFila } from "@/components/tabla/estandar/Acciones";
 import EstadoEmpleadoDialog from "./EstadoEmpleadoDialog";
 import CambiarContrasenaEmpleado from "./CambiarContrasenaEmpleado";
 import { EstadoBadge } from "@/lib/estados";
@@ -23,6 +24,23 @@ import { formatDateDMY } from "@/lib/formatDate";
 import { useEffect, useMemo, useState } from "react";
 import HeaderMultiFilter from "@/components/tabla/HeaderMultiFilter";
 import ActiveFilterChips from "@/components/tabla/ActiveFilterChips";
+import BarraTabla from "@/components/tabla/estandar/BarraTabla";
+import {
+  TARJETA_TABLA,
+  DESPLAZA_TABLA,
+  FILA_ENCABEZADO,
+  TH,
+  TH_NOMBRE,
+  FILA_CLIC,
+  CELDA_NOMBRE,
+  VACIO,
+  SIN_DATOS,
+  BOTON_BARRA,
+  SECUNDARIO,
+  TH_ACCIONES,
+  CELDA_ACCIONES,
+} from "@/components/tabla/estandar/estilos";
+import { compararNombres } from "@/lib/ordenEmpleados.mjs";
 
 dayjs.locale("es");
 
@@ -33,7 +51,9 @@ export const COLUMNAS_EMPLEADOS = [
   { key: "puesto", label: "Puesto" },
   { key: "unidad", label: "Unidad de negocio" },
   { key: "departamento", label: "Departamento" },
-  { key: "contacto", label: "Contacto" },
+  // (01/12/2026, estándar de listas) «Contacto» apilaba correo y teléfono; ahora son dos columnas de una línea.
+  { key: "correo", label: "Correo" },
+  { key: "telefono", label: "Teléfono" },
   { key: "ingreso", label: "Ingreso" },
   { key: "estado", label: "Estado" },
   { key: "sincronizacion", label: "Sincronización" },
@@ -108,7 +128,7 @@ const SincronizacionBadge = ({ sincronizacion }) => {
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-semibold ${current.className}`}
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[12px] font-semibold ${current.className}`}
     >
       <span className="h-1.5 w-1.5 rounded-full bg-current" />
 
@@ -163,6 +183,13 @@ export default function EmpleadosTable({
   visibleColumns,
   limpiarFiltrosToken,
   onEmployeeChanged,
+  // (01/12/2026, estándar de listas) La pestaña de estado vive en page.jsx (Pestanas + ResumenFranja); aquí se
+  // reportan los conteos por estado y la barra de la tabla recibe total / cambio de página / registros por página.
+  estadoTab = "Activo",
+  onConteosEstado,
+  total = 0,
+  onPageChange,
+  onLimitChange,
 }) {
   const [camposSeleccionados, setCamposSeleccionados] = useState({});
   const [nombreSeleccionado, setNombreSeleccionado] = useState([]);
@@ -172,9 +199,15 @@ export default function EmpleadosTable({
   );
   const [departamentoSeleccionado, setDepartamentoSeleccionado] = useState([]);
   const [estadoSeleccionado, setEstadoSeleccionado] = useState([]);
-  // Pestaña de estado (Todos / Activo / Inactivo / Baja) y bandera de export.
-  const [estadoTab, setEstadoTab] = useState("Activo");
+  // Bandera de export.
   const [exportando, setExportando] = useState(false);
+  // (01/12/2026, estándar de acciones) Ventanas de las acciones de fila, una sola vez para toda la tabla (fuera de los
+  // renglones, para que sus clics no abran la ficha). El empleado se conserva al cerrar: la baja pregunta después por
+  // el finiquito con ese mismo registro.
+  const [empContrasena, setEmpContrasena] = useState(null);
+  const [contrasenaAbierta, setContrasenaAbierta] = useState(false);
+  const [empEstado, setEmpEstado] = useState(null);
+  const [estadoAbierto, setEstadoAbierto] = useState(false);
 
   // Visibilidad de columnas: si `visibleColumns` viene (no vacío) manda;
   // si no, todas las columnas del registro se muestran (comportamiento previo).
@@ -212,7 +245,7 @@ export default function EmpleadosTable({
     );
 
   const uniqueOptions = (values) =>
-    [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    [...new Set(values.filter(Boolean))].sort(compararNombres); // A→Z (español, sin acentos ni mayúsculas)
 
   const nombreOptions = useMemo(
     () => uniqueOptions(sourceRows.map((emp) => getNombreCompleto(emp))),
@@ -350,7 +383,14 @@ export default function EmpleadosTable({
     tab === "Todos"
       ? sourceRows.length
       : sourceRows.filter((e) => e.estado === tab).length;
-  const etiquetaTab = (tab) => (tab === "Todos" ? "Todos" : `${tab}s`);
+  // Conteos por pestaña hacia page.jsx (Pestanas y franja de indicadores). Se reporta solo cuando cambian.
+  const resumenConteos = JSON.stringify(
+    Object.fromEntries(tabsEstado.map((tab) => [tab, conteoEstado(tab)])),
+  );
+  useEffect(() => {
+    onConteosEstado?.(JSON.parse(resumenConteos));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resumenConteos]);
 
   // ——— Exportar a Excel la lista (respeta pestaña y filtros activos) ———
   const exportarExcel = async () => {
@@ -419,114 +459,46 @@ export default function EmpleadosTable({
     }
   };
 
-  const encabezadoTabla = (
-    <div className="flex items-center justify-between gap-3 px-6 py-4 border-b border-gray-100">
-      <h2 className="text-lg font-semibold text-gray-900">
-        Lista de empleados
-      </h2>
-      <div className="flex items-center gap-2">
-        <Button
-          variant="outline"
-          onClick={exportarExcel}
-          disabled={exportando}
-          className="h-9 rounded-md border-gray-200 font-semibold text-gray-700"
-        >
-          <Download className="w-4 h-4 mr-2" />
-          {exportando ? "Descargando…" : "Descargar"}
-        </Button>
-        <Button
-          onClick={() => abrirFormulario(null)}
-          className="h-9 rounded-md bg-brand font-semibold text-white shadow-[0_8px_20px_rgba(37,99,235,0.32)] hover:opacity-95"
-        >
-          <UserPlus className="w-4 h-4 mr-2" />
-          Nuevo empleado
-        </Button>
-      </div>
-    </div>
+  const filtroEncabezado = (key, selected, onChange, options, placeholder, nombre = false) => (
+    <TableHead key={key} className={nombre ? TH_NOMBRE : TH}>
+      <HeaderMultiFilter
+        selected={selected}
+        onChange={onChange}
+        options={options}
+        placeholder={placeholder}
+      />
+    </TableHead>
   );
 
   function renderEncabezado(key) {
     switch (key) {
-      case "empleado": return (
-          <TableHead key={key} className="font-semibold text-gray-700 uppercase text-xs">
-            <HeaderMultiFilter
-              selected={nombreSeleccionado}
-              onChange={setNombreSeleccionado}
-              options={nombreOptions}
-              placeholder="Nombre"
-            />
-          </TableHead>
-      );
-      case "puesto": return (
-          <TableHead key={key} className="font-semibold text-gray-700 uppercase text-xs">
-            <HeaderMultiFilter
-              selected={puestoSeleccionado}
-              onChange={setPuestoSeleccionado}
-              options={puestoOptions}
-              placeholder="Puesto"
-            />
-          </TableHead>
-      );
-      case "unidad": return (
-          <TableHead key={key} className="font-semibold text-gray-700 uppercase text-xs text-center">
-            <HeaderMultiFilter
-              selected={unidadNegocioSeleccionada}
-              onChange={setUnidadNegocioSeleccionada}
-              options={unidadNegocioOptions}
-              placeholder="Unidad de negocio"
-            />
-          </TableHead>
-      );
-      case "departamento": return (
-          <TableHead key={key} className="font-semibold text-gray-700 uppercase text-xs text-center">
-            <HeaderMultiFilter
-              selected={departamentoSeleccionado}
-              onChange={setDepartamentoSeleccionado}
-              options={departamentoOptions}
-              placeholder="Depto."
-            />
-          </TableHead>
-      );
-      case "contacto": return (
-          <TableHead key={key} className="font-semibold text-gray-700 uppercase text-xs">
-            Contacto
-          </TableHead>
-      );
-      case "ingreso": return (
-          <TableHead key={key} className="font-semibold text-gray-700 uppercase text-xs">
-            Ingreso
-          </TableHead>
-      );
-      case "estado": return (
-          <TableHead key={key} className="font-semibold text-gray-700 uppercase text-xs text-center">
-            <HeaderMultiFilter
-              selected={estadoSeleccionado}
-              onChange={setEstadoSeleccionado}
-              options={estadoOptions}
-              placeholder="Estado"
-            />
-          </TableHead>
-      );
-      case "sincronizacion": return (
-          <TableHead key={key} className="font-semibold text-gray-700 uppercase text-xs text-center">
-            Sincronización
-          </TableHead>
-      );
+      case "empleado": return filtroEncabezado(key, nombreSeleccionado, setNombreSeleccionado, nombreOptions, "Nombre", true);
+      case "puesto": return filtroEncabezado(key, puestoSeleccionado, setPuestoSeleccionado, puestoOptions, "Puesto");
+      case "unidad": return filtroEncabezado(key, unidadNegocioSeleccionada, setUnidadNegocioSeleccionada, unidadNegocioOptions, "Unidad de negocio");
+      case "departamento": return filtroEncabezado(key, departamentoSeleccionado, setDepartamentoSeleccionado, departamentoOptions, "Depto.");
+      case "correo": return <TableHead key={key} className={TH}>Correo</TableHead>;
+      case "telefono": return <TableHead key={key} className={TH}>Teléfono</TableHead>;
+      case "ingreso": return <TableHead key={key} className={TH}>Ingreso</TableHead>;
+      case "estado": return filtroEncabezado(key, estadoSeleccionado, setEstadoSeleccionado, estadoOptions, "Estado");
+      case "sincronizacion": return <TableHead key={key} className={TH}>Sincronización</TableHead>;
       default: {
         const c = camposDisponibles.find(c => claveColumnaCampo(c.id) === key);
         if (!c) return null;
-        return <TableHead key={key} className="font-semibold text-gray-700 uppercase text-xs">
+        return <TableHead key={key} className={TH}>
           {c.filtros ? <HeaderMultiFilter placeholder={c.nombre} options={opcionesCampo(c, sourceRows)} selected={filtrosCamposVigentes[c.id] || []} onChange={values => cambiarCampoFiltro(c.id, values)} /> : c.nombre}
         </TableHead>;
       }
     }
   }
+
+  const vacio = <span className={VACIO}>—</span>;
+
   function renderCelda(key, emp, nombreCompleto) {
     switch (key) {
       case "empleado": return (
-          <TableCell key={key} className="py-4">
-            <div className="flex items-center gap-3">
-              <Avatar className="h-10 w-10 ring-2 ring-gray-100">
+          <TableCell key={key} className={CELDA_NOMBRE}>
+            <div className="flex items-center gap-2.5">
+              <Avatar className="h-7 w-7 shrink-0">
                 {getFotoPerfilUrl(emp.foto_perfil) ? (
                   <AvatarImage
                     src={getFotoPerfilUrl(emp.foto_perfil)}
@@ -534,90 +506,50 @@ export default function EmpleadosTable({
                   />
                 ) : null}
                 {/* Avatar como en la app del empleado: azul claro con iniciales azules. */}
-                <AvatarFallback className="bg-blue-50 text-blue-700 font-semibold text-sm">
+                <AvatarFallback className="bg-blue-50 text-[11px] font-semibold text-blue-700">
                   {getInitials(nombreCompleto)}
                 </AvatarFallback>
               </Avatar>
-              <div className="flex flex-col">
-                <span className="font-medium text-gray-900">
-                  {nombreCompleto}
+              <span>{nombreCompleto}</span>
+              {emp?.nip ? (
+                <span className={`${SECUNDARIO} font-normal`} title="Código">
+                  · {emp.nip}
                 </span>
-                {emp?.nip ? (
-                  <span className="text-xs text-gray-500">
-                    Código: {emp.nip}
-                  </span>
-                ) : null}
-              </div>
+              ) : null}
             </div>
           </TableCell>
       );
-      case "puesto": return (
-          <TableCell key={key} className="text-gray-700 font-medium">
-            {emp.puesto}
-          </TableCell>
-      );
-      case "unidad": return (
-          <TableCell key={key} className="text-center">
-            {emp.unidad_negocio || emp.sucursal ? (
-              <span className="text-sm text-gray-700">
-                {emp.unidad_negocio || emp.sucursal}
-              </span>
-            ) : (
-              <span className="text-gray-400 text-sm">-</span>
-            )}
-          </TableCell>
-      );
-      case "departamento": return (
-          <TableCell key={key} className="text-center">
-            {emp.departamento ? (
-              <span className="text-sm text-gray-700">
-                {emp.departamento}
-              </span>
-            ) : (
-              <span className="text-gray-400 text-sm">-</span>
-            )}
-          </TableCell>
-      );
-      case "contacto": return (
+      case "puesto": return <TableCell key={key}>{emp.puesto || vacio}</TableCell>;
+      case "unidad": return <TableCell key={key}>{emp.unidad_negocio || emp.sucursal || vacio}</TableCell>;
+      case "departamento": return <TableCell key={key}>{emp.departamento || vacio}</TableCell>;
+      case "correo": return (
           <TableCell key={key}>
-            <div className="flex flex-col gap-1.5">
-              {emp?.correo ? (
-                <div className="flex items-center gap-2 text-sm">
-                  <Mail className="w-4 h-4 text-[#2563EB] flex-shrink-0" />
-                  <a
-                    href={`mailto:${emp.correo}`}
-                    className="text-[#2563EB] hover:underline"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    {emp.correo}
-                  </a>
-                </div>
-              ) : null}
-              {emp?.telefono ? (
-                <div className="flex items-center gap-2 text-sm text-gray-600">
-                  <Phone className="w-4 h-4 text-gray-500 flex-shrink-0" />
-                  <span>{emp.telefono}</span>
-                </div>
-              ) : null}
-            </div>
+            {emp?.correo ? (
+              <a
+                href={`mailto:${emp.correo}`}
+                className="hover:text-brand hover:underline"
+                onClick={(e) => e.stopPropagation()}
+              >
+                {emp.correo}
+              </a>
+            ) : vacio}
           </TableCell>
       );
+      case "telefono": return <TableCell key={key}>{emp?.telefono || vacio}</TableCell>;
       case "ingreso": return (
-          <TableCell key={key} className="text-gray-700">
+          <TableCell key={key}>
             {emp.fecha_ingreso
               ? formatDateDMY(dayjs(emp.fecha_ingreso))
-              : "-"}
+              : vacio}
           </TableCell>
       );
       case "estado": return (
           <TableCell key={key}>
-            <div className="flex justify-center">
-              <EstadoBadge estado={emp.estado} />
-            </div>
+            <EstadoBadge estado={emp.estado} className="text-[12px]" />
           </TableCell>
       );
       case "sincronizacion": return (
-          <TableCell key={key} className="text-center">
+          <TableCell key={key}>
             <SincronizacionBadge
               sincronizacion={emp.sincronizacion_checador}
             />
@@ -631,45 +563,28 @@ export default function EmpleadosTable({
     }
   }
 
-  if (!empleados || empleados.length === 0) {
-    return (
-      <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden mb-6">
-        {encabezadoTabla}
-        <div className="p-10 text-center text-gray-500">
-          No hay empleados o búsqueda sin resultados.
-        </div>
-      </div>
-    );
-  }
+  const sinEmpleados = !empleados || empleados.length === 0;
 
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden mb-6">
-      {/* Header de la tabla */}
-      {encabezadoTabla}
-
-      {/* Pestañas por estado */}
-      <div className="flex flex-wrap items-center gap-1 border-b border-gray-100 px-4 pt-3">
-        {tabsEstado.map((tab) => {
-          const activo = estadoTab === tab;
-          return (
-            <button
-              key={tab}
-              type="button"
-              onClick={() => setEstadoTab(tab)}
-              className={`relative -mb-px rounded-t-lg px-4 py-2 text-sm font-semibold transition-colors ${
-                activo
-                  ? "border-b-2 border-[#2563EB] text-[#2563EB]"
-                  : "text-gray-500 hover:text-gray-700"
-              }`}
-            >
-              {etiquetaTab(tab)}
-              <span className="ml-1.5 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600">
-                {conteoEstado(tab)}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+    <div className={TARJETA_TABLA}>
+      <BarraTabla
+        page={page}
+        limit={limit}
+        total={total}
+        onPageChange={onPageChange}
+        onLimitChange={onLimitChange}
+        izquierda={
+          <Button
+            variant="outline"
+            onClick={exportarExcel}
+            disabled={exportando || sinEmpleados}
+            className={BOTON_BARRA}
+          >
+            <FileSpreadsheet className="mr-2 h-4 w-4" />
+            {exportando ? "Exportando…" : "Exportar Excel"}
+          </Button>
+        }
+      />
 
       <ActiveFilterChips
         groups={[
@@ -708,24 +623,21 @@ export default function EmpleadosTable({
         onClearAll={clearAllHeaderFilters}
       />
 
-      {/* Tabla */}
-      <div className="overflow-x-auto">
+      {sinEmpleados ? (
+        <div className={SIN_DATOS}>No hay empleados o búsqueda sin resultados.</div>
+      ) : (
+      <div className={DESPLAZA_TABLA}>
         <Table>
           <TableHeader>
-            <TableRow className="bg-gray-50 hover:bg-gray-50">
+            <TableRow className={FILA_ENCABEZADO}>
               {columnasOrdenadas.map(renderEncabezado)}
-              <TableHead className="font-semibold text-gray-700 uppercase text-xs text-center sticky right-0 bg-gray-50 z-10">
-                Acciones
-              </TableHead>
+              <TableHead className={TH_ACCIONES}>Acciones</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {displayedRows.length === 0 ? (
               <TableRow>
-                <TableCell
-                  colSpan={visibleColumnCount}
-                  className="text-center py-2 text-muted-foreground"
-                >
+                <TableCell colSpan={visibleColumnCount} className={SIN_DATOS}>
                   No hay empleados o búsqueda sin resultados.
                 </TableCell>
               </TableRow>
@@ -735,34 +647,21 @@ export default function EmpleadosTable({
 
                 return (
                   <TableRow
-                    className="cursor-pointer hover:bg-gray-50 border-b border-gray-100"
+                    className={FILA_CLIC}
                     key={emp.id_empleado}
                     onClick={() => abrirFormulario(emp)}
                   >
                     {columnasOrdenadas.map(key => renderCelda(key, emp, nombreCompleto))}
-                    <TableCell className="sticky right-0 bg-white z-10">
-                      <div className="flex justify-center items-center gap-2">
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            (editarEmpleado ?? abrirFormulario)(emp);
-                          }}
-                          className="p-2 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors"
-                          title="Editar"
-                        >
-                          <Pencil className="h-4 w-4 text-[#2563EB]" />
-                        </button>
-                        {!demoCompartida && <CambiarContrasenaEmpleado empleado={emp} />}
-                        <div onClick={(e) => e.stopPropagation()}>
-                          <EstadoEmpleadoDialog
-                            item={emp}
-                            limit={limit}
-                            page={page}
-                            mutate={mutate}
-                            onEmployeeChanged={onEmployeeChanged}
-                          />
-                        </div>
-                      </div>
+                    <TableCell className={CELDA_ACCIONES} onClick={(e) => e.stopPropagation()}>
+                      <AccionesFila
+                        acciones={[
+                          { accion: "editar", onClick: () => (editarEmpleado ?? abrirFormulario)(emp) },
+                          { accion: "contrasena", oculto: demoCompartida, onClick: () => { setEmpContrasena(emp); setContrasenaAbierta(true); } },
+                          emp.estado === "Activo"
+                            ? { accion: "baja", onClick: () => { setEmpEstado(emp); setEstadoAbierto(true); } }
+                            : { accion: "reactivar", onClick: () => { setEmpEstado(emp); setEstadoAbierto(true); } },
+                        ]}
+                      />
                     </TableCell>
                   </TableRow>
                 );
@@ -771,6 +670,23 @@ export default function EmpleadosTable({
           </TableBody>
         </Table>
       </div>
+      )}
+
+      {empContrasena && !demoCompartida ? (
+        <CambiarContrasenaEmpleado key={`c-${empContrasena.id_empleado}`} empleado={empContrasena} open={contrasenaAbierta} onOpenChange={setContrasenaAbierta} />
+      ) : null}
+      {empEstado ? (
+        <EstadoEmpleadoDialog
+          key={`e-${empEstado.id_empleado}`}
+          item={empEstado}
+          limit={limit}
+          page={page}
+          mutate={mutate}
+          onEmployeeChanged={onEmployeeChanged}
+          open={estadoAbierto}
+          onOpenChange={setEstadoAbierto}
+        />
+      ) : null}
     </div>
   );
 }

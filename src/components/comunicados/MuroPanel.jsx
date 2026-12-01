@@ -7,6 +7,9 @@
 // RH ve además el avance de lectura («30 de 42 confirmaron») con «Ver seguimiento» y el menú ⋯ con Fijar / Desfijar y
 // Archivar. Con «comunicados: ver» solo se consulta (sin publicar, «Me gusta», comentar, fijar ni archivar).
 // Backend: GET /muro, POST /muro/:id/me-gusta, GET|POST /muro/:id/comentarios, POST /:id/fijar, POST /:id/archivar.
+// (01/12/2026, homologación; docs/homologacion.md) Encabezado estándar (EncabezadoPagina con el selector de empresa a la
+// derecha), letra de 13 px en la caja, el seguimiento y el menú ⋯ (botón de 32 px, como MenuAcciones), y el error de
+// «Me gusta» en AvisoFicha. El muro (portada, columna de ~680 px y la tarjeta compartida con Mi espacio) no cambia.
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Archive, ImagePlus, MoreHorizontal, Pin, PinOff } from "lucide-react";
@@ -17,11 +20,13 @@ import { Ventana } from "@/components/avisos/Ventana";
 import AvisoEncuestas from "@/components/clima/AvisoEncuestas";
 import { RUTA_PANEL as RUTA_MIS_ENCUESTAS } from "@/lib/clima/pendientes.mjs";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { EncabezadoPagina } from "@/components/formulario";
+import { AvisoFicha } from "@/components/ficha/estandar/Ficha";
+import { BOTON_ICONO, TONO_ICONO } from "@/components/tabla/estandar/Acciones";
 import { API, LIMITES, RUTA_NUEVO, avanceSeguimiento, errorDe, fuenteMuro, rutaSeguimiento } from "@/lib/comunicados/comunicados.mjs";
 import { ListaMuro, Portada } from "./Muro";
 import TarjetaMuro, { useHilos } from "./TarjetaMuro";
 import EditorPortada from "./EditorPortada";
-import PestanasComunicados from "./PestanasComunicados";
 import useFeedMuro from "./useFeedMuro";
 import { AvisoError, Avatar, Mensaje, botonPrimario, botonSecundario, useEmpresa, usePuedeEditar, useZona } from "./comun";
 
@@ -31,7 +36,7 @@ function CajaComunicar({ nombre }) {
     <section aria-label="Publicar en el muro" className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4" data-caja-comunicar>
       <Avatar nombre={nombre} grande />
       <Link href={RUTA_NUEVO} data-accion="comunicar"
-        className="flex min-h-11 min-w-0 flex-1 items-center rounded-full bg-slate-100 px-4 text-[15px] text-slate-600 hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+        className="flex h-10 min-w-0 flex-1 items-center rounded-full bg-slate-100 px-4 text-[13px] text-slate-600 hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
         <span className="truncate">¿Qué quieres comunicar{nombre ? `, ${String(nombre).split(/\s+/)[0]}` : ""}?</span>
       </Link>
     </section>
@@ -46,7 +51,7 @@ function Seguimiento({ it }) {
     <div className="grid gap-1.5 rounded-xl bg-slate-50 px-3 py-2" data-seguimiento={it.id}>
       <div className="flex flex-wrap items-center justify-between gap-x-3">
         <span className="text-[13px] font-semibold text-slate-800">{a.texto}</span>
-        <Link href={rutaSeguimiento(it.id)} className="inline-flex min-h-11 items-center text-[13px] font-semibold text-[#2563EB] hover:underline" data-ver-seguimiento>Ver seguimiento</Link>
+        <Link href={rutaSeguimiento(it.id)} className="inline-flex h-8 items-center text-[13px] font-semibold text-[#2563EB] hover:underline" data-ver-seguimiento>Ver seguimiento</Link>
       </div>
       {a.confirmacion ? (
         <div role="progressbar" aria-label="Confirmaron de leído" aria-valuemin={0} aria-valuemax={100} aria-valuenow={a.porcentaje} className="h-2 overflow-hidden rounded-full bg-slate-200">
@@ -62,15 +67,15 @@ function MenuPost({ it, fijadas, alFijar, alArchivar }) {
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger aria-label={`Opciones de la publicación${it.titulo ? ` «${it.titulo}»` : ""}`} data-menu-post={it.id}
-        className="-mr-2 -mt-1 grid size-11 shrink-0 place-items-center rounded-full text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
-        <MoreHorizontal className="size-5" aria-hidden="true" />
+        className={`-mr-1 ${BOTON_ICONO} ${TONO_ICONO.azul}`}>
+        <MoreHorizontal strokeWidth={1.9} aria-hidden="true" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-52 bg-white">
-        <DropdownMenuItem className="min-h-11 text-[15px]" disabled={lleno} onSelect={() => alFijar(it, !it.fijado)}>
+      <DropdownMenuContent align="end" className="w-56 rounded-xl bg-white p-1">
+        <DropdownMenuItem className="gap-2.5 rounded-lg px-3 py-2 text-[13px] text-slate-700" disabled={lleno} onSelect={() => alFijar(it, !it.fijado)}>
           {it.fijado ? <PinOff aria-hidden="true" /> : <Pin aria-hidden="true" />}
           {it.fijado ? "Desfijar" : lleno ? `Fijar (ya hay ${LIMITES.fijados})` : "Fijar arriba del muro"}
         </DropdownMenuItem>
-        <DropdownMenuItem className="min-h-11 text-[15px]" variant="destructive" onSelect={() => alArchivar(it)}>
+        <DropdownMenuItem className="gap-2.5 rounded-lg px-3 py-2 text-[13px]" variant="destructive" onSelect={() => alArchivar(it)}>
           <Archive aria-hidden="true" />Archivar
         </DropdownMenuItem>
       </DropdownMenuContent>
@@ -136,26 +141,22 @@ export default function MuroPanel() {
 
   const botonPortada = editar ? (
     <button type="button" onClick={() => setCambiarPortada(true)} data-cambiar-portada
-      className="absolute bottom-3 right-3 inline-flex min-h-11 items-center gap-2 rounded-xl bg-white/95 px-3 text-sm font-bold text-slate-900 shadow-md hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+      className="absolute bottom-3 right-3 inline-flex h-9 items-center gap-1.5 rounded-xl bg-white/95 px-3.5 text-[13px] font-semibold text-slate-900 shadow-md hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
       <ImagePlus className="size-4" aria-hidden="true" />{primera?.portada?.url ? "Cambiar portada" : "Agregar portada"}
     </button>
   ) : null;
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-4 p-1" data-pantalla="muro-panel">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">Muro</h1>
-        <SelectorEmpresa {...empresa} />
-      </div>
-      <PestanasComunicados />
-      <div className="mx-auto grid w-full max-w-[680px] gap-4" data-columna-muro>
+    <div className="w-full space-y-5" data-pantalla="muro-panel" data-estilo="adamia">
+      <EncabezadoPagina titulo="Muro" acciones={<SelectorEmpresa {...empresa} />} />
+      <div className="mx-auto grid w-full max-w-[680px] grid-cols-[minmax(0,1fr)] gap-4" data-columna-muro>
         {/* Como era la primera pantalla (antes el Monitor): RH o dueño que también son empleados ven sus encuestas por contestar. */}
         <AvisoEncuestas base={RUTA_MIS_ENCUESTAS} />
         {primera ? <Portada portada={primera.portada} acciones={botonPortada} /> : null}
         {editar ? <CajaComunicar nombre={yo} /> : null}
         <Mensaje mensaje={mensaje} />
         <AvisoError error={feed.error} porDefecto="No pudimos cargar el muro." reintentar={mutate} />
-        {megusta.error ? <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{megusta.error}</p> : null}
+        {megusta.error ? <div role="alert"><AvisoFicha tono="error">{megusta.error}</AvisoFicha></div> : null}
         <ListaMuro feed={feed} tarjeta={tarjeta} vacio={editar ? "Aún no hay publicaciones. Escribe la primera en «¿Qué quieres comunicar?»." : "Aún no hay publicaciones."} />
       </div>
       <Ventana abierta={cambiarPortada} onOpenChange={setCambiarPortada} titulo="Portada del muro" descripcion="La foto fija arriba del muro de todos. JPG, PNG o WebP hasta 8 MB." className="sm:max-w-lg">

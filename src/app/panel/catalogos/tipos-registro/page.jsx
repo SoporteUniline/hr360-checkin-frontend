@@ -1,10 +1,14 @@
 "use client";
 
+// Tipos de registro, ESTÁNDAR DE LISTAS ADAMIA (01/12/2026, docs/estandar-listas.md): EncabezadoPagina con «Nuevo tipo»
+// (antes «Nuevo» dentro de la tarjeta de filtros), fila de filtros sin tarjeta (buscador, Unidad de negocio y Limpiar),
+// la tabla (TiposRegistroTable) con BarraTabla arriba, los tipos anteriores plegados y la sección Motivos (sin cambios).
+
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { BookOpen, Filter, Plus } from "lucide-react";
+import { Plus, RotateCcw, Search } from "lucide-react";
 import TiposRegistroTable from "./TiposRegistroTable";
 import TipoRegistroFormDialog from "./TipoRegistroFormDialog";
 import TipoRegistroDeleteDialog from "./TipoRegistroDeleteDialog";
@@ -14,8 +18,13 @@ import { useAuth } from "@/context/AuthContext";
 import useDebounce from "@/hooks/useDebounce";
 import useUnidadesNegocio from "@/hooks/useUnidadesNegocio";
 import { Combobox } from "@/components/Combobox";
-import { CampoFiltro } from "@/components/filtros/CampoFiltro";
-import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
+import { EncabezadoPagina } from "@/components/formulario";
+import {
+  BOTON_LIMPIAR, BUSCADOR, BUSCADOR_CAMPO, BUSCADOR_ICONO, FILA_FILTROS,
+} from "@/components/tabla/estandar/estilos";
+
+// Combobox de la fila de filtros con la forma de SELECT_FILTRO (36 px, radio 12, seminegrita).
+const COMBO_FILTRO = "min-w-[250px] [&_button]:h-9 [&_button]:w-full [&_button]:rounded-xl [&_button]:border-gray-200 [&_button]:font-semibold [&_button]:text-gray-700";
 
 export default function TiposRegistro() {
   const { dataUser } = useAuth();
@@ -53,51 +62,54 @@ export default function TiposRegistro() {
   const key = `/checador/tiposPermiso?id_empresa=${empresaActiva}&empresa=${empresaConfig}&clave=${debouncedFilter}`;
 
   return (
-    <div className="space-y-6">
-      {/* Encabezado compacto Adamia */}
-      <div>
-        <EncabezadoPagina
-          icono={BookOpen}
-          titulo="Tipos de registro"
-          subtitulo="Dos campos: Qué pasó (el tipo) y Motivo (por qué). El goce y las horas se configuran en cada motivo; los días con 🔒 los fija la ley."
-        />
-      </div>
+    <div className="space-y-5" data-estilo="adamia">
+      <EncabezadoPagina
+        titulo="Tipos de registro"
+        descripcion="Dos campos: Qué pasó (el tipo) y Motivo (por qué). El goce y las horas se configuran en cada motivo; los días con 🔒 los fija la ley."
+        acciones={(
+          <Button
+            className="rounded-xl"
+            data-accion="nuevo"
+            onClick={() => {
+              setEditPerm(null);
+              setOpenForm(true);
+            }}
+          >
+            <Plus aria-hidden="true" /> Nuevo tipo
+          </Button>
+        )}
+      />
 
-      {/* Filtros homologados */}
-      <div className="rounded-xl border border-gray-100 bg-white p-3 shadow-sm">
-        <div className="grid grid-cols-1 items-end gap-2.5 md:grid-cols-[250px_1fr_auto]">
-          <CampoFiltro etiqueta="Unidad de negocio">
-            <div className="[&_button]:h-[38px] [&_button]:w-full [&_button]:rounded-md [&_button]:border-gray-200 [&_button]:text-[13px] [&_button]:font-medium">
-              <Combobox
-                options={[
-                  { value: "all", label: "Todas las unidades de negocio" },
-                  ...unidadOptions,
-                ]}
-                value={unidadActiva}
-                onChange={handleEmpresaChange}
-              />
-            </div>
-          </CampoFiltro>
-          <CampoFiltro>
-            <Input
-              className="h-[38px] rounded-md border-gray-200 bg-white text-[13px]"
-              placeholder="Buscar tipo de registro..."
-              value={filter}
-              onChange={handleFilterChange}
-            />
-          </CampoFiltro>
-          <div className="flex justify-start md:justify-end">
-            <Button
-              className="h-[38px] w-full gap-2 rounded-md bg-brand font-bold text-white shadow-[0_8px_20px_rgba(37,99,235,0.32)] hover:opacity-95 md:w-auto"
-              onClick={() => {
-                setEditPerm(null);
-                setOpenForm(true);
-              }}
-            >
-              <Plus className="h-4 w-4" /> Nuevo
-            </Button>
-          </div>
+      <div role="search" aria-label="Filtros de tipos de registro" className={FILA_FILTROS}>
+        <label className={BUSCADOR}>
+          <span className="sr-only">Buscar tipo de registro</span>
+          <Search aria-hidden="true" className={BUSCADOR_ICONO} />
+          <Input
+            type="search"
+            className={BUSCADOR_CAMPO}
+            placeholder="Buscar tipo de registro…"
+            value={filter}
+            onChange={handleFilterChange}
+          />
+        </label>
+        <div className={COMBO_FILTRO} role="group" aria-label="Unidad de negocio">
+          <Combobox
+            options={[
+              { value: "all", label: "Todas las unidades de negocio" },
+              ...unidadOptions,
+            ]}
+            value={unidadActiva}
+            onChange={handleEmpresaChange}
+          />
         </div>
+        <Button
+          variant="ghost"
+          className={BOTON_LIMPIAR}
+          disabled={!filter && unidadActiva === "all"}
+          onClick={() => { setFilter(""); handleEmpresaChange("all"); }}
+        >
+          <RotateCcw className="mr-1.5 h-4 w-4" aria-hidden="true" /> Limpiar
+        </Button>
       </div>
 
       <TiposRegistroTable

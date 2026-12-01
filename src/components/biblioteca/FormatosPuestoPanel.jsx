@@ -22,7 +22,6 @@ import {
   ArrowLeft,
   BookOpen,
   Eye,
-  FileText,
   Loader2,
   Pencil,
   Printer,
@@ -41,6 +40,13 @@ import {
   perteneceDocumentoPuesto,
   textoSeguro,
 } from "@/lib/documentos/puestos";
+import BarraTabla from "@/components/tabla/estandar/BarraTabla";
+import { Pestanas } from "@/components/tabla/estandar/Segmentado";
+import { AccionesFila, BotonTexto } from "@/components/tabla/estandar/Acciones";
+import {
+  BUSCADOR, BUSCADOR_CAMPO, BUSCADOR_ICONO, CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA, FILA_ENCABEZADO, FILA_FILTROS,
+  SECUNDARIO, SIN_DATOS, TARJETA_TABLA, TH, TH_ACCIONES, TH_NOMBRE, etiqueta,
+} from "@/components/tabla/estandar/estilos";
 import DocumentoPuestoEditor from "./DocumentoPuestoEditor";
 import { PUESTO_DOCUMENT_CSS } from "./puestoDocumentStyles";
 
@@ -75,6 +81,8 @@ function PanelEmpresa({ idEmpresa, dataUser }) {
   const [search, setSearch] = useState("");
   const [type, setType] = useState("todos");
   const [tab, setTab] = useState("base");
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
   const [guide, setGuide] = useState(false);
   const [view, setView] = useState("list");
   const [draft, setDraft] = useState(null);
@@ -374,6 +382,8 @@ function PanelEmpresa({ idEmpresa, dataUser }) {
     }
   };
   const loading = puestosLoading || templatesLoading;
+  const pagina = Math.min(page, Math.max(1, Math.ceil(filtered.length / limit)));
+  const visibles = filtered.slice((pagina - 1) * limit, pagina * limit);
   const error = puestosError || templatesError;
   const legacyManual = Object.keys(legacy).filter((key) =>
     key.startsWith("manual:")
@@ -383,27 +393,30 @@ function PanelEmpresa({ idEmpresa, dataUser }) {
       <style>{PUESTO_DOCUMENT_CSS}</style>
       {view === "list" ? (
         <>
+          {/* Lista con el estándar de listas ADAMIA (01/12/2026, docs/estandar-listas.md): título de sección de 15 px,
+              Pestanas (Plantillas ADAMIA / Mis documentos), fila de filtros, TARJETA_TABLA con BarraTabla arriba
+              (paginación aquí, sobre la lista que ya llegó) y una línea por formato con Ver y Editar (AccionesFila). */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-xl font-semibold text-slate-900">
+              <h2 className="text-[15px] font-bold text-slate-900">
                 Formatos por puesto
               </h2>
-              <p className="mt-1 text-sm text-slate-500">
+              <p className="mt-1 text-[13px] text-slate-500">
                 Perfiles, descripciones y actividades listos para adaptar a{" "}
                 {empresa.nombre}.
               </p>
             </div>
-            <Button
-              variant="outline"
+            <BotonTexto
+              accion="guia"
+              Icono={BookOpen}
               onClick={() => setGuide(!guide)}
               aria-expanded={guide}
             >
-              <BookOpen size={16} />
               Guía
-            </Button>
+            </BotonTexto>
           </div>
           {guide && (
-            <div className="space-y-2 rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
+            <div className="space-y-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-[13px] text-slate-600">
               <p>
                 <strong>Perfil:</strong> revisa formación, experiencia,
                 competencias y condiciones.
@@ -424,52 +437,35 @@ function PanelEmpresa({ idEmpresa, dataUser }) {
               </p>
             </div>
           )}
-          <div
-            className="flex gap-6 border-b border-slate-200"
-            role="group"
-            aria-label="Origen de documentos"
-          >
-            {[
-              ["base", "Plantillas ADAMIA", rows.length],
-              ["propios", "Mis documentos", rows.filter((r) => r.saved).length],
-            ].map(([id, label, count]) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={tab === id}
-                onClick={() => setTab(id)}
-                className={`border-b-2 pb-3 text-sm ${
-                  tab === id
-                    ? "border-blue-600 font-semibold text-blue-700"
-                    : "border-transparent text-slate-500"
-                }`}
-              >
-                {label}
-                <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-500">
-                  {count}
-                </span>
-              </button>
-            ))}
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="relative w-full sm:max-w-md">
-              <Search
-                size={16}
-                className="absolute left-3 top-3 text-slate-400"
-              />
+          <div className={FILA_FILTROS} data-filtros-formatos>
+            <div className="max-w-full overflow-x-auto [scrollbar-width:none]">
+            <Pestanas
+              etiqueta="Origen de documentos"
+              valor={tab}
+              onElegir={(id) => { setTab(id); setPage(1); }}
+              opciones={[
+                { id: "base", texto: "Plantillas ADAMIA", n: rows.length },
+                { id: "propios", texto: "Mis documentos", n: rows.filter((r) => r.saved).length },
+              ]}
+            />
+            </div>
+            <label className={BUSCADOR}>
+              <span className="sr-only">Buscar formato o puesto</span>
+              <Search aria-hidden="true" className={BUSCADOR_ICONO} />
               <Input
+                type="search"
                 aria-label="Buscar formato o puesto"
                 placeholder="Buscar por formato o puesto…"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="pl-9"
+                onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+                className={BUSCADOR_CAMPO}
               />
-            </div>
+            </label>
             <select
               aria-label="Tipo de formato"
-              className="h-10 max-w-full rounded-md border bg-white px-3 text-sm"
+              className="h-9 max-w-full rounded-xl border border-gray-200 bg-white px-3 text-[13px] font-semibold text-gray-700"
               value={type}
-              onChange={(e) => setType(e.target.value)}
+              onChange={(e) => { setType(e.target.value); setPage(1); }}
             >
               <option value="todos">Todos los formatos</option>
               {FORMATOS_PUESTO.map((f) => (
@@ -478,14 +474,14 @@ function PanelEmpresa({ idEmpresa, dataUser }) {
                 </option>
               ))}
             </select>
-            <span className="text-xs text-slate-500 sm:ml-auto">
+            <p className="sr-only" role="status">
               {filtered.length} documentos
-            </span>
+            </p>
           </div>
           {error ? (
             <div
               role="alert"
-              className="rounded-lg border border-red-200 p-5 text-sm"
+              className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-800"
             >
               <p>
                 No fue posible cargar los puestos o documentos de esta empresa.
@@ -502,66 +498,61 @@ function PanelEmpresa({ idEmpresa, dataUser }) {
               </Button>
             </div>
           ) : (
-            <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[760px] text-left text-sm">
-                  <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
-                    <tr>
-                      <th className="w-[34%] px-4 py-3 font-semibold">
-                        Documento
-                      </th>
-                      <th className="px-4 py-3 font-semibold">
-                        Puesto asociado
-                      </th>
-                      <th className="px-4 py-3 font-semibold">Estado</th>
-                      <th className="px-4 py-3 text-right font-semibold">
-                        Acciones
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {loading ? (
-                      <tr>
-                        <td
-                          colSpan={4}
-                          className="p-10 text-center text-slate-500"
-                        >
-                          <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                          Cargando formatos…
-                        </td>
+            <section aria-label="Formatos por puesto" className={TARJETA_TABLA} data-tabla-formatos>
+              <BarraTabla page={pagina} limit={limit} total={filtered.length} onPageChange={setPage} onLimitChange={setLimit} />
+              {loading ? (
+                <p role="status" className={SIN_DATOS}>
+                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
+                  Cargando formatos…
+                </p>
+              ) : !filtered.length ? (
+                <p className={SIN_DATOS}>
+                  {!puestos.length ? (
+                    <>
+                      No hay puestos disponibles.{" "}
+                      <Link
+                        className="text-blue-700 underline"
+                        href="/panel/catalogos/puestos"
+                      >
+                        Abrir catálogo de puestos
+                      </Link>
+                    </>
+                  ) : tab === "propios" ? (
+                    "Todavía no hay documentos guardados que coincidan. Edita una base y guarda tu versión."
+                  ) : (
+                    "No hay formatos que coincidan con la búsqueda."
+                  )}
+                </p>
+              ) : (
+                <div className={DESPLAZA_TABLA}>
+                  <table className="w-full border-collapse">
+                    <thead>
+                      <tr className={FILA_ENCABEZADO}>
+                        <th scope="col" className={TH_NOMBRE}>Documento</th>
+                        <th scope="col" className={TH}>Código</th>
+                        <th scope="col" className={TH}>Descripción</th>
+                        <th scope="col" className={TH}>Puesto asociado</th>
+                        <th scope="col" className={TH}>Estado</th>
+                        <th scope="col" className={TH_ACCIONES}><span className="sr-only">Acciones</span></th>
                       </tr>
-                    ) : (
-                      filtered.map((row) => (
-                        <tr key={row.codigo} className="hover:bg-blue-50/40">
-                          <td className="px-4 py-4">
-                            <div className="flex items-center gap-3">
-                              <span className="rounded-md bg-blue-50 p-2 text-blue-600">
-                                <FileText size={18} />
-                              </span>
-                              <div>
-                                <p className="font-semibold text-slate-900">
-                                  {tab === "propios"
-                                    ? row.saved.nombre
-                                    : row.formato.nombre}
-                                </p>
-                                <p className="mt-1 text-xs text-slate-500">
-                                  {row.formato.codigo} ·{" "}
-                                  {row.formato.descripcion}
-                                </p>
-                              </div>
-                            </div>
+                    </thead>
+                    <tbody>
+                      {visibles.map((row) => (
+                        <tr key={row.codigo} className={FILA} data-formato-puesto={row.codigo}>
+                          <td className={CELDA_NOMBRE}>
+                            {tab === "propios"
+                              ? row.saved.nombre
+                              : row.formato.nombre}
                           </td>
-                          <td className="px-4 py-4 text-slate-700">
-                            {nombrePuesto(row.puesto)}
+                          <td className={SECUNDARIO}>{row.formato.codigo}</td>
+                          <td>
+                            <span className="block max-w-[320px] truncate" title={row.formato.descripcion}>
+                              {row.formato.descripcion}
+                            </span>
                           </td>
-                          <td className="px-4 py-4">
-                            <span
-                              className={`whitespace-nowrap rounded px-2 py-1 text-xs ${
-                                row.saved
-                                  ? "bg-emerald-50 text-emerald-700"
-                                  : "bg-blue-50 text-blue-700"
-                              }`}
-                            >
+                          <td>{nombrePuesto(row.puesto)}</td>
+                          <td>
+                            <span className={etiqueta(row.saved ? "exito" : row.legacy ? "aviso" : "info")}>
                               {row.saved
                                 ? "Adaptado"
                                 : row.legacy
@@ -569,64 +560,28 @@ function PanelEmpresa({ idEmpresa, dataUser }) {
                                 : "Base ADAMIA"}
                             </span>
                           </td>
-                          <td className="px-4 py-4">
-                            <div className="flex justify-end gap-1">
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                disabled={Boolean(opening)}
-                                onClick={() => openDocument(row, "view")}
-                              >
-                                <Eye size={14} />
-                                Ver
-                              </Button>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                disabled={Boolean(opening)}
-                                className="text-blue-700"
-                                onClick={() => openDocument(row, "edit")}
-                              >
-                                {opening === row.codigo ? (
-                                  <Loader2 size={14} className="animate-spin" />
-                                ) : (
-                                  <Pencil size={14} />
-                                )}
-                                Editar
-                              </Button>
-                            </div>
+                          <td className={CELDA_ACCIONES}>
+                            <AccionesFila
+                              acciones={[
+                                { accion: "ver", disabled: Boolean(opening), onClick: () => openDocument(row, "view") },
+                                {
+                                  accion: "editar",
+                                  etiqueta: opening === row.codigo ? "Abriendo…" : "Editar",
+                                  Icono: opening === row.codigo ? Loader2 : undefined,
+                                  className: opening === row.codigo ? "[&_svg]:animate-spin" : "",
+                                  disabled: Boolean(opening),
+                                  onClick: () => openDocument(row, "edit"),
+                                },
+                              ]}
+                            />
                           </td>
                         </tr>
-                      ))
-                    )}
-                    {!loading && !filtered.length && (
-                      <tr>
-                        <td
-                          colSpan={4}
-                          className="p-10 text-center text-slate-500"
-                        >
-                          {!puestos.length ? (
-                            <>
-                              No hay puestos disponibles.{" "}
-                              <Link
-                                className="text-blue-700 underline"
-                                href="/panel/catalogos/puestos"
-                              >
-                                Abrir catálogo de puestos
-                              </Link>
-                            </>
-                          ) : tab === "propios" ? (
-                            "Todavía no hay documentos guardados que coincidan. Edita una base y guarda tu versión."
-                          ) : (
-                            "No hay formatos que coincidan con la búsqueda."
-                          )}
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
           )}
           {legacyManual.length > 0 && (
             <details className="rounded-lg border border-slate-200 p-4 text-sm">

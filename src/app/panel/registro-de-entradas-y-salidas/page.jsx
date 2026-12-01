@@ -3,22 +3,17 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-import StatCard from "@/components/StatCard";
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 import timezone from "dayjs/plugin/timezone";
 import EntradasSalidasDataContainer from "./EntradasSalidasDataContainer";
 import AccesosRapidos from "@/components/AccesosRapidos";
 import ClockNavigation from '@/components/Clock/ClockNavigation';
+import { CalendarDays, ClockArrowUp, Layers, RotateCcw, Search } from "lucide-react";
+import ResumenFranja from "@/components/tabla/estandar/ResumenFranja";
 import {
-  CalendarCheck2,
-  ClipboardList,
-  ClockArrowUp,
-  Hourglass,
-  Layers,
-  RotateCcw,
-  Users,
-} from "lucide-react";
+  BOTON_FILTRO, BOTON_LIMPIAR, BUSCADOR, BUSCADOR_CAMPO, BUSCADOR_ICONO, FILA_FILTROS, SELECT_FILTRO,
+} from "@/components/tabla/estandar/estilos";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -28,11 +23,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  FiltrosGrid,
-  CampoFiltro,
-  SelectorBoton,
-} from "@/components/filtros/CampoFiltro";
 import RangoFechasModal, {
   etiquetaDeRango,
 } from "@/components/filtros/RangoFechasModal";
@@ -190,107 +180,74 @@ export default function RegistroEntradasSalidas() {
         />
       </div>
 
-      <div
-        className={`grid grid-cols-1 sm:grid-cols-2 gap-4 ${
-          mostrarPendientes ? "lg:grid-cols-4" : "lg:grid-cols-3"
-        }`}
-      >
-        <StatCard
-          title={mostrarPendientes ? "Registros hoy" : "Registros"}
-          value={data?.totalHoy || 0}
-          icon={ClipboardList}
-          accent="blue"
-        />
-        <StatCard
-          title="Empleados únicos"
-          value={data?.empleados || 0}
-          icon={Users}
-          accent="emerald"
-        />
-        <StatCard
-          title="Jornadas completas"
-          value={data?.jornadas_completas || 0}
-          icon={CalendarCheck2}
-          accent="amber"
-        />
-        {mostrarPendientes && (
-          <StatCard
-            title="Pendientes"
-            value={data?.pendientes || 0}
-            icon={Hourglass}
-            accent="red"
+      {/* (01/12/2026) Homologado (docs/homologacion.md): ResumenFranja en lugar de las tarjetas de números y una sola
+          fila de filtros sin tarjeta (buscador, fechas, agrupar, limpiar | columnas). */}
+      <ResumenFranja
+        cifra={data?.totalHoy || 0}
+        etiqueta={mostrarPendientes ? <>Registros<br />hoy</> : <>Registros<br />del periodo</>}
+        segmentos={[
+          { id: "empleados", label: "Empleados únicos", n: data?.empleados || 0, color: "#2563eb", enBarra: false },
+          { id: "jornadas", label: "Jornadas completas", n: data?.jornadas_completas || 0, color: "#22c55e" },
+          ...(mostrarPendientes
+            ? [{ id: "pendientes", label: "Pendientes", n: data?.pendientes || 0, color: "#f59e0b" }]
+            : []),
+        ]}
+      />
+
+      <div className={FILA_FILTROS}>
+        <div className={BUSCADOR}>
+          <Search className={BUSCADOR_ICONO} />
+          <Input
+            type="text"
+            aria-label="Empleado"
+            placeholder="Buscar empleado..."
+            value={filtroNombre}
+            onChange={(e) => {
+              setFiltroNombre(e.target.value);
+              setPage(1);
+            }}
+            className={BUSCADOR_CAMPO}
+          />
+        </div>
+
+        <Button variant="outline" onClick={() => setRangoOpen(true)} className={BOTON_FILTRO} aria-label={`Rango de fechas: ${rangoEtiqueta}`}>
+          <CalendarDays className="mr-2 h-4 w-4" />
+          {rangoEtiqueta}
+        </Button>
+
+        <Select
+          value={agrupar || "none"}
+          onValueChange={(v) => {
+            setAgrupar(v === "none" ? null : v);
+          }}
+        >
+          <SelectTrigger className={SELECT_FILTRO} aria-label="Agrupar por">
+            <Layers className="h-4 w-4 shrink-0 text-gray-500" />
+            <SelectValue placeholder="Agrupar" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="none">Sin agrupar</SelectItem>
+            <SelectItem value="unidad">Unidad de negocio</SelectItem>
+            <SelectItem value="departamento">Departamento</SelectItem>
+            <SelectItem value="estado">Estado</SelectItem>
+          </SelectContent>
+        </Select>
+
+        <Button onClick={handleResetFilters} variant="ghost" className={BOTON_LIMPIAR}>
+          <RotateCcw className="h-4 w-4 mr-2" />
+          Limpiar
+        </Button>
+
+        <div className="flex-1" />
+
+        {Array.isArray(visibleColumns) && (
+          <ColumnasSelector
+            columnas={COLUMNAS_ENTRADAS}
+            visibles={visibleColumns}
+            onChange={setVisibleColumns}
+            storageKey={LS_COLUMNAS_ENTRADAS}
           />
         )}
-      </div>
-
-
-      <div className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
-        <FiltrosGrid columnas={5}>
-          <CampoFiltro etiqueta="Empleado">
-            <Input
-              type="text"
-              placeholder="Buscar empleado..."
-              value={filtroNombre}
-              onChange={(e) => {
-                setFiltroNombre(e.target.value);
-                setPage(1);
-              }}
-              className="h-[38px] rounded-md border-gray-200 text-[13px]"
-            />
-          </CampoFiltro>
-
-          <CampoFiltro etiqueta="Rango de fechas">
-            <SelectorBoton
-              valor={rangoEtiqueta}
-              activo
-              onClick={() => setRangoOpen(true)}
-            />
-          </CampoFiltro>
-
-          <CampoFiltro etiqueta="Agrupar por">
-            <Select
-              value={agrupar || "none"}
-              onValueChange={(v) => {
-                setAgrupar(v === "none" ? null : v);
-              }}
-            >
-              <SelectTrigger className="h-[38px] w-full whitespace-nowrap rounded-md border-gray-200 text-[13px] font-medium text-gray-700 [&>span]:flex [&>span]:items-center [&>span]:gap-1.5">
-                <Layers className="h-4 w-4 shrink-0 text-gray-500" />
-                <SelectValue placeholder="Agrupar" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">Sin agrupar</SelectItem>
-                <SelectItem value="unidad">Unidad de negocio</SelectItem>
-                <SelectItem value="departamento">Departamento</SelectItem>
-                <SelectItem value="estado">Estado</SelectItem>
-              </SelectContent>
-            </Select>
-          </CampoFiltro>
-
-          <CampoFiltro etiqueta="Columnas">
-            <div className="[&_button]:h-[38px] [&_button]:w-full [&_button]:rounded-md [&_button]:border-gray-200 [&_button]:text-[13px]">
-              {Array.isArray(visibleColumns) && (
-                <ColumnasSelector
-                  columnas={COLUMNAS_ENTRADAS}
-                  visibles={visibleColumns}
-                  onChange={setVisibleColumns}
-                  storageKey={LS_COLUMNAS_ENTRADAS}
-                />
-              )}
-            </div>
-          </CampoFiltro>
-
-          <CampoFiltro>
-            <Button
-              onClick={handleResetFilters}
-              variant="ghost"
-              className="h-[38px] w-full rounded-md font-semibold text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-            >
-              <RotateCcw className="h-4 w-4 mr-2" />
-              Limpiar
-            </Button>
-          </CampoFiltro>
-        </FiltrosGrid>
       </div>
 
       <VistasGuardadas
