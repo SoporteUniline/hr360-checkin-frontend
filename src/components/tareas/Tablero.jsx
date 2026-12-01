@@ -6,7 +6,13 @@ import { useMemo, useState } from "react";
 import { Camera, MessageSquare, Plus, Search } from "lucide-react";
 import { COLUMNAS, avancePasos, motivoNoMover } from "@/lib/tareas/reglas.mjs";
 import { useTareas } from "./store";
-import { Avatar, Barra, ChipPrioridad, botonPrimario, campo, campoBase, fechaRelativa } from "./comun";
+import { Avatar, Barra, ChipPrioridad, fechaRelativa } from "./comun";
+import { Input } from "@/components/ui/input";
+import { BOTON_TEXTO, VARIANTE_TEXTO } from "@/components/tabla/estandar/Acciones";
+import { BUSCADOR, BUSCADOR_CAMPO, BUSCADOR_ICONO, FILA_FILTROS } from "@/components/tabla/estandar/estilos";
+
+// Select nativo con la forma de SELECT_FILTRO (36 px, 13 px, rounded-xl).
+const SELECT_NATIVO = "h-9 min-w-[170px] rounded-xl border border-gray-200 bg-white px-3 text-[13px] font-semibold text-gray-700";
 
 function Tarjeta({ t, alAbrir }) {
   const { persona, proyecto, hoy } = useTareas();
@@ -99,33 +105,34 @@ export default function Tablero({ alAbrir, alNueva, proyectoFijo = null, sinEqui
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="relative min-w-[220px] max-w-xs flex-1">
+      {/* Fila de filtros del estándar de listas (01/12/2026, docs/estandar-listas.md): sin tarjeta, controles de 36 px. */}
+      <div role="search" aria-label="Filtros de tareas" className={FILA_FILTROS} data-filtros-tareas>
+        <label className={BUSCADOR}>
           <span className="sr-only">Buscar tarea o persona</span>
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
-          <input className={`${campo} pl-9`} placeholder="Buscar tarea o persona…" value={texto} onChange={(e) => setTexto(e.target.value)} />
+          <Search aria-hidden="true" className={BUSCADOR_ICONO} />
+          <Input type="search" className={BUSCADOR_CAMPO} placeholder="Buscar tarea o persona…" value={texto} onChange={(e) => setTexto(e.target.value)} />
         </label>
         {!proyectoFijo ? (
-          <select aria-label="Proyecto" className={campoBase} value={filtroProyecto} onChange={(e) => setFiltroProyecto(e.target.value)}>
+          <select aria-label="Proyecto" className={SELECT_NATIVO} value={filtroProyecto} onChange={(e) => setFiltroProyecto(e.target.value)}>
             <option value="todos">Todos los proyectos</option>
             <option value="sueltas">Solo tareas sueltas</option>
             {proyectos.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
           </select>
         ) : null}
-        <select aria-label="Persona" className={campoBase} value={filtroPersona} onChange={(e) => setFiltroPersona(e.target.value)}>
+        <select aria-label="Persona" className={SELECT_NATIVO} value={filtroPersona} onChange={(e) => setFiltroPersona(e.target.value)}>
           <option value="todos">Todo el equipo</option>
           {personas.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
         </select>
         <button type="button" aria-pressed={soloVencidas} onClick={() => setSoloVencidas((v) => !v)}
-          className={`min-h-10 rounded-lg border px-3 text-sm font-semibold ${soloVencidas ? "border-red-600 bg-red-600 text-white" : "border-red-200 bg-red-50 text-red-700"}`}>Vencidas · {vencidas}</button>
-        {alNueva ? <button type="button" className={`${botonPrimario} ml-auto`} onClick={alNueva}><Plus className="size-4" /> Nueva tarea</button> : null}
+          className={`h-9 rounded-xl border px-3 text-[13px] font-semibold ${soloVencidas ? "border-red-600 bg-red-600 text-white" : "border-red-200 bg-red-50 text-red-700"}`}>Vencidas · {vencidas}</button>
+        {alNueva ? <button type="button" className={`${BOTON_TEXTO} ${VARIANTE_TEXTO.primario} ml-auto`} onClick={alNueva}><Plus aria-hidden="true" /> Nueva tarea</button> : null}
       </div>
       {!tareas.length && !proyectoFijo ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-600">
+        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-[13px] text-slate-600">
           Aún no hay tareas. Crea la primera con «Nueva tarea»: elige a quién, para cuándo y sus pasos. A la persona le llega en su app.
         </div>
       ) : null}
-      {aviso ? <p role="status" className="rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-900">{aviso}</p> : null}
+      {aviso ? <p role="status" className="rounded-lg bg-blue-50 px-3 py-2 text-[13px] text-blue-900">{aviso}</p> : null}
 
       <div className="flex flex-wrap items-start gap-4">
         <div className="grid min-w-0 flex-[999_1_720px] grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">

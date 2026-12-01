@@ -9,7 +9,6 @@ import {
   Field,
   Input,
   Textarea,
-  Button,
   Badge,
   Progress,
   Empty,
@@ -18,7 +17,14 @@ import {
   Confirm,
   Person,
   QueryState,
+  PILA,
+  OPCION,
+  RENGLON,
+  ENLACE,
+  EDITOR,
+  LATERAL,
 } from "./ui";
+import { BarraAccionesFormulario } from "@/components/formulario";
 import {
   PERSPECTIVES,
   progress,
@@ -75,7 +81,7 @@ export function AnswerControl({
 }) {
   if (q.type === "scale")
     return (
-      <div className="ev-scale" role="group" aria-label={q.text}>
+      <div className="grid grid-cols-5 gap-1.5 sm:gap-2" role="group" aria-label={q.text}>
         {scale.map((s) => (
           <button
             type="button"
@@ -85,9 +91,10 @@ export function AnswerControl({
             title={s.description}
             disabled={disabled}
             onClick={() => onChange(s.value)}
+            className="flex min-h-[60px] flex-col items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white px-1 py-2 text-slate-700 transition-colors hover:border-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb] disabled:cursor-default disabled:opacity-60 aria-pressed:border-[#2563eb] aria-pressed:bg-blue-50 aria-pressed:text-[#2563eb] aria-pressed:shadow-[inset_0_0_0_1px_#2563eb]"
           >
-            <b>{s.value}</b>
-            <span>{s.label}</span>
+            <b className="text-[15px] font-bold tabular-nums">{s.value}</b>
+            <span className="text-center text-[12px] leading-tight text-slate-500">{s.label}</span>
           </button>
         ))}
       </div>
@@ -126,7 +133,7 @@ export function AnswerControl({
   return (
     <div role="radiogroup" aria-label={q.text}>
       {options.map((o) => (
-        <label className="ev-option" key={String(o.id)}>
+        <label className={OPCION} key={String(o.id)}>
           <input
             type="radio"
             name={q.id}
@@ -251,17 +258,19 @@ function ResponseEditor({ id, assignment }) {
           <Badge tone="blue">{PERSPECTIVES[assignment.perspective]}</Badge>
         }
       />
-      <div className="ev-editor-grid">
-        <div className="ev-stack">
+      {/* (01/12/2026, homologación) Estándar de editar: secciones planas a la izquierda, guía a la derecha y la barra
+          de Anterior / Guardar borrador / Siguiente o Enviar pegada abajo (BarraAccionesFormulario). */}
+      <div className={EDITOR}>
+        <div className={PILA}>
           <Panel>
-            <div className="ev-pad ev-stack">
+            <div className={PILA}>
               <Person person={person} />
-              <div className="ev-category-row">
-                <small>
+              <div className={`${RENGLON} flex-wrap py-0 text-slate-500`}>
+                <span>
                   {dateText(campaign.periodStart)} —{" "}
                   {dateText(campaign.periodEnd)}
-                </small>
-                <small>Fecha límite: {dateText(campaign.dueOn)}</small>
+                </span>
+                <span>Fecha límite: {dateText(campaign.dueOn)}</span>
               </div>
               <Progress
                 value={(count.answered / count.total) * 100}
@@ -287,12 +296,12 @@ function ResponseEditor({ id, assignment }) {
             description="Selecciona la respuesta que mejor describa el desempeño observado."
             actions={<Badge>{category.weight}%</Badge>}
           >
-            <div className="ev-pad">
+            <div className="flex flex-col">
               {category.questions.map((q, i) => (
-                <div className="ev-question" key={q.id}>
-                  <div className="ev-question-title">
+                <div className="border-b border-slate-100 py-4 first:pt-1" key={q.id}>
+                  <div className="mb-3 text-[13px] font-semibold leading-relaxed text-slate-800">
                     {i + 1}. {q.text}
-                    {q.required && <span className="ev-text-red"> *</span>}
+                    {q.required && <span className="text-red-600"> *</span>}
                   </div>
                   <AnswerControl
                     question={q}
@@ -307,7 +316,7 @@ function ResponseEditor({ id, assignment }) {
                   {!q.required && (
                     <button
                       type="button"
-                      className="ev-link mt-2 text-xs"
+                      className={`${ENLACE} mt-2 text-[13px]`}
                       disabled={locked || busy}
                       onClick={() => {
                         const next = { ...answers };
@@ -321,25 +330,27 @@ function ResponseEditor({ id, assignment }) {
                   )}
                 </div>
               ))}
-              <Field label="Comentarios de esta categoría (opcional)">
-                <Textarea
-                  label="Comentarios de categoría"
-                  value={categoryComments[category.id] || ""}
-                  disabled={locked || busy}
-                  onChange={(e) => {
-                    setCategoryComments({
-                      ...categoryComments,
-                      [category.id]: e.target.value,
-                    });
-                    setDirty(true);
-                  }}
-                />
-              </Field>
+              <div className="pt-4">
+                <Field label="Comentarios de esta categoría (opcional)">
+                  <Textarea
+                    label="Comentarios de categoría"
+                    value={categoryComments[category.id] || ""}
+                    disabled={locked || busy}
+                    onChange={(e) => {
+                      setCategoryComments({
+                        ...categoryComments,
+                        [category.id]: e.target.value,
+                      });
+                      setDirty(true);
+                    }}
+                  />
+                </Field>
+              </div>
             </div>
           </Panel>
           {section === template.categories.length - 1 && (
             <Panel title="Comentarios finales">
-              <div className="ev-pad ev-stack">
+              <div className={PILA}>
                 <Field
                   label="Fortalezas y oportunidades de mejora"
                   hint="RH podrá compartir este comentario según los permisos de la campaña."
@@ -371,47 +382,8 @@ function ResponseEditor({ id, assignment }) {
               </div>
             </Panel>
           )}
-          <div className="ev-footer">
-            <Button
-              variant="outline"
-              disabled={section === 0}
-              onClick={() => setSection(section - 1)}
-            >
-              Anterior
-            </Button>
-            <div className="ev-actions">
-              {!locked && (
-                <Button
-                  disabled={busy}
-                  variant="outline"
-                  onClick={() => save(false)}
-                >
-                  Guardar borrador
-                </Button>
-              )}
-              {section < template.categories.length - 1 ? (
-                <Button onClick={() => setSection(section + 1)}>
-                  Siguiente sección
-                </Button>
-              ) : (
-                !locked && (
-                  <Button
-                    disabled={busy || flags.canSubmit === false}
-                    className="bg-blue-600 hover:bg-blue-700"
-                    onClick={() => {
-                      const issues = validateAnswers(template, answers, true);
-                      setErrors(issues);
-                      if (!issues.length) setConfirm(true);
-                    }}
-                  >
-                    Enviar evaluación
-                  </Button>
-                )
-              )}
-            </div>
-          </div>
         </div>
-        <aside className="ev-stack ev-sticky">
+        <aside className={LATERAL}>
           <EvidenciaEvaluacion assignment={assignment} />
           <BorradorIa
             assignment={assignment}
@@ -424,7 +396,7 @@ function ResponseEditor({ id, assignment }) {
             }}
           />
           <Panel title="Secciones">
-            <div className="ev-pad ev-stack">
+            <div className="flex flex-col">
               {template.categories.map((c, i) => {
                 const amount = questions({
                   ...template,
@@ -436,8 +408,8 @@ function ResponseEditor({ id, assignment }) {
                   <button
                     type="button"
                     key={c.id}
-                    className={`ev-category-row ${
-                      section === i ? "ev-link" : ""
+                    className={`${RENGLON} rounded-lg px-2 text-left hover:bg-slate-50 ${
+                      section === i ? "bg-blue-50 font-semibold text-[#2563eb]" : "text-slate-700"
                     }`}
                     onClick={() => setSection(i)}
                     aria-current={section === i ? "step" : undefined}
@@ -445,7 +417,7 @@ function ResponseEditor({ id, assignment }) {
                     <span>
                       {i + 1}. {c.name}
                     </span>
-                    <small>
+                    <small className="text-[13px] tabular-nums text-slate-500">
                       {amount}/{c.questions.length}
                     </small>
                   </button>
@@ -454,32 +426,63 @@ function ResponseEditor({ id, assignment }) {
             </div>
           </Panel>
           <Panel title="Guía de calificación">
-            <div className="ev-pad ev-stack">
+            <div className="flex flex-col gap-2.5 text-[13px]">
               {template.scale.map((s) => (
                 <div key={s.value}>
-                  <strong>
+                  <strong className="font-semibold text-slate-800">
                     {s.value} · {s.label}
                   </strong>
-                  <p>{s.description}</p>
+                  <p className="m-0 text-slate-500">{s.description}</p>
                 </div>
               ))}
             </div>
           </Panel>
-          <Notice tone={dirty ? "amber" : "blue"}>
-            {dirty
-              ? "Tienes cambios sin guardar. Guarda el borrador antes de salir."
-              : sent
-              ? "Evaluación enviada."
-              : "Puedes guardar un borrador y continuar después."}
-          </Notice>
           {["peer", "ascending"].includes(assignment.perspective) && (
-            <small>
+            <small className="text-[13px] text-slate-500">
               Los resultados de esta perspectiva se muestran conforme a la regla
               de confidencialidad de la campaña.
             </small>
           )}
         </aside>
       </div>
+      <BarraAccionesFormulario
+        className="-mx-4 lg:-mx-8 print:hidden"
+        aviso={
+          <span className={dirty ? "font-medium text-amber-700" : undefined}>
+            {dirty
+              ? "Tienes cambios sin guardar. Guarda el borrador antes de salir."
+              : sent
+              ? "Evaluación enviada."
+              : "Puedes guardar un borrador y continuar después."}
+          </span>
+        }
+        atras={{
+          texto: "Anterior",
+          deshabilitado: section === 0,
+          onClick: () => setSection(section - 1),
+        }}
+        cancelar={
+          !locked
+            ? { texto: "Guardar borrador", clave: "borrador", deshabilitado: busy, onClick: () => save(false) }
+            : null
+        }
+        principal={
+          section < template.categories.length - 1
+            ? { texto: "Siguiente sección", clave: "siguiente", flecha: true, onClick: () => setSection(section + 1) }
+            : !locked
+            ? {
+                texto: "Enviar evaluación",
+                clave: "enviar",
+                deshabilitado: busy || flags.canSubmit === false,
+                onClick: () => {
+                  const issues = validateAnswers(template, answers, true);
+                  setErrors(issues);
+                  if (!issues.length) setConfirm(true);
+                },
+              }
+            : null
+        }
+      />
       <Confirm
         open={confirm}
         onOpenChange={setConfirm}

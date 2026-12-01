@@ -9,10 +9,12 @@
 //   /panel/clima/nom035/expediente  Expediente para inspección por centro de trabajo (26/11/2026)
 //   /panel/clima/nom035/buzon       Buzón confidencial de quejas y denuncias (26/11/2026)
 //   /panel/clima/analitica       Cortes, mapa de calor e impulsores del compromiso (26/11/2026)
+// Homologación 01/12/2026 (docs/homologacion.md): página blanca de orilla a orilla con secciones planas (como la ficha),
+// EncabezadoPagina del estándar y las secciones como pestañas subrayadas (PestanasFicha), que siguen siendo enlaces.
 import Link from "next/link";
 import useSWR from "swr";
 import { HeartHandshake } from "lucide-react";
-import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
+import { EncabezadoPagina } from "@/components/formulario";
 import { SelectorEmpresa, useEmpresaNomina } from "@/components/nomina/comun";
 import { Cargando, Vacio, errorDe, get, ruta } from "./ui";
 import Tablero from "./Tablero";
@@ -103,20 +105,24 @@ export default function ModuloClima({ segmentos = [] }) {
   const empresa = useEmpresaNomina();
   const pestana = PESTANAS.find((p) => p.clave === v.pestana);
   return (
-    <div className="mx-auto w-full max-w-[1280px] space-y-4 p-1">
+    <div
+      className="-m-5 flex min-h-[calc(100dvh-4rem)] min-w-0 flex-col gap-5 bg-white px-4 pb-8 pt-5 text-[13px] lg:px-10 lg:pt-7"
+      data-vista="clima"
+      data-estilo="estandar"
+    >
       <EncabezadoPagina
         icono={HeartHandshake}
         titulo="Clima y NOM-035"
-        subtitulo={pestana.subtitulo}
+        descripcion={pestana.subtitulo}
         acciones={<SelectorEmpresa {...empresa} />}
       />
-      <nav aria-label="Secciones de clima" className="-mt-1 flex gap-1 overflow-x-auto border-b border-slate-200">
+      <nav aria-label="Secciones de clima" className="flex gap-1 overflow-x-auto border-b border-slate-200 [scrollbar-width:none]">
         {PESTANAS.map((p) => (
           <Link
             key={p.clave}
             href={p.href}
             aria-current={p.clave === v.pestana ? "page" : undefined}
-            className={`whitespace-nowrap border-b-2 px-3 py-2 text-[13.5px] font-semibold transition-colors ${
+            className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-[14px] font-semibold transition-colors ${
               p.clave === v.pestana ? "border-brand text-brand" : "border-transparent text-slate-500 hover:text-slate-800"
             }`}
           >

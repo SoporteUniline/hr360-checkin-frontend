@@ -75,7 +75,7 @@ const quieto = async (page) => {
   await page.waitForTimeout(450); // la espera de 300 ms de los filtros
   await page.waitForFunction(() => !document.querySelector("[data-cargando]"), null, { timeout: 15000 });
 };
-const personas = (page) => page.locator("[data-persona]").evaluateAll((l) => l.map((x) => x.querySelector("a, .font-bold")?.textContent.trim()));
+const personas = (page) => page.locator("[data-persona]").evaluateAll((l) => l.map((x) => (x.querySelector("a, .font-bold") ?? x.querySelector("td"))?.textContent.trim()));
 const horasLey = () => pedidos.filter((x) => x.ruta.endsWith("/horas-ley"));
 async function bajar(page, clic) {
   const [d] = await Promise.all([page.waitForEvent("download", { timeout: 30000 }), clic()]);
@@ -117,18 +117,20 @@ try {
 
   // Resumen por persona: columnas, números, alertas y TOTAL.
   const resumen = page.locator("[data-tabla-resumen]");
-  assert.deepEqual((await resumen.locator("thead th").allInnerTexts()).map((t) => t.trim()).slice(0, 9),
-    ["Persona", "Trabajadas", "Programadas", "Diferencia", "Extra doble", "Extra triple", "Por autorizar", "Comida de más", "Alertas de ley"]);
+  assert.deepEqual((await resumen.locator("thead th").allInnerTexts()).map((t) => t.trim()).slice(0, 10),
+    ["Persona", "Trabajadas", "Programadas", "Diferencia", "Extra doble", "Extra triple", "Por autorizar", "Comida de más", "Alertas de ley", "Puesto · Área"]);
   assert.deepEqual(await personas(page), ["Persona Uno Demo", "Persona Dos Demo", "Persona Tres Demo"]);
   const fila = (id) => page.locator(`tr[data-persona="${id}"]`);
-  assert.match(await fila(200).innerText(), /Persona Uno Demo\s*Almacenista · Producción\s*53 h\s*48 h\s*\+5 h\s*9 h\s*2 h\s*0\s*10 min\s*Su horario \(48 h\) pasa el límite legal \(46 h\)/);
+  assert.match(await fila(200).innerText(), /Persona Uno Demo\s*53 h\s*48 h\s*\+5 h\s*9 h\s*2 h\s*0\s*10 min\s*Su horario \(48 h\) pasa el límite legal \(46 h\)[\s\S]*Almacenista · Producción/);
   assert.equal(await color(fila(200).locator("[data-diferencia]")), "rgb(146, 64, 14)", "diferencia positiva en ámbar");
-  assert.match(await fila(201).innerText(), /Persona Dos Demo\s*Vendedora · Ventas\s*41 h\s*40 h\s*\+1 h\s*0\s*0\s*1 h\s*10 min\s*Sin alertas/);
+  assert.match(await fila(201).innerText(), /Persona Dos Demo\s*41 h\s*40 h\s*\+1 h\s*0\s*0\s*1 h\s*10 min\s*Sin alertas\s*Vendedora · Ventas/);
   assert.match(await fila(202).innerText(), /Persona Tres Demo[\s\S]*16 h\s*16 h\s*0\s*0\s*0\s*0\s*0\s*Sin alertas/);
   assert.match(await page.locator("tr[data-total]").innerText(), /Total\s*110 h\s*104 h\s*\+6 h\s*9 h\s*2 h\s*1 h\s*20 min/);
   const alineado = await resumen.locator("tbody tr[data-persona] td:nth-child(2)").first().evaluate((td) => [getComputedStyle(td).textAlign, getComputedStyle(td).fontVariantNumeric]);
   assert.deepEqual(alineado, ["right", "tabular-nums"]);
-  assert.equal(await resumen.evaluate((t) => getComputedStyle(t).fontSize), "15px");
+  // (01/12/2026) Homologado (docs/homologacion.md): tabla estándar de 13 px, una línea por persona.
+  assert.equal(await resumen.evaluate((t) => getComputedStyle(t).fontSize), "13px");
+  assert.deepEqual([...new Set(await resumen.locator("tbody tr[data-persona] td").evaluateAll((l) => l.map((td) => getComputedStyle(td).fontSize)))], ["13px"]);
   // Ya no se muestran todas las hojas con firmas en la pantalla.
   assert.doesNotMatch(await page.locator("[data-vista]").innerText(), /FIRMA DEL EMPLEADO|Firma del empleado/i);
   assert.equal(await page.locator("[data-hoja-persona]").count(), 0, "ninguna hoja abierta al entrar");
@@ -288,7 +290,9 @@ try {
     await quieto(pg);
     await pg.locator('[data-persona="200"] [data-accion="dia-por-dia"]').click();
     await pg.locator('[data-hoja-persona="200"]').waitFor();
-    await revisarDiseno(pg, movil, `reporte ${ancho}`, "[data-vista='reporte-horas']");
+    // (01/12/2026) La página siguió el estándar de listas (13 px) y los filtros son CampoFormulario, ya del estándar de
+    // editar (etiqueta de 13 px, campos de 36 px o más): se revisan con { estandar: true }.
+    await revisarDiseno(pg, movil, `reporte ${ancho}`, "[data-filtros-reporte]", { estandar: true });
     const medidas = await pg.evaluate(() => {
       const caja = (el) => el.getBoundingClientRect();
       const filtros = [...document.querySelectorAll("[data-filtros-reporte] > [data-campo]")].map((el) => Math.round(caja(el).top));
@@ -309,7 +313,7 @@ try {
       assert.equal(new Set(medidas.filtros).size, 1, `${ancho}: filtros en un renglón`);
       assert.ok(medidas.tabla, `${ancho}: tabla de resumen`);
       if (ancho >= 1280) assert.equal(new Set(medidas.tarjetas).size, 1, `${ancho}: seis tarjetas en un renglón`);
-      assert.equal(await pg.locator('[data-accion="excel"]').evaluate((b) => Math.round(b.getBoundingClientRect().height)), 38);
+      assert.equal(await pg.locator('[data-accion="excel"]').evaluate((b) => Math.round(b.getBoundingClientRect().height)), 36);
     }
     if (OUT) {
       await pg.screenshot({ path: `${OUT}/reporte-${ancho}-hoja.png`, fullPage: true });

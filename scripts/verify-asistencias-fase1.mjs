@@ -206,10 +206,13 @@ try {
   assert.doesNotMatch(await filaInc.innerText(), /0\.\d+ h/);
   // Autorizar desde Incidencias manda solo los campos de horas extra (sin correccion ni registro completo).
   puts.length = 0;
-  await filaInc.locator("td").nth(1).getByRole("button").click();
+  // (01/12/2026) Lista estándar: el nombre (con la casilla) está en la primera celda; se abre con «Ver incidencias».
+  await filaInc.getByRole("button", { name: "Ver incidencias" }).click();
   await page.getByRole("button", { name: "Autorizar horas extra" }).first().click();
   for (let i = 0; i < 50 && !puts.length; i++) await dormir(100);
   assert.deepEqual(puts[0], { hrs_extra: 1, forma_pago_extras: "Pago de horas extras", extras_autorizadas_por: 7 });
+  // La lista estándar pagina de 10 en 10 (BarraTabla arriba): con 50 por página se ven los 25 empleados.
+  await page.locator("[data-barra-tabla]").getByRole("group", { name: "Registros por página" }).getByRole("button", { name: "50", exact: true }).click();
   const filaNoct = page.locator("tr", { hasText: "Nocturno Prueba" }).first();
   assert.match(await filaNoct.innerText(), /0 min/);
 

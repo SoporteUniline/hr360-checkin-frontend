@@ -1,22 +1,24 @@
+"use client";
+
 import { useRef } from "react";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { pasosConEstado } from "@/lib/formulario/pasosGuiados.mjs";
 import { AvancePasosMovil } from "./PasosGuiados";
 
-// Círculo del número según el estado del paso (24 px; el mockup v3 lo dibuja de 22 con número de 13, pero la letra
-// mínima del sistema es de 15).
+// Círculo del número según el estado del paso (20 px, número de 11.5 px). (01/12/2026, estándar de editar: las pestañas
+// son las de la ficha, PestanasFicha de src/components/ficha/estandar/Ficha.jsx: 14 px con subrayado azul.)
 const CIRCULO = {
-  listo: "bg-paso-listo text-white",
-  actual: "bg-brand text-white",
-  error: "bg-peligro text-white",
-  pendiente: "bg-borde text-estado-neutro-texto",
+  listo: "bg-green-600 text-white",
+  actual: "bg-[#2563eb] text-white",
+  error: "bg-red-600 text-white",
+  pendiente: "bg-slate-200 text-slate-600",
 };
 const TEXTO = {
-  listo: "text-estado-exito-texto",
-  actual: "font-bold text-seleccion-texto",
-  error: "text-peligro-texto",
-  pendiente: "text-estado-neutro-texto",
+  listo: "text-slate-700",
+  actual: "font-semibold text-[#2563eb]",
+  error: "text-red-700",
+  pendiente: "text-slate-500",
 };
 
 /**
@@ -63,7 +65,7 @@ export default function PestanasPasos({ pasos, actual, visitados = [], errores =
         role="tablist"
         aria-label="Pasos"
         data-pasos-pestanas
-        className={cn("hidden gap-1 overflow-x-auto border-b border-borde bg-white px-8 lg:flex", className)}
+        className={cn("mx-4 hidden gap-1 overflow-x-auto border-b border-slate-200 bg-white [scrollbar-width:none] lg:mx-10 lg:flex", className)}
       >
         {lista.map((paso, i) => {
           const esActual = paso.estado === "actual";
@@ -83,17 +85,17 @@ export default function PestanasPasos({ pasos, actual, visitados = [], errores =
               onClick={() => (esActual ? null : alElegir(paso.clave))}
               onKeyDown={(e) => alTeclear(e, i)}
               className={cn(
-                "flex h-[50px] shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap border-b-[3px] px-4 text-[15px] font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-brand/40",
-                esActual ? "border-brand" : "border-transparent hover:border-borde-campo",
+                "-mb-px flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap border-b-2 px-3 pb-2.5 pt-3 text-[14px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2563eb]/40",
+                esActual ? "border-[#2563eb]" : "border-transparent hover:text-slate-900",
                 TEXTO[paso.estado],
               )}
             >
-              <span aria-hidden="true" data-chico className={cn("flex size-6 shrink-0 items-center justify-center rounded-full text-[15px] font-bold", CIRCULO[paso.estado])}>
-                {paso.estado === "listo" ? <Check className="size-3.5" strokeWidth={3.5} /> : paso.estado === "error" ? "!" : paso.numero}
+              <span aria-hidden="true" data-chico className={cn("flex size-5 shrink-0 items-center justify-center rounded-full text-[11.5px] font-bold", CIRCULO[paso.estado])}>
+                {paso.estado === "listo" ? <Check className="size-3" strokeWidth={3.5} /> : paso.estado === "error" ? "!" : paso.numero}
               </span>
               {paso.texto}
               {faltan > 0 ? (
-                <span data-chico data-estado="error" data-falta={faltan} className="rounded-full bg-estado-error px-2.5 py-0.5 text-[15px] font-bold leading-tight text-estado-error-texto">
+                <span data-chico data-estado="error" data-falta={faltan} className="rounded-full bg-red-100 px-2 py-0.5 text-[11.5px] font-bold leading-tight text-red-700">
                   Falta {faltan}
                 </span>
               ) : null}

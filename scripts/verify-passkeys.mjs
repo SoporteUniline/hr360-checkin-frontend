@@ -15,6 +15,7 @@ import { createServer } from "node:net";
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
+import { revisarDiseno } from "./lib/reglasDiseno.mjs";
 
 const BACKEND_DIR = process.env.ADAMIA_BACKEND_DIR;
 if (!BACKEND_DIR) {
@@ -124,6 +125,8 @@ async function pasos(ctx, { page, errores, credenciales }, { nombre, correo, des
   await page.goto(`${base}${seguridad}`, { waitUntil: "networkidle" });
   await page.getByText("Este dispositivo", { exact: true }).waitFor({ timeout: 15000 });
   assert.equal(await page.getByRole("button", { name: /^Quitar / }).count(), 1);
+  // (01/12/2026, homologación) En el panel la pantalla ya es del estándar: secciones planas, 13 px, tablas con acciones.
+  if (seguridad === "/panel/seguridad") await revisarDiseno(page, false, "seguridad panel", "[data-vista=seguridad-dispositivos]", { estandar: true });
   await foto("03-seguridad-activada");
 
   // 5) Cerrar sesión: el servidor cierra ESA sesión (el token copiado ya no sirve).

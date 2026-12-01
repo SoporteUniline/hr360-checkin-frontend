@@ -43,10 +43,11 @@ export function EvaluationProvider({ children, employee = false }) {
   const company = selected ?? initial;
   // La empresa se elige en la barra de pestañas.
   const selectorEmpresa = !employee && companies.length > 1 && (
-    <label className="ev-company">
+    <label>
       <span className="sr-only">Empresa</span>
       <select
         aria-label="Empresa de evaluaciones"
+        className="h-9 max-w-[240px] rounded-xl border border-gray-200 bg-white px-3 text-[13px] font-semibold text-gray-700 focus:border-[#2563eb] focus:outline-none focus:ring-2 focus:ring-[#2563eb]/20"
         value={company}
         onChange={(e) => setSelected(e.target.value)}
       >
@@ -167,8 +168,8 @@ function ScopedProvider({ children, company, employee, selectorEmpresa }) {
       }}
     >
       {actionError && (
-        <div className="p-4 space-y-2" role="alert">
-          <p>{actionError.message}</p>
+        <div className="mx-4 mt-4 space-y-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-[13px] text-red-900 lg:mx-8" role="alert">
+          <p className="m-0">{actionError.message}</p>
           {actionError.code === "VERSION" && (
             <Button variant="outline" onClick={() => window.location.reload()}>
               Recargar información
@@ -388,7 +389,7 @@ export function EditorData({ kind, id, children }) {
     );
   return (
     <Context.Provider value={{ ...context, state, run }}>
-      <fieldset disabled={context.busy} className="min-w-0 border-0 p-0">
+      <fieldset disabled={context.busy} className="min-w-0 space-y-5 border-0 p-0">
         {children}
       </fieldset>
     </Context.Provider>

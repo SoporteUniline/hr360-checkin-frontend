@@ -22,10 +22,10 @@ import {
   quitarPregunta,
   textoMinutos,
 } from "@/lib/clima/modelo.mjs";
-import { Boton, Cargando, Tarjeta, Vacio, errorDe, get, ruta } from "./ui";
+import { BotonPanel as Boton, Cargando, Tarjeta, Vacio, errorDe, get, ruta } from "./ui";
 import Contestar from "./Contestar";
 
-const campo = "h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm";
+const campo = "h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-[13px]";
 // Las preguntas nuevas de la IA van a la última sección que no sea solo de preguntas abiertas.
 const seccionCerrada = (d) => {
   const i = d.secciones.findLastIndex((s) => s.preguntas.some((q) => q.tipo !== "abierta"));
@@ -36,7 +36,7 @@ function Pregunta({ q, numero, dimensiones, alCambiar, alMover, alQuitar, primer
   return (
     <li className="rounded-xl border border-slate-200 p-3" aria-label={`Pregunta ${numero}`}>
       <div className="flex items-start gap-2">
-        <span className="mt-2 grid size-6 shrink-0 place-items-center rounded-full bg-slate-100 text-xs font-bold text-slate-600">
+        <span className="mt-2 grid size-6 shrink-0 place-items-center rounded-full bg-slate-100 text-[12px] font-bold text-slate-600">
           {numero}
         </span>
         <div className="min-w-0 flex-1 space-y-2">
@@ -47,7 +47,7 @@ function Pregunta({ q, numero, dimensiones, alCambiar, alMover, alQuitar, primer
               value={q.texto}
               maxLength={300}
               onChange={(e) => alCambiar({ texto: e.target.value })}
-              className="w-full resize-y rounded-xl border border-slate-300 px-3 py-2 text-[14px]"
+              className="w-full resize-y rounded-xl border border-slate-300 px-3 py-2 text-[13px]"
               placeholder="Escribe la pregunta"
             />
           </label>
@@ -229,7 +229,7 @@ export default function Editor({ id, idEmpresa, revision: RevisionIa = null }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <Link href="/panel/clima/encuestas" className="text-sm font-semibold text-brand">
+        <Link href="/panel/clima/encuestas" className="text-[13px] font-semibold text-brand">
           ‹ Plantillas
         </Link>
         <span role="status" className="text-[12.5px] text-slate-500">
@@ -247,7 +247,7 @@ export default function Editor({ id, idEmpresa, revision: RevisionIa = null }) {
       <label className="block">
         <span className="text-[13px] font-semibold text-slate-600">Nombre de la encuesta</span>
         <input
-          className={`${campo} mt-1 h-11 text-[15px] font-semibold`}
+          className={`${campo} mt-1 h-9 text-[13px] font-semibold`}
           value={p.nombre}
           maxLength={160}
           onChange={(e) => cambiar((v) => ({ ...v, nombre: e.target.value }))}
@@ -259,7 +259,7 @@ export default function Editor({ id, idEmpresa, revision: RevisionIa = null }) {
           {def.secciones.map((s, si) => (
             <Tarjeta key={s.clave} etiqueta={`Sección ${si + 1}`}>
               <label className="block">
-                <span className="text-[11.5px] font-bold uppercase tracking-wider text-slate-500">Sección {si + 1}</span>
+                <span className="text-[12px] font-bold uppercase tracking-wider text-slate-500">Sección {si + 1}</span>
                 <input
                   className={`${campo} mt-1 font-semibold`}
                   value={s.titulo}
@@ -323,7 +323,7 @@ export default function Editor({ id, idEmpresa, revision: RevisionIa = null }) {
             <RevisionIa.Panel idEmpresa={idEmpresa} definicion={def} />
           ) : (
             <Tarjeta titulo="Resumen">
-              <p className="text-sm text-slate-600">
+              <p className="text-[13px] text-slate-600">
                 {total} preguntas · unos {textoMinutos(minutosEstimados(def))}.
               </p>
             </Tarjeta>

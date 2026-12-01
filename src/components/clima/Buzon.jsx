@@ -9,9 +9,11 @@ import axios from "@/lib/axios";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { fechaCorta } from "@/lib/clima/modelo.mjs";
 import { ACCION_BITACORA, ESTADOS_QUEJA, TIPOS_QUEJA, ligaWhatsapp, textoCompartirBuzon, urlBuzon } from "@/lib/clima/inspeccion.mjs";
-import { Aviso, Boton, Cargando, Tarjeta, Vacio, codigoDe, errorDe, get, ruta } from "./ui";
+import { AccionesFila } from "@/components/tabla/estandar/Acciones";
+import { CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA_CLIC, FILA_ENCABEZADO, TH, TH_ACCIONES, TH_NOMBRE } from "@/components/tabla/estandar/estilos";
+import { Aviso, BotonPanel as Boton, Cargando, Tarjeta, Vacio, codigoDe, errorDe, get, ruta } from "./ui";
 
-const CAMPO = "min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-[14px] text-slate-900";
+const CAMPO = "min-h-9 w-full rounded-xl border border-slate-200 bg-white px-3 text-[13px] text-slate-900";
 const fechaHora = (v) => (v ? new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Mexico_City" }).format(new Date(v)) : "");
 
 function ChipEstado({ estado }) {
@@ -55,7 +57,7 @@ function Detalle({ idEmpresa, id, alCerrar, alCambiar }) {
               <span className="text-[13px] font-semibold text-slate-700">{TIPOS_QUEJA[queja.tipo]}</span>
               <span className="text-[13px] text-slate-500">· recibida el {fechaCorta(queja.recibida_el)} · por {queja.canal}</span>
             </div>
-            <p className="whitespace-pre-wrap rounded-xl border border-slate-200 bg-slate-50 p-3 text-[14px] text-slate-900">{queja.relato}</p>
+            <p className="whitespace-pre-wrap rounded-xl border border-slate-200 bg-slate-50 p-3 text-[13px] text-slate-900">{queja.relato}</p>
             <p className="text-[13px] text-slate-600">
               {queja.nombre_contacto || queja.contacto ? `Se identificó: ${[queja.nombre_contacto, queja.contacto].filter(Boolean).join(" · ")}` : "Anónima: no dejó nombre ni contacto."}
               {queja.centro ? ` Centro: ${queja.centro}.` : ""}
@@ -86,7 +88,7 @@ function Detalle({ idEmpresa, id, alCerrar, alCambiar }) {
               />
             </label>
             <details className="rounded-xl border border-slate-200 p-3">
-              <summary className="min-h-11 cursor-pointer py-2 text-[14px] font-semibold text-slate-800">Bitácora ({q.data.bitacora.length})</summary>
+              <summary className="min-h-9 cursor-pointer py-2 text-[13px] font-semibold text-slate-800">Bitácora ({q.data.bitacora.length})</summary>
               <ol className="mt-2 space-y-1">
                 {q.data.bitacora.map((b, i) => (
                   <li key={i} className="text-[13px] text-slate-700">
@@ -133,9 +135,9 @@ export default function Buzon({ idEmpresa, empresa }) {
   };
   const lista = b.data.quejas.filter((q) => (filtro === "abiertas" ? q.estado !== "cerrada" : true));
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <Tarjeta titulo="Liga del buzón confidencial">
-        <p className="text-[13.5px] text-slate-700">
+        <p className="text-[13px] text-slate-700">
           Compártela con todo el personal (WhatsApp, cartel con QR, correo). Cualquiera puede contar lo que pasó <strong>sin dar su nombre</strong> y recibe un
           folio para ver cómo va. No se guarda su IP ni su usuario.
         </p>
@@ -148,7 +150,7 @@ export default function Buzon({ idEmpresa, empresa }) {
             href={ligaWhatsapp(compartir)}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-green-300 bg-green-50 px-4 text-sm font-semibold text-green-800 hover:bg-green-100"
+            className="inline-flex min-h-9 items-center justify-center rounded-xl border border-green-300 bg-green-50 px-4 text-[13px] font-semibold text-green-800 hover:bg-green-100"
           >
             Compartir por WhatsApp
           </a>
@@ -164,29 +166,41 @@ export default function Buzon({ idEmpresa, empresa }) {
         }
       >
         {!lista.length ? (
-          <p className="text-[13.5px] text-slate-600">{b.data.quejas.length ? "No hay quejas sin cerrar." : "Aún no se ha recibido ninguna queja."}</p>
+          <p className="text-[13px] text-slate-600">{b.data.quejas.length ? "No hay quejas sin cerrar." : "Aún no se ha recibido ninguna queja."}</p>
         ) : (
-          <ul className="divide-y divide-slate-100">
-            {lista.map((q) => (
-              <li key={q.id}>
-                <button
-                  type="button"
-                  onClick={() => setAbierta(q.id)}
-                  className="flex min-h-11 w-full flex-wrap items-center gap-2 py-2.5 text-left hover:bg-slate-50"
-                >
-                  <span className="w-28 shrink-0 font-mono text-[13px] font-bold text-slate-800">{q.folio}</span>
-                  <span className="min-w-0 flex-1 text-[14px] text-slate-800">
-                    {TIPOS_QUEJA[q.tipo]}
-                    <span className="block text-[13px] text-slate-500">
-                      {fechaCorta(q.recibida_el)} · {q.identificada ? "con datos de contacto" : "anónima"}
-                      {q.centro ? ` · ${q.centro}` : ""}
-                    </span>
-                  </span>
-                  <ChipEstado estado={q.estado} />
-                </button>
-              </li>
-            ))}
-          </ul>
+          // Homologación 01/12/2026: tabla estándar (una línea por queja) con «Ver» en AccionesFila; el renglón también abre.
+          <div className={`${DESPLAZA_TABLA} rounded-xl border border-slate-200`}>
+            <table className="w-full min-w-[760px]">
+              <thead>
+                <tr className={FILA_ENCABEZADO}>
+                  <th scope="col" className={TH_NOMBRE}>Folio</th>
+                  <th scope="col" className={TH}>Tipo</th>
+                  <th scope="col" className={TH}>Recibida</th>
+                  <th scope="col" className={TH}>Contacto</th>
+                  <th scope="col" className={TH}>Centro</th>
+                  <th scope="col" className={TH}>Estado</th>
+                  <th scope="col" className={TH_ACCIONES}>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {lista.map((q) => (
+                  <tr key={q.id} className={FILA_CLIC} onClick={() => setAbierta(q.id)}>
+                    <td className={`${CELDA_NOMBRE} font-mono`}>{q.folio}</td>
+                    <td>{TIPOS_QUEJA[q.tipo]}</td>
+                    <td>{fechaCorta(q.recibida_el)}</td>
+                    <td>{q.identificada ? "Con datos de contacto" : "Anónima"}</td>
+                    <td>{q.centro || <span className="text-slate-500">—</span>}</td>
+                    <td>
+                      <ChipEstado estado={q.estado} />
+                    </td>
+                    <td className={CELDA_ACCIONES}>
+                      <AccionesFila acciones={[{ accion: "ver", etiqueta: `Ver queja ${q.folio}`, onClick: () => setAbierta(q.id) }]} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
         <div className="mt-3">
           <Aviso tono="alerta">Atiende cada denuncia sin represalias contra quien la presenta, y registra lo que hiciste en la respuesta o en la nota.</Aviso>

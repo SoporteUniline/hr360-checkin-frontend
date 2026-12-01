@@ -1,19 +1,14 @@
 "use client";
 
+// Tablero de Reclutamiento con el estándar ADAMIA (docs/homologacion.md, 01/12/2026): filtros en una fila sin tarjeta,
+// una fila compacta de cifras (FranjaDatos, cada una lleva a su lista) y las gráficas y listas en secciones planas
+// (SeccionFicha) dentro de una sola hoja blanca. Sin tarjetas de estadísticas grandes ni tarjetas dentro de tarjetas.
 import { useState } from "react";
 import Link from "next/link";
-import {
-  ArrowRight,
-  BriefcaseBusiness,
-  Users,
-  Inbox,
-  UserCheck,
-  CalendarDays,
-  Clock3,
-  CheckCircle2,
-  ArrowUpRight,
-} from "lucide-react";
+import { ArrowRight, ArrowUpRight, BriefcaseBusiness, CalendarDays, Clock3, Inbox, UserCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { FILA_FILTROS, SECUNDARIO } from "@/components/tabla/estandar/estilos";
+import { FranjaDatos, SeccionFicha } from "@/components/ficha/estandar/Ficha";
 import {
   STAGES,
   vacancyStatus,
@@ -23,10 +18,11 @@ import {
   interviewStatus,
 } from "@/lib/reclutamiento/model";
 import { useRecruitment } from "./RecruitmentContext";
-import { Badge, EmptyState } from "./RecruitmentUI";
+import { Badge, COLOR_ETAPA, EmptyState, FiltroSelect } from "./RecruitmentUI";
 import { RECRUITMENT_BASE as base, candidateHref, vacancyHref } from "./navigation";
-import s from "./reclutamiento.module.css";
-import m from "./module.module.css";
+
+const ENLACE = "inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] font-semibold text-[#2563eb] hover:underline";
+const RENGLON = "flex items-center gap-3 border-b border-slate-100 py-2.5 text-[13px] last:border-b-0 hover:bg-slate-50";
 
 export default function RecruitmentDashboard() {
   const { data, createVacancy } = useRecruitment();
@@ -84,357 +80,299 @@ export default function RecruitmentDashboard() {
   const vacanciesUrl = `${base}/vacantes?estado=open${
     vacancyId === "all" ? "" : `&q=${encodeURIComponent(vacancies[0]?.title || "")}`
   }`;
+  const openVacancies = vacancies.filter((vacancy) => vacancyStatus(vacancy) === "open");
   const metrics = [
     {
       label: "Vacantes publicadas",
-      value: vacancies.filter((item) => vacancyStatus(item) === "open").length,
+      value: openVacancies.length,
       detail: "Recibiendo postulaciones ahora",
       href: vacanciesUrl,
-      icon: BriefcaseBusiness,
     },
     {
       label: "Postulaciones recibidas",
       value: cohort.length,
       detail: `En los últimos ${period} días`,
       href: withVacancy(`${base}/candidatos?dias=${period}`),
-      icon: Users,
     },
     {
       label: "Candidatos por revisar",
       value: unreviewed.length,
       detail: "Pendientes actuales",
       href: withVacancy(`${base}/candidatos?etapa=new`),
-      icon: Inbox,
     },
     {
       label: "Contrataciones",
       value: recentHires.length,
       detail: `Completadas en los últimos ${period} días`,
       href: withVacancy(`${base}/contrataciones?etapa=hired&dias=${period}`),
+    },
+  ];
+  const tasks = [
+    {
+      href: withVacancy(`${base}/candidatos?etapa=new`),
+      icon: Inbox,
+      title: `${unreviewed.length} perfiles por conocer`,
+      text: "Revisa las postulaciones nuevas.",
+    },
+    {
+      href: withVacancy(`${base}/contrataciones?etapa=offer`),
       icon: UserCheck,
+      title: `${offers.length} ofertas en preparación`,
+      text: "Define el ingreso y los requisitos.",
+    },
+    {
+      href: withVacancy(`${base}/entrevistas?estado=${overdue.length ? "pending" : "scheduled"}`),
+      icon: CalendarDays,
+      title: overdue.length ? `${overdue.length} entrevistas por registrar` : `${upcoming.length} próximas entrevistas`,
+      text: overdue.length ? "Registra cómo terminó la conversación." : "Consulta tu agenda y prepárate.",
     },
   ];
   return (
-    <div className={s.stack}>
-      <div className={m.dashboardIntro}>
-        <div>
-          <span className={s.eyebrow}>TU EQUIPO, EN MOVIMIENTO</span>
-          <h2>Encuentra talento. Hazlo avanzar.</h2>
-          <p className={s.muted}>Una mirada a tus procesos y un camino claro para continuar.</p>
-        </div>
-        <div className={s.row}>
-          <select
-            className={s.select}
-            aria-label="Vacante del dashboard"
-            value={vacancyId}
-            onChange={(event) => setVacancyId(event.target.value)}
-          >
-            <option value="all">Todas las vacantes</option>
-            {data.vacancies.map((vacancy) => (
-              <option key={vacancy.id} value={vacancy.id}>
-                {vacancy.title}
-              </option>
-            ))}
-          </select>
-          <select
-            className={s.select}
-            aria-label="Periodo del dashboard"
-            value={period}
-            onChange={(event) => setPeriod(event.target.value)}
-          >
-            <option value="7">Últimos 7 días</option>
-            <option value="30">Últimos 30 días</option>
-            <option value="90">Últimos 90 días</option>
-          </select>
-        </div>
+    <div className="space-y-5" data-vista="tablero-reclutamiento">
+      <div role="search" aria-label="Filtros del dashboard" className={FILA_FILTROS}>
+        <FiltroSelect
+          label="Vacante del dashboard"
+          value={vacancyId}
+          activo={vacancyId !== "all"}
+          onChange={setVacancyId}
+          opciones={[
+            { id: "all", texto: "Todas las vacantes" },
+            ...data.vacancies.map((vacancy) => ({ id: vacancy.id, texto: vacancy.title })),
+          ]}
+        />
+        <FiltroSelect
+          label="Periodo del dashboard"
+          value={period}
+          onChange={setPeriod}
+          opciones={[
+            { id: "7", texto: "Últimos 7 días" },
+            { id: "30", texto: "Últimos 30 días" },
+            { id: "90", texto: "Últimos 90 días" },
+          ]}
+        />
       </div>
-      <div className={s.metrics}>
-        {metrics.map((metric) => (
-          <Link href={metric.href} key={metric.label} className={s.metric}>
-            <div>
-              {metric.label}
-              <metric.icon className={s.metricIcon} />
-            </div>
-            <strong>{metric.value}</strong>
-            <small>
-              {metric.detail}
-              <ArrowUpRight size={12} />
-            </small>
-          </Link>
-        ))}
-      </div>
-      <div className={m.dashboardGrid}>
-        <section className={s.panel}>
-          <div className={s.panelHead}>
-            <div>
-              <h2>Tu proceso, de un vistazo</h2>
-              <p className={s.small}>
-                Distribución actual de {candidates.length} candidatos · todas las fechas
-              </p>
-            </div>
-            <Link href={withVacancy(`${base}/seleccion`)} className={m.textLink}>
+      <FranjaDatos
+        data-cifras-reclutamiento=""
+        datos={metrics.map((metric) => ({
+          etiqueta: metric.label,
+          href: metric.href,
+          valor: (
+            <>
+              <b className="text-[15px] font-bold tabular-nums text-slate-900">{metric.value}</b>{" "}
+              <span className={SECUNDARIO}>{metric.detail}</span>
+            </>
+          ),
+        }))}
+      />
+      <div className="grid gap-x-10 gap-y-5 rounded-2xl border border-slate-200 bg-white px-5 py-5 lg:grid-cols-2 lg:px-6">
+        <SeccionFicha
+          primera
+          titulo="Tu proceso, de un vistazo"
+          subtitulo={`Distribución actual de ${candidates.length} candidatos · todas las fechas`}
+          acciones={
+            <Link href={withVacancy(`${base}/seleccion`)} className={ENLACE}>
               Ver selección
-              <ArrowRight size={14} />
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
-          </div>
-          <div className={`${s.panelBody} ${m.stageSummary}`}>
+          }
+        >
+          <div className="flex flex-col">
             {stages.map((stage) => (
               <Link
                 key={stage.id}
                 href={withVacancy(`${base}/candidatos?etapa=${stage.id}`)}
-                className={m.stageRow}
+                className="grid grid-cols-[110px_1fr_32px_16px] items-center gap-3 rounded-lg px-1 py-2 hover:bg-slate-50"
               >
-                <span>
-                  <Badge stage={stage.id} />
-                </span>
-                <div className={m.stageTrack}>
+                <span><Badge stage={stage.id} /></span>
+                <span className="h-2 overflow-hidden rounded-full bg-slate-100">
                   <span
-                    data-tone={stage.tone}
+                    className="block h-full rounded-full"
                     style={{
+                      backgroundColor: COLOR_ETAPA[stage.id],
                       width: `${candidates.length ? (stage.count / candidates.length) * 100 : 0}%`,
                     }}
                   />
-                </div>
-                <strong>{stage.count}</strong>
-                <ArrowUpRight size={13} />
+                </span>
+                <strong className="text-right text-[13px] font-bold tabular-nums text-slate-800">{stage.count}</strong>
+                <ArrowUpRight className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
               </Link>
             ))}
           </div>
-        </section>
-        <section className={`${s.panel} ${m.attention}`}>
-          <div className={s.panelHead}>
-            <h2>¿Qué sigue hoy?</h2>
-            <span className={m.liveDot} />
+        </SeccionFicha>
+        <SeccionFicha
+          primera
+          className="border-t border-slate-100 pt-5 lg:border-t-0 lg:pt-0"
+          titulo="¿Qué sigue hoy?"
+          subtitulo="Pendientes actuales de las vacantes seleccionadas."
+        >
+          <div className="flex flex-col">
+            {tasks.map((task) => (
+              <Link key={task.title} href={task.href} className={RENGLON}>
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-blue-50 text-[#2563eb]">
+                  <task.icon className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold text-slate-800">{task.title}</span>
+                  <span className={`block ${SECUNDARIO}`}>{task.text}</span>
+                </span>
+                <ArrowRight className="h-4 w-4 text-[#2563eb]" aria-hidden="true" />
+              </Link>
+            ))}
           </div>
-          <div className={`${s.panelBody} ${s.stack}`}>
-            <Link href={withVacancy(`${base}/candidatos?etapa=new`)} className={m.task}>
-              <span className={m.taskIcon}>
-                <Inbox size={18} />
-              </span>
-              <div>
-                <strong>{unreviewed.length} perfiles por conocer</strong>
-                <p>Revisa las postulaciones nuevas.</p>
+        </SeccionFicha>
+        <SeccionFicha
+          titulo="Así llegan tus candidatos"
+          subtitulo={`Postulaciones por día · últimos ${period} días`}
+          acciones={
+            <span className="text-[13px] text-slate-500">
+              <b className="text-[15px] font-bold tabular-nums text-slate-900">{cohort.length}</b> postulaciones
+            </span>
+          }
+        >
+          <div
+            className="flex h-[135px] items-end gap-1 border-b border-slate-200"
+            role="img"
+            aria-label={`${cohort.length} postulaciones en los últimos ${period} días. Máximo diario: ${Math.max(
+              0,
+              ...series.map((day) => day.count)
+            )}.`}
+          >
+            {series.map((day) => (
+              <div
+                className="flex h-full min-w-px flex-1 items-end"
+                key={localDate(day.date)}
+                title={`${formatDate(localDate(day.date))}: ${day.count} postulaciones`}
+              >
+                <span
+                  className={`mx-auto block w-full max-w-[45px] rounded-t ${day.count ? "bg-[#2563eb]/70" : "bg-slate-200"}`}
+                  style={{ height: day.count ? `${Math.max(4, (day.count / peak) * 100)}%` : "2px" }}
+                />
               </div>
-              <ArrowRight size={16} />
-            </Link>
-            <Link href={withVacancy(`${base}/contrataciones?etapa=offer`)} className={m.task}>
-              <span className={m.taskIcon}>
-                <UserCheck size={18} />
-              </span>
-              <div>
-                <strong>{offers.length} ofertas en preparación</strong>
-                <p>Define el ingreso y los requisitos.</p>
-              </div>
-              <ArrowRight size={16} />
-            </Link>
-            <Link
-              href={withVacancy(
-                `${base}/entrevistas?estado=${overdue.length ? "pending" : "scheduled"}`
-              )}
-              className={m.task}
-            >
-              <span className={m.taskIcon}>
-                <CalendarDays size={18} />
-              </span>
-              <div>
-                <strong>
-                  {overdue.length
-                    ? `${overdue.length} entrevistas por registrar`
-                    : `${upcoming.length} próximas entrevistas`}
-                </strong>
-                <p>
-                  {overdue.length
-                    ? "Registra cómo terminó la conversación."
-                    : "Consulta tu agenda y prepárate."}
-                </p>
-              </div>
-              <ArrowRight size={16} />
-            </Link>
-            <p className={s.small}>Pendientes actuales de las vacantes seleccionadas.</p>
+            ))}
           </div>
-        </section>
-      </div>
-      <div className={m.dashboardGrid}>
-        <section className={s.panel}>
-          <div className={s.panelHead}>
-            <div>
-              <h2>Así llegan tus candidatos</h2>
-              <p className={s.small}>Postulaciones por día · últimos {period} días</p>
-            </div>
-            <strong className={m.chartTotal}>
-              {cohort.length}
-              <small> postulaciones</small>
-            </strong>
+          <div className="mt-2 flex justify-between text-[12px] text-slate-400">
+            <span>{formatDate(localDate(start))}</span>
+            <span>Hoy</span>
           </div>
-          <div className={s.panelBody}>
-            <div
-              className={m.barChart}
-              role="img"
-              aria-label={`${
-                cohort.length
-              } postulaciones en los últimos ${period} días. Máximo diario: ${Math.max(
-                0,
-                ...series.map((day) => day.count)
-              )}.`}
-            >
+          <details className="mt-3 text-[13px] text-slate-600">
+            <summary className="cursor-pointer font-semibold text-[#2563eb]">Ver cifras por fecha</summary>
+            <div className="mt-3 grid max-h-[180px] grid-cols-2 gap-x-5 gap-y-1.5 overflow-auto sm:grid-cols-3">
               {series.map((day) => (
-                <div
-                  className={m.barColumn}
-                  key={localDate(day.date)}
-                  title={`${formatDate(localDate(day.date))}: ${day.count} postulaciones`}
-                >
-                  <span
-                    style={{
-                      height: day.count ? `${Math.max(4, (day.count / peak) * 100)}%` : "2px",
-                    }}
-                    data-empty={!day.count}
-                  />
-                </div>
+                <span key={localDate(day.date)} className="flex justify-between tabular-nums">
+                  {formatDate(localDate(day.date))}
+                  <strong className="font-semibold text-slate-800">{day.count}</strong>
+                </span>
               ))}
             </div>
-            <div className={s.between} style={{ marginTop: 10 }}>
-              <span className={s.small}>{formatDate(localDate(start))}</span>
-              <span className={s.small}>Hoy</span>
-            </div>
-            <details className={m.chartData}>
-              <summary>Ver cifras por fecha</summary>
-              <div className={m.chartDataGrid}>
-                {series.map((day) => (
-                  <span key={localDate(day.date)}>
-                    {formatDate(localDate(day.date))}
-                    <strong>{day.count}</strong>
-                  </span>
-                ))}
-              </div>
-            </details>
-          </div>
-        </section>
-        <section className={s.panel}>
-          <div className={s.panelHead}>
-            <h2>Tu próxima conversación</h2>
-            <Link href={withVacancy(`${base}/entrevistas`)} className={m.textLink}>
+          </details>
+        </SeccionFicha>
+        <SeccionFicha
+          titulo="Tu próxima conversación"
+          acciones={
+            <Link href={withVacancy(`${base}/entrevistas`)} className={ENLACE}>
               Ver agenda
-              <ArrowRight size={14} />
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
-          </div>
-          <div className={s.panelBody}>
-            {upcoming.length ? (
-              <div className={s.stack}>
-                {upcoming.slice(0, 3).map((item) => {
-                  const candidate = people.find((person) => person.id === item.candidateId);
-                  return (
-                    <Link
-                      key={item.id}
-                      href={candidate ? candidateHref(candidate.id, "activity") : `${base}/entrevistas`}
-                      className={m.agendaItem}
-                    >
-                      <div className={m.dateTile}>
-                        <strong>{new Date(item.startsAt).getDate()}</strong>
-                        <span>
-                          {new Date(item.startsAt).toLocaleDateString("es-MX", { month: "short" })}
-                        </span>
-                      </div>
-                      <div>
-                        <strong>{candidate?.name || "Candidato de WhatsApp"}</strong>
-                        <p>
-                          {data.vacancies.find((vacancy) => vacancy.id === item.vacancyId)?.title}
-                        </p>
-                        <span>
-                          <Clock3 size={12} />
-                          {formatDateTime(item.startsAt)} · {item.duration} min
-                        </span>
-                      </div>
-                    </Link>
-                  );
-                })}
-              </div>
-            ) : (
-              <EmptyState
-                icon={CalendarDays}
-                title="Espacio para conocer talento"
-                description="Las entrevistas que agende el asistente de WhatsApp o tu equipo aparecen aquí."
-              />
-            )}
-          </div>
-        </section>
-      </div>
-      <div className={m.dashboardGrid}>
-        <section className={s.panel}>
-          <div className={s.panelHead}>
-            <h2>Vacantes en marcha</h2>
-            <Link href={vacanciesUrl} className={m.textLink}>
-              Ver vacantes
-              <ArrowRight size={14} />
-            </Link>
-          </div>
-          <div className={s.panelBody}>
-            {vacancies.filter((vacancy) => vacancyStatus(vacancy) === "open").length ? (
-              <div className={s.stack}>
-                {vacancies
-                  .filter((vacancy) => vacancyStatus(vacancy) === "open")
-                  .slice(0, 4)
-                  .map((vacancy) => (
-                    <Link
-                      href={vacancyHref(vacancy.id)}
-                      key={vacancy.id}
-                      className={m.vacancySummary}
-                    >
-                      <div>
-                        <strong>{vacancy.title}</strong>
-                        <p>
-                          {data.branches.find((branch) => branch.id === vacancy.branchId)?.name ||
-                            "Trabajo remoto"}
-                        </p>
-                      </div>
-                      <span>
-                        {
-                          candidates.filter((candidate) => candidate.vacancyId === vacancy.id)
-                            .length
-                        }
-                        <small> candidatos</small>
-                      </span>
-                      <ArrowUpRight size={15} />
-                    </Link>
-                  ))}
-              </div>
-            ) : (
-              <EmptyState
-                icon={BriefcaseBusiness}
-                title="Da el primer paso"
-                description="Publica una vacante para comenzar a recibir perfiles."
-              >
-                <Button className={s.primary} onClick={createVacancy}>
-                  Crear vacante
-                </Button>
-              </EmptyState>
-            )}
-          </div>
-        </section>
-        <section className={s.panel}>
-          <div className={s.panelHead}>
-            <h2>Últimos movimientos</h2>
-            <CheckCircle2 size={17} />
-          </div>
-          <div className={s.panelBody}>
-            {events.length ? (
-              <div className={s.timeline}>
-                {events.map((event) => (
+          }
+        >
+          {upcoming.length ? (
+            <div className="flex flex-col">
+              {upcoming.slice(0, 3).map((item) => {
+                const candidate = people.find((person) => person.id === item.candidateId);
+                return (
                   <Link
-                    key={`${event.candidate.id}-${event.id}`}
-                    href={candidateHref(event.candidate.id, "activity")}
-                    className={s.timelineItem}
+                    key={item.id}
+                    href={candidate ? candidateHref(candidate.id, "activity") : `${base}/entrevistas`}
+                    className={RENGLON}
                   >
-                    <strong>{event.candidate.name}</strong>
-                    <p>{event.text}</p>
-                    <span className={s.small}>{formatDateTime(event.at)}</span>
+                    <span className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-lg bg-blue-50 text-[#2563eb]">
+                      <strong className="text-[15px] font-bold leading-none">{new Date(item.startsAt).getDate()}</strong>
+                      <span className="text-[10.5px] uppercase">
+                        {new Date(item.startsAt).toLocaleDateString("es-MX", { month: "short" })}
+                      </span>
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold text-slate-800">{candidate?.name || "Candidato de WhatsApp"}</span>
+                      <span className={`block truncate ${SECUNDARIO}`}>
+                        {data.vacancies.find((vacancy) => vacancy.id === item.vacancyId)?.title}
+                      </span>
+                      <span className="flex items-center gap-1 text-[12px] text-slate-500">
+                        <Clock3 className="h-3 w-3" aria-hidden="true" />
+                        {formatDateTime(item.startsAt)} · {item.duration} min
+                      </span>
+                    </span>
                   </Link>
-                ))}
-              </div>
-            ) : (
-              <p className={s.muted}>El historial se llenará al avanzar tus primeros candidatos.</p>
-            )}
-          </div>
-        </section>
+                );
+              })}
+            </div>
+          ) : (
+            <EmptyState
+              icon={CalendarDays}
+              title="Espacio para conocer talento"
+              description="Las entrevistas que agende el asistente de WhatsApp o tu equipo aparecen aquí."
+            />
+          )}
+        </SeccionFicha>
+        <SeccionFicha
+          titulo="Vacantes en marcha"
+          acciones={
+            <Link href={vacanciesUrl} className={ENLACE}>
+              Ver vacantes
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          }
+        >
+          {openVacancies.length ? (
+            <div className="flex flex-col">
+              {openVacancies.slice(0, 4).map((vacancy) => (
+                <Link href={vacancyHref(vacancy.id)} key={vacancy.id} className={RENGLON}>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold text-slate-800">{vacancy.title}</span>
+                    <span className={`block truncate ${SECUNDARIO}`}>
+                      {data.branches.find((branch) => branch.id === vacancy.branchId)?.name || "Trabajo remoto"}
+                    </span>
+                  </span>
+                  <span className="whitespace-nowrap tabular-nums text-slate-700">
+                    <b className="font-semibold">
+                      {candidates.filter((candidate) => candidate.vacancyId === vacancy.id).length}
+                    </b>{" "}
+                    candidatos
+                  </span>
+                  <ArrowUpRight className="h-4 w-4 text-slate-400" aria-hidden="true" />
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <EmptyState
+              icon={BriefcaseBusiness}
+              title="Da el primer paso"
+              description="Publica una vacante para comenzar a recibir perfiles."
+            >
+              <Button className="rounded-xl" onClick={createVacancy}>
+                Crear vacante
+              </Button>
+            </EmptyState>
+          )}
+        </SeccionFicha>
+        <SeccionFicha titulo="Últimos movimientos">
+          {events.length ? (
+            <div className="ml-1.5 flex flex-col gap-3 border-l border-slate-200 pl-4">
+              {events.map((event) => (
+                <Link
+                  key={`${event.candidate.id}-${event.id}`}
+                  href={candidateHref(event.candidate.id, "activity")}
+                  className="relative block text-[13px] text-slate-700 before:absolute before:-left-[21px] before:top-1.5 before:h-2 before:w-2 before:rounded-full before:bg-[#2563eb] before:content-['']"
+                >
+                  <strong className="font-semibold text-slate-800">{event.candidate.name}</strong>
+                  <span className="block">{event.text}</span>
+                  <span className={`block text-[12px] ${SECUNDARIO}`}>{formatDateTime(event.at)}</span>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <p className="m-0 text-[13px] text-slate-500">El historial se llenará al avanzar tus primeros candidatos.</p>
+          )}
+        </SeccionFicha>
       </div>
     </div>
   );

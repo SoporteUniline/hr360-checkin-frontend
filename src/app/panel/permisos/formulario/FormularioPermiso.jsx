@@ -22,8 +22,8 @@ import { CalendarDays, CircleUser, MessageSquareText, StickyNote } from "lucide-
 import { useSnackbar } from "notistack";
 import { useGuardiaSalida } from "@/components/cambios/CambiosPendientes";
 import {
-  BarraAccionesFormulario, CampoFormulario, EncabezadoPagina, EtiquetaEstado, ListaConBuscador, Lista, Dato, Nota, PaginaFormulario,
-  SeccionFormulario, CLASE_TEXTO_LARGO_LINEA, RENGLON_COMPLETO, anclaSeccion,
+  BarraAccionesFormulario, CampoFormulario, EncabezadoFormulario, ListaConBuscador, Lista, Dato, Nota, PaginaFormulario,
+  SeccionFormulario, CLASE_TEXTO_LARGO, RENGLON_COMPLETO, anclaSeccion,
 } from "@/components/formulario";
 import { DatoDestacado } from "@/components/detalle/SeccionDetalle";
 import { useAuth } from "@/context/AuthContext";
@@ -124,21 +124,22 @@ export default function FormularioPermiso({ editItem = null, idEmpresa = "all", 
       : null);
 
   const titulo = isEdit ? "Editar permiso" : "Nuevo permiso";
+  // (01/12/2026, estándar de editar; docs/estandar-editar.md) «← Permisos / Persona» y título «Editar permiso».
   const encabezado = (
-    <EncabezadoPagina
-      completo
+    <EncabezadoFormulario
       volver={{ href: volverA, texto: volverA === "/panel/permisos" ? "Permisos" : "Volver" }}
+      migas={isEdit ? (editItem?.empleado_nombre?.trim() || titulo) : "Nuevo"}
       titulo={titulo}
-      junto={isEdit && editItem?.estado ? <EtiquetaEstado tono={tonoEstado(editItem.estado)}>{editItem.estado}</EtiquetaEstado> : null}
-      descripcion={isEdit
+      estado={isEdit && editItem?.estado ? { tono: tonoEstado(editItem.estado), texto: editItem.estado } : null}
+      subtitulo={isEdit
         ? `${editItem?.empleado_nombre ? `${editItem.empleado_nombre.trim()} · ` : ""}Actualiza la solicitud y su estado.`
         : "Llena los datos y guarda: al guardar te lleva al detalle del permiso."}
     />
   );
   const estadoBarra = errores.length ? (
-    <span className="font-semibold text-peligro-texto" data-estado-barra="errores">Faltan o hay que corregir {datos(errores.length)}</span>
+    <span className="font-semibold text-red-600" data-estado-barra="errores">Faltan o hay que corregir {datos(errores.length)}</span>
   ) : f.sucio ? (
-    <span className="font-semibold text-estado-aviso-texto" data-sin-guardar data-estado-barra="sin-guardar">Tienes cambios sin guardar</span>
+    <span className="font-semibold text-amber-700" data-sin-guardar data-estado-barra="sin-guardar">Tienes cambios sin guardar</span>
   ) : (
     <span data-estado-barra="listo">{isEdit ? "Sin cambios" : "Elige a la persona, qué pasó y cuándo"}</span>
   );
@@ -150,15 +151,14 @@ export default function FormularioPermiso({ editItem = null, idEmpresa = "all", 
       cancelar={{ onClick: cancelar, deshabilitado: f.loading }}
       // En celular se lee «Guardar» (cabe junto a Cancelar); el nombre accesible es siempre «Guardar y ver permiso».
       principal={{ clave: "guardar", etiqueta: "Guardar y ver permiso", texto: <span>Guardar<span className="max-sm:hidden"> y ver permiso</span></span>, onClick: alGuardar, cargando: f.loading }}
-      className="lg:px-10 lg:py-3.5"
     />
   );
 
   return (
     <PaginaFormulario data-vista="formulario-permiso" data-modo={isEdit ? "editar" : "nuevo"} ancho="completo" encabezado={encabezado} barra={barra}>
       {errores.length ? (
-        <div role="alert" data-errores-permiso className="flex flex-col gap-2 rounded-seccion border border-peligro-borde bg-peligro-suave px-4 py-3 text-estado-error-texto">
-          <p className="m-0 font-bold">Corrige lo siguiente:</p>
+        <div role="alert" data-errores-permiso className="flex flex-col gap-1.5 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-[13px] text-red-900">
+          <p className="m-0 font-semibold">Corrige lo siguiente:</p>
           <ul className="m-0 list-disc space-y-1 pl-6">
             {errores.map((er, i) => <li key={`err-${i}`}>{er}</li>)}
           </ul>
@@ -193,7 +193,7 @@ export default function FormularioPermiso({ editItem = null, idEmpresa = "all", 
         <CamposQuePaso variante="linea" tipos={tiposPermiso} idTipo={form.id_tipo_permiso} onTipo={f.elegirTipo} motivos={f.dataMotivos}
           par={form.par} onPar={f.cambiarPar} errorMotivo={conError.has("permiso-motivo")} errorTipo={conError.has("permiso-que-paso")} />
         {errorDe("permiso-que-paso") || errorDe("permiso-motivo") ? (
-          <p data-chico className="m-0 text-ayuda font-medium text-peligro-texto">{errorDe("permiso-que-paso") ?? errorDe("permiso-motivo")}</p>
+          <p data-chico className="m-0 text-[12.5px] font-medium text-red-600">{errorDe("permiso-que-paso") ?? errorDe("permiso-motivo")}</p>
         ) : null}
       </SeccionFormulario>
 
@@ -203,13 +203,13 @@ export default function FormularioPermiso({ editItem = null, idEmpresa = "all", 
           <div className="flex min-w-0 flex-1 flex-col gap-5">
             {f.parcial ? null : (
               <div className="flex min-w-0 flex-col gap-1.5">
-                <span className="text-etiqueta font-semibold text-texto-apagado" aria-hidden="true">Duración</span>
-                <div className="flex w-full gap-1 self-start rounded-[12px] bg-suave p-1 sm:w-auto" role="radiogroup" aria-label="Duración del permiso" data-duracion>
+                <span className="text-[13px] text-slate-500" aria-hidden="true">Duración</span>
+                <div className="flex w-full gap-1 self-start rounded-xl bg-slate-100 p-1 sm:w-auto" role="radiogroup" aria-label="Duración del permiso" data-duracion>
                   {DURACION.map(([valor, texto]) => (
                     <button key={valor} type="button" role="radio" aria-checked={form.modalidad === valor}
                       onClick={() => setForm((x) => ({ ...x, modalidad: valor }))}
-                      className={cn("min-h-12 flex-1 rounded-[9px] px-4 text-boton transition-colors sm:flex-none lg:min-h-boton",
-                        form.modalidad === valor ? "bg-white font-bold text-navy shadow-[0_1px_2px_rgba(11,16,51,0.08)]" : "font-medium text-texto-apagado hover:text-texto")}>
+                      className={cn("h-8 flex-1 rounded-lg px-4 text-[13px] transition-colors sm:flex-none",
+                        form.modalidad === valor ? "bg-white font-semibold text-slate-900 shadow-[0_1px_2px_rgba(11,16,51,0.08)]" : "font-medium text-slate-500 hover:text-slate-900")}>
                       {texto}
                     </button>
                   ))}
@@ -230,9 +230,9 @@ export default function FormularioPermiso({ editItem = null, idEmpresa = "all", 
                 </CampoFormulario>
               </div>
             )}
-            {errorDe("permiso-tratamiento") ? <p data-chico className="m-0 text-ayuda font-medium text-peligro-texto">{errorDe("permiso-tratamiento")}</p> : null}
+            {errorDe("permiso-tratamiento") ? <p data-chico className="m-0 text-[12.5px] font-medium text-red-600">{errorDe("permiso-tratamiento")}</p> : null}
           </div>
-          <div className="shrink-0 rounded-seccion border border-borde px-5 py-4 lg:min-w-60" data-dato-permiso>
+          <div className="shrink-0 rounded-xl border border-slate-200 px-4 py-3 lg:min-w-60" data-dato-permiso>
             <DatoDestacado etiqueta={f.porHoras ? "Permiso por horas" : "Días que cubre"} valor={destacado.valor} sufijo={destacado.sufijo} />
             <p data-chico className="m-0 mt-1 text-ayuda text-texto-secundario">{destacado.detalle ?? (f.porHoras ? "Elige el día y las horas." : "Elige las fechas.")}</p>
             {!f.porHoras && !f.empleado && destacado.valor !== "—" ? <p data-chico className="m-0 mt-1 text-ayuda text-texto-secundario">Sin domingos ni festivos.</p> : null}
@@ -243,7 +243,7 @@ export default function FormularioPermiso({ editItem = null, idEmpresa = "all", 
       <SeccionFormulario id={anclaSeccion("observaciones")} titulo="Observaciones" icono={StickyNote} columnas={1} data-panel="observaciones"
         descripcion="Opcional. Se ve en el detalle y en el PDF del permiso.">
         <CampoFormulario id="permiso-observaciones" etiqueta="Observaciones" className={RENGLON_COMPLETO}>
-          {(p) => <textarea {...p} rows={1} className={cn(p.className, CLASE_TEXTO_LARGO_LINEA)} placeholder="Describe el motivo del permiso…"
+          {(p) => <textarea {...p} rows={3} className={cn(p.className, CLASE_TEXTO_LARGO)} placeholder="Describe el motivo del permiso…"
             value={form.motivo} onChange={(e) => setForm((x) => ({ ...x, motivo: e.target.value }))} />}
         </CampoFormulario>
         {isEdit && form.estado !== editItem?.estado ? (

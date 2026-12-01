@@ -3,10 +3,11 @@
 // Logo de la empresa: logo grande en cuadro, «Cambiar logo» y vista previa antes de guardar.
 // Mismo guardado de siempre: PUT /empresas/:id/upload-image (campo «imagen»). También se usa en el alta de empresas del
 // dashboard (keepData): ahí la guardia de Mi cuenta no aplica.
+// (01/12/2026, homologación) Texto de 13 px y botones de 36 px (BotonTexto), también en el alta de empresas.
 import { useEffect, useRef, useState } from "react";
 import { ImageUp } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
+import { BotonTexto } from "@/components/tabla/estandar/Acciones";
 import { obtenerIniciales } from "@/lib/utils";
 import Cookies from "js-cookie";
 import { useSnackbar } from "notistack";
@@ -95,23 +96,18 @@ export default function ImageEmpresa({ empresa, keepData = false }) {
       <div className="w-full min-w-0 space-y-3">
         {imagePreview ? (
           <>
-            <p className="text-[12.5px] text-amber-700">Vista previa. El logo aún no se guarda.</p>
+            <p data-chico className="m-0 text-[12.5px] text-amber-700">Vista previa. El logo aún no se guarda.</p>
             <div className="grid grid-cols-2 gap-2">
-              <Button type="button" variant="outline" className="min-h-11 sm:min-h-9" disabled={loading} onClick={removeImage}>
-                Cancelar
-              </Button>
-              <Button type="button" className="min-h-11 bg-[#2563EB] font-semibold text-white hover:bg-[#1d4ed8] sm:min-h-9" disabled={loading} onClick={onSubmit}>
-                {loading ? "Guardando…" : "Guardar logo"}
-              </Button>
+              <BotonTexto disabled={loading} onClick={removeImage}>Cancelar</BotonTexto>
+              <BotonTexto variante="primario" disabled={loading} onClick={onSubmit}>{loading ? "Guardando…" : "Guardar logo"}</BotonTexto>
             </div>
           </>
         ) : (
           <>
-            <p className="text-[12.5px] text-slate-500">Aparece en tus documentos y reportes.</p>
-            <Button type="button" variant="outline" onClick={() => inputRef.current?.click()} disabled={preparando} className="min-h-11 w-full font-semibold text-slate-700 sm:min-h-9">
-              <ImageUp className="size-4" aria-hidden="true" />
+            <p data-chico className="m-0 text-[12.5px] text-slate-500">Aparece en tus documentos y reportes.</p>
+            <BotonTexto Icono={ImageUp} onClick={() => inputRef.current?.click()} disabled={preparando} className="w-full">
               {preparando ? <span role="status">{TEXTO_PREPARANDO}</span> : "Cambiar logo"}
-            </Button>
+            </BotonTexto>
           </>
         )}
         <input ref={inputRef} type="file" accept="image/*" className="hidden" tabIndex={-1} aria-hidden="true" onChange={handleImageChange} data-input-logo />

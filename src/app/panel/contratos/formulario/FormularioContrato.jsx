@@ -32,8 +32,8 @@ import { useGuardiaSalida } from "@/components/cambios/CambiosPendientes";
 import { BotonAccion } from "@/components/detalle";
 import { Button } from "@/components/ui/button";
 import {
-  BarraAccionesFormulario, EncabezadoPagina, EtiquetaEstado, ListaConBuscador, PaginaFormulario,
-  SeccionFormulario, anclaSeccion, irASeccion, claseControl, CAMPO_ANCHO, CLASE_TEXTO_LARGO_LINEA, RENGLON_COMPLETO,
+  BarraAccionesFormulario, EncabezadoFormulario, ListaConBuscador, PaginaFormulario,
+  SeccionFormulario, anclaSeccion, irASeccion, claseControl, CAMPO_ANCHO, CLASE_TEXTO_LARGO, RENGLON_COMPLETO,
 } from "@/components/formulario";
 import { cn } from "@/lib/utils";
 import { prepararFocoCampo } from "@/lib/formulario/focoCampo.mjs";
@@ -120,15 +120,15 @@ export default function FormularioContrato({ modo, id = null, duplicar = null, i
   const cancelar = () => confirmarSalida(irA(volverA), { navega: true });
 
   if (f.cargando) {
-    return <div className="flex items-center justify-center gap-2 py-24 text-[17px] text-[#374151]"><Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" /> Cargando contrato…</div>;
+    return <div className="flex items-center justify-center gap-2 py-24 text-[13px] text-slate-500"><Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> Cargando contrato…</div>;
   }
   if (f.error) {
     const estado = f.error?.response?.status;
     return (
-      <div className="mx-auto flex max-w-xl flex-col items-start gap-3 py-16 text-[17px] text-[#111827]">
-        <h1 className="m-0 text-[24px] font-bold">{estado === 404 ? "No encontramos este contrato" : estado === 403 ? "No tienes acceso a este contrato" : "No se pudo abrir el contrato"}</h1>
-        <p className="m-0 text-[#374151]">{mensajeDeError(f.error, "Intenta de nuevo en un momento.")}</p>
-        <Link href="/panel/contratos" className="inline-flex min-h-12 items-center font-semibold text-brand">‹ Volver a Contratos</Link>
+      <div className="mx-auto flex max-w-xl flex-col items-start gap-3 py-16 text-[13px] text-slate-700">
+        <h1 className="m-0 text-[22px] font-bold text-slate-900">{estado === 404 ? "No encontramos este contrato" : estado === 403 ? "No tienes acceso a este contrato" : "No se pudo abrir el contrato"}</h1>
+        <p className="m-0 text-slate-500">{mensajeDeError(f.error, "Intenta de nuevo en un momento.")}</p>
+        <Link href="/panel/contratos" className="inline-flex min-h-9 items-center font-semibold text-[#2563eb] hover:underline">‹ Volver a Contratos</Link>
       </div>
     );
   }
@@ -219,7 +219,7 @@ export default function FormularioContrato({ modo, id = null, duplicar = null, i
         <div className="flex min-w-0 flex-col gap-1">
           {tarjeta ? (
             <>
-              <p className="m-0 text-[26px] font-bold leading-tight" data-sueldo>{tarjeta.principal} <span className="text-[17px] font-medium text-texto-secundario lg:text-[16px]">{tarjeta.sufijo}</span></p>
+              <p className="m-0 text-[15px] font-bold leading-tight tabular-nums text-slate-900" data-sueldo>{tarjeta.principal} <span className="text-[13px] font-normal text-slate-500">{tarjeta.sufijo}</span></p>
               <p className="m-0 text-texto-secundario">{tarjeta.detalle}</p>
             </>
           ) : <p className="m-0 text-texto-secundario">Sin sueldo registrado.</p>}
@@ -254,10 +254,10 @@ export default function FormularioContrato({ modo, id = null, duplicar = null, i
   // Horario y comida: dos horas en un solo renglón («08:00 a 16:00»), así la sección cabe en 4 columnas sin huecos.
   const dosHoras = (p, segundo, error, { primera, otra, aviso = false }) => (
     <div className="flex min-w-0 items-center gap-2.5">
-      <input {...p} type="time" aria-label={primera} className={claseControl(error, "min-w-0 flex-1", "linea", aviso)} value={valor(p.id.slice(3))} onChange={alCambiar(p.id.slice(3))} disabled={soloLectura} />
+      <input {...p} type="time" aria-label={primera} className={claseControl(error, "min-w-0 flex-1", "caja", aviso)} value={valor(p.id.slice(3))} onChange={alCambiar(p.id.slice(3))} disabled={soloLectura} />
       <span aria-hidden="true" className="shrink-0 text-texto-secundario">a</span>
-      <input id={`ct-${segundo}`} type="time" aria-label={otra} data-variante="linea" aria-invalid={error ? true : undefined} aria-describedby={p["aria-describedby"]}
-        className={claseControl(error, "min-w-0 flex-1", "linea", aviso)} value={valor(segundo)} onChange={alCambiar(segundo)} disabled={soloLectura} />
+      <input id={`ct-${segundo}`} type="time" aria-label={otra} aria-invalid={error ? true : undefined} aria-describedby={p["aria-describedby"]}
+        className={claseControl(error, "min-w-0 flex-1", "caja", aviso)} value={valor(segundo)} onChange={alCambiar(segundo)} disabled={soloLectura} />
     </div>
   );
   const Jornada = (
@@ -303,7 +303,7 @@ export default function FormularioContrato({ modo, id = null, duplicar = null, i
         {(p) => <input {...p} type="number" inputMode="decimal" min="25" step="0.01" value={valor("prima_vacacional")} onChange={alCambiar("prima_vacacional")} disabled={soloLectura} />}
       </Campo>
       <Campo id="ct-prestaciones_superiores" etiqueta="Otras prestaciones" className={CUARTO_A_LO_ANCHO} ayuda="Sepáralas con comas. Ej.: Vales de despensa, Seguro de gastos médicos.">
-        {(p) => <textarea {...p} className={cn(p.className, CLASE_TEXTO_LARGO_LINEA)} rows={1} value={valor("prestaciones_superiores")} onChange={alCambiar("prestaciones_superiores")} disabled={soloLectura} />}
+        {(p) => <textarea {...p} className={cn(p.className, CLASE_TEXTO_LARGO)} rows={3} value={valor("prestaciones_superiores")} onChange={alCambiar("prestaciones_superiores")} disabled={soloLectura} />}
       </Campo>
     </SeccionFormulario>
   );
@@ -321,7 +321,7 @@ export default function FormularioContrato({ modo, id = null, duplicar = null, i
       </Campo>
       <Campo id="ct-notas" etiqueta="Causa u obra, y notas" className={CUARTO_A_LO_ANCHO}
         ayuda="Si es por tiempo u obra determinado, escribe aquí la causa o la obra: aparece en el texto del contrato.">
-        {(p) => <textarea {...p} className={cn(p.className, CLASE_TEXTO_LARGO_LINEA)} rows={1} value={valor("notas")} onChange={alCambiar("notas")} disabled={soloLectura} />}
+        {(p) => <textarea {...p} className={cn(p.className, CLASE_TEXTO_LARGO)} rows={3} value={valor("notas")} onChange={alCambiar("notas")} disabled={soloLectura} />}
       </Campo>
     </SeccionFormulario>
   );
@@ -332,9 +332,9 @@ export default function FormularioContrato({ modo, id = null, duplicar = null, i
 
   // Estado de la barra de abajo, junto a Guardar.
   const estado = soloLectura ? null : errores.length ? (
-    <span className="font-semibold text-peligro-texto" data-estado-barra="errores">Faltan o hay que corregir {datos(errores.length)}</span>
+    <span className="font-semibold text-red-600" data-estado-barra="errores">Faltan o hay que corregir {datos(errores.length)}</span>
   ) : f.sucio ? (
-    <span className="font-semibold text-estado-aviso-texto" data-sin-guardar data-estado-barra="sin-guardar">Tienes cambios sin guardar{!editar && faltanTotal ? ` · ${faltaTexto(faltanTotal)}` : ""}</span>
+    <span className="font-semibold text-amber-700" data-sin-guardar data-estado-barra="sin-guardar">Tienes cambios sin guardar{!editar && faltanTotal ? ` · ${faltaTexto(faltanTotal)}` : ""}</span>
   ) : (
     <span data-estado-barra="listo">{editar ? "Sin cambios" : faltanTotal ? `${faltaTexto(faltanTotal)} para guardar` : "Listo para guardar"}</span>
   );
@@ -347,28 +347,28 @@ export default function FormularioContrato({ modo, id = null, duplicar = null, i
         ? { clave: "volver", texto: "Volver al contrato", onClick: () => router.push(volverA) }
         : { clave: "guardar", texto: "Guardar y ver contrato", onClick: alGuardar, cargando: guardando }}
       cancelar={soloLectura ? null : { onClick: cancelar, deshabilitado: guardando }}
-      className="lg:px-10 lg:py-3.5"
     />
   );
 
+  // (01/12/2026, estándar de editar; docs/estandar-editar.md) «← Contratos / Contrato C-12» y título «Editar contrato».
+  const folio = `Contrato ${contrato?.folio ?? ""}`.trim();
+  const estadoContrato = editar && contrato ? estadoCalculado(contrato, hoyMx()) : null;
   const encabezado = (
-    <EncabezadoPagina
-      completo
-      volver={{ href: volverA, texto: editar || duplicar ? `Contrato ${contrato?.folio ?? ""}` : "Contratos" }}
-      titulo={editar ? nombre || "Contrato" : duplicar ? `Duplicar contrato ${contrato?.folio ?? ""}` : "Contrato nuevo"}
-      descripcion={editar ? [etiqueta, ...filas.map((x) => `${x.etiqueta}: ${x.valor}`)].filter(Boolean).join(" · ")
+    <EncabezadoFormulario
+      volver={{ href: "/panel/contratos", texto: "Contratos" }}
+      migas={editar || duplicar ? <Link href={volverA} className="hover:text-[#2563eb] hover:underline" data-volver-contrato>{folio}</Link> : "Nuevo"}
+      titulo={editar ? "Editar contrato" : duplicar ? `Duplicar ${folio.toLowerCase()}` : "Contrato nuevo"}
+      estado={estadoContrato ? { tono: estadoContrato.tono, texto: estadoContrato.texto } : null}
+      subtitulo={editar ? [nombre, etiqueta, ...filas.map((x) => `${x.etiqueta}: ${x.valor}`)].filter(Boolean).join(" · ")
         : "Llena los datos y guarda: al guardar te lleva al detalle del contrato. Lo que falte se marca en rojo."}
       acciones={editar && contrato ? (
-        <div className="flex flex-wrap items-center gap-3 lg:flex-nowrap">
-          <EtiquetaEstado tono={estadoCalculado(contrato, hoyMx()).tono}>{estadoCalculado(contrato, hoyMx()).texto}</EtiquetaEstado>
-          {/* La vista del documento vive en el contrato (con lo ya guardado). Se abre en otra pestaña para no perder lo
-              que estás capturando. Al crear todavía no hay documento: no se muestra. */}
-          <Button asChild variant="outline" data-accion="ver-documento">
-            <a href={`/panel/contratos/${id}#documento`} target="_blank" rel="noopener" title="Ver el documento guardado (se abre en otra pestaña)">
-              Ver documento <ExternalLink aria-hidden="true" />
-            </a>
-          </Button>
-        </div>
+        // La vista del documento vive en el contrato (con lo ya guardado). Se abre en otra pestaña para no perder lo
+        // que estás capturando. Al crear todavía no hay documento: no se muestra.
+        <Button asChild variant="outline" data-accion="ver-documento">
+          <a href={`/panel/contratos/${id}#documento`} target="_blank" rel="noopener" title="Ver el documento guardado (se abre en otra pestaña)">
+            Ver documento <ExternalLink aria-hidden="true" />
+          </a>
+        </Button>
       ) : null}
     />
   );
@@ -388,8 +388,8 @@ export default function FormularioContrato({ modo, id = null, duplicar = null, i
           // Aviso de lo que falta, con un enlace a cada sección. En escritorio queda pegado arriba al bajar, así se ve
           // aunque la pantalla haya bajado a la primera sección con errores.
           <div role="alert" data-errores
-            className="z-10 flex flex-col gap-2 rounded-seccion border border-peligro-borde bg-peligro-suave px-4 py-3 text-estado-error-texto min-[75rem]:sticky min-[75rem]:top-4 min-[75rem]:flex-row min-[75rem]:flex-wrap min-[75rem]:items-center min-[75rem]:gap-x-4">
-            <p className="m-0 font-bold">Faltan o hay que corregir {datos(errores.length)}:</p>
+            className="z-10 flex flex-col gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-[13px] text-red-900 min-[75rem]:sticky min-[75rem]:top-4 min-[75rem]:flex-row min-[75rem]:flex-wrap min-[75rem]:items-center min-[75rem]:gap-x-4">
+            <p className="m-0 font-semibold">Faltan o hay que corregir {datos(errores.length)}:</p>
             <div className="flex flex-wrap gap-2">
               {PESTANAS.filter((p) => cuantos(p.clave)).map((p) => (
                 <Button key={p.clave} variant="destructive-outline" data-ir-seccion={p.clave} onClick={() => irASeccion(p.clave)}>
@@ -400,7 +400,7 @@ export default function FormularioContrato({ modo, id = null, duplicar = null, i
           </div>
         ) : null}
 
-        <div className={cn("flex min-w-0 flex-col gap-4 lg:gap-5", errores.length && "min-[75rem]:[&_[data-seccion-formulario]]:scroll-mt-28")}>
+        <div className={cn("flex min-w-0 flex-col gap-6", errores.length && "min-[75rem]:[&_[data-seccion-formulario]]:scroll-mt-28")}>
           {Persona}
           {Sueldo}
           {Jornada}

@@ -203,7 +203,10 @@ function manejar({ ruta, metodo, cuerpo, json, url }) {
 }
 
 // ——— Reglas de lectura del dueño ———
-async function revisarLectura(page, movil, donde) {
+// (01/12/2026) Todas las llamadas son del formulario (página y ventana chica): van con las medidas del estándar de editar
+// (docs/estandar-editar.md; minimos(movil, { estandar: true }): letra de 12 px o más, botones de 36, título en 700/800,
+// pestañas fuera de la cuenta de botones).
+async function revisarLectura(page, movil, donde, opciones = { estandar: true }) {
   const r = await page.evaluate((m) => {
     const raiz = document.querySelector("[data-vista]") ?? document.body;
     const visible = (el) => { const b = el.getBoundingClientRect(); const s = getComputedStyle(el); return b.width > 0 && b.height > 0 && s.visibility !== "hidden" && s.display !== "none"; };
@@ -220,13 +223,14 @@ async function revisarLectura(page, movil, donde) {
       const minimo = el.closest("label, .text-etiqueta, button, [role=tab], [data-accion], [data-slot='button']") ? m.letraControl : m.letra;
       if (tieneTexto && !el.closest("[data-chico]") && parseFloat(s.fontSize) < minimo) chicos.push(`${el.tagName} ${parseFloat(s.fontSize)}px «${el.textContent.trim().slice(0, 40)}»`);
       const minBoton = el.dataset.tamano === "icon" ? m.icono : m.boton;
-      if ((el.tagName === "BUTTON" || el.hasAttribute("data-accion")) && el.getBoundingClientRect().height < minBoton - 0.5) botones.push(`«${el.textContent.trim().slice(0, 30)}» ${Math.round(el.getBoundingClientRect().height)}px`);
-      if (/^H[1-3]$/.test(el.tagName) && Number(s.fontWeight) !== 700) titulos.push(`${el.tagName} ${s.fontWeight}`);
+      const pestana = m.sinPestanas && el.matches("[role=tab]");
+      if ((el.tagName === "BUTTON" || el.hasAttribute("data-accion")) && !pestana && el.getBoundingClientRect().height < minBoton - 0.5) botones.push(`«${el.textContent.trim().slice(0, 30)}» ${Math.round(el.getBoundingClientRect().height)}px`);
+      if (/^H[1-3]$/.test(el.tagName) && !(m.pesosTitulo ?? [700]).includes(Number(s.fontWeight))) titulos.push(`${el.tagName} ${s.fontWeight}`);
     }
     return { chicos, botones, titulos, degradados, doc: document.documentElement.scrollWidth, ventana: window.innerWidth };
-  }, minimos(movil));
+  }, minimos(movil, opciones));
   assert.deepEqual(r.chicos, [], `${donde}: letra chica`);
-  assert.deepEqual(r.botones, [], `${donde}: botones de menos de ${minimos(movil).boton} px`);
+  assert.deepEqual(r.botones, [], `${donde}: botones de menos de ${minimos(movil, opciones).boton} px`);
   assert.deepEqual(r.titulos, [], `${donde}: títulos que no son 700`);
   assert.deepEqual(r.degradados, [], `${donde}: fondos degradados`);
   assert.ok(r.doc <= r.ventana + 1, `${donde}: scroll horizontal (${r.doc} > ${r.ventana})`);
@@ -416,15 +420,15 @@ try {
       await page.locator("#ct-puesto").waitFor({ timeout: 30000 });
     };
     await abrirEditar();
-    // (28/11/2026) Sistema de diseño: encabezado gris; una sola hoja con el índice (✓ en las cinco secciones).
-    const encE = await page.locator("[data-encabezado-pagina]").evaluate((el) => { const st = getComputedStyle(el); return [st.backgroundImage, st.backgroundColor]; });
-    // (28/11/2026) El dueño pidió quitar la franja gris: el encabezado va sobre el fondo blanco de la página (sin degradado).
-    assert.deepEqual(encE, ["none", "rgba(0, 0, 0, 0)"], "editar: encabezado sin franja gris ni degradado");
+    // (01/12/2026, estándar de editar; docs/estandar-editar.md) EncabezadoFormulario «← Contratos / Contrato …», título
+    // «Editar contrato», sin franja ni degradado.
+    const encE = await page.locator("[data-encabezado-formulario]").evaluate((el) => { const st = getComputedStyle(el); return [st.backgroundImage, st.backgroundColor, el.querySelector("h1")?.textContent.trim()]; });
+    assert.deepEqual(encE, ["none", "rgba(0, 0, 0, 0)", "Editar contrato"], "editar: encabezado sin franja gris ni degradado");
     assert.deepEqual(await page.locator("[data-seccion-formulario]").evaluateAll((els) => els.map((e) => e.dataset.panel)), ["persona", "sueldo", "jornada", "prestaciones", "documento"], "editar: las cinco secciones en una sola hoja");
     // (28/11/2026, estilo ADAMIA) Solo el formulario a todo lo ancho: sin índice de secciones ni resumen.
     assert.equal(await page.locator("[data-indice-secciones], [data-indice-compacto], [data-resumen-formulario], [data-resumen-plegable]").count(), 0, "editar: sin índice ni resumen");
-    const seccion = await page.locator("[data-panel='persona']").evaluate((el) => { const s = getComputedStyle(el); return [s.backgroundColor, s.borderTopLeftRadius, s.borderTopWidth, !!el.querySelector("[data-icono-seccion]")]; });
-    assert.deepEqual(seccion, ["rgb(245, 246, 251)", "20px", "0px", true], "editar: sección #F5F6FB, radio 20, sin borde y con ícono");
+    const seccion = await page.locator("[data-panel='persona']").evaluate((el) => { const s = getComputedStyle(el); const h = getComputedStyle(el.querySelector("h2")); return [s.backgroundColor, s.borderTopLeftRadius, !!el.querySelector("[data-icono-seccion]"), h.fontSize, h.fontWeight]; });
+    assert.deepEqual(seccion, ["rgba(0, 0, 0, 0)", "0px", false, "15px", "700"], "editar: sección plana (sin fondo ni ícono), título de 15 px");
     // La grilla usa el ancho de la caja (1 a 4 columnas). «Ver documento» abre el contrato en otra pestaña.
     const grilla = await grillaDe(page, "persona");
     assert.equal(grilla.columnas, columnasEsperadas(grilla.ancho), `editar: columnas con la caja de ${Math.round(grilla.ancho)} px`);
@@ -456,7 +460,7 @@ try {
     const cancelarE = page.locator("[data-barra-formulario] [data-accion='cancelar']");
     assert.ok(await guardarE.isVisible() && await cancelarE.isVisible(), "Guardar y Cancelar siempre a la vista");
     assert.equal(await page.locator("[data-barra-formulario] [data-accion='atras'], [data-barra-formulario] [data-accion='continuar'], [data-barra-formulario] [data-accion='siguiente']").count(), 0, "sin Atrás ni Continuar");
-    if (movil) assert.ok((await guardarE.boundingBox()).height >= 55.5, "Guardar de 56 px en celular");
+    assert.equal(Math.round((await guardarE.boundingBox()).height), 36, "Guardar de 36 px (BotonTexto)");
     // Sin cambios, Cancelar regresa sin preguntar.
     await cancelarE.click();
     await page.waitForURL(/\/panel\/contratos\/142$/, { timeout: 30000 });
@@ -575,8 +579,10 @@ try {
     assert.equal(await page.locator("#ct-hora_entrada-aviso").count(), 0, "igual al turno: sin aviso");
     await page.locator("#ct-hora_entrada").fill("10:00");
     await page.locator("#ct-hora_entrada-aviso").waitFor();
+    // (01/12/2026) El campo en caja del estándar trae transition-colors: se espera a que termine la transición.
+    await page.waitForFunction(() => getComputedStyle(document.querySelector("#ct-hora_entrada")).borderBottomColor === "rgb(217, 119, 6)", null, { timeout: 3000 }).catch(() => {});
     const lineaAmbar = await page.locator("#ct-hora_entrada").evaluate((el) => getComputedStyle(el).borderBottomColor);
-    assert.equal(lineaAmbar, "rgb(217, 119, 6)", "la línea del horario pasa a ámbar");
+    assert.equal(lineaAmbar, "rgb(217, 119, 6)", "el borde del horario pasa a ámbar");
     await page.locator("#ct-fecha_inicio").fill(hoy);
     // Ana entró el 01/03/2024 → hoy está en su 3.er año: 16 días (antes el simulado decía 14 / año 2 para todos).
     await page.waitForFunction(() => document.querySelector("#ct-dias_vacaciones")?.value === "16", null, { timeout: 15000 });
@@ -683,7 +689,9 @@ try {
     await per.getByRole("button", { name: "Es por quincena (como dice)" }).waitFor();
     await per.getByRole("button", { name: "Era mensual" }).waitFor();
     await page.locator("[data-diferencia='17']").getByText(/\$13,000\.00 al mes \(= \$6,500\.00 a la quincena\)/).waitFor();
-    await revisarLectura(page, movil, `revisar sueldos ${sufijo}`);
+    // (01/12/2026) Homologada (docs/homologacion.md): secciones planas y tablas estándar de 13 px.
+    await revisarFicha(page, movil, `revisar sueldos ${sufijo}`);
+    assert.ok(await page.locator("[data-seccion='periodicidad'] table th").filter({ hasText: "Se paga como" }).count(), "revisar sueldos: periodicidad en tabla");
     await captura(page, `revisar-sueldos-${sufijo}`, true);
     if (completo) {
       await per.getByRole("button", { name: "Es por quincena (como dice)" }).click();

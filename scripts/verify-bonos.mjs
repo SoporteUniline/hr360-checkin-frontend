@@ -1,8 +1,12 @@
 // Verificación en navegador de Nómina → Bonos y descuentos con el backend simulado en memoria:
 // lista con quién lo tiene, clic en el renglón → detalle, buscar persona, asignar / quitar / valor propio y guardar en
 // bloque, «Se lo ganan todos» al editar, crear uno nuevo (lleva a su detalle). La dirección vieja /panel/nomina/ajustes redirige.
+// (01/12/2026, homologación: docs/homologacion.md) Lista del estándar (ResumenFranja que filtra, sugeridos en una fila,
+// BarraTabla y «Ver» a la derecha) y detalle como ficha (EncabezadoFicha, FranjaDatos, secciones planas); se revisan las
+// medidas del estándar con scripts/lib/estandarNomina.mjs.
 // Uso: NEXT_PUBLIC_RUTA_BACKEND=https://api.prueba.invalid/api npm run build && node scripts/verify-bonos.mjs
 import assert from "node:assert/strict";
+import { revisarEstandarNomina } from "./lib/estandarNomina.mjs";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { createRequire } from "node:module";
@@ -86,11 +90,21 @@ try {
   assert.ok(filaDespensa.includes("Todos"), "Despensa es para todos");
   assert.ok((await page.getByRole("row", { name: "Bono de puntualidad" }).innerText()).includes("1 persona"));
   await captura(page, "bonos-lista");
+  // Franja: Bonos activos / Descuentos activos / Inactivos filtran; «Todos» lo quita. Sugeridos en una fila sin tarjeta.
+  await page.locator("[data-resumen-franja]").getByRole("button", { name: /^Bonos activos 2/ }).waitFor();
+  await page.locator("[data-resumen-franja]").getByRole("button", { name: /^Descuentos activos/ }).click();
+  await page.getByText("No hay bonos ni descuentos con este filtro.").waitFor();
+  await page.locator("[data-franja-todos]").click();
+  await page.getByRole("row", { name: "Despensa" }).waitFor();
+  await page.locator("[data-sugeridos]").getByRole("button", { name: "Bono de asistencia" }).waitFor();
+  assert.equal(await page.getByRole("row", { name: "Despensa" }).getByRole("link", { name: "Ver bono o descuento" }).getAttribute("href"), "/panel/nomina/bonos/2");
+  await revisarEstandarNomina(page, "bonos lista", "[data-modulo-nomina]");
 
   // 2) Clic en el renglón → detalle. Buscar a Carla, asignarle con valor propio y quitárselo a Ana; guardar en bloque.
   await page.getByRole("row", { name: "Bono de puntualidad" }).getByRole("cell").nth(3).click();
   await page.waitForURL("**/panel/nomina/bonos/1");
   await page.getByRole("heading", { name: "Bono de puntualidad" }).waitFor();
+  await revisarEstandarNomina(page, "bono detalle", "[data-ficha-bono]");
   await page.getByLabel("Buscar persona").fill("carla");
   assert.equal(await page.getByRole("checkbox", { name: /lo tiene/ }).count(), 1, "el buscador filtra");
   await page.getByRole("checkbox", { name: "Carla Paz lo tiene" }).check();

@@ -1,5 +1,10 @@
 "use client";
 
+// Mensajes del sistema, ESTÁNDAR DE LISTAS ADAMIA (01/12/2026, docs/estandar-listas.md): EncabezadoPagina con «Nuevo
+// mensaje», ResumenFranja (antes 4 StatCards: total, activos, externos e internos) y una tabla estándar con BarraTabla
+// arriba (antes una tarjeta por mensaje, sin paginación: la misma lista se pagina aquí). Activo con su interruptor;
+// Enviar WhatsApp, Editar y Eliminar con AccionesFila fijas a la derecha. Ventanas igual. No había filtros: no se agregan.
+
 import { useMemo, useState } from "react";
 import useSWR from "swr";
 import Cookies from "js-cookie";
@@ -7,13 +12,8 @@ import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 import timezone from "dayjs/plugin/timezone";
 import {
-  CheckCircle2,
-  Megaphone,
-  MessagesSquare,
-  Pencil,
   Plus,
   Save,
-  Trash2,
   X,
   MonitorUp,
   Building2,
@@ -21,15 +21,18 @@ import {
 } from "lucide-react";
 import axios from "@/lib/axios";
 import { fetcherWithToken, swr_config } from "@/lib/fetcher";
-import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
-import StatCard from "@/components/StatCard";
+import { EncabezadoPagina } from "@/components/formulario";
+import ResumenFranja from "@/components/tabla/estandar/ResumenFranja";
+import BarraTabla from "@/components/tabla/estandar/BarraTabla";
+import { AccionesFila } from "@/components/tabla/estandar/Acciones";
+import {
+  CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA, FILA_ENCABEZADO, SIN_DATOS, TARJETA_TABLA, TH, TH_ACCIONES, TH_NOMBRE, etiqueta,
+} from "@/components/tabla/estandar/estilos";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -171,6 +174,12 @@ export default function MensajesSistemaPage() {
     const preset = URL_OPTIONS.find((option) => option.value === current);
     return preset ? preset.value : "__custom__";
   }, [form.boton_url]);
+
+  // Paginación en pantalla (la consulta trae todos los mensajes, como siempre).
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+  const paginaActual = Math.min(page, Math.max(1, Math.ceil(mensajes.length / limit)));
+  const mensajesPagina = mensajes.slice((paginaActual - 1) * limit, paginaActual * limit);
 
   const stats = useMemo(() => {
     const total = mensajes.length;
@@ -331,131 +340,87 @@ export default function MensajesSistemaPage() {
   };
 
   return (
-    <div className="space-y-5">
-      {/* Encabezado compacto homologado Adamia */}
+    <div className="space-y-5" data-estilo="adamia">
       <EncabezadoPagina
-        icono={Megaphone}
         titulo="Mensajes del sistema"
-        subtitulo="Configura mensajes para la landing (externa) y para el panel interno."
-        acciones={
-          <Button
-            onClick={openCreate}
-            className="bg-brand font-semibold text-white hover:opacity-95"
-          >
-            <Plus className="h-4 w-4 mr-2" />
-            Nuevo mensaje
+        descripcion="Configura mensajes para la landing (externa) y para el panel interno."
+        acciones={(
+          <Button onClick={openCreate} className="rounded-xl" data-accion="nuevo-mensaje">
+            <Plus aria-hidden="true" /> Nuevo mensaje
           </Button>
-        }
+        )}
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-        <StatCard
-          title="Total"
-          value={stats.total}
-          icon={MessagesSquare}
-          accent="blue"
-        />
-        <StatCard
-          title="Activos"
-          value={stats.activos}
-          icon={CheckCircle2}
-          accent="emerald"
-        />
-        <StatCard
-          title="Externos"
-          value={stats.externas}
-          icon={MonitorUp}
-          accent="violet"
-        />
-        <StatCard
-          title="Internos"
-          value={stats.internas}
-          icon={Building2}
-          accent="slate"
-        />
-      </div>
+      {/* Indicadores (antes 4 StatCards: total, activos, externos e internos). */}
+      <ResumenFranja
+        cifra={stats.total}
+        etiqueta={<>Mensajes<br />configurados</>}
+        cargando={isLoading}
+        segmentos={[
+          { id: "externa", label: "Externos", n: stats.externas, color: "#8b5cf6" },
+          { id: "interna", label: "Internos", n: stats.internas, color: "#64748b" },
+          { id: "activos", label: "Activos", n: stats.activos, color: "#22c55e", enBarra: false },
+        ]}
+      />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Mensajes configurados</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <p className="text-sm text-gray-500">Cargando mensajes...</p>
-          ) : mensajes.length === 0 ? (
-            <p className="text-sm text-gray-500">
-              Aún no hay mensajes creados.
-            </p>
-          ) : (
-            <div className="space-y-3">
-              {mensajes.map((m) => (
-                <div key={m.id} className="rounded-xl border p-3 sm:p-4">
-                  <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-semibold">{m.titulo}</span>
-                        <Badge variant="outline">
-                          {m.tipo === "externa" ? (
-                            <span className="inline-flex items-center gap-1">
-                              <MonitorUp className="h-3.5 w-3.5" />
-                              Externa
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1">
-                              <Building2 className="h-3.5 w-3.5" />
-                              Interna
-                            </span>
-                          )}
-                        </Badge>
-                        <Badge variant="secondary">{m.formato}</Badge>
-                      </div>
-                      <p className="text-sm text-gray-600">{m.mensaje}</p>
-                    </div>
-
-                    <div className="w-full md:w-auto space-y-2">
-                      <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-2 md:border-none md:px-0 md:py-0">
-                        <span className="text-xs font-semibold text-slate-600 md:hidden">
-                          Activo
-                        </span>
-                        <Switch
-                          checked={!!m.activa}
-                          onCheckedChange={(val) => handleToggle(m.id, val)}
-                        />
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2 md:justify-end">
-                        <Button
-                          variant="outline"
-                          onClick={() => openWhatsAppDialog(m)}
-                          className="w-full sm:w-auto"
-                        >
-                          <MessageCircle className="h-4 w-4 mr-2" />
-                          Enviar WhatsApp
-                        </Button>
-                        <Button
-                          variant="outline"
-                          onClick={() => openEdit(m)}
-                          className="w-full sm:w-auto"
-                        >
-                          <Pencil className="h-4 w-4 mr-2" />
-                          Editar
-                        </Button>
-                        <Button
-                          variant="destructive"
-                          onClick={() => setDeleting(m.id)}
-                          className="w-full sm:w-auto"
-                        >
-                          <Trash2 className="h-4 w-4 mr-2" />
-                          Eliminar
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      {/* Tabla estándar (antes una tarjeta por mensaje) con BarraTabla arriba; acciones fijas a la derecha. */}
+      <section className={TARJETA_TABLA} aria-label="Mensajes configurados">
+        <BarraTabla page={paginaActual} limit={limit} total={mensajes.length} onPageChange={setPage} onLimitChange={setLimit} />
+        {isLoading ? (
+          <p className={SIN_DATOS}>Cargando mensajes...</p>
+        ) : mensajes.length === 0 ? (
+          <p className={SIN_DATOS}>Aún no hay mensajes creados.</p>
+        ) : (
+          <div className={DESPLAZA_TABLA}>
+            <table className="w-full border-collapse" data-tabla-mensajes>
+              <thead>
+                <tr className={FILA_ENCABEZADO}>
+                  <th scope="col" className={TH_NOMBRE}>Título</th>
+                  <th scope="col" className={TH}>Dónde</th>
+                  <th scope="col" className={TH}>Formato</th>
+                  <th scope="col" className={`${TH} w-full`}>Mensaje</th>
+                  <th scope="col" className={TH}>Activo</th>
+                  <th scope="col" className={TH_ACCIONES}><span className="sr-only">Acciones</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {mensajesPagina.map((m) => (
+                  <tr key={m.id} className={FILA} data-mensaje={m.id}>
+                    <td className={CELDA_NOMBRE}>
+                      <span className="block max-w-[260px] truncate" title={m.titulo}>{m.titulo}</span>
+                    </td>
+                    <td>
+                      {m.tipo === "externa" ? (
+                        <span className={`${etiqueta("violeta")} gap-1`}><MonitorUp className="h-3.5 w-3.5" aria-hidden="true" /> Externa</span>
+                      ) : (
+                        <span className={`${etiqueta("neutro")} gap-1`}><Building2 className="h-3.5 w-3.5" aria-hidden="true" /> Interna</span>
+                      )}
+                    </td>
+                    <td><span className={etiqueta("neutro")}>{m.formato}</span></td>
+                    <td>
+                      <span className="block max-w-[440px] truncate" title={m.mensaje}>{m.mensaje}</span>
+                    </td>
+                    <td>
+                      <Switch
+                        checked={!!m.activa}
+                        onCheckedChange={(val) => handleToggle(m.id, val)}
+                        aria-label={m.activa ? "Desactivar mensaje" : "Activar mensaje"}
+                      />
+                    </td>
+                    <td className={CELDA_ACCIONES}>
+                      <AccionesFila acciones={[
+                        { accion: "whatsapp", etiqueta: "Enviar WhatsApp", Icono: MessageCircle, onClick: () => openWhatsAppDialog(m) },
+                        { accion: "editar", onClick: () => openEdit(m) },
+                        { accion: "eliminar", onClick: () => setDeleting(m.id) },
+                      ]} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="w-[95vw] sm:max-w-3xl max-h-[90vh] overflow-y-auto">

@@ -1,10 +1,24 @@
 "use client";
+// Entregas, resguardos y devoluciones. (01/12/2026, homologación; docs/homologacion.md)
+//  - Lista (Entregas / Resguardos): EncabezadoPagina → filtro → TARJETA_TABLA con BarraTabla arriba, una línea por
+//    entrega y «Ver resguardo» en AccionesFila.
+//  - Nueva entrega y Recibir devolución: EncabezadoFicha + secciones planas + BarraAccionesFormulario pegada abajo
+//    (el resumen que iba en el panel lateral pasa al aviso de la barra).
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Undo2 } from "lucide-react";
 import { useSnackbar } from "notistack";
+import { BotonTexto, BotonAccion, AccionesFila } from "@/components/tabla/estandar/Acciones";
+import {
+  FILA,
+  CELDA_NOMBRE,
+  CELDA_ACCIONES,
+  FILA_FILTROS,
+  SECUNDARIO,
+} from "@/components/tabla/estandar/estilos";
+import { EncabezadoFicha } from "@/components/ficha/estandar/Ficha";
+import BarraAccionesFormulario from "@/components/formulario/BarraAccionesFormulario";
 import { useActivos } from "./ActivosProvider";
 import {
   kitLines,
@@ -23,10 +37,13 @@ import {
   ResourceLink,
   SearchBox,
   matches,
-  PagedRows,
+  ListaTabla,
   Empty,
   dateLabel,
+  useEnlace,
 } from "./ui";
+// Campo dentro de una celda de tabla (36 px, 13 px).
+const CAMPO_CELDA = "h-9 rounded-xl border-slate-200 shadow-none md:text-[13px]";
 export function DeliveryStatus({ d }) {
   return (
     <Badge
@@ -50,6 +67,7 @@ export function DeliveryStatus({ d }) {
 }
 export default function Deliveries({ receipts = false }) {
   const { state } = useActivos();
+  const enlace = useEnlace();
   const [q, setQ] = useState("");
   const rows = state.deliveries.filter((d) =>
     matches(q, d.folio, d.employee.name, d.employee.role)
@@ -60,82 +78,88 @@ export default function Deliveries({ receipts = false }) {
         title={receipts ? "Resguardos" : "Entregas"}
         subtitle="Cada entrega conserva sus artículos, responsable y acuse."
       >
-        <Button variant="outline" asChild>
-          <ResourceLink to="/devoluciones">Registrar devolución</ResourceLink>
-        </Button>
-        <Button asChild>
-          <ResourceLink to="/entregas/nueva">
-            <Plus size={16} />
-            Nueva entrega
-          </ResourceLink>
-        </Button>
+        <BotonTexto Icono={Undo2} href={enlace("/devoluciones")}>
+          Registrar devolución
+        </BotonTexto>
+        <BotonTexto
+          variante="primario"
+          Icono={Plus}
+          href={enlace("/entregas/nueva")}
+        >
+          Nueva entrega
+        </BotonTexto>
       </Heading>
-      <div className="mb-4">
+      <div className={`${FILA_FILTROS} mb-4`}>
         <SearchBox
           value={q}
           onChange={setQ}
           placeholder="Buscar folio, empleado o puesto…"
         />
       </div>
-      <Panel>
-        <Table
-          headers={[
-            "Folio / fecha",
-            "Empleado",
-            "Unidades",
-            "Por devolver",
-            "Estado",
-            "Acciones",
-          ]}
-        >
-          <PagedRows
-            rows={rows}
-            columns={6}
-            render={(d) => (
-              <tr key={d.id}>
-                <td>
-                  <div className="font-semibold">{d.folio}</div>
-                  <p className="text-xs text-slate-500">{dateLabel(d.date)}</p>
-                </td>
-                <td>
-                  <ResourceLink
-                    to={`/empleados/${d.employeeId}`}
-                    className="text-blue-700"
-                  >
-                    {d.employee.name}
-                  </ResourceLink>
-                  <p className="text-xs text-slate-500">{d.employee.role}</p>
-                </td>
-                <td>{d.lines.reduce((n, l) => n + l.qty, 0)}</td>
-                <td>
-                  {d.status === "cancelled"
-                    ? 0
-                    : d.lines
-                        .filter((l) => l.snapshot.returnable)
-                        .reduce((n, l) => n + outstanding(l), 0)}
-                </td>
-                <td>
-                  <DeliveryStatus d={d} />
-                </td>
-                <td>
-                  <ResourceLink
-                    to={`/resguardos/${d.id}`}
-                    className="font-medium text-blue-700"
-                  >
-                    Ver resguardo
-                  </ResourceLink>
-                </td>
-              </tr>
-            )}
-          />
-        </Table>
-      </Panel>
+      <ListaTabla
+        rows={rows}
+        headers={[
+          "Folio",
+          "Fecha",
+          "Empleado",
+          "Puesto",
+          "Unidades",
+          "Por devolver",
+          "Estado",
+          "Acciones",
+        ]}
+        render={(d) => (
+          <tr key={d.id} className={FILA}>
+            <td className={CELDA_NOMBRE}>
+              <ResourceLink
+                to={`/resguardos/${d.id}`}
+                className="hover:text-[#2563eb] hover:underline"
+              >
+                {d.folio}
+              </ResourceLink>
+            </td>
+            <td>{dateLabel(d.date)}</td>
+            <td>
+              <ResourceLink
+                to={`/empleados/${d.employeeId}`}
+                className="text-[#2563eb] hover:underline"
+              >
+                {d.employee.name}
+              </ResourceLink>
+            </td>
+            <td>{d.employee.role || <span className={SECUNDARIO}>—</span>}</td>
+            <td>{d.lines.reduce((n, l) => n + l.qty, 0)}</td>
+            <td>
+              {d.status === "cancelled"
+                ? 0
+                : d.lines
+                    .filter((l) => l.snapshot.returnable)
+                    .reduce((n, l) => n + outstanding(l), 0)}
+            </td>
+            <td>
+              <DeliveryStatus d={d} />
+            </td>
+            <td className={CELDA_ACCIONES}>
+              <AccionesFila
+                acciones={[
+                  {
+                    accion: "ver",
+                    etiqueta: "Ver resguardo",
+                    href: enlace(`/resguardos/${d.id}`),
+                  },
+                ]}
+              />
+            </td>
+          </tr>
+        )}
+      />
     </>
   );
 }
 
 export function DeliveryForm() {
   const { state, execute, href, resourceType } = useActivos();
+  const enlace = useEnlace();
   const search = useSearchParams(),
     router = useRouter(),
     { enqueueSnackbar } = useSnackbar();
@@ -178,11 +202,14 @@ export function DeliveryForm() {
     if (r) router.push(href(`/resguardos/${r.id}`));
     else setSaving(false);
   }
+  const unidades = lines.reduce((s, l) => s + (Number(l.qty) || 0), 0);
   return (
-    <>
-      <Heading
-        title="Nueva entrega"
-        subtitle={
+    <div data-formulario-activos className="space-y-5">
+      <EncabezadoFicha
+        volver={{ href: enlace("/entregas"), texto: "Entregas" }}
+        migas="Nueva"
+        titulo="Nueva entrega"
+        subtitulo={
           resourceType === "uniform"
             ? "Entrega de prendas, tallas y cantidades al empleado."
             : resourceType === "asset"
@@ -190,263 +217,241 @@ export function DeliveryForm() {
             : "Equipos y prendas para el empleado, en una sola entrega."
         }
       />
-      <form onSubmit={submit}>
-        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_260px]">
-          <div className="space-y-5">
-            <Panel title="1. Empleado y modalidad">
-              <div className="grid gap-4 p-5 sm:grid-cols-2">
-                <Field label="Empleado">
-                  <Select
-                    required
-                    value={employeeId}
-                    onChange={(e) => {
-                      setEmployeeId(e.target.value);
-                      setLines([]);
-                    }}
-                  >
-                    <option value="">Selecciona…</option>
-                    {state.employees
-                      .filter((e) => e.active)
-                      .map((e) => (
-                        <option key={e.id} value={e.id}>
-                          {e.name}
-                          {!e.active ? " · Inactivo" : ""}
-                        </option>
-                      ))}
-                  </Select>
-                </Field>
-                <Field label="Modalidad">
-                  <Select
-                    value={mode}
-                    onChange={(e) => setMode(e.target.value)}
-                  >
-                    <option>Asignación</option>
-                    <option>Préstamo</option>
-                  </Select>
-                </Field>
-                {mode === "Préstamo" && (
-                  <Field label="Fecha prevista de devolución">
-                    <Input
-                      type="date"
-                      min={today()}
-                      required
-                      value={due}
-                      onChange={(e) => setDue(e.target.value)}
-                    />
-                  </Field>
-                )}
-                <p className="text-xs text-slate-500 sm:col-span-2">
-                  {employee?.role} · {employee?.department} · Talla{" "}
-                  {employee?.size || "por confirmar"}
-                </p>
-              </div>
-            </Panel>
-            <Panel title="2. Artículos a entregar">
-              <div className="flex flex-wrap items-end gap-2 border-b p-4">
-                <div className="min-w-40 flex-1">
-                  <Field label="Paquete por puesto">
-                    <Select
-                      value={kit}
-                      onChange={(e) => setKit(e.target.value)}
-                    >
-                      {state.kits.map((k) => (
-                        <option key={k.id} value={k.id}>
-                          {k.name}
-                        </option>
-                      ))}
-                    </Select>
-                  </Field>
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={!kit || !employee}
-                  onClick={() => {
-                    const list = kitLines(state, kit, employeeId);
-                    setLines(list);
-                    enqueueSnackbar(
-                      list.length
-                        ? "Se agregaron solo los artículos disponibles que le faltan. Revisa cantidades y tallas."
-                        : "El empleado ya tiene la dotación o no hay existencias disponibles.",
-                      { variant: "info" }
-                    );
-                  }}
-                >
-                  Cargar paquete
-                </Button>
-              </div>
-              <Table
-                headers={[
-                  "Artículo",
-                  "Origen / disponible",
-                  "Cantidad",
-                  "Quitar",
-                ]}
+      <form onSubmit={submit} className="space-y-6">
+        <Panel title="1. Empleado y modalidad">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <Field label="Empleado">
+              <Select
+                required
+                value={employeeId}
+                onChange={(e) => {
+                  setEmployeeId(e.target.value);
+                  setLines([]);
+                }}
               >
-                {lines.map((l, n) => {
-                  const p = state.products.find((p) => p.id === l.productId);
-                  return (
-                    <tr key={l.productId}>
-                      <td>
-                        <strong>{p.name}</strong>
-                        <p className="text-xs text-slate-500">
-                          {p.code} · {p.variant}
-                        </p>
-                        <p className="text-xs text-slate-400">
-                          {p.returnable ? "Retornable" : "Sin devolución"}
-                        </p>
-                      </td>
-                      <td>
-                        <Select
-                          aria-label={`Ubicación de ${p.name}`}
-                          value={l.locationId || ""}
-                          onChange={(e) =>
-                            setLines(
-                              lines.map((a, i) =>
-                                i === n
-                                  ? {
-                                      ...a,
-                                      locationId: e.target.value || undefined,
-                                    }
-                                  : a
-                              )
-                            )
-                          }
-                        >
-                          <option value="">Seleccionar automáticamente</option>
-                          {state.balances
-                            .filter((b) => b.productId === p.id && b.stock > 0)
-                            .map((b) => (
-                              <option key={b.id} value={b.locationId}>
-                                {
-                                  state.locations.find(
-                                    (v) => v.id === b.locationId
-                                  )?.name
-                                }{" "}
-                                · {b.stock}
-                              </option>
-                            ))}
-                        </Select>
-                      </td>
-                      <td>
-                        <Input
-                          aria-label={`Cantidad de ${p.name}`}
-                          className="w-20"
-                          required
-                          type="number"
-                          min={1}
-                          step={1}
-                          max={p.stock}
-                          readOnly={p.type === "asset"}
-                          value={l.qty}
-                          onChange={(e) =>
-                            setLines(
-                              lines.map((a, i) =>
-                                i === n
-                                  ? { ...a, qty: Number(e.target.value) }
-                                  : a
-                              )
-                            )
-                          }
-                        />
-                      </td>
-                      <td>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          aria-label={`Quitar ${p.name}`}
-                          onClick={() =>
-                            setLines(lines.filter((_, i) => i !== n))
-                          }
-                        >
-                          <Trash2 size={16} />
-                        </Button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </Table>
-              {!lines.length && (
-                <Empty>Agrega artículos o carga un paquete del puesto.</Empty>
-              )}
-              <div className="flex flex-wrap items-end gap-2 border-t p-4">
-                <div className="min-w-40 flex-1">
-                  <Field label="Agregar artículo disponible">
-                    <Select
-                      value={productId || available[0]?.id || ""}
-                      onChange={(e) => setProductId(e.target.value)}
-                    >
-                      {!available.length && (
-                        <option value="">Sin artículos disponibles</option>
-                      )}
-                      {available.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name} · {p.variant} · {p.code}
-                        </option>
-                      ))}
-                    </Select>
-                  </Field>
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={!available.length}
-                  onClick={add}
-                >
-                  Agregar
-                </Button>
-              </div>
-            </Panel>
-            <Panel title="3. Condición de entrega">
-              <div className="p-5">
-                <Field label="Observaciones y accesorios">
-                  <Textarea
-                    maxLength={1500}
-                    value={note}
-                    onChange={(e) => setNote(e.target.value)}
-                    placeholder="Ej. Sin golpes. Cargador registrado como artículo independiente."
-                  />
-                </Field>
-              </div>
-            </Panel>
+                <option value="">Selecciona…</option>
+                {state.employees
+                  .filter((e) => e.active)
+                  .map((e) => (
+                    <option key={e.id} value={e.id}>
+                      {e.name}
+                      {!e.active ? " · Inactivo" : ""}
+                    </option>
+                  ))}
+              </Select>
+            </Field>
+            <Field label="Modalidad">
+              <Select value={mode} onChange={(e) => setMode(e.target.value)}>
+                <option>Asignación</option>
+                <option>Préstamo</option>
+              </Select>
+            </Field>
+            {mode === "Préstamo" && (
+              <Field label="Fecha prevista de devolución">
+                <Input
+                  type="date"
+                  min={today()}
+                  required
+                  value={due}
+                  onChange={(e) => setDue(e.target.value)}
+                />
+              </Field>
+            )}
+            <p className="text-[13px] text-slate-500 sm:col-span-2 lg:col-span-3">
+              {employee?.role} · {employee?.department} · Talla{" "}
+              {employee?.size || "por confirmar"}
+            </p>
           </div>
-          <aside className="rounded-xl border border-slate-200 bg-white p-5">
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-              Resumen
-            </p>
-            <p className="my-3 text-3xl font-semibold">
-              {lines.reduce((s, l) => s + (Number(l.qty) || 0), 0)}{" "}
-              <span className="text-sm font-normal">unidades</span>
-            </p>
-            <p className="font-semibold">
-              {employee?.name || "Selecciona empleado"}
-            </p>
-            <p className="text-xs text-slate-500">{employee?.role}</p>
-            <div className="my-4 border-t" />
-            <p className="text-xs text-slate-500">
-              Al confirmar se descontará la existencia y se generará el
-              resguardo.
-            </p>
-            <Button
-              className="mt-5 w-full"
-              disabled={saving || !lines.length || !employee}
-              type="submit"
+        </Panel>
+        <Panel title="2. Artículos a entregar">
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="min-w-40 flex-1 sm:max-w-sm">
+              <Field label="Paquete por puesto">
+                <Select value={kit} onChange={(e) => setKit(e.target.value)}>
+                  {state.kits.map((k) => (
+                    <option key={k.id} value={k.id}>
+                      {k.name}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            </div>
+            <BotonTexto
+              variante="secundario"
+              disabled={!kit || !employee}
+              onClick={() => {
+                const list = kitLines(state, kit, employeeId);
+                setLines(list);
+                enqueueSnackbar(
+                  list.length
+                    ? "Se agregaron solo los artículos disponibles que le faltan. Revisa cantidades y tallas."
+                    : "El empleado ya tiene la dotación o no hay existencias disponibles.",
+                  { variant: "info" }
+                );
+              }}
             >
-              Confirmar entrega
-            </Button>
-            <Button className="mt-2 w-full" variant="ghost" asChild>
-              <ResourceLink to="/entregas">Cancelar</ResourceLink>
-            </Button>
-          </aside>
-        </div>
+              Cargar paquete
+            </BotonTexto>
+          </div>
+          <Table
+            headers={[
+              "Artículo",
+              "Código",
+              "Devolución",
+              "Origen / disponible",
+              "Cantidad",
+              "Quitar",
+            ]}
+          >
+            {lines.map((l, n) => {
+              const p = state.products.find((p) => p.id === l.productId);
+              return (
+                <tr key={l.productId}>
+                  <td className="font-semibold text-slate-800">
+                    {p.name}
+                    {p.variant ? (
+                      <span className={`font-normal ${SECUNDARIO}`}>
+                        {" "}
+                        · {p.variant}
+                      </span>
+                    ) : null}
+                  </td>
+                  <td>{p.code}</td>
+                  <td>{p.returnable ? "Retornable" : "Sin devolución"}</td>
+                  <td>
+                    <Select
+                      aria-label={`Ubicación de ${p.name}`}
+                      className="min-w-[200px]"
+                      value={l.locationId || ""}
+                      onChange={(e) =>
+                        setLines(
+                          lines.map((a, i) =>
+                            i === n
+                              ? {
+                                  ...a,
+                                  locationId: e.target.value || undefined,
+                                }
+                              : a
+                          )
+                        )
+                      }
+                    >
+                      <option value="">Seleccionar automáticamente</option>
+                      {state.balances
+                        .filter((b) => b.productId === p.id && b.stock > 0)
+                        .map((b) => (
+                          <option key={b.id} value={b.locationId}>
+                            {
+                              state.locations.find(
+                                (v) => v.id === b.locationId
+                              )?.name
+                            }{" "}
+                            · {b.stock}
+                          </option>
+                        ))}
+                    </Select>
+                  </td>
+                  <td>
+                    <Input
+                      aria-label={`Cantidad de ${p.name}`}
+                      className={`${CAMPO_CELDA} w-20`}
+                      required
+                      type="number"
+                      min={1}
+                      step={1}
+                      max={p.stock}
+                      readOnly={p.type === "asset"}
+                      value={l.qty}
+                      onChange={(e) =>
+                        setLines(
+                          lines.map((a, i) =>
+                            i === n ? { ...a, qty: Number(e.target.value) } : a
+                          )
+                        )
+                      }
+                    />
+                  </td>
+                  <td>
+                    <BotonAccion
+                      accion="eliminar"
+                      etiqueta={`Quitar ${p.name}`}
+                      onClick={() => setLines(lines.filter((_, i) => i !== n))}
+                    />
+                  </td>
+                </tr>
+              );
+            })}
+          </Table>
+          {!lines.length && (
+            <Empty>Agrega artículos o carga un paquete del puesto.</Empty>
+          )}
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="min-w-40 flex-1 sm:max-w-md">
+              <Field label="Agregar artículo disponible">
+                <Select
+                  value={productId || available[0]?.id || ""}
+                  onChange={(e) => setProductId(e.target.value)}
+                >
+                  {!available.length && (
+                    <option value="">Sin artículos disponibles</option>
+                  )}
+                  {available.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} · {p.variant} · {p.code}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            </div>
+            <BotonTexto
+              variante="secundario"
+              Icono={Plus}
+              disabled={!available.length}
+              onClick={add}
+            >
+              Agregar
+            </BotonTexto>
+          </div>
+        </Panel>
+        <Panel title="3. Condición de entrega">
+          <Field label="Observaciones y accesorios">
+            <Textarea
+              maxLength={1500}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Ej. Sin golpes. Cargador registrado como artículo independiente."
+            />
+          </Field>
+        </Panel>
+        {/* Resumen (antes panel lateral): unidades, empleado y qué pasa al confirmar. */}
+        <BarraAccionesFormulario
+          className="px-0 lg:px-0"
+          aviso={
+            <span data-resumen-entrega>
+              <b className="font-semibold text-slate-800">
+                {unidades} unidades
+              </b>{" "}
+              · {employee?.name || "Selecciona empleado"}
+              {employee?.role ? ` (${employee.role})` : ""} · Al confirmar se
+              descontará la existencia y se generará el resguardo.
+            </span>
+          }
+          cancelar={{ onClick: () => router.push(enlace("/entregas")) }}
+          principal={{
+            texto: "Confirmar entrega",
+            type: "submit",
+            cargando: saving,
+            deshabilitado: !lines.length || !employee,
+          }}
+        />
       </form>
-    </>
+    </div>
   );
 }
 
 export function ReturnForm() {
   const { state, execute } = useActivos();
+  const enlace = useEnlace();
   const search = useSearchParams();
   const [employeeId, setEmployeeId] = useState(
     search.get("empleado") || state.employees.find((e) => e.active)?.id || ""
@@ -478,14 +483,16 @@ export function ReturnForm() {
     }
   }
   return (
-    <>
-      <Heading
-        title="Devoluciones y recepción"
-        subtitle="Recibe todo o una parte; el resto permanece a cargo del empleado."
+    <div data-formulario-activos className="space-y-5">
+      <EncabezadoFicha
+        volver={{ href: enlace("/empleados"), texto: "Personas" }}
+        migas="Recibir devolución"
+        titulo="Devoluciones y recepción"
+        subtitulo="Recibe todo o una parte; el resto permanece a cargo del empleado."
       />
-      <form onSubmit={submit}>
+      <form onSubmit={submit} className="space-y-6">
         <Panel title="Seleccionar empleado">
-          <div className="max-w-lg p-5">
+          <div className="max-w-lg">
             <Field label="Empleado">
               <Select
                 value={employeeId}
@@ -505,7 +512,9 @@ export function ReturnForm() {
           </div>
           <Table
             headers={[
-              "Artículo / resguardo",
+              "Artículo",
+              "Resguardo",
+              "Devolución",
               "Pendiente",
               "Recibir / resolver",
               "Resultado",
@@ -513,21 +522,29 @@ export function ReturnForm() {
           >
             {rows.map((l) => (
               <tr key={l.id}>
+                <td className="font-semibold text-slate-800">
+                  {l.snapshot.name}
+                  {l.snapshot.variant ? (
+                    <span className={`font-normal ${SECUNDARIO}`}>
+                      {" "}
+                      · {l.snapshot.variant}
+                    </span>
+                  ) : null}
+                </td>
+                <td>{l.delivery.folio}</td>
                 <td>
-                  <div className="font-semibold">{l.snapshot.name}</div>
-                  <p className="text-xs text-slate-500">
-                    {l.snapshot.variant} · {l.delivery.folio}
-                  </p>
-                  {l.delivery.due && (
+                  {l.delivery.due ? (
                     <Badge tone={l.delivery.due < today() ? "amber" : "gray"}>
                       Devolución: {dateLabel(l.delivery.due)}
                     </Badge>
+                  ) : (
+                    <span className={SECUNDARIO}>—</span>
                   )}
                 </td>
                 <td>{l.pending}</td>
                 <td>
                   <Input
-                    className="w-24"
+                    className={`${CAMPO_CELDA} w-24`}
                     aria-label={`Recibir ${l.snapshot.name}`}
                     type="number"
                     min={0}
@@ -540,6 +557,7 @@ export function ReturnForm() {
                 <td>
                   <Select
                     aria-label={`Condición de ${l.snapshot.name}`}
+                    className="min-w-[220px]"
                     value={selected[l.id]?.condition || "good"}
                     onChange={(e) => change(l.id, "condition", e.target.value)}
                   >
@@ -554,32 +572,30 @@ export function ReturnForm() {
           {!rows.length && (
             <Empty>No tiene artículos retornables pendientes.</Empty>
           )}
-          <div className="space-y-4 border-t p-5">
-            <Field
-              label="Observaciones"
-              hint="Obligatorio para daños o pérdida. No se realizan descuentos automáticos."
-            >
-              <Textarea
-                maxLength={1500}
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-              />
-            </Field>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-xs text-slate-500">
-                Las unidades que requieren revisión no estarán disponibles para
-                otra entrega.
-              </p>
-              <Button
-                type="submit"
-                disabled={!rows.some((l) => Number(selected[l.id]?.qty) > 0)}
-              >
-                Confirmar recepción
-              </Button>
-            </div>
-          </div>
         </Panel>
+        <Panel title="Observaciones">
+          <Field
+            label="Observaciones"
+            hint="Obligatorio para daños o pérdida. No se realizan descuentos automáticos."
+          >
+            <Textarea
+              maxLength={1500}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </Field>
+        </Panel>
+        <BarraAccionesFormulario
+          className="px-0 lg:px-0"
+          aviso="Las unidades que requieren revisión no estarán disponibles para otra entrega."
+          principal={{
+            texto: "Confirmar recepción",
+            clave: "confirmar-recepcion",
+            type: "submit",
+            deshabilitado: !rows.some((l) => Number(selected[l.id]?.qty) > 0),
+          }}
+        />
       </form>
-    </>
+    </div>
   );
 }

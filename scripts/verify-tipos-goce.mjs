@@ -226,6 +226,8 @@ try {
   await filaTipo(14).waitFor({ timeout: 10000 });
   const enc = (await page.locator("thead th").allInnerTexts()).map((t) => t.trim());
   for (const c of ["Qué pasó", "Abarca", "Goce y horas", "Acciones"]) assert.ok(enc.includes(c), `columna ${c}: ${enc.join(" | ")}`);
+  // Estándar de listas (01/12/2026): tabla en TARJETA_TABLA con BarraTabla arriba (sin TablePagination abajo).
+  assert.equal(await page.locator("section[aria-label='Tipos de registro'] [data-barra-tabla]").count(), 1, "barra de la tabla arriba");
   assert.match(await filaTipo(4).innerText(), /⌚ Entrada después de tiempo[\s\S]*Parte del día · al entrar[\s\S]*El pago lo decide el motivo/);
   assert.match(await filaTipo(10).innerText(), /Suspensión disciplinaria[\s\S]*🔒 Ley[\s\S]*Máximo 8 días y debe ser oída antes \(art\. 423\)/);
   for (const id of [2, 4, 5, 6, 7, 9, 10, 11]) assert.equal(await filaTipo(id).getByRole("button").count(), 0, `tipo ${id}: no se edita (ley o pago en el motivo)`);
@@ -400,8 +402,8 @@ try {
   await dp.locator('input[type="date"]').nth(1).fill(fin);
   await elegir(dp.getByLabel("Motivo", { exact: true }), { label: "Permiso personal" });
   assert.equal(await valorDe(dp.getByLabel("Goce del día")), "sin", "goce preseleccionado");
-  // En página, los campos llevan la letra del sistema de diseño (campo en línea: 16 px en escritorio, 18 en celular).
-  await letraCampos(dp.locator("[data-que-paso-permiso]"), "permisos qué pasó y motivo", 16, 18);
+  // En página, los campos llevan la letra del estándar de editar (01/12/2026; docs/estandar-editar.md): 13 px en escritorio.
+  await letraCampos(dp.locator("[data-que-paso-permiso]"), "permisos qué pasó y motivo", 13, 13);
   await foto(page, "1440-permisos");
   await page.getByRole("button", { name: "Guardar y ver permiso" }).click();
   await esperar(() => pet.permisos.length === 1, "POST permiso masivo");

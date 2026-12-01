@@ -39,9 +39,10 @@ export default function ResumenFranja({ cifra, etiqueta, segmentos = [], cargand
               </>
             );
             const base = "inline-flex items-center gap-1.5 rounded-md px-1 text-xs font-semibold";
-            if (!s.onClick) return <span key={s.id} className={`${base} text-gray-600`}>{contenido}</span>;
+            const extra = s.dato ? { "data-segmento": s.dato } : {};
+            if (!s.onClick) return <span key={s.id} className={`${base} text-gray-600`} {...extra}>{contenido}</span>;
             return (
-              <button key={s.id} type="button" onClick={s.onClick} aria-pressed={Boolean(s.activo)}
+              <button key={s.id} type="button" onClick={s.onClick} aria-pressed={Boolean(s.activo)} {...extra}
                 className={`${base} transition-colors ${s.activo ? "text-brand shadow-[0_1.5px_0_0_#2563eb]" : "text-gray-600 hover:text-gray-900"}`}>
                 {contenido}
               </button>

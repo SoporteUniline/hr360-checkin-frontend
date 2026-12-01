@@ -16,10 +16,12 @@ import { fechaCorta } from "@/lib/clima/modelo.mjs";
 import {
   ESTADO_LISTA, MEDIOS, TIPOS_EVIDENCIA, erroresDifusion, erroresEvidencia, hoyMx, tamano,
 } from "@/lib/clima/inspeccion.mjs";
-import { Aviso, Boton, Cargando, Tarjeta, Vacio, codigoDe, errorDe, get, ruta } from "./ui";
+import { AccionesFila } from "@/components/tabla/estandar/Acciones";
+import { CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA, FILA_ENCABEZADO, TH, TH_ACCIONES, TH_NOMBRE } from "@/components/tabla/estandar/estilos";
+import { Aviso, BotonPanel as Boton, Cargando, Tarjeta, Vacio, codigoDe, errorDe, get, ruta } from "./ui";
 import { TEXTO_PREPARANDO, usePrepararFoto } from "@/lib/imagenes/usePrepararFoto";
 
-const CAMPO = "min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-[14px] text-slate-900";
+const CAMPO = "min-h-9 w-full rounded-xl border border-slate-200 bg-white px-3 text-[13px] text-slate-900";
 const ETIQUETA = "mb-1 block text-[13px] font-semibold text-slate-700";
 const ESTADOS_ACCION = { pendiente: "Pendiente", en_curso: "En curso", lograda: "Lograda", no_lograda: "No lograda" };
 
@@ -29,7 +31,7 @@ function Falla({ texto }) {
 
 function ChipLista({ estado }) {
   const e = ESTADO_LISTA[estado] ?? ESTADO_LISTA.falta;
-  return <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[13px] font-bold ${e.clase}`}>{e.texto}</span>;
+  return <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${e.clase}`}>{e.texto}</span>;
 }
 
 function Lista({ x }) {
@@ -43,7 +45,7 @@ function Lista({ x }) {
           <li key={i.clave} className="flex flex-wrap items-start gap-x-3 gap-y-1 py-2.5">
             <span className="w-full shrink-0 text-[13px] font-bold text-slate-500 sm:w-24">{i.numeral}</span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[14px] font-semibold text-slate-900">{i.titulo}</span>
+              <span className="block text-[13px] font-semibold text-slate-900">{i.titulo}</span>
               <span className="block text-[13px] text-slate-600">{i.detalle}</span>
             </span>
             <ChipLista estado={i.estado} />
@@ -85,7 +87,7 @@ function Politica({ idEmpresa }) {
       }
     >
       {pol ? (
-        <p className="text-[13.5px] text-slate-700">
+        <p className="text-[13px] text-slate-700">
           Revisión {pol.revision}
           {pol.publicada_en ? ` · publicada el ${fechaCorta(pol.publicada_en)} ${pol.publicada_en.slice(0, 4)}` : " · sin publicar"}.{" "}
           <strong>
@@ -94,7 +96,7 @@ function Politica({ idEmpresa }) {
           personas acusaron de leído en su app.
         </p>
       ) : (
-        <p className="text-[13.5px] text-slate-600">Aún no hay política. Empieza con el modelo y ajústalo a tu empresa (no es asesoría legal).</p>
+        <p className="text-[13px] text-slate-600">Aún no hay política. Empieza con el modelo y ajústalo a tu empresa (no es asesoría legal).</p>
       )}
       <Dialog open={texto !== null} onOpenChange={(v) => !v && setTexto(null)}>
         <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-2xl">
@@ -105,7 +107,7 @@ function Politica({ idEmpresa }) {
           <label className="block">
             <span className="sr-only">Texto de la política</span>
             <textarea
-              className="min-h-[50vh] w-full rounded-xl border border-slate-300 p-3 text-[14px] leading-relaxed"
+              className="min-h-[50vh] w-full rounded-xl border border-slate-300 p-3 text-[13px] leading-relaxed"
               value={texto ?? ""}
               onChange={(e) => setTexto(e.target.value)}
             />
@@ -193,26 +195,40 @@ function Evidencias({ idEmpresa, idCentro, idCampania, alCambiar }) {
       {!ev.data ? (
         <Cargando />
       ) : !lista.length ? (
-        <p className="text-[13.5px] text-slate-600">Sube la política firmada, listas de asistencia, constancias de canalización y fotos de la capacitación.</p>
+        <p className="text-[13px] text-slate-600">Sube la política firmada, listas de asistencia, constancias de canalización y fotos de la capacitación.</p>
       ) : (
-        <ul className="divide-y divide-slate-100">
-          {lista.map((x) => (
-            <li key={x.id} className="flex flex-wrap items-center gap-2 py-2">
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[14px] font-semibold text-slate-900">{x.descripcion}</span>
-                <span className="block text-[13px] text-slate-500">
-                  {TIPOS_EVIDENCIA[x.tipo]} · {fechaCorta(x.fecha)} · {tamano(x.bytes)}
-                </span>
-              </span>
-              <Boton variante="fantasma" onClick={() => abrir(x)} aria-label={`Ver ${x.nombre}`}>
-                Ver
-              </Boton>
-              <Boton variante="fantasma" className="text-red-700 hover:bg-red-50" onClick={() => quitar(x)} aria-label={`Quitar ${x.descripcion}`}>
-                Quitar
-              </Boton>
-            </li>
-          ))}
-        </ul>
+        // Homologación 01/12/2026: tabla estándar con «Ver» y «Quitar» en AccionesFila (antes renglones con botones).
+        <div className={`${DESPLAZA_TABLA} rounded-xl border border-slate-200`}>
+          <table className="w-full min-w-[620px]">
+            <thead>
+              <tr className={FILA_ENCABEZADO}>
+                <th scope="col" className={TH_NOMBRE}>Evidencia</th>
+                <th scope="col" className={TH}>Obligación</th>
+                <th scope="col" className={TH}>Fecha</th>
+                <th scope="col" className={TH}>Tamaño</th>
+                <th scope="col" className={TH_ACCIONES}>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              {lista.map((x) => (
+                <tr key={x.id} className={FILA}>
+                  <td className={`${CELDA_NOMBRE} max-w-[320px] truncate`}>{x.descripcion}</td>
+                  <td>{TIPOS_EVIDENCIA[x.tipo]}</td>
+                  <td>{fechaCorta(x.fecha)}</td>
+                  <td>{tamano(x.bytes)}</td>
+                  <td className={CELDA_ACCIONES}>
+                    <AccionesFila
+                      acciones={[
+                        { accion: "ver", onClick: () => abrir(x), "aria-label": `Ver ${x.nombre}` },
+                        { accion: "eliminar", etiqueta: "Quitar", onClick: () => quitar(x), "aria-label": `Quitar ${x.descripcion}` },
+                      ]}
+                    />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
       <Dialog open={abierto} onOpenChange={setAbierto}>
         <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-lg">
@@ -245,7 +261,7 @@ function Evidencias({ idEmpresa, idCentro, idCampania, alCambiar }) {
             </label>
             <label className="block">
               <span className={ETIQUETA}>Archivo</span>
-              <input type="file" accept="application/pdf,image/*" className="block w-full text-[14px]" disabled={preparando} onChange={(e) => elegirArchivo(e.target.files?.[0])} />
+              <input type="file" accept="application/pdf,image/*" className="block w-full text-[13px]" disabled={preparando} onChange={(e) => elegirArchivo(e.target.files?.[0])} />
               {preparando ? <span role="status" className="mt-1 block text-[13px] text-slate-600">{TEXTO_PREPARANDO}</span> : null}
               <Falla texto={errores.archivo} />
             </label>
@@ -293,11 +309,11 @@ function Difusion({ idEmpresa, idCentro, aplicaciones, alCambiar }) {
       {!d.data ? (
         <Cargando />
       ) : !lista.length ? (
-        <p className="text-[13.5px] text-slate-600">Registra cuándo y cómo diste a conocer la política y los resultados.</p>
+        <p className="text-[13px] text-slate-600">Registra cuándo y cómo diste a conocer la política y los resultados.</p>
       ) : (
         <ul className="space-y-1.5">
           {lista.map((x) => (
-            <li key={x.id} className="text-[13.5px] text-slate-700">
+            <li key={x.id} className="text-[13px] text-slate-700">
               <strong className="text-slate-900">{x.tipo === "politica" ? "Política" : "Resultados"}</strong> · {MEDIOS[x.medio]} · {fechaCorta(x.fecha)}
               {x.personas !== null ? ` · ${x.personas} personas` : ""}
               {x.descripcion ? <span className="block text-[13px] text-slate-500">{x.descripcion}</span> : null}
@@ -411,9 +427,9 @@ function Programa({ idEmpresa, campania, acciones, dominios, alCambiar }) {
       accion={cerrada ? <Boton onClick={nueva}>Agregar acción</Boton> : null}
     >
       {!cerrada ? (
-        <p className="text-[13.5px] text-slate-600">El programa se arma cuando la aplicación cierra y ya hay resultados.</p>
+        <p className="text-[13px] text-slate-600">El programa se arma cuando la aplicación cierra y ya hay resultados.</p>
       ) : !acciones.length ? (
-        <p className="text-[13.5px] text-slate-600">Agrega acciones para los dominios en nivel medio o mayor, con responsable, fechas y avance.</p>
+        <p className="text-[13px] text-slate-600">Agrega acciones para los dominios en nivel medio o mayor, con responsable, fechas y avance.</p>
       ) : (
         <ul className="space-y-2">
           {acciones.map((a) => (
@@ -422,7 +438,7 @@ function Programa({ idEmpresa, campania, acciones, dominios, alCambiar }) {
                 <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[13px] font-bold text-slate-700">{nombreDominio.get(a.dimension) ?? "General"}</span>
                 <span className="text-[13px] font-semibold text-slate-500">{ESTADOS_ACCION[a.estado]}</span>
               </div>
-              <p className="mt-1 text-[14px] font-semibold text-slate-900">{a.texto}</p>
+              <p className="mt-1 text-[13px] font-semibold text-slate-900">{a.texto}</p>
               <p className="text-[13px] text-slate-500">
                 {a.responsable?.nombre ?? "Sin responsable"} · {a.fecha_inicio ? `del ${fechaCorta(a.fecha_inicio)} ` : ""}
                 {a.fecha_limite ? `al ${fechaCorta(a.fecha_limite)}` : "sin fecha"}
@@ -494,7 +510,7 @@ function Programa({ idEmpresa, campania, acciones, dominios, alCambiar }) {
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="block">
                   <span className={ETIQUETA}>Avance: {editando.avance} %</span>
-                  <input type="range" min="0" max="100" step="5" className="h-11 w-full accent-blue-600" value={editando.avance} onChange={(e) => setEditando({ ...editando, avance: Number(e.target.value) })} />
+                  <input type="range" min="0" max="100" step="5" className="h-9 w-full accent-blue-600" value={editando.avance} onChange={(e) => setEditando({ ...editando, avance: Number(e.target.value) })} />
                 </label>
                 <label className="block">
                   <span className={ETIQUETA}>Estado</span>

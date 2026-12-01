@@ -9,6 +9,17 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { CheckCircle2, MessageSquareReply, Plus } from "lucide-react";
+import { BotonTexto, BotonAccion, AccionesFila } from "@/components/tabla/estandar/Acciones";
+import {
+  FILA,
+  CELDA_NOMBRE,
+  CELDA_ACCIONES,
+  FILA_FILTROS,
+  SECUNDARIO,
+} from "@/components/tabla/estandar/estilos";
+import { AvisoFicha } from "@/components/ficha/estandar/Ficha";
+import BarraAccionesFormulario from "@/components/formulario/BarraAccionesFormulario";
 import { useActivos } from "./ActivosProvider";
 import {
   Heading,
@@ -21,12 +32,15 @@ import {
   ResourceLink,
   SearchBox,
   matches,
-  PagedRows,
-  Empty,
+  ListaTabla,
   dateLabel,
   money,
   downloadCsv,
+  SELECT_FILTRO_ACTIVOS,
 } from "./ui";
+// (01/12/2026, homologación; docs/homologacion.md) Historial, Revisión, Paquetes y Solicitudes como listas estándar:
+// filtros en una fila, TARJETA_TABLA con BarraTabla arriba (Exportar en Historial), una línea por registro y las
+// acciones de siempre (Concluir, Editar, Atender) en AccionesFila. Los diálogos no cambian.
 export function Movements() {
   const { state } = useActivos();
   const [q, setQ] = useState(""),
@@ -41,93 +55,77 @@ export function Movements() {
       <Heading
         title="Movimientos"
         subtitle="Historial de entradas, entregas, devoluciones, ajustes y responsables."
-      >
-        <Button
-          variant="outline"
-          onClick={() =>
-            downloadCsv("movimientos.csv", [
-              [
-                "Fecha",
-                "Movimiento",
-                "Artículo",
-                "Cantidad",
-                "Empleado",
-                "Responsable",
-                "Motivo",
-              ],
-              ...rows.map((m) => [
-                m.date,
-                m.type,
-                m.productName,
-                m.qty,
-                m.employeeName,
-                m.actor,
-                m.note,
-              ]),
-            ])
-          }
-        >
-          Exportar CSV
-        </Button>
-      </Heading>
-      <div className="mb-4 flex flex-wrap gap-3">
+      />
+      <div className={`${FILA_FILTROS} mb-4`}>
         <SearchBox
           value={q}
           onChange={setQ}
           placeholder="Buscar artículo, persona o referencia…"
         />
-        <div className="w-56">
-          <Select
-            aria-label="Tipo de movimiento"
-            value={type}
-            onChange={(e) => setType(e.target.value)}
-          >
-            <option value="">Todos los movimientos</option>
-            {[...new Set(state.movements.map((m) => m.type))].map((t) => (
-              <option key={t}>{t}</option>
-            ))}
-          </Select>
-        </div>
-      </div>
-      <Panel>
-        <Table
-          headers={[
-            "Fecha",
-            "Movimiento",
-            "Artículo / empleado",
-            "Cantidad",
-            "Responsable / motivo",
-          ]}
+        <Select
+          aria-label="Tipo de movimiento"
+          className={SELECT_FILTRO_ACTIVOS}
+          value={type}
+          onChange={(e) => setType(e.target.value)}
         >
-          <PagedRows
-            rows={rows}
-            columns={5}
-            render={(m) => (
-              <tr key={m.id}>
-                <td>{dateLabel(m.date)}</td>
-                <td>
-                  <Badge tone={m.type === "Devolución" ? "green" : "blue"}>
-                    {m.type}
-                  </Badge>
-                </td>
-                <td>
-                  <div className="font-medium">{m.productName}</div>
-                  <p className="text-xs text-slate-500">
-                    {m.employeeName || "Almacén"}
-                  </p>
-                </td>
-                <td>{m.qty}</td>
-                <td>
-                  <div>{m.actor}</div>
-                  <p className="max-w-sm whitespace-pre-wrap text-xs text-slate-500">
-                    {m.note}
-                  </p>
-                </td>
-              </tr>
-            )}
-          />
-        </Table>
-      </Panel>
+          <option value="">Todos los movimientos</option>
+          {[...new Set(state.movements.map((m) => m.type))].map((t) => (
+            <option key={t}>{t}</option>
+          ))}
+        </Select>
+      </div>
+      <ListaTabla
+        acciones={false}
+        exportar={() =>
+          downloadCsv("movimientos.csv", [
+            [
+              "Fecha",
+              "Movimiento",
+              "Artículo",
+              "Cantidad",
+              "Empleado",
+              "Responsable",
+              "Motivo",
+            ],
+            ...rows.map((m) => [
+              m.date,
+              m.type,
+              m.productName,
+              m.qty,
+              m.employeeName,
+              m.actor,
+              m.note,
+            ]),
+          ])
+        }
+        rows={rows}
+        headers={[
+          "Fecha",
+          "Movimiento",
+          "Artículo",
+          "Empleado",
+          "Cantidad",
+          "Responsable",
+          "Motivo",
+        ]}
+        render={(m) => (
+          <tr key={m.id} className={FILA}>
+            <td>{dateLabel(m.date)}</td>
+            <td>
+              <Badge tone={m.type === "Devolución" ? "green" : "blue"}>
+                {m.type}
+              </Badge>
+            </td>
+            <td className="font-semibold text-slate-800">{m.productName}</td>
+            <td>{m.employeeName || <span className={SECUNDARIO}>Almacén</span>}</td>
+            <td>{m.qty}</td>
+            <td>{m.actor}</td>
+            <td className="max-w-[320px] truncate" title={m.note || undefined}>
+              {m.note || <span className={SECUNDARIO}>—</span>}
+            </td>
+          </tr>
+        )}
+      />
     </>
   );
 }
@@ -156,7 +154,9 @@ export function Maintenance() {
         title="Revisión y mantenimiento"
         subtitle="Equipos fuera de disponibilidad hasta concluir su revisión."
       >
-        <Button
+        <BotonTexto
+          variante="primario"
+          Icono={Plus}
           onClick={() => {
             setForm({
               productId:
@@ -170,87 +170,81 @@ export function Maintenance() {
           }}
         >
           Registrar mantenimiento
-        </Button>
+        </BotonTexto>
       </Heading>
-      <div className="mb-4">
+      <div className={`${FILA_FILTROS} mb-4`}>
         <SearchBox
           value={q}
           onChange={setQ}
           placeholder="Buscar equipo, motivo o proveedor…"
         />
       </div>
-      <Panel>
-        <Table
-          headers={[
-            "Artículo",
-            "Motivo / proveedor",
-            "Fechas",
-            "Cantidad",
-            "Estado / costo",
-            "Acciones",
-          ]}
-        >
-          <PagedRows
-            rows={rows}
-            columns={6}
-            render={(m) => (
-              <tr key={m.id}>
-                <td>
-                  <strong>{product(m.productId)?.name}</strong>
-                  <p className="text-xs text-slate-500">
-                    {product(m.productId)?.code}
-                  </p>
-                </td>
-                <td>
-                  <p>{m.reason}</p>
-                  <p className="text-xs text-slate-500">{m.supplier}</p>
-                  {m.resolution && (
-                    <p className="mt-1 text-xs">{m.resolution}</p>
-                  )}
-                </td>
-                <td className="text-xs">
-                  Ingreso: {dateLabel(m.date)}
-                  <br />
-                  Previsto: {dateLabel(m.due)}
-                </td>
-                <td>{m.qty}</td>
-                <td>
-                  <Badge
-                    tone={
-                      m.status === "open"
-                        ? "amber"
-                        : m.status === "repaired"
-                        ? "green"
-                        : "gray"
-                    }
-                  >
-                    {m.status === "open"
-                      ? "En revisión"
-                      : m.status === "repaired"
-                      ? "Reparado"
-                      : "Baja definitiva"}
-                  </Badge>
-                  <p className="mt-1 text-xs text-slate-500">{money(m.cost)}</p>
-                </td>
-                <td>
-                  {m.status === "open" && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        setForm({ outcome: "repaired", cost: 0, note: "" });
-                        setModal(m.id);
-                      }}
-                    >
-                      Concluir
-                    </Button>
-                  )}
-                </td>
-              </tr>
-            )}
-          />
-        </Table>
-      </Panel>
+      <ListaTabla
+        rows={rows}
+        headers={[
+          "Artículo",
+          "Código",
+          "Motivo",
+          "Proveedor",
+          "Ingreso",
+          "Previsto",
+          "Cantidad",
+          "Estado",
+          "Costo",
+          "Resolución",
+          "Acciones",
+        ]}
+        render={(m) => (
+          <tr key={m.id} className={FILA}>
+            <td className={CELDA_NOMBRE}>{product(m.productId)?.name}</td>
+            <td>{product(m.productId)?.code}</td>
+            <td className="max-w-[260px] truncate" title={m.reason || undefined}>
+              {m.reason}
+            </td>
+            <td>{m.supplier || <span className={SECUNDARIO}>—</span>}</td>
+            <td>{dateLabel(m.date)}</td>
+            <td>{dateLabel(m.due)}</td>
+            <td>{m.qty}</td>
+            <td>
+              <Badge
+                tone={
+                  m.status === "open"
+                    ? "amber"
+                    : m.status === "repaired"
+                    ? "green"
+                    : "gray"
+                }
+              >
+                {m.status === "open"
+                  ? "En revisión"
+                  : m.status === "repaired"
+                  ? "Reparado"
+                  : "Baja definitiva"}
+              </Badge>
+            </td>
+            <td>{money(m.cost)}</td>
+            <td className="max-w-[260px] truncate" title={m.resolution || undefined}>
+              {m.resolution || <span className={SECUNDARIO}>—</span>}
+            </td>
+            <td className={CELDA_ACCIONES}>
+              <AccionesFila
+                acciones={[
+                  {
+                    accion: "concluir",
+                    etiqueta: "Concluir",
+                    Icono: CheckCircle2,
+                    oculto: m.status !== "open",
+                    onClick: () => {
+                      setForm({ outcome: "repaired", cost: 0, note: "" });
+                      setModal(m.id);
+                    },
+                  },
+                ]}
+              />
+            </td>
+          </tr>
+        )}
+      />
       <Dialog open={!!modal} onOpenChange={(v) => !v && setModal(null)}>
         <DialogContent>
           <DialogHeader>
@@ -382,27 +376,24 @@ export function Kits() {
         title="Paquetes por puesto"
         subtitle="Define dotaciones reutilizables; revisa talla y disponibilidad en cada entrega."
       >
-        <Button onClick={() => open(null)}>Crear paquete</Button>
+        <BotonTexto variante="primario" Icono={Plus} onClick={() => open(null)}>
+          Crear paquete
+        </BotonTexto>
       </Heading>
       {!!state.mixedKits?.length && (
-        <Panel title="Paquetes mixtos anteriores">
-          <div className="p-4 text-sm text-slate-600">
-            <p>
-              Estos paquetes conservan equipos y uniformes. Crea una dotación
-              separada en cada módulo para nuevas entregas.
-            </p>
-            <ul className="mt-2 list-disc pl-5">
-              {state.mixedKits.map((k) => (
-                <li key={k.id}>{k.name}</li>
-              ))}
-            </ul>
-          </div>
-        </Panel>
+        <div className="mb-5">
+          <AvisoFicha>
+            <b className="font-semibold">Paquetes mixtos anteriores.</b> Estos
+            paquetes conservan equipos y uniformes. Crea una dotación separada
+            en cada módulo para nuevas entregas:{" "}
+            {state.mixedKits.map((k) => k.name).join(", ")}.
+          </AvisoFicha>
+        </div>
       )}
       {editing ? (
-        <form onSubmit={save}>
+        <form onSubmit={save} className="space-y-6">
           <Panel title={editing === "new" ? "Nuevo paquete" : "Editar paquete"}>
-            <div className="grid gap-4 p-5 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Nombre">
                 <Input
                   required
@@ -427,22 +418,19 @@ export function Kits() {
                 </Select>
               </Field>
             </div>
-            <Table headers={["Artículo", "Cantidad", "Acción"]}>
+            <Table headers={["Artículo", "Variante", "Cantidad", "Acción"]}>
               {form.lines.map((l, n) => (
                 <tr key={l.productId}>
-                  <td>
+                  <td className="font-semibold text-slate-800">
                     {state.products.find((p) => p.id === l.productId)?.name}
-                    <p className="text-xs text-slate-500">
-                      {
-                        state.products.find((p) => p.id === l.productId)
-                          ?.variant
-                      }
-                    </p>
+                  </td>
+                  <td>
+                    {state.products.find((p) => p.id === l.productId)?.variant}
                   </td>
                   <td>
                     <Input
                       aria-label="Cantidad del paquete"
-                      className="w-20"
+                      className="h-9 w-20 rounded-xl border-slate-200 shadow-none md:text-[13px]"
                       type="number"
                       min={1}
                       step={1}
@@ -459,24 +447,22 @@ export function Kits() {
                     />
                   </td>
                   <td>
-                    <Button
-                      type="button"
-                      variant="ghost"
+                    <BotonAccion
+                      accion="eliminar"
+                      etiqueta="Quitar"
                       onClick={() =>
                         setForm({
                           ...form,
                           lines: form.lines.filter((_, i) => i !== n),
                         })
                       }
-                    >
-                      Quitar
-                    </Button>
+                    />
                   </td>
                 </tr>
               ))}
             </Table>
-            <div className="flex flex-wrap items-end gap-3 border-t p-5">
-              <div className="min-w-48 flex-1">
+            <div className="flex flex-wrap items-end gap-2">
+              <div className="min-w-48 flex-1 sm:max-w-md">
                 <Field label="Agregar artículo">
                   <Select
                     value={productId}
@@ -497,9 +483,9 @@ export function Kits() {
                   </Select>
                 </Field>
               </div>
-              <Button
-                type="button"
-                variant="outline"
+              <BotonTexto
+                variante="secundario"
+                Icono={Plus}
                 disabled={!productId}
                 onClick={() => {
                   setForm({
@@ -510,45 +496,43 @@ export function Kits() {
                 }}
               >
                 Agregar
-              </Button>
-            </div>
-            <div className="flex justify-end gap-2 border-t p-4">
-              <Button
-                variant="outline"
-                type="button"
-                onClick={() => setEditing(null)}
-              >
-                Cancelar
-              </Button>
-              <Button type="submit">Guardar paquete</Button>
+              </BotonTexto>
             </div>
           </Panel>
+          <BarraAccionesFormulario
+            className="px-0 lg:px-0"
+            cancelar={{ onClick: () => setEditing(null) }}
+            principal={{ texto: "Guardar paquete", type: "submit" }}
+          />
         </form>
       ) : (
-        <Panel>
-          <Table headers={["Paquete", "Puesto", "Artículos", "Acciones"]}>
-            {state.kits.map((k) => (
-              <tr key={k.id}>
-                <td className="font-medium">{k.name}</td>
-                <td>{k.role}</td>
-                <td>
-                  {k.lines.map((l) => (
-                    <p key={l.productId} className="text-xs text-slate-500">
-                      {l.qty} ×{" "}
-                      {state.products.find((p) => p.id === l.productId)?.name}
-                    </p>
-                  ))}
+        <ListaTabla
+          rows={state.kits}
+          vacio="No hay paquetes registrados."
+          headers={["Paquete", "Puesto", "Artículos", "Acciones"]}
+          render={(k) => {
+            const articulos = k.lines
+              .map(
+                (l) =>
+                  `${l.qty} × ${
+                    state.products.find((p) => p.id === l.productId)?.name ?? ""
+                  }`
+              )
+              .join(", ");
+            return (
+              <tr key={k.id} className={FILA}>
+                <td className={CELDA_NOMBRE}>{k.name}</td>
+                <td>{k.role || <span className={SECUNDARIO}>Todos los puestos</span>}</td>
+                <td className="max-w-[420px] truncate" title={articulos}>
+                  {articulos || <span className={SECUNDARIO}>—</span>}
                 </td>
-                <td>
-                  <Button variant="outline" size="sm" onClick={() => open(k)}>
-                    Editar
-                  </Button>
+                <td className={CELDA_ACCIONES}>
+                  <AccionesFila acciones={[{ accion: "editar", onClick: () => open(k) }]} />
                 </td>
               </tr>
-            ))}
-          </Table>
-          {!state.kits.length && <Empty />}
-        </Panel>
+            );
+          }}
+        />
       )}
     </>
   );
@@ -574,7 +558,9 @@ export function Requests() {
         title="Solicitudes e incidencias"
         subtitle="Fallas, cambios de talla y reposiciones con seguimiento de RH."
       >
-        <Button
+        <BotonTexto
+          variante="primario"
+          Icono={Plus}
           onClick={() => {
             setForm({
               employeeId: self ? state.employeeId : state.employees[0]?.id,
@@ -588,60 +574,61 @@ export function Requests() {
           }}
         >
           Registrar solicitud
-        </Button>
+        </BotonTexto>
       </Heading>
-      <Panel>
-        <Table
-          headers={[
-            "Empleado / fecha",
-            "Tipo",
-            "Solicitud",
-            "Estado",
-            "Respuesta",
-          ]}
-        >
-          <PagedRows
-            rows={state.requests}
-            columns={5}
-            render={(r) => (
-              <tr key={r.id}>
-                <td>
-                  <ResourceLink
-                    to={`/empleados/${r.employeeId}`}
-                    className="text-blue-700"
-                  >
-                    {state.employees.find((e) => e.id === r.employeeId)?.name}
-                  </ResourceLink>
-                  <p className="text-xs text-slate-500">{dateLabel(r.date)}</p>
-                </td>
-                <td>{r.kind}</td>
-                <td className="max-w-xs whitespace-pre-wrap">{r.note}</td>
-                <td>
-                  <Badge tone={r.status === "pending" ? "amber" : "green"}>
-                    {r.status === "pending" ? "Pendiente" : "Atendida"}
-                  </Badge>
-                </td>
-                <td>
-                  {r.status === "pending" && !self ? (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => {
-                        setForm({ note: "" });
-                        setDialog(r.id);
-                      }}
-                    >
-                      Atender
-                    </Button>
-                  ) : (
-                    <p className="max-w-xs text-xs">{r.resolution}</p>
-                  )}
-                </td>
-              </tr>
-            )}
-          />
-        </Table>
-      </Panel>
+      <ListaTabla
+        rows={state.requests}
+        headers={[
+          "Empleado",
+          "Fecha",
+          "Tipo",
+          "Solicitud",
+          "Estado",
+          "Respuesta",
+          "Acciones",
+        ]}
+        render={(r) => (
+          <tr key={r.id} className={FILA}>
+            <td className={CELDA_NOMBRE}>
+              <ResourceLink
+                to={`/empleados/${r.employeeId}`}
+                className="text-[#2563eb] hover:underline"
+              >
+                {state.employees.find((e) => e.id === r.employeeId)?.name}
+              </ResourceLink>
+            </td>
+            <td>{dateLabel(r.date)}</td>
+            <td>{r.kind}</td>
+            <td className="max-w-[300px] truncate" title={r.note || undefined}>
+              {r.note}
+            </td>
+            <td>
+              <Badge tone={r.status === "pending" ? "amber" : "green"}>
+                {r.status === "pending" ? "Pendiente" : "Atendida"}
+              </Badge>
+            </td>
+            <td className="max-w-[300px] truncate" title={r.resolution || undefined}>
+              {r.resolution || <span className={SECUNDARIO}>—</span>}
+            </td>
+            <td className={CELDA_ACCIONES}>
+              <AccionesFila
+                acciones={[
+                  {
+                    accion: "atender",
+                    etiqueta: "Atender",
+                    Icono: MessageSquareReply,
+                    oculto: !(r.status === "pending" && !self),
+                    onClick: () => {
+                      setForm({ note: "" });
+                      setDialog(r.id);
+                    },
+                  },
+                ]}
+              />
+            </td>
+          </tr>
+        )}
+      />
       <Dialog open={!!dialog} onOpenChange={(v) => !v && setDialog(null)}>
         <DialogContent>
           <DialogHeader>

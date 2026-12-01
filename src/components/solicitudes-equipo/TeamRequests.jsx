@@ -34,6 +34,14 @@ import {
   normalize,
   overlaps,
 } from "@/lib/solicitudes-equipo/model.mjs";
+import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
+import ResumenFranja from "@/components/tabla/estandar/ResumenFranja";
+import BarraTabla from "@/components/tabla/estandar/BarraTabla";
+import { AccionesFila, BotonTexto } from "@/components/tabla/estandar/Acciones";
+import {
+  BOTON_FILTRO, BUSCADOR, BUSCADOR_CAMPO, BUSCADOR_ICONO, CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA_CLIC,
+  FILA_ENCABEZADO, FILA_FILTROS, TARJETA_TABLA, TH, TH_ACCIONES, TH_NOMBRE, etiqueta,
+} from "@/components/tabla/estandar/estilos";
 import RequestDetail from "./RequestDetail";
 import TeamCalendar from "./TeamCalendar";
 import {
@@ -46,9 +54,17 @@ import {
 } from "./shared";
 
 const rutaSolicitudes = "/internal/solicitudes-equipo";
+// Select nativo con la forma de SELECT_FILTRO (36 px, 13 px) para el panel de RH.
+const SELECT_ESTANDAR =
+  "h-9 min-w-[170px] cursor-pointer rounded-xl border border-gray-200 bg-white px-3 text-[13px] font-semibold text-gray-700 outline-none focus-visible:ring-2 focus-visible:ring-blue-500";
+const tonoEstado = (row) =>
+  isPending(row) ? "aviso" : isApproved(row) ? "info" : normalize(row.estado) === "rechazado" ? "error" : "neutro";
 const solicitudesApi = demoCompartida ? rutaDeInstancia(rutaSolicitudes) : rutaSolicitudes;
 
-export default function TeamRequests() {
+// (01/12/2026) `estandar`: en el panel de RH (/panel/solicitudes-equipo) se pinta con el estándar de listas
+// (docs/homologacion.md): EncabezadoPagina, ResumenFranja, una fila de filtros y, en escritorio, una tabla estándar con
+// BarraTabla arriba. En el panel del empleado (/empleado/panel/solicitudes-equipo) se queda como estaba.
+export default function TeamRequests({ estandar = false }) {
   const { dataUser, isAuthChecked, isLoggedIn } = useAuth();
   if (!isAuthChecked) return <Loading />;
   if (!isLoggedIn || !dataUser)
@@ -58,10 +74,10 @@ export default function TeamRequests() {
       </Empty>
     );
   const identity = `${dataUser.id_usuario}:${dataUser.id_empleado}:${dataUser.id_empresa || dataUser.empresas?.[0] || dataUser.empresas_detalle?.[0]?.id_empresa}`;
-  return <TeamRequestsContent key={identity} identity={identity} />;
+  return <TeamRequestsContent key={identity} identity={identity} estandar={estandar} />;
 }
 
-function TeamRequestsContent({ identity }) {
+function TeamRequestsContent({ identity, estandar = false }) {
   const { data, error, isLoading, isValidating, mutate } = useSWR(
     [solicitudesApi, identity],
     teamFetcher,
@@ -76,6 +92,8 @@ function TeamRequestsContent({ identity }) {
   const [selectedId, setSelectedId] = useState(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [wide, setWide] = useState(false);
+  const [escritorio, setEscritorio] = useState(false);
+  const [porPagina, setPorPagina] = useState(10);
   const restoreFocus = useRef(null);
   useEffect(() => {
     const media = window.matchMedia("(min-width: 1280px)");
@@ -84,6 +102,15 @@ function TeamRequestsContent({ identity }) {
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
   }, []);
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 1024px)");
+    const update = () => setEscritorio(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  // Tabla estándar (panel de RH en escritorio): 10/50/100 por página; las tarjetas siguen de 8 en 8.
+  const tabla = estandar && escritorio;
   const requests = useMemo(() => data?.requests || [], [data]);
   const today = useMemo(() => {
     try {
@@ -123,9 +150,10 @@ function TeamRequestsContent({ identity }) {
               overlaps(row, `${year}-01-01`, `${year}-12-31`)))),
     );
   }, [requests, tab, employee, query, status, year]);
-  const pages = Math.max(1, Math.ceil(filtered.length / 8));
+  const tamano = tabla ? porPagina : 8;
+  const pages = Math.max(1, Math.ceil(filtered.length / tamano));
   const currentPage = Math.min(page, pages);
-  const visible = filtered.slice((currentPage - 1) * 8, currentPage * 8);
+  const visible = filtered.slice((currentPage - 1) * tamano, currentPage * tamano);
   const selected =
     requests.find((row) => String(row.id) === String(selectedId)) || null;
   const years = [
@@ -226,7 +254,19 @@ function TeamRequestsContent({ identity }) {
   ];
 
   return (
-    <main className="mx-auto w-full min-w-0 max-w-[1600px] space-y-6 text-gray-900">
+    <main className={estandar ? "w-full min-w-0 space-y-5 text-slate-700" : "mx-auto w-full min-w-0 max-w-[1600px] space-y-6 text-gray-900"}>
+      {estandar ? (
+        <EncabezadoPagina
+          titulo="Solicitudes de mi equipo"
+          descripcion="Revisa solicitudes, consulta su historial y organiza las vacaciones de tu equipo."
+          acciones={
+            <BotonTexto Icono={RefreshCw} aria-label="Actualizar solicitudes" title="Actualizar" disabled={isValidating} onClick={() => mutate()}
+              className={isValidating ? "[&_svg]:animate-spin" : ""}>
+              Actualizar
+            </BotonTexto>
+          }
+        />
+      ) : (
       <header className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs font-medium text-gray-400">Mi equipo</p>
@@ -252,6 +292,7 @@ function TeamRequestsContent({ identity }) {
           />
         </Button>
       </header>
+      )}
       {isLoading ? (
         <Loading />
       ) : error ? (
@@ -270,6 +311,17 @@ function TeamRequestsContent({ identity }) {
       ) : (
         data && (
           <>
+            {estandar ? (
+              <ResumenFranja
+                cifra={pending.length}
+                etiqueta={<>Por<br />autorizar</>}
+                segmentos={[
+                  { id: "pendientes", label: "Por autorizar", n: stats[0].value, color: "#f59e0b", activo: tab === "pending", onClick: stats[0].action },
+                  { id: "vacaciones", label: "De vacaciones hoy", n: stats[1].value, color: "#2563eb", activo: tab === "calendar", onClick: stats[1].action },
+                  { id: "equipo", label: "Colaboradores a tu cargo", n: stats[2].value, color: "#94a3b8", enBarra: false },
+                ]}
+              />
+            ) : (
             <div className="grid grid-cols-3 gap-2 sm:gap-3">
               {stats.map((item) => (
                 <div
@@ -303,6 +355,7 @@ function TeamRequestsContent({ identity }) {
                 </div>
               ))}
             </div>
+            )}
             <Tabs value={tab} onValueChange={changeTab}>
               <TabsList className="h-auto w-full justify-start gap-1 overflow-x-auto rounded-none border-b border-gray-200 bg-transparent p-0 pb-0.5">
                 <TabsTrigger
@@ -348,13 +401,13 @@ function TeamRequestsContent({ identity }) {
                             : "Calendario de vacaciones"
                       }
                     >
-                      <div className="flex flex-wrap gap-2">
-                        <div className="relative min-w-40 flex-1">
-                          <Search className="absolute left-3 top-3 size-4 text-gray-400" />
+                      <div className={estandar ? FILA_FILTROS : "flex flex-wrap gap-2"}>
+                        <div className={estandar ? BUSCADOR : "relative min-w-40 flex-1"}>
+                          <Search className={estandar ? BUSCADOR_ICONO : "absolute left-3 top-3 size-4 text-gray-400"} />
                           <Input
                             aria-label="Buscar solicitudes"
                             placeholder="Buscar colaborador o solicitud…"
-                            className="h-10 rounded-lg border-gray-200 pl-9"
+                            className={estandar ? BUSCADOR_CAMPO : "h-10 rounded-lg border-gray-200 pl-9"}
                             value={query}
                             onChange={(e) => {
                               setQuery(e.target.value);
@@ -364,7 +417,7 @@ function TeamRequestsContent({ identity }) {
                         </div>
                         <select
                           aria-label="Colaborador"
-                          className={`${selectClass} max-w-full`}
+                          className={`${estandar ? SELECT_ESTANDAR : selectClass} max-w-full`}
                           value={employee}
                           onChange={(e) => {
                             setEmployee(e.target.value);
@@ -382,7 +435,7 @@ function TeamRequestsContent({ identity }) {
                           <>
                             <select
                               aria-label="Estado"
-                              className={selectClass}
+                              className={estandar ? SELECT_ESTANDAR : selectClass}
                               value={status}
                               onChange={(e) => {
                                 setStatus(e.target.value);
@@ -396,7 +449,7 @@ function TeamRequestsContent({ identity }) {
                             </select>
                             <select
                               aria-label="Año del historial"
-                              className={selectClass}
+                              className={estandar ? SELECT_ESTANDAR : selectClass}
                               value={year}
                               onChange={(e) => {
                                 setYear(e.target.value);
@@ -410,7 +463,7 @@ function TeamRequestsContent({ identity }) {
                             </select>
                             <Button
                               variant="outline"
-                              className="h-10"
+                              className={estandar ? BOTON_FILTRO : "h-10"}
                               disabled={!filtered.length}
                               onClick={exportHistory}
                             >
@@ -430,6 +483,7 @@ function TeamRequestsContent({ identity }) {
                         />
                       ) : (
                         <>
+                          {tabla ? null : (
                           <div className="flex items-center justify-between text-xs text-gray-500">
                             <span>
                               {filtered.length}{" "}
@@ -446,6 +500,7 @@ function TeamRequestsContent({ identity }) {
                                 : "Aprobadas, rechazadas y canceladas"}
                             </span>
                           </div>
+                          )}
                           {!filtered.length ? (
                             <Empty
                               title={
@@ -463,6 +518,53 @@ function TeamRequestsContent({ identity }) {
                                 ? "No tienes solicitudes pendientes. Puedes consultar el historial y el calendario en cualquier momento."
                                 : "Prueba con otro colaborador o cambia los filtros."}
                             </Empty>
+                          ) : tabla ? (
+                            <div className={TARJETA_TABLA}>
+                              <BarraTabla
+                                page={currentPage}
+                                limit={porPagina}
+                                total={filtered.length}
+                                onPageChange={setPage}
+                                onLimitChange={(n) => { setPorPagina(n); setPage(1); }}
+                                izquierda={
+                                  <span className="text-[13px] text-slate-500">
+                                    {tab === "pending" ? "Más recientes primero" : "Aprobadas, rechazadas y canceladas"}
+                                  </span>
+                                }
+                              />
+                              <div className={DESPLAZA_TABLA}>
+                                <table className="w-full border-collapse">
+                                  <thead>
+                                    <tr className={FILA_ENCABEZADO}>
+                                      <th className={TH_NOMBRE}>Colaborador</th>
+                                      <th className={TH}>Tipo</th>
+                                      <th className={TH}>Días</th>
+                                      <th className={TH}>Fechas</th>
+                                      <th className={TH}>Estado</th>
+                                      <th className={TH_ACCIONES}>Acciones</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    {visible.map((row) => {
+                                      const activa = String(selectedId) === String(row.id);
+                                      return (
+                                        <tr key={row.id} className={`${FILA_CLIC} ${activa ? "bg-blue-50/60" : ""}`} aria-selected={activa}
+                                          onClick={() => openRequest(row)}>
+                                          <td className={CELDA_NOMBRE}>{row.empleado_nombre}</td>
+                                          <td>{row.tipo_permiso_nombre || "Permiso"}</td>
+                                          <td>{requestedDays(row, calendar) ?? "—"}</td>
+                                          <td>{formatRange(row)}</td>
+                                          <td><span className={etiqueta(tonoEstado(row))}>{row.estado || "Sin estado"}</span></td>
+                                          <td className={CELDA_ACCIONES}>
+                                            <AccionesFila acciones={[{ accion: "ver", etiqueta: `Revisar solicitud de ${row.empleado_nombre}`, onClick: () => openRequest(row) }]} />
+                                          </td>
+                                        </tr>
+                                      );
+                                    })}
+                                  </tbody>
+                                </table>
+                              </div>
+                            </div>
                           ) : (
                             <div className="space-y-2">
                               {visible.map((row) => (
@@ -498,7 +600,7 @@ function TeamRequestsContent({ identity }) {
                               ))}
                             </div>
                           )}
-                          {pages > 1 && (
+                          {!tabla && pages > 1 && (
                             <div className="flex items-center justify-between border-t border-gray-100 pt-3 text-xs text-gray-500">
                               <span>
                                 Página {currentPage} de {pages}

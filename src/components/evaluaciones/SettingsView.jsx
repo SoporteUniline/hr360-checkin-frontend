@@ -15,7 +15,10 @@ import {
   Notice,
   Confirm,
   QueryState,
-  Pagination,
+  PILA,
+  REJILLA,
+  FILTROS,
+  SearchInput,
 } from "./ui";
 import { EstadoWhatsapp } from "./InsightViews";
 const labels = {
@@ -46,16 +49,24 @@ export function SettingsView({ seccion = SECCIONES_CONFIGURACION[0] }) {
   return (
     <>
       <Heading title="Configuración de evaluaciones" description={seccion.descripcion} />
-      <nav className="ev-nav ev-subnav" aria-label="Secciones de configuración">
-        {SECCIONES_CONFIGURACION.map((s) => (
-          <Link
-            key={s.path}
-            href={href(s.path)}
-            aria-current={s.path === seccion.path ? "page" : undefined}
-          >
-            {s.texto}
-          </Link>
-        ))}
+      {/* Secciones de Configuración con las pestañas de la ficha (PestanasFicha), como enlaces con su dirección. */}
+      <nav
+        className="flex gap-1 overflow-x-auto border-b border-slate-200 [scrollbar-width:none]"
+        aria-label="Secciones de configuración"
+      >
+        {SECCIONES_CONFIGURACION.map((s) => {
+          const activa = s.path === seccion.path;
+          return (
+            <Link
+              key={s.path}
+              href={href(s.path)}
+              aria-current={activa ? "page" : undefined}
+              className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 pb-2.5 pt-1 text-[14px] no-underline transition-colors ${activa ? "border-[#2563eb] font-semibold text-[#2563eb]" : "border-transparent text-slate-500 hover:text-slate-900"}`}
+            >
+              {s.texto}
+            </Link>
+          );
+        })}
       </nav>
       {seccion.path === "configuracion" && <InitialSettings />}
       {seccion.path === "configuracion" && <EstadoWhatsapp />}
@@ -79,7 +90,8 @@ function SettingsEditor({ initial }) {
     [config, setConfig] = useState(initial.config);
   return (
     <Panel title="Permisos y confidencialidad">
-      <div className="ev-pad ev-stack">
+      <div className={PILA}>
+        <div>
         {Object.entries(labels).map(([key, label]) => (
           <Toggle
             key={key}
@@ -89,7 +101,8 @@ function SettingsEditor({ initial }) {
             onChange={(value) => setConfig((c) => ({ ...c, [key]: value }))}
           />
         ))}
-        <Field label="Mínimo de respuestas para perspectivas anónimas">
+        </div>
+        <Field label="Mínimo de respuestas para perspectivas anónimas" className="max-w-sm">
           <Input
             type="number"
             min={3}
@@ -109,6 +122,7 @@ function SettingsEditor({ initial }) {
         </Notice>
         <Button
           disabled={busy}
+          className="self-start"
           onClick={() =>
             perform(
               () =>
@@ -130,9 +144,10 @@ function Levels() {
     query = useEvaluationQuery("/levels");
   const [edit, setEdit] = useState({ nombre: "", orden: 1 }),
     [page, setPage] = useState(1),
+    [limit, setLimit] = useState(10),
     [q, setQ] = useState(""),
     [remove, setRemove] = useState(null);
-  const people = useEvaluationQuery("/people", { page, pageSize: 25, q });
+  const people = useEvaluationQuery("/people", { page, pageSize: limit, q });
   async function save() {
     if (
       await perform(
@@ -150,48 +165,37 @@ function Levels() {
   return (
     <>
       <Panel title="Niveles jerárquicos">
-        <div className="ev-pad ev-stack">
-          <QueryState query={query}>
-            <DataTable
-              serverPaginated
-              rows={query.data || []}
-              columns={[
-                {
-                  key: "name",
-                  label: "Nivel",
-                  render: (l) => l.name || l.nombre,
-                },
-                {
-                  key: "order",
-                  label: "Orden",
-                  render: (l) => l.order ?? l.orden,
-                },
-                {
-                  key: "actions",
-                  label: "",
-                  render: (l) => (
-                    <div className="ev-actions">
-                      <Button
-                        variant="outline"
-                        onClick={() =>
-                          setEdit({
-                            id: l.id,
-                            nombre: l.name || l.nombre,
-                            orden: l.order ?? l.orden,
-                          })
-                        }
-                      >
-                        Editar
-                      </Button>
-                      <Button variant="ghost" onClick={() => setRemove(l)}>
-                        Eliminar
-                      </Button>
-                    </div>
-                  ),
-                },
-              ]}
-            />
-          </QueryState>
+        <QueryState query={query}>
+          <DataTable
+            etiqueta="Niveles jerárquicos"
+            rows={query.data || []}
+            columns={[
+              {
+                key: "name",
+                label: "Nivel",
+                render: (l) => l.name || l.nombre,
+              },
+              {
+                key: "order",
+                label: "Orden",
+                render: (l) => l.order ?? l.orden,
+              },
+            ]}
+            acciones={(l) => [
+              {
+                accion: "editar",
+                onClick: () =>
+                  setEdit({
+                    id: l.id,
+                    nombre: l.name || l.nombre,
+                    orden: l.order ?? l.orden,
+                  }),
+              },
+              { accion: "eliminar", onClick: () => setRemove(l) },
+            ]}
+          />
+        </QueryState>
+        <div className={REJILLA}>
           <Field label={edit.id ? "Editar nivel" : "Nuevo nivel"}>
             <Input
               value={edit.nombre}
@@ -209,6 +213,8 @@ function Levels() {
               }
             />
           </Field>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
           <Button disabled={busy || !edit.nombre.trim()} onClick={save}>
             Guardar nivel
           </Button>
@@ -223,20 +229,27 @@ function Levels() {
         </div>
       </Panel>
       <Panel title="Asignar nivel a colaboradores">
-        <div className="ev-pad">
-          <Input
-            label="Buscar colaborador"
-            placeholder="Buscar colaborador"
+        <div role="search" aria-label="Buscar colaborador" className={FILTROS}>
+          <SearchInput
             value={q}
-            onChange={(e) => {
-              setQ(e.target.value);
+            placeholder="Buscar colaborador"
+            onChange={(v) => {
+              setQ(v);
               setPage(1);
             }}
           />
         </div>
         <QueryState query={people}>
           <DataTable
-            serverPaginated
+            etiqueta="Nivel de cada colaborador"
+            query={people}
+            page={page}
+            setPage={setPage}
+            limit={limit}
+            setLimit={(n) => {
+              setLimit(n);
+              setPage(1);
+            }}
             rows={people.data || []}
             columns={[
               { key: "name", label: "Colaborador" },
@@ -246,6 +259,7 @@ function Levels() {
                 render: (p) => (
                   <Select
                     label={`Nivel de ${p.name}`}
+                    className="w-auto min-w-[180px]"
                     disabled={busy}
                     value={p.levelId ?? ""}
                     onChange={(e) =>
@@ -271,7 +285,6 @@ function Levels() {
               },
             ]}
           />
-          <Pagination query={people} page={page} setPage={setPage} />
         </QueryState>
       </Panel>
       <Confirm
@@ -301,32 +314,24 @@ function Permissions() {
     [remove, setRemove] = useState(null);
   return (
     <Panel title="Acceso de RH y Dirección">
-      <div className="ev-pad ev-stack">
+      <div className={PILA}>
         <Notice>
           Tu perfil actual: {capabilities.profile}. El servidor verifica todos
           los accesos.
         </Notice>
         <QueryState query={query}>
           <DataTable
-            serverPaginated
+            etiqueta="Accesos al módulo"
             rows={query.data || []}
             columns={[
               { key: "perfil", label: "Perfil" },
               { key: "idUsuario", label: "Usuario" },
               { key: "idEmpleado", label: "Empleado" },
-              {
-                key: "action",
-                label: "",
-                render: (p) => (
-                  <Button variant="ghost" onClick={() => setRemove(p)}>
-                    Revocar
-                  </Button>
-                ),
-              },
             ]}
+            acciones={(p) => [{ accion: "eliminar", etiqueta: "Revocar", onClick: () => setRemove(p) }]}
           />
         </QueryState>
-        <div className="ev-grid">
+        <div className="grid grid-cols-1 gap-x-5 gap-y-4 md:grid-cols-3">
           <Field label="Perfil">
             <Select value={perfil} onChange={(e) => setPerfil(e.target.value)}>
               <option value="rh">Recursos Humanos</option>
@@ -349,6 +354,7 @@ function Permissions() {
           </Field>
         </div>
         <Button
+          className="self-start"
           disabled={busy || !(Number(id) > 0)}
           onClick={async () => {
             if (

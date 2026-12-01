@@ -1,5 +1,11 @@
 "use client";
 
+// Centro de incidencias, ESTÁNDAR DE LISTAS ADAMIA (01/12/2026, docs/estandar-listas.md): EncabezadoPagina (con
+// «Preparar prenómina») → ResumenFranja (antes 4 tarjetas; Por revisar y Listos filtran) → fila de filtros (buscador,
+// periodo, unidad, «Mostrar» —antes chips Todos/Revisar/Faltas…— y Limpiar) → TARJETA_TABLA con BarraTabla arriba
+// (Exportar Excel/selección, acciones de la selección, 10/50/100 y paginación). Una línea por empleado (Departamento y
+// Unidad en columnas propias); clic en la fila o «Ver incidencias» abre la corrección en línea de siempre.
+
 import { NombreEmpleado } from "@/components/empleado/FichaEmpleado";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -8,20 +14,16 @@ import utc from "dayjs/plugin/utc";
 import timezone from "dayjs/plugin/timezone";
 import "dayjs/locale/es";
 import {
-  AlertTriangle,
   CalendarDays,
-  CheckCircle2,
   ChevronDown,
   ChevronRight,
   Clock3,
-  Download,
   ExternalLink,
-  FileWarning,
+  FileSpreadsheet,
   Loader2,
   RotateCcw,
   Save,
   Search,
-  Users,
 } from "lucide-react";
 import { useSnackbar } from "notistack";
 
@@ -37,6 +39,17 @@ import { camposMotivo, errorMotivo, errorMotivoServidor } from "@/lib/asistencia
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Combobox } from "@/components/Combobox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { EncabezadoPagina } from "@/components/formulario";
+import ResumenFranja from "@/components/tabla/estandar/ResumenFranja";
+import BarraTabla from "@/components/tabla/estandar/BarraTabla";
+import { AccionesFila } from "@/components/tabla/estandar/Acciones";
+import {
+  BOTON_BARRA, BOTON_FILTRO, BOTON_LIMPIAR, BUSCADOR, BUSCADOR_CAMPO, BUSCADOR_ICONO, CELDA_ACCIONES, CELDA_NOMBRE,
+  DESPLAZA_TABLA, FILA_CLIC, FILA_ENCABEZADO, FILA_FILTROS, SELECT_FILTRO, SIN_DATOS, TARJETA_TABLA, TH, TH_ACCIONES,
+  TH_NOMBRE, VACIO, etiqueta,
+} from "@/components/tabla/estandar/estilos";
+import { cn } from "@/lib/utils";
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -179,18 +192,19 @@ function incidenciasDeRegistro(r, fallbackTimezone) {
   return incidencias;
 }
 
+// Tono de etiqueta (estándar, etiqueta() de tabla/estandar/estilos.js) para cada tipo de incidencia.
 function estiloIncidencia(tipo) {
   switch (tipo) {
     case "Falta":
     case "Sin salida":
     case "Sin entrada":
-      return "bg-rose-50 text-rose-700 border-rose-100";
+      return "error";
     case "Retardo":
-      return "bg-orange-50 text-orange-700 border-orange-100";
+      return "aviso";
     case "H. extra":
-      return "bg-blue-50 text-blue-700 border-blue-100";
+      return "info";
     default:
-      return "bg-violet-50 text-violet-700 border-violet-100";
+      return "violeta";
   }
 }
 
@@ -264,6 +278,9 @@ export default function CentroIncidenciasPage() {
   const [erroresMotivo, setErroresMotivo] = useState({});
   // Filas donde el servidor pidió motivo (422) aunque aquí no se vieran horas cambiadas.
   const [piden, setPiden] = useState({});
+  // Paginación de la tabla (estándar de listas: arriba, en BarraTabla).
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
 
   const unidadSeleccionada =
     unidadActiva === "all" ? null : unidadById?.[unidadActiva] || null;
@@ -328,6 +345,7 @@ export default function CentroIncidenciasPage() {
     setSeleccionados(new Set());
     setExpandido(null);
   }, [desde, hasta, unidadActiva]);
+  useEffect(() => { setPage(1); }, [desde, hasta, unidadActiva, busqueda, filtro]);
 
   const empleados = useMemo(() => {
     const mapa = new Map();
@@ -735,431 +753,354 @@ export default function CentroIncidenciasPage() {
 
   const todasSeleccionadas =
     visibles.length > 0 && visibles.every((emp) => seleccionados.has(emp.key));
+  // Paginación arriba (BarraTabla, 10/50/100). La selección, «Seleccionar todos» y Exportar siguen sobre TODO lo filtrado.
+  const totalPaginas = Math.max(1, Math.ceil(visibles.length / limit));
+  const paginaSegura = Math.min(page, totalPaginas);
+  const visiblesPagina = visibles.slice((paginaSegura - 1) * limit, paginaSegura * limit);
+
+  // Estado del empleado en el periodo: texto y tono de etiqueta del estándar.
+  const textoEstado = (e) => (e === "ready" ? "Listo" : e === "pending" ? "Pendiente" : "Revisar");
+  const tonoEstado = (e) => (e === "ready" ? "exito" : e === "pending" ? "error" : "aviso");
+  const alternar = (emp) => setExpandido(expandido === emp.key ? null : emp.key);
+  // Franja de indicadores (antes 4 tarjetas: Empleados, Incidencias totales, Por revisar, Listos para prenómina).
+  // «Por revisar» y «Listos» filtran con el mismo filtro de siempre (`filtro`); otro clic en el activo lo quita.
+  const elegirFiltro = (key) => { setFiltro(filtro === key ? "all" : key); setExpandido(null); };
+  const segmentos = [
+    { id: "review", label: "Por revisar", n: porRevisar, color: "#f97316", activo: filtro === "review", onClick: () => elegirFiltro("review") },
+    { id: "ready", label: "Listos para prenómina", n: listos, color: "#22c55e", activo: filtro === "ready", onClick: () => elegirFiltro("ready") },
+    { id: "incidencias", label: "Incidencias totales", n: totalIncidencias, color: "#8b5cf6", enBarra: false },
+  ];
 
   return (
-    <div className="space-y-5">
-      <section>
-        <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
-          <div>
-            <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-slate-400">
-              <span>Control de tiempo</span>
-              <ChevronRight className="h-3.5 w-3.5" />
-              <span className="text-blue-600">Centro de incidencias</span>
-            </div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
-              Centro de incidencias
-            </h1>
-            <p className="mt-1 text-sm text-slate-500">
-              Revisa, corrige y resuelve incidencias antes de preparar la prenómina.
-            </p>
-          </div>
+    <>
+    <div className="space-y-5" data-vista="lista-incidencias" data-estilo="adamia">
+      <EncabezadoPagina
+        ruta={[{ texto: "Control de tiempo" }, { texto: "Centro de incidencias" }]}
+        titulo="Centro de incidencias"
+        descripcion="Revisa, corrige y resuelve incidencias antes de preparar la prenómina."
+        acciones={(
+          <Button
+            type="button"
+            disabled={totalIncidencias > 0 || cargando}
+            onClick={() =>
+              enqueueSnackbar("Periodo listo para preparar prenómina.", {
+                variant: "success",
+              })
+            }
+            className="rounded-xl"
+            title={
+              totalIncidencias > 0
+                ? `Hay ${totalIncidencias} incidencia(s) pendientes`
+                : "Periodo listo"
+            }
+          >
+            Preparar prenómina
+            <ChevronRight aria-hidden="true" />
+          </Button>
+        )}
+      />
 
-          <div className="flex flex-wrap gap-2">
-            <div className="relative">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setPeriodoOpen((v) => !v)}
-                className="h-11 rounded-xl border-slate-200 bg-white px-4 font-semibold text-slate-700"
-              >
-                <CalendarDays className="mr-2 h-4 w-4" />
-                {etiquetaPeriodo(desde, hasta)}
-                <ChevronDown className="ml-2 h-4 w-4 text-slate-400" />
-              </Button>
+      <ResumenFranja
+        cifra={empleados.length}
+        etiqueta={<>Empleados<br />del periodo</>}
+        segmentos={segmentos}
+        cargando={cargando}
+      >
+        <button type="button" onClick={() => { setFiltro("all"); setExpandido(null); }} aria-pressed={filtro === "all"} data-franja-todos
+          className={`inline-flex items-center gap-1.5 rounded-md px-1 text-xs font-semibold transition-colors ${filtro === "all" ? "text-brand shadow-[0_1.5px_0_0_#2563eb]" : "text-gray-600 hover:text-gray-900"}`}>
+          Todos <b className="font-bold tabular-nums text-gray-900">{empleados.length}</b>
+        </button>
+      </ResumenFranja>
 
-              {periodoOpen && (
-                <div className="absolute right-0 top-12 z-50 w-[310px] rounded-2xl border border-slate-200 bg-white p-4 shadow-xl">
-                  <div className="grid grid-cols-2 gap-2">
-                    <Button variant="outline" onClick={() => aplicarPreset("q1")}>
-                      1ª quincena
-                    </Button>
-                    <Button variant="outline" onClick={() => aplicarPreset("q2")}>
-                      2ª quincena
-                    </Button>
-                    <Button variant="outline" onClick={() => aplicarPreset("month")}>
-                      Este mes
-                    </Button>
-                    <Button variant="outline" onClick={() => aplicarPreset("7d")}>
-                      Últimos 7 días
-                    </Button>
-                  </div>
-                  <div className="mt-3 grid grid-cols-2 gap-2">
-                    <label className="text-xs font-semibold text-slate-500">
-                      Desde
-                      <Input
-                        type="date"
-                        value={desde}
-                        onChange={(e) => setDesde(e.target.value)}
-                        className="mt-1"
-                      />
-                    </label>
-                    <label className="text-xs font-semibold text-slate-500">
-                      Hasta
-                      <Input
-                        type="date"
-                        value={hasta}
-                        min={desde}
-                        onChange={(e) => setHasta(e.target.value)}
-                        className="mt-1"
-                      />
-                    </label>
-                  </div>
-                </div>
-              )}
-            </div>
+      <div role="search" aria-label="Filtros de incidencias" className={FILA_FILTROS} data-filtros-incidencias>
+        <label className={BUSCADOR}>
+          <span className="sr-only">Buscar empleado, departamento o unidad</span>
+          <Search aria-hidden="true" className={BUSCADOR_ICONO} />
+          <Input
+            type="search"
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            placeholder="Buscar empleado..."
+            className={BUSCADOR_CAMPO}
+          />
+        </label>
 
-            <Button
-              type="button"
-              disabled={totalIncidencias > 0 || cargando}
-              onClick={() =>
-                enqueueSnackbar("Periodo listo para preparar prenómina.", {
-                  variant: "success",
-                })
-              }
-              className="h-11 rounded-xl bg-brand px-5 font-bold text-white shadow-sm disabled:opacity-45"
-              title={
-                totalIncidencias > 0
-                  ? `Hay ${totalIncidencias} incidencia(s) pendientes`
-                  : "Periodo listo"
-              }
-            >
-              Preparar prenómina
-              <ChevronRight className="ml-2 h-4 w-4" />
-            </Button>
-          </div>
-        </div>
-      </section>
+        <div className="relative">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setPeriodoOpen((v) => !v)}
+            className={BOTON_FILTRO}
+            data-filtro="periodo"
+          >
+            <CalendarDays className="mr-1.5 h-4 w-4" aria-hidden="true" />
+            {etiquetaPeriodo(desde, hasta)}
+            <ChevronDown className="ml-1 h-3.5 w-3.5 text-gray-400" aria-hidden="true" />
+          </Button>
 
-      <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-              <Users className="h-5 w-5" />
-            </span>
-            <div>
-              <div className="text-xs font-semibold text-slate-500">Empleados</div>
-              <div className="text-2xl font-bold text-slate-950">
-                {empleados.length}
+          {periodoOpen && (
+            <div className="absolute left-0 top-11 z-50 w-[310px] rounded-2xl border border-slate-200 bg-white p-4 shadow-xl">
+              <div className="grid grid-cols-2 gap-2">
+                <Button variant="outline" onClick={() => aplicarPreset("q1")}>
+                  1ª quincena
+                </Button>
+                <Button variant="outline" onClick={() => aplicarPreset("q2")}>
+                  2ª quincena
+                </Button>
+                <Button variant="outline" onClick={() => aplicarPreset("month")}>
+                  Este mes
+                </Button>
+                <Button variant="outline" onClick={() => aplicarPreset("7d")}>
+                  Últimos 7 días
+                </Button>
               </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
-              <AlertTriangle className="h-5 w-5" />
-            </span>
-            <div>
-              <div className="text-xs font-semibold text-slate-500">
-                Incidencias totales
-              </div>
-              <div className="text-2xl font-bold text-slate-950">
-                {totalIncidencias}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-orange-50 text-orange-600">
-              <Clock3 className="h-5 w-5" />
-            </span>
-            <div>
-              <div className="text-xs font-semibold text-slate-500">Por revisar</div>
-              <div className="text-2xl font-bold text-orange-600">
-                {porRevisar}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-              <CheckCircle2 className="h-5 w-5" />
-            </span>
-            <div>
-              <div className="text-xs font-semibold text-slate-500">
-                Listos para prenómina
-              </div>
-              <div className="text-2xl font-bold text-emerald-700">
-                {listos}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="border-b border-slate-100 p-4">
-          <div className="flex flex-col gap-3 2xl:flex-row 2xl:items-center 2xl:justify-between">
-            <div className="flex flex-wrap gap-2">
-              {filtros.map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => {
-                    setFiltro(key);
-                    setExpandido(null);
-                  }}
-                  className={
-                    filtro === key
-                      ? "min-h-10 rounded-xl bg-brand px-3 text-xs font-bold text-white shadow-sm"
-                      : "min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600 transition hover:border-blue-200 hover:text-blue-600"
-                  }
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex flex-col gap-2 sm:flex-row">
-              {unidadOptions.length > 1 && (
-                <div className="min-w-[220px] [&_button]:h-11 [&_button]:w-full [&_button]:rounded-xl [&_button]:border-slate-200">
-                  <Combobox
-                    options={[
-                      { value: "all", label: "Todas las unidades" },
-                      ...unidadOptions,
-                    ]}
-                    value={unidadActiva}
-                    onChange={(value) => setUnidadActiva(value || "all")}
-                    placeholder="Unidad de negocio"
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <label className="text-[13px] font-semibold text-slate-500">
+                  Desde
+                  <Input
+                    type="date"
+                    value={desde}
+                    onChange={(e) => setDesde(e.target.value)}
+                    className="mt-1"
                   />
-                </div>
-              )}
-
-              <label className="relative block min-w-[240px]">
-                <Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-slate-400" />
-                <Input
-                  value={busqueda}
-                  onChange={(e) => setBusqueda(e.target.value)}
-                  placeholder="Buscar empleado..."
-                  className="h-11 rounded-xl border-slate-200 bg-slate-50 pl-9 text-sm focus:bg-white"
-                />
-              </label>
-
-              <Button
-                variant="outline"
-                onClick={limpiar}
-                className="h-11 rounded-xl border-slate-200"
-              >
-                <RotateCcw className="mr-2 h-4 w-4" />
-                Limpiar
-              </Button>
+                </label>
+                <label className="text-[13px] font-semibold text-slate-500">
+                  Hasta
+                  <Input
+                    type="date"
+                    value={hasta}
+                    min={desde}
+                    onChange={(e) => setHasta(e.target.value)}
+                    className="mt-1"
+                  />
+                </label>
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
-        {seleccionados.size > 0 && (
-          <div className="flex flex-col gap-3 border-b border-borde bg-franja px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="text-sm font-bold text-slate-800">
-              {seleccionados.size} empleado
-              {seleccionados.size === 1 ? "" : "s"} seleccionado
-              {seleccionados.size === 1 ? "" : "s"}
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="outline"
-                disabled={autorizandoMasivo}
-                onClick={autorizarHorasExtraSeleccionados}
-                className="h-9 rounded-lg border-blue-200 bg-white px-3 text-blue-700"
-              >
-                {autorizandoMasivo ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                ) : (
-                  <Clock3 className="mr-2 h-4 w-4" />
-                )}
-                Autorizar H. extra
-              </Button>
-              <Button
-                variant="outline"
-                onClick={exportarExcel}
-                className="h-10 rounded-lg border-slate-200 bg-white"
-              >
-                <Download className="mr-2 h-4 w-4" />
-                Exportar
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => setSeleccionados(new Set())}
-                className="h-10 rounded-lg border-slate-200 bg-white"
-              >
-                Cancelar selección
-              </Button>
-            </div>
+        {unidadOptions.length > 1 && (
+          <div className="min-w-[220px] [&_button]:h-9 [&_button]:w-full [&_button]:rounded-xl [&_button]:border-gray-200 [&_button]:font-semibold [&_button]:text-gray-700">
+            <Combobox
+              options={[
+                { value: "all", label: "Todas las unidades" },
+                ...unidadOptions,
+              ]}
+              value={unidadActiva}
+              onChange={(value) => setUnidadActiva(value || "all")}
+              placeholder="Unidad de negocio"
+            />
           </div>
         )}
 
+        {/* Antes, botones-chip (Todos, Revisar, Faltas…): el mismo filtro `filtro` en un select. */}
+        <Select value={filtro} onValueChange={(v) => { setFiltro(v); setExpandido(null); }}>
+          <SelectTrigger className={cn(SELECT_FILTRO, filtro !== "all" && "border-blue-300 text-[#1d4ed8]")} aria-label="Mostrar" data-filtro="tipo">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {filtros.map(([key, label]) => (
+              <SelectItem key={key} value={key}>{key === "all" ? "Todos los empleados" : label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <Button variant="ghost" onClick={limpiar} className={BOTON_LIMPIAR} data-accion="limpiar">
+          <RotateCcw className="mr-1.5 h-4 w-4" aria-hidden="true" />
+          Limpiar
+        </Button>
+      </div>
+
+      <section className={TARJETA_TABLA} aria-label="Incidencias por empleado" data-tabla-incidencias>
+        <BarraTabla
+          page={paginaSegura}
+          limit={limit}
+          total={visibles.length}
+          onPageChange={setPage}
+          onLimitChange={setLimit}
+          izquierda={(
+            <>
+              <Button
+                variant="outline"
+                onClick={exportarExcel}
+                disabled={cargando || !visibles.length}
+                className={BOTON_BARRA}
+                data-accion="exportar"
+              >
+                <FileSpreadsheet className="mr-2 h-4 w-4" aria-hidden="true" />
+                {seleccionados.size > 0 ? "Exportar selección" : "Exportar Excel"}
+              </Button>
+              {seleccionados.size > 0 && (
+                <>
+                  <span className="text-[13px] font-semibold text-slate-700" data-seleccionados>
+                    {seleccionados.size} empleado
+                    {seleccionados.size === 1 ? "" : "s"} seleccionado
+                    {seleccionados.size === 1 ? "" : "s"}
+                  </span>
+                  <Button
+                    variant="outline"
+                    disabled={autorizandoMasivo}
+                    onClick={autorizarHorasExtraSeleccionados}
+                    className={BOTON_BARRA}
+                  >
+                    {autorizandoMasivo ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                      <Clock3 className="mr-2 h-4 w-4" />
+                    )}
+                    Autorizar H. extra
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    onClick={() => setSeleccionados(new Set())}
+                    className={BOTON_LIMPIAR}
+                  >
+                    Cancelar selección
+                  </Button>
+                </>
+              )}
+            </>
+          )}
+        />
+
         {error ? (
-          <div className="m-4 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm font-medium text-rose-700">
+          <div className="m-4 rounded-xl border border-rose-200 bg-rose-50 p-4 text-[13px] font-medium text-rose-700">
             {error}
           </div>
         ) : cargando ? (
-          <div className="flex items-center justify-center gap-2 py-20 text-sm font-medium text-slate-500">
+          <div className="flex items-center justify-center gap-2 py-12 text-sm text-slate-400">
             <Loader2 className="h-5 w-5 animate-spin text-blue-600" />
             Analizando incidencias del periodo…
           </div>
         ) : visibles.length === 0 ? (
-          <div className="py-20 text-center">
-            <CheckCircle2 className="mx-auto h-9 w-9 text-emerald-500" />
-            <div className="mt-3 font-bold text-slate-800">
+          <div className={SIN_DATOS}>
+            <div className="font-semibold text-slate-700">
               No hay registros para este filtro
             </div>
-            <div className="mt-1 text-sm text-slate-500">
+            <div className="mt-1">
               Cambia los filtros o selecciona otro periodo.
             </div>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[1120px] border-collapse text-sm">
-              <thead className="bg-slate-50">
-                <tr className="border-b border-slate-200 text-[10px] font-bold uppercase tracking-[0.05em] text-slate-500">
-                  <th className="w-11 px-3 py-3 text-center">
-                    <input
-                      type="checkbox"
-                      checked={todasSeleccionadas}
-                      onChange={toggleTodos}
-                      className="h-4 w-4 accent-blue-600"
-                      aria-label="Seleccionar todos"
-                    />
+          <div className={DESPLAZA_TABLA}>
+            <table className="w-full border-collapse" data-tabla-incidencias-estandar>
+              <thead>
+                <tr className={FILA_ENCABEZADO}>
+                  <th scope="col" className={TH_NOMBRE}>
+                    <span className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={todasSeleccionadas}
+                        onChange={toggleTodos}
+                        className="mr-2.5 h-4 w-4 cursor-pointer accent-blue-600"
+                        aria-label="Seleccionar todos"
+                      />
+                      Empleado
+                    </span>
                   </th>
-                  <th className="min-w-[220px] px-3 py-3 text-left">Empleado</th>
-                  <th className="px-2 py-3 text-center">Días</th>
-                  <th className="px-2 py-3 text-center">Faltas</th>
-                  <th className="px-2 py-3 text-center">Retardos</th>
-                  <th className="px-2 py-3 text-center">H. extra</th>
-                  <th className="px-2 py-3 text-center">Vacaciones</th>
-                  <th className="px-2 py-3 text-center">Permisos</th>
-                  <th className="px-2 py-3 text-center">Festivos</th>
-                  <th className="px-2 py-3 text-center">Incidencias</th>
-                  <th className="min-w-[120px] px-3 py-3 text-center">Estado</th>
+                  <th scope="col" className={TH}>Departamento</th>
+                  <th scope="col" className={TH}>Unidad</th>
+                  <th scope="col" className={`${TH} text-center`}>Días</th>
+                  <th scope="col" className={`${TH} text-center`}>Faltas</th>
+                  <th scope="col" className={`${TH} text-center`}>Retardos</th>
+                  <th scope="col" className={`${TH} text-center`}>H. extra</th>
+                  <th scope="col" className={`${TH} text-center`}>Vacaciones</th>
+                  <th scope="col" className={`${TH} text-center`}>Permisos</th>
+                  <th scope="col" className={`${TH} text-center`}>Festivos</th>
+                  <th scope="col" className={`${TH} text-center`}>Incidencias</th>
+                  <th scope="col" className={TH}>Estado</th>
+                  <th scope="col" className={TH_ACCIONES}><span className="sr-only">Acciones</span></th>
                 </tr>
               </thead>
               <tbody>
-                {visibles.map((emp) => {
+                {visiblesPagina.map((emp) => {
                   const open = expandido === emp.key;
                   return (
                     <Fragment key={emp.key}>
                       <tr
                         key={emp.key}
-                        className={
-                          open
-                            ? "border-b border-blue-100 bg-blue-50/35 "
-                            : "border-b border-slate-100 transition hover:bg-slate-50/70"
-                        }
+                        data-empleado-incidencias={emp.key}
+                        aria-expanded={open}
+                        className={`${FILA_CLIC} ${open ? "bg-blue-50/40 [&>td]:bg-blue-50/40" : ""}`}
+                        onClick={(e) => { if (!e.target.closest("button,input,a,label")) alternar(emp); }}
                       >
-                        <td className="px-3 py-3 text-center">
-                          <input
-                            type="checkbox"
-                            checked={seleccionados.has(emp.key)}
-                            onChange={() => toggleSeleccion(emp.key)}
-                            className="h-4 w-4 accent-blue-600"
-                            aria-label={`Seleccionar ${emp.nombre}`}
-                          />
+                        <td className={CELDA_NOMBRE}>
+                          <span className="flex items-center">
+                            <input
+                              type="checkbox"
+                              checked={seleccionados.has(emp.key)}
+                              onChange={() => toggleSeleccion(emp.key)}
+                              className="mr-2.5 h-4 w-4 cursor-pointer accent-blue-600"
+                              aria-label={`Seleccionar ${emp.nombre}`}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => alternar(emp)}
+                              className="inline-flex items-center gap-1.5 text-left font-semibold text-slate-800 hover:text-[#2563eb]"
+                            >
+                              {open ? (
+                                <ChevronDown className="h-4 w-4 shrink-0 text-[#2563eb]" aria-hidden="true" />
+                              ) : (
+                                <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+                              )}
+                              {emp.nombre}
+                            </button>
+                          </span>
                         </td>
-                        <td className="px-3 py-3">
-                          <button
-                            type="button"
-                            onClick={() => setExpandido(open ? null : emp.key)}
-                            className="flex min-h-10 w-full items-center gap-3 text-left"
-                          >
-                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-50/60 text-xs font-bold text-blue-700">
-                              {emp.nombre
-                                .split(" ")
-                                .map((x) => x[0])
-                                .filter(Boolean)
-                                .slice(0, 2)
-                                .join("")
-                                .toUpperCase()}
-                            </span>
-                            <span className="min-w-0">
-                              <span className="block font-bold text-slate-900">
-                                {emp.nombre}
-                              </span>
-                              <span className="block truncate text-xs text-slate-400">
-                                {emp.departamento}
-                                {emp.unidad ? ` · ${emp.unidad}` : ""}
-                              </span>
-                            </span>
-                            {open ? (
-                              <ChevronDown className="ml-auto h-4 w-4 text-blue-600" />
-                            ) : (
-                              <ChevronRight className="ml-auto h-4 w-4 text-slate-400" />
-                            )}
-                          </button>
-                        </td>
-                        <td className="px-2 py-3 text-center font-bold text-slate-700">
-                          {emp.dias}
-                        </td>
-                        <td className={`px-2 py-3 text-center font-bold ${emp.faltas ? "text-rose-600" : "text-slate-500"}`}>
+                        <td>{emp.departamento || <span className={VACIO}>—</span>}</td>
+                        <td>{emp.unidad || <span className={VACIO}>—</span>}</td>
+                        <td className="text-center">{emp.dias}</td>
+                        <td className={`text-center ${emp.faltas ? "font-semibold text-rose-600" : "text-slate-400"}`}>
                           {emp.faltas}
                         </td>
-                        <td className={`px-2 py-3 text-center font-bold ${emp.retardos ? "text-orange-600" : "text-slate-500"}`}>
+                        <td className={`text-center ${emp.retardos ? "font-semibold text-orange-600" : "text-slate-400"}`}>
                           {emp.retardos}
                         </td>
-                        <td className={`px-2 py-3 text-center font-bold whitespace-nowrap ${emp.minutosExtra ? "text-blue-600" : "text-slate-500"}`}>
+                        <td className={`text-center ${emp.minutosExtra ? "font-semibold text-blue-600" : "text-slate-400"}`}>
                           {formatearMinutos(emp.minutosExtra)}
                         </td>
-                        <td className="px-2 py-3 text-center font-semibold text-slate-600">
-                          {emp.vacaciones}
+                        <td className="text-center">{emp.vacaciones}</td>
+                        <td className="text-center">{emp.permisos}</td>
+                        <td className="text-center">{emp.festivos}</td>
+                        <td className={`text-center ${emp.incidencias.length ? "font-semibold text-violet-700" : "text-slate-400"}`}>
+                          {emp.incidencias.length}
                         </td>
-                        <td className="px-2 py-3 text-center font-semibold text-slate-600">
-                          {emp.permisos}
+                        <td>
+                          <span className={etiqueta(tonoEstado(emp.estado))} data-estado-incidencias={emp.estado}>
+                            {textoEstado(emp.estado)}
+                          </span>
                         </td>
-                        <td className="px-2 py-3 text-center font-semibold text-slate-600">
-                          {emp.festivos}
-                        </td>
-                        <td className="px-2 py-3 text-center">
-                          <button
-                            type="button"
-                            onClick={() => setExpandido(open ? null : emp.key)}
-                            className={`min-h-10 min-w-10 rounded-lg font-bold ${emp.incidencias.length ? "text-violet-700 hover:bg-violet-50" : "text-slate-400"}`}
-                          >
-                            {emp.incidencias.length}
-                          </button>
-                        </td>
-                        <td className="px-3 py-3 text-center">
-                          <button
-                            type="button"
-                            onClick={() => setExpandido(open ? null : emp.key)}
-                            className={
-                              emp.estado === "ready"
-                                ? "min-h-9 rounded-full bg-emerald-50 px-3 text-xs font-bold text-emerald-700"
-                                : emp.estado === "pending"
-                                  ? "min-h-9 rounded-full bg-rose-50 px-3 text-xs font-bold text-rose-700"
-                                  : "min-h-9 rounded-full bg-orange-50 px-3 text-xs font-bold text-orange-700"
-                            }
-                          >
-                            {emp.estado === "ready"
-                              ? "Listo"
-                              : emp.estado === "pending"
-                                ? "Pendiente"
-                                : "Revisar"}
-                          </button>
+                        <td className={CELDA_ACCIONES}>
+                          <AccionesFila acciones={[
+                            { accion: "ver", etiqueta: open ? "Ocultar incidencias" : "Ver incidencias", onClick: () => alternar(emp) },
+                            {
+                              accion: "asistencias", etiqueta: "Abrir en Asistencias", Icono: ExternalLink,
+                              disabled: !emp.incidencias.length,
+                              onClick: () => { const primera = emp.incidencias[0]; if (primera) abrirAsistencia(primera); },
+                            },
+                          ]} />
                         </td>
                       </tr>
 
                       {open && (
                         <tr key={`${emp.key}-detalle`}>
                           <td
-                            colSpan={11}
+                            colSpan={13}
                             className="border-b border-slate-200 bg-slate-50/75 p-0"
                           >
                             <div className="border-l-4 border-blue-600 p-4">
                               <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                                 <div>
-                                  <div className="font-bold text-slate-900">
+                                  <div className="text-[15px] font-bold text-slate-900">
                                     Incidencias de <NombreEmpleado id={emp.idEmpleado}>{emp.nombre}</NombreEmpleado>
                                   </div>
-                                  <div className="text-xs text-slate-500">
+                                  <div className="text-[13px] text-slate-500">
                                     Corrige horarios directamente. Los cambios se guardan en Asistencias y quedan marcados como corrección.
                                   </div>
                                 </div>
                                 <Button
                                   variant="outline"
-                                  className="h-10 rounded-lg border-slate-200 bg-white"
+                                  className="h-9 rounded-xl border-slate-200 bg-white text-[13px]"
                                   onClick={() => {
                                     const primera = emp.incidencias[0];
                                     if (primera) abrirAsistencia(primera);
@@ -1172,13 +1113,13 @@ export default function CentroIncidenciasPage() {
                               </div>
 
                               {emp.incidencias.length === 0 ? (
-                                <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-4 text-sm font-semibold text-emerald-800">
+                                <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-[13px] font-semibold text-emerald-800">
                                   Este empleado no tiene incidencias pendientes en el periodo.
                                 </div>
                               ) : (
                                 <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
                                   {/* Mismas columnas en todas las filas: los títulos van una vez arriba (en pantallas anchas). */}
-                                  <div className="hidden gap-3 border-b border-slate-100 bg-slate-50 px-3 py-2 text-[10px] font-bold uppercase tracking-wide text-slate-500 xl:grid xl:grid-cols-[112px_96px_118px_132px_132px_minmax(0,1fr)_352px]" aria-hidden>
+                                  <div className="hidden gap-3 border-b border-slate-100 bg-slate-50 px-3 py-2 text-[12.5px] font-semibold text-slate-500 xl:grid xl:grid-cols-[112px_96px_118px_132px_132px_minmax(0,1fr)_352px]" aria-hidden>
                                     <span>Fecha</span><span>Incidencia</span><span>Horario</span><span>Entrada</span><span>Salida</span><span>Nota</span><span className="text-right">Acciones</span>
                                   </div>
                                   {emp.incidencias.map((inc) => {
@@ -1194,7 +1135,7 @@ export default function CentroIncidenciasPage() {
                                         className={`grid grid-cols-2 gap-3 p-3 sm:grid-cols-4 xl:items-center xl:grid-cols-[112px_96px_118px_132px_132px_minmax(0,1fr)_352px] ${conMotivo ? "" : "border-b border-slate-100 last:border-0"}`}
                                       >
                                         <div>
-                                          <div className="text-[10px] font-bold uppercase tracking-wide text-slate-400 xl:hidden">
+                                          <div className="text-[12px] font-semibold text-slate-400 xl:hidden">
                                             Fecha
                                           </div>
                                           <div className="mt-1 whitespace-nowrap text-[13px] font-bold text-slate-800 xl:mt-0">
@@ -1203,16 +1144,14 @@ export default function CentroIncidenciasPage() {
                                         </div>
 
                                         <div>
-                                          <span
-                                            className={`inline-flex rounded-full border px-2.5 py-1 text-[11px] font-bold ${estiloIncidencia(inc.tipo)}`}
-                                          >
+                                          <span className={etiqueta(estiloIncidencia(inc.tipo))}>
                                             {inc.tipo}
                                           </span>
                                         </div>
 
                                         <div className="text-[11px] font-semibold text-slate-500">
                                           <span className="xl:hidden">Horario</span>
-                                          <div className="mt-1 flex h-10 items-center whitespace-nowrap text-[13px] font-semibold tabular-nums text-slate-700 xl:mt-0">
+                                          <div className="mt-1 flex h-9 items-center whitespace-nowrap text-[13px] font-semibold tabular-nums text-slate-700 xl:mt-0">
                                             {String(registro.hora_entrada_programada || "—").slice(0, 5)}
                                             <span className="mx-1 text-slate-300">–</span>
                                             {String(registro.hora_salida_programada || "—").slice(0, 5)}
@@ -1231,7 +1170,7 @@ export default function CentroIncidenciasPage() {
                                                   inc.tz,
                                                 )
                                               }
-                                              className="mt-1 h-10 rounded-lg border-slate-200 bg-white text-sm font-semibold tabular-nums xl:mt-0"
+                                              className="mt-1 h-9 rounded-lg border-slate-200 bg-white text-[13px] font-semibold tabular-nums xl:mt-0"
                                             />
                                           </label>
                                           <label className={`text-[11px] font-semibold text-slate-500 `}>
@@ -1247,7 +1186,7 @@ export default function CentroIncidenciasPage() {
                                                   inc.tz,
                                                 )
                                               }
-                                              className="mt-1 h-10 rounded-lg border-slate-200 bg-white text-sm font-semibold tabular-nums xl:mt-0"
+                                              className="mt-1 h-9 rounded-lg border-slate-200 bg-white text-[13px] font-semibold tabular-nums xl:mt-0"
                                             />
                                           </label>
                                           <label className={`text-[11px] font-semibold text-slate-500 col-span-2 sm:col-span-1`}>
@@ -1264,7 +1203,7 @@ export default function CentroIncidenciasPage() {
                                               }
                                               placeholder={inc.detalle}
                                               title={inc.detalle}
-                                              className="mt-1 h-10 rounded-lg border-slate-200 bg-white text-sm xl:mt-0"
+                                              className="mt-1 h-9 rounded-lg border-slate-200 bg-white text-[13px] xl:mt-0"
                                             />
                                           </label>
 
@@ -1276,7 +1215,7 @@ export default function CentroIncidenciasPage() {
                                               disabled={guardandoId === registro.id}
                                               onClick={() => autorizarExtra(inc)}
                                               aria-label="Autorizar horas extra"
-                                              className="h-9 rounded-lg border-blue-200 bg-white px-3 text-blue-700"
+                                              className="h-9 rounded-lg border-blue-200 bg-white px-3 text-[13px] text-blue-700"
                                             >
                                               <Clock3 className="mr-1.5 h-4 w-4" />
                                               Autorizar
@@ -1289,7 +1228,7 @@ export default function CentroIncidenciasPage() {
                                               disabled={hx.guardando}
                                               onClick={() => noAutorizarExtra(inc)}
                                               title="La salida pagada queda a la hora del horario; la checada del reloj se conserva"
-                                              className="h-9 rounded-lg border-rose-200 bg-white px-3 text-rose-700"
+                                              className="h-9 rounded-lg border-rose-200 bg-white px-3 text-[13px] text-rose-700"
                                             >
                                               No autorizar
                                             </Button>
@@ -1301,7 +1240,7 @@ export default function CentroIncidenciasPage() {
                                               onClick={() =>
                                                 guardarCorreccion(registro, inc.tz)
                                               }
-                                              className="h-9 rounded-lg bg-blue-600 px-3 text-white hover:bg-blue-700"
+                                              className="h-9 rounded-lg px-3 text-[13px]"
                                             >
                                               {guardandoId === registro.id ? (
                                                 <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
@@ -1315,7 +1254,7 @@ export default function CentroIncidenciasPage() {
                                             type="button"
                                             variant="outline"
                                             onClick={() => abrirAsistencia(inc)}
-                                            className="h-9 rounded-lg border-slate-200 bg-white px-3"
+                                            className="h-9 rounded-lg border-slate-200 bg-white px-3 text-[13px]"
                                           >
                                             <ExternalLink className="mr-1.5 h-4 w-4" />
                                             Revisar
@@ -1351,42 +1290,20 @@ export default function CentroIncidenciasPage() {
             </table>
           </div>
         )}
-
-        {!cargando && !error && visibles.length > 0 && (
-          <div className="flex flex-col gap-2 border-t border-slate-100 px-4 py-3 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
-            <span>
-              Mostrando {visibles.length} de {empleados.length} empleados
-            </span>
-            <button
-              type="button"
-              onClick={exportarExcel}
-              className="inline-flex min-h-9 items-center font-bold text-blue-600 hover:text-blue-700"
-            >
-              <Download className="mr-1.5 h-4 w-4" />
-              Exportar vista a Excel
-            </button>
-          </div>
-        )}
       </section>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-4">
-        <div className="flex items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
-            <FileWarning className="h-5 w-5" />
-          </span>
-          <div className="min-w-0">
-            <div className="font-bold text-slate-800">
-              Cómo determina ADAMIA una incidencia
-            </div>
-            <p className="mt-1 text-xs leading-5 text-slate-500">
-              Actualmente se detectan faltas, retardos, entradas o salidas incompletas,
-              horas extra aún no autorizadas y checadas que coinciden con vacaciones.
-              Permisos, vacaciones y festivos se muestran como contexto del periodo, no
-              como incidencia por sí solos.
-            </p>
-          </div>
-        </div>
+      <section className="border-t border-slate-100 pt-5" data-como-incidencia>
+        <h2 className="text-[15px] font-bold text-slate-900">
+          Cómo determina ADAMIA una incidencia
+        </h2>
+        <p className="mt-1 text-[13px] leading-5 text-slate-500">
+          Actualmente se detectan faltas, retardos, entradas o salidas incompletas,
+          horas extra aún no autorizadas y checadas que coinciden con vacaciones.
+          Permisos, vacaciones y festivos se muestran como contexto del periodo, no
+          como incidencia por sí solos.
+        </p>
       </section>
     </div>
+    </>
   );
 }

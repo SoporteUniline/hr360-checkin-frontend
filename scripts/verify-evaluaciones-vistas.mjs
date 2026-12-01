@@ -92,7 +92,7 @@ try {
     return activas;
   };
   const grupoActivo = async () => /text-\[#2563EB\]/.test(await grupo.getByRole("button", { name: "Evaluación de desempeño", exact: true }).getAttribute("class"));
-  const pestanas = () => page.locator(".ev-topbar .ev-nav a").allInnerTexts();
+  const pestanas = () => page.locator("[data-ev-barra] [data-ev-pestanas] a").allInnerTexts();
   const ir = (ruta) => page.goto(base + ruta, { waitUntil: "domcontentloaded" });
   const titulo = (t) => page.getByRole("heading", { level: 1, name: t, exact: true }).waitFor({ timeout: 30000 });
   // Espera a que el menú ya haya leído los permisos (se oculta lo que no corresponde).
@@ -124,7 +124,7 @@ try {
     await page.waitForURL(`**${ruta}`, { timeout: 30000 });
     await titulo(h1);
     assert.deepEqual(await resaltada(), [t], `${t} resaltada`);
-    assert.equal(await page.locator('.ev-topbar .ev-nav a[aria-current="page"]').innerText(), t);
+    assert.equal(await page.locator('[data-ev-barra] [data-ev-pestanas] a[aria-current="page"]').innerText(), t);
   }
   console.log("PASS: cada entrada del menú abre su vista con su dirección y queda resaltada");
 

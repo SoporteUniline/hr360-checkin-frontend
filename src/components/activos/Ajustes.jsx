@@ -28,13 +28,13 @@ export default function Ajustes({ seccion }) {
   };
   return (
     <>
-      <nav aria-label="Ajustes" className="mb-4 flex flex-wrap gap-2">
+      <nav aria-label="Ajustes" className="mb-5 flex gap-1 overflow-x-auto border-b border-slate-200 [scrollbar-width:none]">
         {SECCIONES.map(([s, texto]) => (
           <Link
             key={s}
             href={enlace(s)}
             aria-current={actual === s ? "page" : undefined}
-            className={`min-h-11 rounded-full border px-4 py-2.5 text-sm font-semibold ${actual === s ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`}
+            className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 pb-2.5 pt-1 text-[14px] transition-colors ${actual === s ? "border-[#2563eb] font-semibold text-[#2563eb]" : "border-transparent text-slate-500 hover:text-slate-900"}`}
           >
             {texto}
           </Link>

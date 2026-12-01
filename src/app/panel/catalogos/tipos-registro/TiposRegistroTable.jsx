@@ -1,29 +1,26 @@
 "use client";
 
 import { demoCompartida } from "@/lib/demo-compartida.mjs";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { ALCANCE_TXT, HORAS_TXT, normalizarTipo } from "@/lib/asistencia/tiposGoce.mjs";
 import { ICONO_ROL, capturaDe, claseDe, nombreTipo, rolDe } from "@/lib/asistencia/quePasoMotivo.mjs";
-import { ChevronRight, Pencil, Trash2 } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import useSWR from "swr";
 import { fetcherWithToken, swr_config } from "@/lib/fetcher";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
-import TablePagination from "@/components/TablePagination";
+import BarraTabla from "@/components/tabla/estandar/BarraTabla";
+import { AccionesFila } from "@/components/tabla/estandar/Acciones";
+import {
+  CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA, FILA_ENCABEZADO, SECUNDARIO, SIN_DATOS, TARJETA_TABLA, TH, TH_ACCIONES, TH_NOMBRE,
+  etiqueta,
+} from "@/components/tabla/estandar/estilos";
 
 // «Qué pasó»: solo los tipos que se ofrecen en capturas nuevas (`captura` 1). El goce y las horas de Inasistencia y de
 // los parciales los pone el MOTIVO (sección «Motivos»); los días de ley tienen su goce fijo (🔒). Los tipos anteriores
 // (`captura` 0: «Inasistencia justificada», «Visita al médico»…) siguen en el historial y se listan plegados abajo.
 // Los íconos van por rol, no por nombre.
+// Estándar de listas ADAMIA (01/12/2026): TARJETA_TABLA con BarraTabla arriba (antes TablePagination abajo), una línea
+// por tipo y Editar / Eliminar con AccionesFila en la columna fija de la derecha (solo los propios que no son de ley).
 function goceYHoras(t, regi) {
   const clase = claseDe(regi);
   if (t.fijo) return { texto: `🔒 ${t.goce === "con" ? "Con goce" : "Sin goce"}`, nota: t.razon?.etiqueta };
@@ -74,103 +71,95 @@ export default function TiposRegistroTable({
     }
   }, [registros]);
 
-  if (isLoading) return <p>Cargando...</p>;
-  if (error) return <p>Error al cargar registros</p>;
+  // Una línea por tipo (estándar de listas): la nota y el detalle del goce van tenues en la misma línea, recortados con
+  // «…» y completos en el `title`.
+  let cuerpo;
+  if (isLoading) {
+    cuerpo = <p className={SIN_DATOS}>Cargando…</p>;
+  } else if (error) {
+    cuerpo = <p className={`${SIN_DATOS} !text-red-500`}>Error al cargar registros</p>;
+  } else {
+    cuerpo = (
+      <div className={DESPLAZA_TABLA}>
+        <table className="w-full border-collapse" data-tabla-tipos-registro>
+          <thead>
+            <tr className={FILA_ENCABEZADO}>
+              <th scope="col" className={TH_NOMBRE}>Qué pasó</th>
+              {mostrarColumnaEmpresa && <th scope="col" className={TH}>Unidad de negocio</th>}
+              <th scope="col" className={TH}>Abarca</th>
+              <th scope="col" className={TH}>Goce y horas</th>
+              <th scope="col" className={TH_ACCIONES}><span className="sr-only">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {registros.length === 0 ? (
+              <tr>
+                <td colSpan={mostrarColumnaEmpresa ? 5 : 4} className={SIN_DATOS}>No se encontraron registros.</td>
+              </tr>
+            ) : (
+              registros.map((regi) => {
+                const t = normalizarTipo(regi);
+                // Los de ley no se editan (🔒). Asistencia, Inasistencia y los parciales del sistema tampoco: su pago lo
+                // pone el motivo. Los propios de la empresa se editan o se eliminan.
+                const propio = esPropio(regi);
+                const gh = goceYHoras(t, regi);
+                const nombreEmpresa = dataUser?.empresas_detalle?.find((e) => e.id_empresa === regi.id_empresa)?.nombre || "Sistema / Global";
+                const nota = t.razon?.nota || regi.descripcion;
+                const notaGoce = gh.nota && !t.fijo ? gh.nota : "";
+                return (
+                  <tr key={regi.id} data-tipo={regi.id} className={FILA}>
+                    <td className={CELDA_NOMBRE}>
+                      <span className="flex max-w-[460px] items-center gap-1.5"
+                        title={[`${iconoTipo(regi)}${nombreTipo(regi)}`, t.fijo ? `🔒 ${t.razon?.etiqueta ?? ""}` : "", nota].filter(Boolean).join(" · ")}>
+                        <span className="shrink-0">{iconoTipo(regi)}{nombreTipo(regi)}</span>
+                        {t.fijo ? <span data-fijo className="shrink-0 text-[12px] font-normal text-slate-500" title={t.razon?.nota}>🔒 {t.razon?.etiqueta}</span> : null}
+                        {regi.personalizado ? (
+                          <span data-personalizado title="Tu empresa cambió la configuración de este tipo del sistema"
+                            className={`${etiqueta("info")} shrink-0`}>Personalizado</span>
+                        ) : null}
+                        {nota ? <span className={`min-w-0 truncate font-normal ${SECUNDARIO}`}>· {nota}</span> : null}
+                      </span>
+                    </td>
+                    {mostrarColumnaEmpresa && (
+                      <td>
+                        <span className={etiqueta(propio ? "info" : "neutro")}>
+                          {regi.unidad_negocio || regi.nombre_sucursal || regi.sucursal || nombreEmpresa}
+                        </span>
+                      </td>
+                    )}
+                    <td>{ALCANCE_TXT[t.alcance]}</td>
+                    <td data-goce-horas>
+                      <span className="flex max-w-[420px] items-center gap-1.5" title={[gh.texto, notaGoce].filter(Boolean).join(" · ")}>
+                        <span className="shrink-0 text-slate-800">{gh.texto}</span>
+                        {notaGoce ? <span className={`min-w-0 truncate ${SECUNDARIO}`}>· {notaGoce}</span> : null}
+                      </span>
+                    </td>
+                    <td className={CELDA_ACCIONES}>
+                      {propio && !t.fijo ? (
+                        <AccionesFila acciones={[
+                          { accion: "editar", onClick: () => onEdit(regi, registros), "aria-label": `Editar ${regi.nombre}` },
+                          { accion: "eliminar", onClick: () => onDelete(regi.id), "aria-label": `Eliminar ${regi.nombre}` },
+                        ]} />
+                      ) : (
+                        <span className={`mr-2 text-[12px] ${SECUNDARIO}`}>{t.fijo ? "No editable" : "Sistema"}</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
+    );
+  }
 
   return (
     <>
-      <Card className="p-0 overflow-hidden border-gray-100">
-        
-        <CardContent className="p-0">
-          <div className="overflow-auto">
-            <Table>
-              <TableHeader>
-                <TableRow className="bg-gray-50">
-                  <TableHead className="font-semibold text-gray-600">Qué pasó</TableHead>
-                  {mostrarColumnaEmpresa && (
-                    <TableHead className="font-semibold text-gray-600">Unidad de negocio</TableHead>
-                  )}
-                  <TableHead className="font-semibold text-gray-600">Abarca</TableHead>
-                  <TableHead className="font-semibold text-gray-600">Goce y horas</TableHead>
-                  <TableHead className="text-right font-semibold text-gray-600">Acciones</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {registros.length === 0 ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={mostrarColumnaEmpresa ? 5 : 4}
-                      className="text-center py-10 text-muted-foreground"
-                    >
-                      No se encontraron registros.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  registros.map((regi) => {
-                    const t = normalizarTipo(regi);
-                    // Los de ley no se editan (🔒). Asistencia, Inasistencia y los parciales del sistema tampoco: su pago lo
-                    // pone el motivo. Los propios de la empresa se editan o se eliminan.
-                    const propio = esPropio(regi);
-                    const gh = goceYHoras(t, regi);
-                    const nombreEmpresa = dataUser?.empresas_detalle?.find((e) => e.id_empresa === regi.id_empresa)?.nombre || "Sistema / Global";
-                    const nota = t.razon?.nota || regi.descripcion;
-                    return (
-                      <TableRow key={regi.id} data-tipo={regi.id} className="hover:bg-zinc-50">
-                        <TableCell className="min-w-[220px] whitespace-normal">
-                          <span className="flex flex-wrap items-center gap-1.5 text-[13.5px] font-medium text-gray-900">
-                            {iconoTipo(regi)}{nombreTipo(regi)}
-                            {t.fijo ? <span data-fijo className="text-[12px] font-normal text-slate-500" title={t.razon?.nota}>🔒 {t.razon?.etiqueta}</span> : null}
-                            {regi.personalizado ? (
-                              <span data-personalizado title="Tu empresa cambió la configuración de este tipo del sistema"
-                                className="rounded-full bg-blue-50 px-2 py-0.5 text-[12px] font-medium text-blue-700">Personalizado</span>
-                            ) : null}
-                          </span>
-                          {nota ? <span className="block text-[12px] leading-snug text-slate-500">{nota}</span> : null}
-                        </TableCell>
-                        {mostrarColumnaEmpresa && (
-                          <TableCell>
-                            <span className={`text-[12px] px-2 py-0.5 rounded-full ${propio ? "bg-blue-50 text-blue-600 font-medium" : "bg-gray-100 text-gray-500"}`}>
-                              {regi.unidad_negocio || regi.nombre_sucursal || regi.sucursal || nombreEmpresa}
-                            </span>
-                          </TableCell>
-                        )}
-                        <TableCell className="whitespace-nowrap text-[13.5px] text-slate-700">{ALCANCE_TXT[t.alcance]}</TableCell>
-                        <TableCell className="min-w-[220px] whitespace-normal text-[13.5px] text-slate-800" data-goce-horas>
-                          {gh.texto}
-                          {gh.nota && !t.fijo ? <span className="block text-[12px] text-slate-500">{gh.nota}</span> : null}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {propio && !t.fijo ? (
-                            <div className="flex justify-end items-center gap-2">
-                              <button onClick={() => onEdit(regi, registros)} className="p-2 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors"
-                                title="Editar" aria-label={`Editar ${regi.nombre}`}>
-                                <Pencil className="h-4 w-4 text-[#2563EB]" />
-                              </button>
-                              <button onClick={() => onDelete(regi.id)} className="p-2 bg-red-50 rounded-lg hover:bg-red-100 transition-colors"
-                                title="Eliminar" aria-label={`Eliminar ${regi.nombre}`}>
-                                <Trash2 className="h-4 w-4 text-red-600" />
-                              </button>
-                            </div>
-                          ) : (
-                            <span className="text-[12px] text-slate-400 mr-2">{t.fijo ? "No editable" : "Sistema"}</span>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })
-                )}
-              </TableBody>
-            </Table>
-          </div>
-        </CardContent>
-      </Card>
-      <TablePagination
-        page={page}
-        limit={limit}
-        total={data?.total}
-        onPageChange={setPage}
-        onLimitChange={setLimit}
-      />
+      <section className={TARJETA_TABLA} aria-label="Tipos de registro">
+        <BarraTabla page={page} limit={limit} total={Number(data?.total ?? 0)} onPageChange={setPage} onLimitChange={setLimit} />
+        {cuerpo}
+      </section>
       {anteriores.length ? (
         <details data-tipos-anteriores className="group rounded-xl border border-gray-100 bg-white shadow-sm">
           <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-[13.5px] font-semibold text-slate-700 [&::-webkit-details-marker]:hidden">

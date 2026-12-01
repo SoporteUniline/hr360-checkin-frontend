@@ -1,17 +1,15 @@
-// Verificación en navegador del SISTEMA DE DISEÑO de formularios (28/11/2026, mockup aprobado; docs/sistema-diseno.md)
-// con el backend SIMULADO y datos de demostración, a 1440 y a 390 px. En cada página migrada revisa:
-//   · botones de 38 px en escritorio y de 48 en celular (el principal de 56 en celular); campos de 42 / 56 px
-//     (mockup v3, 28/11/2026: en escritorio se usan con el mouse; medidas en scripts/lib/reglasDiseno.mjs);
-//   · Guardar en azul ADAMIA (#2563eb) y Cancelar gris con contorno (#D1D5DB sobre blanco);
-//   · encabezado de página gris (#F3F4F6);
-//   · letra de 16 px en escritorio y 17 en celular (la ayuda, la ruta y las etiquetas de estado, marcadas `data-chico`,
-//     y en escritorio las etiquetas de los campos y el texto de los botones pueden ser de 15);
-//   · títulos (h1–h3) en peso 700;
-//   · texto gris no más claro que #4B5563;
-//   · sin degradados y sin desborde horizontal;
+// Verificación en navegador del ESTÁNDAR DE EDITAR / CREAR (01/12/2026; docs/estandar-editar.md) con el backend SIMULADO
+// y datos de demostración, a 1440 y a 390 px. En cada formulario revisa:
+//   · botones de 36 px y letra de 13 px (BotonTexto en la barra, <Button> con los tokens del estándar en la ventana);
+//     campos en caja de 36 px (borde slate-200, radio 12, letra de 13; 16 en celular);
+//   · Guardar en azul ADAMIA (#2563eb) y Cancelar blanco con contorno slate-200;
+//   · encabezado «← Módulo / …» sin franja (EncabezadoFormulario) con título Outfit de 28 / 22;
+//   · secciones planas (sin fondo, sin ícono) con título de 15 px en 700;
+//   · las reglas de scripts/lib/reglasDiseno.mjs con { estandar: true } (letra ≥ 12, botones y campos de 36, sin
+//     degradados ni desborde horizontal);
 //   · la ventana chica (crear puesto) NO se cierra al hacer clic afuera (sí con Esc, Cancelar o la X).
-// Páginas: contrato nuevo y editar (ESTILO ADAMIA, 28/11/2026: página blanca, título Outfit, secciones #F5F6FB con ícono, grilla a todo el ancho y campos en línea; sin índice ni resumen), alta de empleado y la ventana «Nuevo puesto». El permiso y el acta en página
-// se revisan con las mismas reglas (scripts/lib/reglasDiseno.mjs) en scripts/verify-permiso-acta-pagina.mjs.
+// Páginas: contrato nuevo y editar (una sola hoja, sin índice ni resumen), alta de empleado y la ventana «Nuevo puesto».
+// El permiso y el acta en página se revisan con las mismas reglas en scripts/verify-permiso-acta-pagina.mjs.
 //
 // Uso (después de «NEXT_PUBLIC_RUTA_BACKEND=https://api.prueba.invalid/api npx next build»):
 //   CAPTURAS=/ruta PLAYWRIGHT_MODULE_PATH=/opt/node22/lib/node_modules/playwright node scripts/verify-diseno.mjs
@@ -62,21 +60,22 @@ function manejar({ ruta, json }) {
 const estilo = (loc) => loc.evaluate((el) => { const s = getComputedStyle(el); return { fondo: s.backgroundColor, borde: s.borderTopColor, ancho: s.borderTopWidth, alto: el.getBoundingClientRect().height, letra: s.fontSize, peso: s.fontWeight }; });
 const AZUL = "rgb(37, 99, 235)";
 const BLANCO = "rgb(255, 255, 255)";
-const GRIS_FRANJA = "rgb(243, 244, 246)";
-const BORDE_CAMPO = "rgb(209, 213, 219)";
+// slate-200: en oklch si viene de la clase de Tailwind 4 (BotonTexto, campos) o en rgb si viene del token
+// --adamia-borde-campo redefinido por TOKENS_ESTANDAR (<Button variant="outline"> de la ventana chica).
+const BORDES_CAMPO = ["oklch(0.929 0.013 255.508)", "rgb(226, 232, 240)"];
+const ESTANDAR = { estandar: true };
 
-/** Guardar azul (38 px en escritorio, 56 en celular) y Cancelar gris con contorno (38 / 48), dentro de `zona`. */
+/** Guardar azul y Cancelar blanco con contorno slate-200, los dos de 36 px y 13 px, dentro de `zona`. */
 async function revisarBotones(zona, donde, { principal, cancelar = "Cancelar", movil }) {
   await dormir(400); // los botones cambian de color con transición (transition-colors): se lee ya terminado
-  const m = minimos(movil);
+  const m = minimos(movil, ESTANDAR);
   const p = await estilo(zona.getByRole("button", { name: principal }).first());
   assert.equal(p.fondo, AZUL, `${donde}: «${principal}» en azul ADAMIA`);
-  assert.ok(movil ? p.alto >= m.principal - 0.5 : Math.round(p.alto) === m.principal, `${donde}: «${principal}» de ${m.principal} px (mide ${p.alto})`);
-  assert.equal(p.peso, "600", `${donde}: «${principal}» en peso 600`);
-  if (!movil) assert.equal(p.letra, "15px", `${donde}: «${principal}» con letra de 15 px`);
+  assert.equal(Math.round(p.alto), m.principal, `${donde}: «${principal}» de ${m.principal} px (mide ${p.alto})`);
+  assert.deepEqual([p.peso, p.letra], ["600", "13px"], `${donde}: «${principal}» en 600 con letra de 13 px`);
   const c = await estilo(zona.getByRole("button", { name: cancelar }).first());
-  assert.deepEqual([c.fondo, c.borde, c.ancho], [BLANCO, BORDE_CAMPO, "1px"], `${donde}: «${cancelar}» gris con contorno`);
-  assert.ok(movil ? c.alto >= m.boton - 0.5 : Math.round(c.alto) === m.boton, `${donde}: «${cancelar}» de ${m.boton} px (mide ${c.alto})`);
+  assert.deepEqual([c.fondo, BORDES_CAMPO.includes(c.borde), c.ancho], [BLANCO, true, "1px"], `${donde}: «${cancelar}» blanco con contorno slate-200 (${c.borde})`);
+  assert.equal(Math.round(c.alto), m.boton, `${donde}: «${cancelar}» de ${m.boton} px (mide ${c.alto})`);
 }
 
 const { base, firmar, cerrar } = await levantarNext();
@@ -97,47 +96,47 @@ try {
     await dormir(600);
     await captura(page, `contrato-nuevo-${sufijo}`);
     if (!SOLO_CAPTURAS) {
-      const enc = await estilo(page.locator("[data-encabezado-pagina]"));
-      // (28/11/2026) El dueño pidió quitar la franja gris del contrato: encabezado sobre el fondo blanco de la página.
+      const enc = await estilo(page.locator("[data-encabezado-formulario]"));
+      // Encabezado sobre el fondo blanco de la página: «← Contratos / Nuevo» y el título Outfit de 28 (22 en celular).
       assert.equal(enc.fondo, "rgba(0, 0, 0, 0)", "contrato: encabezado sin franja gris");
-      const h1 = await estilo(page.locator("[data-encabezado-pagina] h1"));
-      // (28/11/2026, estilo ADAMIA) Título en Outfit de 34 px (28 en celular), 700; página blanca.
-      assert.deepEqual([h1.letra, h1.peso], [movil ? "28px" : "34px", "700"], "contrato: título de página de 34/28 px en 700");
-      assert.match(await page.locator("[data-encabezado-pagina] h1").evaluate((el) => getComputedStyle(el).fontFamily), /outfit/i, "contrato: título en Outfit");
+      assert.match(await page.locator("[data-encabezado-formulario] nav[aria-label=Ruta]").innerText(), /Contratos\s*\/\s*Nuevo/, "contrato: «← Contratos / Nuevo»");
+      const h1 = await estilo(page.locator("[data-encabezado-formulario] h1"));
+      assert.equal(h1.letra, movil ? "22px" : "28px", "contrato: título de página de 28/22 px");
+      assert.match(await page.locator("[data-encabezado-formulario] h1").evaluate((el) => getComputedStyle(el).fontFamily), /outfit/i, "contrato: título en Outfit");
       assert.equal((await estilo(page.locator("[data-vista='formulario-contrato']"))).fondo, BLANCO, "contrato: página blanca");
       // Una sola hoja: las cinco secciones a la vista, sin pestañas ni «Continuar».
       assert.deepEqual(await page.locator("[data-seccion-formulario]").evaluateAll((els) => els.map((e) => e.dataset.panel)), ["persona", "sueldo", "jornada", "prestaciones", "documento"]);
       assert.equal(await page.locator("[data-pasos-pestanas], [data-pasos-movil], [data-accion='continuar'], [data-accion='atras']").count(), 0, "contrato: sin pasos ni Continuar/Atrás");
       // (28/11/2026, estilo ADAMIA) Sin índice ni resumen: solo el formulario a todo lo ancho.
       assert.equal(await page.locator("[data-indice-secciones], [data-indice-compacto], [data-resumen-formulario], [data-resumen-plegable]").count(), 0, `contrato ${sufijo}: sin índice ni resumen`);
-      // Sección: tarjeta #F5F6FB de radio 20 sin borde, ícono de 40 px (radio 12, #EAEFFF, azul), título Outfit 20/700 y caja blanca de radio 14.
+      // Sección plana: sin fondo ni radio, sin ícono, título de 15 px en 700; la caja de adentro ya no dibuja nada.
       const sec = await page.locator("[data-seccion-formulario]").first().evaluate((el) => {
-        const s = getComputedStyle(el); const ic = el.querySelector("[data-icono-seccion]"); const i = getComputedStyle(ic); const h = getComputedStyle(el.querySelector("h2")); const c = getComputedStyle(el.querySelector("[data-caja-blanca]"));
-        return [s.backgroundColor, s.borderTopLeftRadius, s.borderTopWidth, Math.round(ic.getBoundingClientRect().width), i.borderTopLeftRadius, i.backgroundColor, i.color, h.fontSize, h.fontWeight, /outfit/i.test(h.fontFamily), c.backgroundColor, c.borderTopLeftRadius];
+        const s = getComputedStyle(el); const h = getComputedStyle(el.querySelector("h2")); const c = getComputedStyle(el.querySelector("[data-caja-blanca]"));
+        return [s.backgroundColor, s.borderTopLeftRadius, Boolean(el.querySelector("[data-icono-seccion]")), h.fontSize, h.fontWeight, c.backgroundColor, c.borderTopLeftRadius];
       });
-      assert.deepEqual(sec, ["rgb(245, 246, 251)", "20px", "0px", 40, "12px", "rgb(234, 239, 255)", AZUL, "20px", "700", true, BLANCO, "14px"], `contrato ${sufijo}: sección estilo ADAMIA`);
+      assert.deepEqual(sec, ["rgba(0, 0, 0, 0)", "0px", false, "15px", "700", "rgba(0, 0, 0, 0)", "0px"], `contrato ${sufijo}: sección plana del estándar`);
       const etiqueta = await estilo(page.locator("[data-campo='ct-salario_base'] label"));
-      assert.deepEqual([etiqueta.peso, await page.locator("[data-campo='ct-salario_base'] label").evaluate((el) => getComputedStyle(el).color)], ["600", "rgb(75, 82, 112)"], "contrato: etiqueta en 600 y #4b5270");
-      // Campo «en línea» (pedido del dueño): sin caja, línea gris de 1 px abajo, 40 px en escritorio / 48 en celular.
-      const linea = await page.locator("#ct-salario_base").evaluate((el) => { const st = getComputedStyle(el); return { alto: el.getBoundingClientRect().height, letra: st.fontSize, arriba: st.borderTopWidth, abajo: st.borderBottomWidth, colorAbajo: st.borderBottomColor, fondo: st.backgroundColor, radio: st.borderTopLeftRadius }; });
-      assert.deepEqual([Math.round(linea.alto), linea.letra], movil ? [48, "18px"] : [40, "16px"], "contrato: campo en línea de 40/48 px con letra de 16/18");
-      assert.deepEqual([linea.arriba, linea.abajo, linea.colorAbajo, linea.fondo, linea.radio], ["0px", "1px", BORDE_CAMPO, "rgba(0, 0, 0, 0)", "0px"], "contrato: solo línea abajo, sin caja");
+      assert.deepEqual([etiqueta.letra, etiqueta.peso], ["13px", "400"], "contrato: etiqueta de 13 px (slate-500)");
+      // Campo en caja: borde slate-200 de 1 px, radio 12, fondo blanco, 36 px, letra de 13 (16 en celular).
+      const caja = await page.locator("#ct-salario_base").evaluate((el) => { const st = getComputedStyle(el); return { alto: el.getBoundingClientRect().height, letra: st.fontSize, arriba: st.borderTopWidth, abajo: st.borderBottomWidth, color: st.borderTopColor, fondo: st.backgroundColor, radio: st.borderTopLeftRadius }; });
+      assert.deepEqual([Math.round(caja.alto), caja.letra], [36, movil ? "16px" : "13px"], "contrato: campo de 36 px con letra de 13 (16 en celular)");
+      assert.deepEqual([caja.arriba, caja.abajo, BORDES_CAMPO.includes(caja.color), caja.fondo, caja.radio], ["1px", "1px", true, BLANCO, "12px"], "contrato: campo en caja slate-200, radio 12");
       const barra = page.locator("[data-barra-formulario]");
       await revisarBotones(barra, `contrato ${sufijo}`, { principal: "Guardar y ver contrato", movil });
-      await revisarDiseno(page, movil, `contrato nuevo ${sufijo}`);
+      await revisarDiseno(page, movil, `contrato nuevo ${sufijo}`, "[data-vista]", ESTANDAR);
       // Grilla que se acomoda al ancho de la TARJETA: 1, 2, 3 o 4 columnas (Persona y puesto, hasta 4).
       const grilla = await page.locator("[data-panel='persona'] [data-caja-blanca] > div").first().evaluate((el) => ({ columnas: getComputedStyle(el).gridTemplateColumns.split(" ").length, ancho: el.closest("[data-caja-blanca]").getBoundingClientRect().width }));
       const esperadas = grilla.ancho >= 960 ? 4 : grilla.ancho >= 672 ? 3 : grilla.ancho >= 416 ? 2 : 1;
       assert.equal(grilla.columnas, esperadas, `contrato ${sufijo}: ${esperadas} columnas con la tarjeta de ${Math.round(grilla.ancho)} px`);
       if (!movil) assert.ok(grilla.columnas >= 2, `contrato ${sufijo}: en escritorio, al menos 2 columnas (${grilla.columnas})`);
-      // Guardar vacío: el campo con error lleva la línea roja de 2 px (1 de borde + 1 de sombra) y el mensaje debajo.
+      // Guardar vacío: el campo con error lleva el borde rojo y el mensaje debajo (12.5 px).
       await barra.getByRole("button", { name: "Guardar y ver contrato" }).click();
       await page.locator("#ct-salario_base-error").waitFor();
-      const conError = await page.locator("#ct-salario_base").evaluate((el) => { const st = getComputedStyle(el); return [st.borderBottomColor, st.borderBottomWidth, st.boxShadow]; });
-      assert.equal(conError[0], "rgb(220, 38, 38)", "con error, la línea en rojo #DC2626");
-      assert.match(conError[2], /rgb\(220, 38, 38\).*inset|inset.*rgb\(220, 38, 38\)/, "y de 2 px (sombra interior roja)");
+      const conError = await page.locator("#ct-salario_base").evaluate((el) => { const st = getComputedStyle(el); return [st.borderTopColor, st.borderBottomColor]; });
+      assert.deepEqual(conError, ["rgb(220, 38, 38)", "rgb(220, 38, 38)"], "con error, el borde en rojo #DC2626");
+      assert.equal(await page.locator("#ct-salario_base-error").evaluate((el) => getComputedStyle(el).fontSize), "12.5px", "el error en 12.5 px");
       await captura(page, `contrato-error-${sufijo}`);
-      await revisarDiseno(page, movil, `contrato con errores ${sufijo}`);
+      await revisarDiseno(page, movil, `contrato con errores ${sufijo}`, "[data-vista]", ESTANDAR);
     }
 
     // 1b. Editar un contrato: todas las secciones completas (✓), se guarda con «Guardar cambios»; resumen con el sueldo del servidor.
@@ -146,9 +145,11 @@ try {
     await dormir(600);
     await captura(page, `contrato-editar-${sufijo}`);
     if (!SOLO_CAPTURAS) {
-      assert.equal(await page.locator("[data-seccion-formulario] [data-icono-seccion]").count(), 5, "editar: las cinco secciones con su ícono");
+      assert.deepEqual(await page.locator("[data-seccion-formulario]").evaluateAll((els) => els.map((e) => [e.querySelector("[data-icono-seccion]") ? "ícono" : "", getComputedStyle(e.querySelector("h2")).fontSize])),
+        Array(5).fill(["", "15px"]), "editar: las cinco secciones planas, sin ícono y con título de 15 px");
+      assert.equal(await page.locator("[data-encabezado-formulario] h1").innerText(), "Editar contrato", "editar: título «Editar contrato»");
       await revisarBotones(page.locator("[data-barra-formulario]"), `contrato editar ${sufijo}`, { principal: "Guardar y ver contrato", movil });
-      await revisarDiseno(page, movil, `contrato editar ${sufijo}`);
+      await revisarDiseno(page, movil, `contrato editar ${sufijo}`, "[data-vista]", ESTANDAR);
       assert.equal(await page.locator("[data-indice-secciones], [data-resumen-formulario], [data-resumen-plegable]").count(), 0, "editar: sin índice ni resumen");
     }
 
@@ -164,17 +165,18 @@ try {
     if (!SOLO_CAPTURAS) {
       const barraEmp = page.locator("[data-barra-formulario]");
       await revisarBotones(barraEmp, `empleado ${sufijo}`, { principal: "Guardar y ver empleado", movil });
+      // Títulos: h1 en 800 (EncabezadoFicha), secciones en 700.
       const titulos = await page.locator("[data-vista='formulario-empleado'] :is(h1,h2,h3)").evaluateAll((els) => els.filter((e) => e.offsetWidth).map((e) => getComputedStyle(e).fontWeight));
-      assert.ok(titulos.length && titulos.every((p) => p === "700"), `empleado ${sufijo}: títulos en 700 (${titulos})`);
+      assert.ok(titulos.length && titulos.every((p) => p === "700" || p === "800"), `empleado ${sufijo}: títulos en 700/800 (${titulos})`);
       const campoNombre = await estilo(page.locator("[data-vista='formulario-empleado'] input[data-control='campo']:visible").first());
-      assert.deepEqual([Math.round(campoNombre.alto), campoNombre.letra], movil ? [48, "18px"] : [40, "16px"], `empleado ${sufijo}: campos en línea de 40/48 px con letra de 16/18`);
-      const enc = await estilo(page.locator("[data-encabezado-pagina]").first());
-      assert.equal(enc.fondo, "rgba(0, 0, 0, 0)", `empleado ${sufijo}: encabezado sin franja (estilo ADAMIA)`);
+      assert.deepEqual([Math.round(campoNombre.alto), campoNombre.letra], [36, movil ? "16px" : "13px"], `empleado ${sufijo}: campos en caja de 36 px con letra de 13 (16 en celular)`);
+      const enc = await estilo(page.locator("[data-encabezado-formulario]").first());
+      assert.equal(enc.fondo, "rgba(0, 0, 0, 0)", `empleado ${sufijo}: encabezado sin franja`);
       // Las 4 pestañas del alta, cada una con las reglas del sistema de diseño.
       for (const pestana of ["Personal", "Trabajo", "Checador y acceso", "Pago"]) {
         await page.getByRole("tab", { name: pestana }).click();
         await dormir(700);
-        await revisarDiseno(page, movil, `empleado alta · ${pestana} ${sufijo}`, "[data-vista='formulario-empleado']");
+        await revisarDiseno(page, movil, `empleado alta · ${pestana} ${sufijo}`, "[data-vista='formulario-empleado']", ESTANDAR);
       }
       await page.getByRole("tab", { name: "Personal" }).click();
     }
@@ -187,17 +189,19 @@ try {
     await dormir(500);
     await captura(page, `ventana-puesto-${sufijo}`);
     if (!SOLO_CAPTURAS) {
+      // (01/12/2026, estándar de editar) Encabezado blanco (sin franja gris) con el título de 16 px y la X de 32 px.
       const franja = await estilo(ventana.locator("[data-franja]"));
-      assert.equal(franja.fondo, GRIS_FRANJA, "ventana: franja gris");
+      assert.equal(franja.fondo, BLANCO, "ventana: encabezado blanco");
+      assert.equal(await ventana.getByRole("heading").first().evaluate((el) => getComputedStyle(el).fontSize), "16px", "ventana: título de 16 px");
       const x = await estilo(ventana.getByRole("button", { name: "Cerrar" }));
-      assert.ok(x.alto >= minimos(movil).icono - 0.5, `ventana: X de ${minimos(movil).icono} px (mide ${x.alto})`);
+      assert.ok(x.alto >= minimos(movil, ESTANDAR).icono - 0.5, `ventana: X de ${minimos(movil, ESTANDAR).icono} px (mide ${x.alto})`);
       // Vacía: Guardar deshabilitado en gris sólido (#E5E7EB), no azul desvanecido.
       assert.equal((await estilo(ventana.getByRole("button", { name: "Guardar" }))).fondo, "rgb(229, 231, 235)", "ventana vacía: Guardar deshabilitado en gris");
       await ventana.getByRole("combobox", { name: /Empresa/ }).click();
       await page.getByRole("option", { name: "Comercializadora Demo" }).click();
       await ventana.getByLabel(/Nombre del puesto/).fill("Supervisor de piso");
       await revisarBotones(ventana, `ventana ${sufijo}`, { principal: "Guardar", movil });
-      await revisarDiseno(page, movil, `ventana puesto ${sufijo}`, "[role=dialog]");
+      await revisarDiseno(page, movil, `ventana puesto ${sufijo}`, "[role=dialog]", ESTANDAR);
       if (movil) await page.touchscreen.tap(6, 6); else await page.mouse.click(6, 6);
       await dormir(400);
       assert.equal(await ventana.count(), 1, "un clic afuera no cierra la ventana chica");
@@ -211,7 +215,7 @@ try {
 
     assert.deepEqual(errores.filter((m) => !/ResizeObserver|hydrat/i.test(m)), [], `errores en la página (${sufijo})`);
     await ctx.close();
-    console.log(`✔ ${sufijo}: ${SOLO_CAPTURAS ? "capturas «antes»" : "contrato estilo ADAMIA (sin índice ni resumen, secciones #F5F6FB con ícono, título Outfit, campos en línea, error, botones), alta de empleado y ventana chica según el sistema de diseño"}`);
+    console.log(`✔ ${sufijo}: ${SOLO_CAPTURAS ? "capturas «antes»" : "contrato con el estándar de editar (sin índice ni resumen, secciones planas, encabezado «← Contratos / …», campos en caja de 36 px, error, botones de 36 px), alta de empleado y ventana chica según el estándar"}`);
   }
   ok = true;
 } finally {

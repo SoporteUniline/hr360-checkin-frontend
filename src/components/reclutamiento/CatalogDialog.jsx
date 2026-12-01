@@ -2,129 +2,173 @@
 
 // Catálogos de reclutamiento. Sucursales = catálogo «Sucursales» de la empresa (solo lectura aquí); modalidades =
 // las tres base de ADAMIA más las propias de la empresa.
+// Estándar ADAMIA de configuración (docs/homologacion.md, 01/12/2026): ancho completo, secciones planas (SeccionFicha)
+// y cada catálogo en una tabla estándar.
 import { useState } from "react";
 import Link from "next/link";
-import { Plus, MapPin, Layers, ExternalLink } from "lucide-react";
+import { Plus, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SeccionFicha } from "@/components/ficha/estandar/Ficha";
+import {
+  CELDA_NOMBRE,
+  DESPLAZA_TABLA,
+  FILA,
+  FILA_ENCABEZADO,
+  SECUNDARIO,
+  TARJETA_TABLA,
+  TH,
+  TH_NOMBRE,
+  etiqueta,
+} from "@/components/tabla/estandar/estilos";
 import { normalize } from "@/lib/reclutamiento/model";
-import { Field, Modal, PageSurface } from "./RecruitmentUI";
-import s from "./reclutamiento.module.css";
+import { Modal } from "./RecruitmentUI";
+
+const BOTON = "h-9 rounded-xl text-[13px]";
 
 export default function CatalogDialog({ data, onSave, onClose, embedded = false }) {
-  const Surface = embedded ? PageSurface : Modal;
   const [name, setName] = useState("");
   const [requiresBranch, setRequiresBranch] = useState(true);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const contenido = (
+    <div className="space-y-5" data-catalogos-reclutamiento="">
+      <SeccionFicha
+        primera
+        titulo="Sucursales"
+        subtitulo="La ubicación de la vacante se toma de tus Sucursales."
+        acciones={
+          <Button variant="outline" className={BOTON} asChild>
+            <Link href="/panel/catalogos/unidades-de-negocio">
+              <ExternalLink className="h-4 w-4" aria-hidden="true" />
+              Administrar sucursales
+            </Link>
+          </Button>
+        }
+      >
+        {data.branches.length ? (
+          <div className={TARJETA_TABLA}>
+            <div className={DESPLAZA_TABLA}>
+              <table className="w-full border-collapse">
+                <thead>
+                  <tr className={FILA_ENCABEZADO}>
+                    <th scope="col" className={TH_NOMBRE}>Sucursal</th>
+                    <th scope="col" className={TH}>Dirección</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.branches.map((branch) => (
+                    <tr key={branch.id} className={FILA}>
+                      <td className={CELDA_NOMBRE}>{branch.name}</td>
+                      <td>{branch.address || <span className={SECUNDARIO}>Sin dirección</span>}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ) : (
+          <p className="m-0 text-[13px] text-slate-500">
+            Aún no tienes sucursales. Agrégalas para publicar vacantes presenciales.
+          </p>
+        )}
+      </SeccionFicha>
+      <SeccionFicha titulo="Modalidades" subtitulo="Cada modalidad indica si requiere sucursal.">
+        <div className={TARJETA_TABLA}>
+          <div className={DESPLAZA_TABLA}>
+            <table className="w-full border-collapse">
+              <thead>
+                <tr className={FILA_ENCABEZADO}>
+                  <th scope="col" className={TH_NOMBRE}>Modalidad</th>
+                  <th scope="col" className={TH}>Sucursal</th>
+                  <th scope="col" className={TH}>Origen</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.modalities.map((modality) => (
+                  <tr key={modality.id} className={FILA}>
+                    <td className={CELDA_NOMBRE}>{modality.name}</td>
+                    <td>{modality.requiresBranch ? "Con sucursal" : "Sucursal opcional"}</td>
+                    <td>
+                      <span className={etiqueta(modality.own ? "info" : "neutro")}>{modality.own ? "Propia" : "Base"}</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <form
+          className="mt-4 flex flex-wrap items-end gap-3"
+          onSubmit={async (event) => {
+            event.preventDefault();
+            if (!name.trim() || saving) return;
+            if (data.modalities.some((item) => normalize(item.name) === normalize(name.trim()))) {
+              setError("Ya existe una modalidad con ese nombre.");
+              return;
+            }
+            setSaving(true);
+            const answer = await onSave({ nombre: name.trim(), requiere_sucursal: requiresBranch });
+            setSaving(false);
+            if (answer?.ok) {
+              setName("");
+              setError("");
+            } else setError(answer?.message || "No se pudo guardar esta modalidad.");
+          }}
+        >
+          <div className="flex w-full max-w-[320px] flex-col gap-1">
+            <label htmlFor="modalidad-nueva" className="text-[13px] text-slate-500">
+              Agregar modalidad
+            </label>
+            <input
+              id="modalidad-nueva"
+              required
+              value={name}
+              maxLength={40}
+              placeholder="Ej. En campo"
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? "modalidad-nueva-error" : undefined}
+              onChange={(event) => setName(event.target.value)}
+              className="h-9 w-full rounded-xl border border-slate-200 bg-white px-3 text-[13px] text-slate-800 outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-blue-100 aria-[invalid=true]:border-red-400"
+            />
+          </div>
+          <label className="flex h-11 cursor-pointer items-center gap-2 text-[13px] text-slate-700 md:h-9">
+            <input
+              type="checkbox"
+              className="h-4 w-4 accent-[#2563eb]"
+              checked={requiresBranch}
+              onChange={(event) => setRequiresBranch(event.target.checked)}
+            />
+            Requiere una sucursal
+          </label>
+          <Button type="submit" variant="outline" className={BOTON} loading={saving} disabled={saving}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Agregar modalidad
+          </Button>
+          {error && (
+            <p id="modalidad-nueva-error" role="alert" className="m-0 w-full text-[13px] text-red-600">
+              {error}
+            </p>
+          )}
+        </form>
+      </SeccionFicha>
+    </div>
+  );
+  if (embedded) return contenido;
   return (
-    <Surface
+    <Modal
       title="Catálogos de la vacante"
       description="Ubicación y modalidad son datos independientes."
       onClose={onClose}
       footer={
-        embedded ? null : (
-          <>
-            <span className={s.small}>Los cambios los ve todo tu equipo.</span>
-            <Button variant="outline" onClick={onClose}>
-              Listo
-            </Button>
-          </>
-        )
+        <>
+          <span className="text-[13px] text-slate-500">Los cambios los ve todo tu equipo.</span>
+          <Button variant="outline" onClick={onClose}>
+            Listo
+          </Button>
+        </>
       }
     >
-      <div className={s.formGrid}>
-        <section>
-          <h3 className={`${s.personName} ${s.row}`}>
-            <MapPin size={16} />
-            Sucursales
-          </h3>
-          <p className={s.muted}>La ubicación de la vacante se toma de tus Sucursales.</p>
-          {!data.branches.length && (
-            <p className={s.muted} style={{ marginTop: 12 }}>
-              Aún no tienes sucursales. Agrégalas para publicar vacantes presenciales.
-            </p>
-          )}
-          {data.branches.map((branch) => (
-            <div key={branch.id} className={s.catalogRow}>
-              <div>
-                <p className={s.personName}>{branch.name}</p>
-                <p className={s.small}>{branch.address}</p>
-              </div>
-            </div>
-          ))}
-          <Button variant="outline" asChild style={{ marginTop: 16 }}>
-            <Link href="/panel/catalogos/unidades-de-negocio">
-              <ExternalLink size={14} />
-              Administrar sucursales
-            </Link>
-          </Button>
-        </section>
-        <section>
-          <h3 className={`${s.personName} ${s.row}`}>
-            <Layers size={16} />
-            Modalidades
-          </h3>
-          <p className={s.muted}>Cada modalidad indica si requiere sucursal.</p>
-          {data.modalities.map((modality) => (
-            <div key={modality.id} className={s.catalogRow}>
-              <p className={s.personName}>{modality.name}</p>
-              <span className={s.small}>
-                {modality.requiresBranch ? "Con sucursal" : "Sucursal opcional"}
-                {modality.own ? " · propia" : " · base"}
-              </span>
-            </div>
-          ))}
-          <form
-            className={s.stack}
-            style={{ marginTop: 20, gap: 12 }}
-            onSubmit={async (event) => {
-              event.preventDefault();
-              if (!name.trim() || saving) return;
-              if (data.modalities.some((item) => normalize(item.name) === normalize(name.trim()))) {
-                setError("Ya existe una modalidad con ese nombre.");
-                return;
-              }
-              setSaving(true);
-              const answer = await onSave({ nombre: name.trim(), requiere_sucursal: requiresBranch });
-              setSaving(false);
-              if (answer?.ok) {
-                setName("");
-                setError("");
-              } else setError(answer?.message || "No se pudo guardar esta modalidad.");
-            }}
-          >
-            <Field label="Agregar modalidad">
-              {(props) => (
-                <input
-                  {...props}
-                  required
-                  value={name}
-                  maxLength={40}
-                  placeholder="Ej. En campo"
-                  onChange={(event) => setName(event.target.value)}
-                />
-              )}
-            </Field>
-            <label className={s.check}>
-              <input
-                type="checkbox"
-                checked={requiresBranch}
-                onChange={(event) => setRequiresBranch(event.target.checked)}
-              />
-              Requiere una sucursal
-            </label>
-            {error && (
-              <p role="alert" className={s.fieldError}>
-                {error}
-              </p>
-            )}
-            <Button type="submit" variant="outline" loading={saving} disabled={saving}>
-              <Plus size={14} />
-              Agregar modalidad
-            </Button>
-          </form>
-        </section>
-      </div>
-    </Surface>
+      {contenido}
+    </Modal>
   );
 }

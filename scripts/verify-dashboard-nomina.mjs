@@ -7,13 +7,16 @@
 //  3) «Antes de autorizar»: lo que bloquea (autorizar / timbrar) y lo que hay que revisar, cada uno con su enlace.
 //  4) «Ver prenómina» → /panel/nomina/12: totales, buscador sin acentos, filtro por departamento, ?filtro= desde el
 //     aviso, picar una persona abre su recibo; «Autorizar y timbrar» abre la confirmación de siempre (?paso=autorizar).
+// (01/12/2026, homologación: docs/homologacion.md, «Tableros») Las 5 tarjetas son una fila compacta de cifras
+// (FranjaCifras: una línea en escritorio, 2 columnas en celular), las secciones son planas y la prenómina usa la tabla del
+// estándar con la BarraTabla arriba; las medidas se revisan con scripts/lib/estandarNomina.mjs (13 px, botones de 36 px).
 // Uso: NEXT_PUBLIC_RUTA_BACKEND=https://api.prueba.invalid/api npx next build && node scripts/verify-dashboard-nomina.mjs
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { createRequire } from "node:module";
 import crypto from "node:crypto";
-import { revisarDiseno } from "./lib/reglasDiseno.mjs";
+import { revisarEstandarNomina } from "./lib/estandarNomina.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || "playwright");
@@ -137,9 +140,10 @@ try {
     assert.match(await tarjeta("isr").innerText(), /ISR retenido[\s\S]*\$66,690/);
     assert.match(await tarjeta("imss").innerText(), /IMSS \(trabajador \+ patrón\)/);
     assert.match(await tarjeta("timbrados").innerText(), /0\s*de 42[\s\S]*Saldo: —/);
-    // Celular: dos columnas.
-    const columnas = await page.locator("[data-tarjetas]").evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length);
-    assert.equal(columnas, movil ? 2 : ancho >= 1280 ? 5 : 2, `columnas de tarjetas a ${ancho}`);
+    // Celular: dos columnas; escritorio (≥ 1024): una sola línea (flex).
+    const franja = await page.locator("[data-tarjetas]").evaluate((el) => ({ display: getComputedStyle(el).display, columnas: getComputedStyle(el).gridTemplateColumns.split(" ").length }));
+    if (movil) assert.equal(franja.columnas, 2, `columnas de cifras a ${ancho}`);
+    else assert.equal(franja.display, "flex", `cifras en una línea a ${ancho}`);
 
     // Gráfica: 12 barras, detalle al pasar el mouse (o tocar) y con el teclado, y la tabla.
     const grafica = page.locator("[data-grafica-costo]");
@@ -175,7 +179,7 @@ try {
     assert.deepEqual(hrefs, ["/panel/empleados", "/panel/nomina/configuracion", "/panel/nomina/12?filtro=cambios", "/panel/incidencias"]);
     assert.equal(await page.locator("[data-ver-prenomina]").getAttribute("href"), "/panel/nomina/12");
     assert.equal(await page.locator("[data-autorizar-timbrar]").getAttribute("href"), "/panel/nomina/12?paso=autorizar");
-    await revisarDiseno(page, movil, `dashboard ${ancho}`, "[data-vista=dashboard-nomina]");
+    await revisarEstandarNomina(page, `dashboard ${ancho}`, "[data-vista=dashboard-nomina]");
     await captura(page, `dashboard${sufijo}`);
 
     // 2) Picar un departamento filtra todo; «Filtrado: X · Ver todos».
@@ -228,7 +232,8 @@ try {
     assert.equal(await filas().count(), 1);
     assert.match(await pre.locator("[data-total=personas]").innerText(), /1/);
     await pre.locator("[data-depto-prenomina]").selectOption("");
-    await revisarDiseno(page, movil, `prenómina ${ancho}`, "[data-prenomina]");
+    await revisarEstandarNomina(page, `prenómina ${ancho}`, "[data-prenomina]");
+    if (!movil) await pre.locator("[data-barra-tabla] [data-rango]").getByText("1–3 de 3").waitFor();
     await captura(page, `prenomina${sufijo}`);
     await filas().first().click();
     await page.getByRole("dialog").getByText("José Ángel Núñez").first().waitFor({ timeout: 15000 });

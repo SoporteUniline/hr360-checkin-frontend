@@ -3,18 +3,37 @@
 // Nómina › Configuración (R3, nómina formal). El interruptor «Manejar nómina formal» (solo el dueño), los datos
 // fiscales de la empresa, el estado de las tablas fiscales del año y «Lo que falta para nómina formal».
 // Backend: /checador/nomina/fiscal/* (hr360-checkin-backend/docs/nomina-formal.md). Es una página, no una ventana.
+// (01/12/2026, homologación: docs/homologacion.md, «Páginas de configuración») Antes eran tarjetas azul-gris con caja
+// blanca adentro y letra de 16–17 px; ahora son secciones planas a todo el ancho (SeccionFicha), texto de 13 px, campos y
+// botones de 36 px, los avisos en AvisoFicha y las personas con datos por completar en una tabla del estándar con
+// «Completar datos» en la columna de acciones. Mismas llamadas, mismos permisos y la confirmación sigue en la página.
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { Building2, ClipboardList, Power, Scale, TableProperties } from "lucide-react";
 import useSWR from "swr";
 import { useSnackbar } from "notistack";
 import axios from "@/lib/axios";
 import { SelectorEmpresa, mensajeError, useEmpresaNomina } from "@/components/nomina/comun";
 import { ModuloNomina, Cargando, ErrorCarga } from "@/components/nomina/ModuloNomina";
-import { Aviso, BOTON, BOTON_PELIGRO, BOTON_SECUNDARIO, CAMPO, Campo, Etiqueta, Tarjeta } from "@/components/nomina/PiezasFormal";
+import { AvisoFicha, SeccionFicha } from "@/components/ficha/estandar/Ficha";
+import { BotonTexto } from "@/components/tabla/estandar/Acciones";
+import { SECUNDARIO, etiqueta } from "@/components/tabla/estandar/estilos";
+import { CeldaAcciones, CeldaNombre, FILA_NOMINA, Tabla } from "@/components/nomina/ModuloNomina";
 import { BASES_EXENCIONES, avisosVencimiento, cambiosDe, fechaLarga, motivosParaNoEncender, valorCampo } from "@/lib/nomina/formal.mjs";
 
 const get = (url) => axios.get(url).then((r) => r.data);
+// Campo y etiqueta del estándar (36 px, 13 px). PiezasFormal (48 px, 16 px) lo siguen usando la ficha fiscal de cada
+// persona y las tablas fiscales del administrador, que no son de esta pantalla.
+const CAMPO = "h-9 w-full rounded-xl border border-slate-200 bg-white px-3 text-[13px] text-slate-800 outline-none focus-visible:border-[#2563eb] focus-visible:ring-2 focus-visible:ring-[#2563eb]/30 disabled:bg-slate-50 disabled:text-slate-400";
+const TONO = { verde: "exito", ambar: "aviso", rojo: "error", gris: "neutro" };
+const Etiqueta = ({ tono = "gris", children }) => <span className={etiqueta(TONO[tono])}>{children}</span>;
+function Campo({ etiqueta: texto, ayuda, children, htmlFor }) {
+  return (
+    <div className="grid gap-1">
+      <label htmlFor={htmlFor} className="text-[13px] font-semibold text-slate-700">{texto}</label>
+      {children}
+      {ayuda ? <p className="text-[12px] text-slate-500">{ayuda}</p> : null}
+    </div>
+  );
+}
 const CAMPOS = ["registro_patronal", "prima_riesgo", "rfc", "regimen_fiscal", "cp_expedicion", "zona_salario_minimo"];
 
 export default function ConfiguracionNomina() {
@@ -94,44 +113,47 @@ export default function ConfiguracionNomina() {
       ) : isLoading || !data ? (
         <Cargando />
       ) : (
-        <div className="grid max-w-4xl gap-5 text-base" data-pagina="configuracion-nomina">
-          <Tarjeta id="titulo-formal" titulo="Manejar nómina formal" icono={Power} acciones={<Etiqueta tono={encendida ? "verde" : "gris"}>{encendida ? "Encendida" : "Apagada"}</Etiqueta>}>
-            <p>
-              {encendida
-                ? "Cada recibo calcula el ISR (con el subsidio para el empleo) y la cuota del IMSS del trabajador, y muestra el costo del IMSS del patrón como información."
-                : "Hoy la nómina es una pre-nómina: no calcula ISR ni IMSS. Al encenderla, cada recibo calcula el ISR con el subsidio para el empleo y la cuota del IMSS."}
-            </p>
-            <p className="text-slate-700">Los recibos siguen sin timbrar: dicen «Pre-nómina, no timbrada». Valida los cálculos con tu contador antes de pagar.</p>
-            {!encendida && motivos.length ? (
-              <Aviso titulo="Todavía no se puede encender">
-                <ul className="grid list-disc gap-1 pl-5">{motivos.map((m) => <li key={m}>{m}</li>)}</ul>
-              </Aviso>
-            ) : null}
-            {rechazo ? <Aviso tono="rojo">{rechazo}</Aviso> : null}
-            {!data.puede_cambiar_formal ? (
-              <p className="font-bold text-slate-700">Solo el dueño de la cuenta puede encenderla o apagarla.</p>
-            ) : confirmar ? (
-              <div className="grid gap-3 rounded-xl border border-slate-300 bg-slate-50 p-4">
-                <p className="font-bold">{confirmar === "encender" ? "¿Encender la nómina formal?" : "¿Apagar la nómina formal?"}</p>
-                <p>{confirmar === "encender"
-                  ? "Desde la próxima vez que calcules una nómina, sus recibos llevarán ISR e IMSS. Las nóminas en borrador hay que recalcularlas; las autorizadas no cambian."
-                  : "Las próximas nóminas que calcules ya no llevarán ISR ni IMSS. Las nóminas autorizadas no cambian."}</p>
-                <div className="flex flex-wrap gap-3">
-                  <button type="button" className={confirmar === "encender" ? BOTON : BOTON_PELIGRO} disabled={guardando} onClick={() => cambiarFormal(confirmar === "encender")}>
-                    {confirmar === "encender" ? "Sí, encender" : "Sí, apagar"}
-                  </button>
-                  <button type="button" className={BOTON_SECUNDARIO} disabled={guardando} onClick={() => setConfirmar(null)}>Cancelar</button>
+        <div className="space-y-5 text-[13px] text-slate-700" data-pagina="configuracion-nomina">
+          <SeccionFicha primera id="titulo-formal" titulo="Manejar nómina formal" acciones={<Etiqueta tono={encendida ? "verde" : "gris"}>{encendida ? "Encendida" : "Apagada"}</Etiqueta>}>
+            <div className="grid gap-3">
+              <p className="m-0">
+                {encendida
+                  ? "Cada recibo calcula el ISR (con el subsidio para el empleo) y la cuota del IMSS del trabajador, y muestra el costo del IMSS del patrón como información."
+                  : "Hoy la nómina es una pre-nómina: no calcula ISR ni IMSS. Al encenderla, cada recibo calcula el ISR con el subsidio para el empleo y la cuota del IMSS."}
+              </p>
+              <p className="m-0 text-slate-500">Los recibos siguen sin timbrar: dicen «Pre-nómina, no timbrada». Valida los cálculos con tu contador antes de pagar.</p>
+              {!encendida && motivos.length ? (
+                <AvisoFicha>
+                  <b>Todavía no se puede encender</b>
+                  <ul className="mt-1 grid list-disc gap-0.5 pl-5">{motivos.map((m) => <li key={m}>{m}</li>)}</ul>
+                </AvisoFicha>
+              ) : null}
+              {rechazo ? <AvisoFicha tono="error">{rechazo}</AvisoFicha> : null}
+              {!data.puede_cambiar_formal ? (
+                <p className="m-0 font-semibold text-slate-700">Solo el dueño de la cuenta puede encenderla o apagarla.</p>
+              ) : confirmar ? (
+                <div className="grid gap-2 rounded-xl border border-slate-200 px-4 py-3" data-confirmar-formal>
+                  <p className="m-0 font-bold text-slate-900">{confirmar === "encender" ? "¿Encender la nómina formal?" : "¿Apagar la nómina formal?"}</p>
+                  <p className="m-0">{confirmar === "encender"
+                    ? "Desde la próxima vez que calcules una nómina, sus recibos llevarán ISR e IMSS. Las nóminas en borrador hay que recalcularlas; las autorizadas no cambian."
+                    : "Las próximas nóminas que calcules ya no llevarán ISR ni IMSS. Las nóminas autorizadas no cambian."}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <BotonTexto variante={confirmar === "encender" ? "primario" : "peligro"} disabled={guardando} onClick={() => cambiarFormal(confirmar === "encender")}>
+                      {confirmar === "encender" ? "Sí, encender" : "Sí, apagar"}
+                    </BotonTexto>
+                    <BotonTexto disabled={guardando} onClick={() => setConfirmar(null)}>Cancelar</BotonTexto>
+                  </div>
                 </div>
-              </div>
-            ) : encendida ? (
-              <button type="button" className={`${BOTON_PELIGRO} w-fit`} onClick={() => setConfirmar("apagar")}>Apagar nómina formal</button>
-            ) : (
-              <button type="button" className={`${BOTON} w-fit`} disabled={!data.puede_encender} onClick={() => setConfirmar("encender")}>Encender nómina formal</button>
-            )}
-          </Tarjeta>
+              ) : encendida ? (
+                <BotonTexto variante="peligro" className="w-fit" onClick={() => setConfirmar("apagar")}>Apagar nómina formal</BotonTexto>
+              ) : (
+                <BotonTexto variante="primario" className="w-fit" disabled={!data.puede_encender} onClick={() => setConfirmar("encender")}>Encender nómina formal</BotonTexto>
+              )}
+            </div>
+          </SeccionFicha>
 
-          <Tarjeta id="titulo-empresa" titulo="Datos fiscales de la empresa" icono={Building2}>
-            <form onSubmit={guardar} className="grid gap-4 sm:grid-cols-2">
+          <SeccionFicha id="titulo-empresa" titulo="Datos fiscales de la empresa">
+            <form onSubmit={guardar} className="grid gap-x-8 gap-y-4 md:grid-cols-2 xl:grid-cols-3">
               <Campo etiqueta="Registro patronal (IMSS)" htmlFor="cfg-registro_patronal" ayuda="11 letras y números, sin guiones.">
                 <input className={CAMPO} maxLength={14} autoComplete="off" {...campo("registro_patronal")} />
               </Campo>
@@ -156,73 +178,83 @@ export default function ConfiguracionNomina() {
                   <option value="zlfn">Zona Libre de la Frontera Norte</option>
                 </select>
               </Campo>
-              <div className="sm:col-span-2">
-                <button type="submit" className={BOTON} disabled={!hayCambios || guardando}>{guardando ? "Guardando…" : "Guardar datos de la empresa"}</button>
+              <div className="md:col-span-2 xl:col-span-3">
+                <BotonTexto type="submit" variante="primario" disabled={!hayCambios || guardando}>{guardando ? "Guardando…" : "Guardar datos de la empresa"}</BotonTexto>
               </div>
             </form>
-          </Tarjeta>
+          </SeccionFicha>
 
-          <Tarjeta id="titulo-exenciones" titulo="Exenciones del ISR" subtitulo="Horas extra, prima dominical y prima vacacional (art. 93 LISR)" icono={Scale}
+          <SeccionFicha id="titulo-exenciones" titulo="Exenciones del ISR" subtitulo="Horas extra, prima dominical y prima vacacional (art. 93 LISR)"
             acciones={<Etiqueta tono="gris">{BASES_EXENCIONES.find((b) => b.valor === baseGuardada)?.texto}</Etiqueta>}>
             <form onSubmit={guardarBase} className="grid gap-4" data-exenciones>
-              <Campo etiqueta="Exenciones con" htmlFor="cfg-base_exenciones" ayuda="Elígelo con tu contador. Cada recibo dice con qué base se calculó.">
-                <select id="cfg-base_exenciones" className={CAMPO} value={base} disabled={!baseDisponible} onChange={(e) => setBase(e.target.value)}>
-                  {BASES_EXENCIONES.map((b) => <option key={b.valor} value={b.valor}>{b.texto}</option>)}
-                </select>
-              </Campo>
-              <dl className="grid gap-3 sm:grid-cols-2">
+              <div className="max-w-sm">
+                <Campo etiqueta="Exenciones con" htmlFor="cfg-base_exenciones" ayuda="Elígelo con tu contador. Cada recibo dice con qué base se calculó.">
+                  <select id="cfg-base_exenciones" className={CAMPO} value={base} disabled={!baseDisponible} onChange={(e) => setBase(e.target.value)}>
+                    {BASES_EXENCIONES.map((b) => <option key={b.valor} value={b.valor}>{b.texto}</option>)}
+                  </select>
+                </Campo>
+              </div>
+              <dl className="m-0 grid gap-x-8 gap-y-3 md:grid-cols-2">
                 {BASES_EXENCIONES.map((b) => (
-                  <div key={b.valor} className="grid gap-1 rounded-xl border border-slate-200 p-4" data-postura={b.valor}>
-                    <dt className="font-bold">{b.texto}</dt>
-                    <dd className="text-slate-700">{b.explicacion}</dd>
+                  <div key={b.valor} className="grid gap-0.5" data-postura={b.valor}>
+                    <dt className="font-semibold text-slate-900">{b.texto}</dt>
+                    <dd className="m-0 text-slate-600">{b.explicacion}</dd>
                   </div>
                 ))}
               </dl>
-              {!baseDisponible ? <Aviso tono="ambar">Falta correr la migración 20270106_nomina_contadora.sql: por ahora se usa la UMA.</Aviso> : null}
-              <button type="submit" className={`${BOTON} w-fit`} disabled={!baseDisponible || base === baseGuardada || guardando}>Guardar exenciones</button>
+              {!baseDisponible ? <AvisoFicha>Falta correr la migración 20270106_nomina_contadora.sql: por ahora se usa la UMA.</AvisoFicha> : null}
+              <BotonTexto type="submit" variante="primario" className="w-fit" disabled={!baseDisponible || base === baseGuardada || guardando}>Guardar exenciones</BotonTexto>
             </form>
-          </Tarjeta>
+          </SeccionFicha>
 
-          <Tarjeta id="titulo-tablas" icono={TableProperties} titulo={`Tablas fiscales ${data.tablas.anio}`}
+          <SeccionFicha id="titulo-tablas" titulo={`Tablas fiscales ${data.tablas.anio}`}
             acciones={<Etiqueta tono={data.tablas.completas ? "verde" : "ambar"}>{data.tablas.completas ? "Confirmadas" : `${data.tablas.pendientes.length} por confirmar`}</Etiqueta>}>
-            <p>UMA, salario mínimo, tarifa del ISR, subsidio para el empleo y cuotas del IMSS. Cada valor dice de dónde sale (DOF, SAT o IMSS) y si ya lo confirmó un contador.</p>
-            {vencen.length ? (
-              <Aviso tono="ambar" titulo="Tablas por actualizar">
-                <ul className="grid list-disc gap-1 pl-5" data-vencimientos>
-                  {vencen.map((v) => <li key={v.serie}>{v.nombre}: falta desde el {fechaLarga(v.falta_desde)}. Las nóminas formales con días desde esa fecha no se calcularán hasta que ADAMIA la cargue.</li>)}
-                </ul>
-              </Aviso>
-            ) : null}
-            {data.es_admin ? <Link href="/dashboard/tablas-fiscales" className={`${BOTON_SECUNDARIO} w-fit`}>Revisar y confirmar las tablas</Link>
-              : <p className="text-slate-700">Las confirma el equipo de ADAMIA. Mientras haya valores por confirmar, la nómina formal no se puede encender.</p>}
-          </Tarjeta>
-
-          <Tarjeta id="titulo-falta" titulo="Lo que falta para nómina formal" icono={ClipboardList}>
-            {data.faltantes.empresa.bloquea.length || data.faltantes.empresa.avisos.length ? (
-              <div className="grid gap-2">
-                <h3 className="text-lg font-bold">La empresa</h3>
-                {data.faltantes.empresa.bloquea.length ? <p><Etiqueta tono="rojo">Bloquea el cálculo</Etiqueta> <span className="ml-1">{data.faltantes.empresa.bloquea.join(", ")}</span></p> : null}
-                {data.faltantes.empresa.avisos.length ? <p><Etiqueta tono="ambar">Para timbrar después</Etiqueta> <span className="ml-1">{data.faltantes.empresa.avisos.join(", ")}</span></p> : null}
-              </div>
-            ) : <p className="font-bold text-emerald-800">A la empresa no le falta nada.</p>}
-            <div className="grid gap-2">
-              <h3 className="text-lg font-bold">Las personas ({data.faltantes.personas_bloqueadas} sin poder calcular de {data.faltantes.total_personas})</h3>
-              {data.faltantes.empleados.length === 0 ? <p className="font-bold text-emerald-800">A nadie le falta nada.</p> : (
-                <ul className="grid gap-3" aria-label="Personas con datos por completar">
-                  {data.faltantes.empleados.map((p) => (
-                    <li key={p.id_empleado} className="grid gap-2 rounded-xl border border-slate-200 p-4 sm:grid-cols-[1fr_auto] sm:items-center" data-persona={p.id_empleado}>
-                      <div className="grid min-w-0 gap-1.5">
-                        <p className="font-bold">{p.nombre}{p.puesto ? <span className="font-normal text-slate-600"> · {p.puesto}</span> : null}</p>
-                        {p.bloquea.length ? <p><Etiqueta tono="rojo">Bloquea el cálculo</Etiqueta> <span className="ml-1">{p.bloquea.join(", ")}</span></p> : null}
-                        {p.avisos.length ? <p><Etiqueta tono="ambar">Para timbrar después</Etiqueta> <span className="ml-1">{p.avisos.join(", ")}</span></p> : null}
-                      </div>
-                      <Link href={`/panel/nomina/configuracion/personas/${p.id_empleado}`} className={`${BOTON_SECUNDARIO} w-full sm:w-auto`}>Completar datos</Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
+            <div className="grid gap-3">
+              <p className="m-0">UMA, salario mínimo, tarifa del ISR, subsidio para el empleo y cuotas del IMSS. Cada valor dice de dónde sale (DOF, SAT o IMSS) y si ya lo confirmó un contador.</p>
+              {vencen.length ? (
+                <AvisoFicha>
+                  <b>Tablas por actualizar</b>
+                  <ul className="mt-1 grid list-disc gap-0.5 pl-5" data-vencimientos>
+                    {vencen.map((v) => <li key={v.serie}>{v.nombre}: falta desde el {fechaLarga(v.falta_desde)}. Las nóminas formales con días desde esa fecha no se calcularán hasta que ADAMIA la cargue.</li>)}
+                  </ul>
+                </AvisoFicha>
+              ) : null}
+              {data.es_admin ? <BotonTexto href="/dashboard/tablas-fiscales" className="w-fit">Revisar y confirmar las tablas</BotonTexto>
+                : <p className="m-0 text-slate-500">Las confirma el equipo de ADAMIA. Mientras haya valores por confirmar, la nómina formal no se puede encender.</p>}
             </div>
-          </Tarjeta>
+          </SeccionFicha>
+
+          <SeccionFicha id="titulo-falta" titulo="Lo que falta para nómina formal">
+            <div className="grid gap-4">
+              {data.faltantes.empresa.bloquea.length || data.faltantes.empresa.avisos.length ? (
+                <div className="grid gap-1.5">
+                  <h3 className="m-0 text-[13px] font-bold text-slate-900">La empresa</h3>
+                  {data.faltantes.empresa.bloquea.length ? <p className="m-0"><Etiqueta tono="rojo">Bloquea el cálculo</Etiqueta> <span className="ml-1">{data.faltantes.empresa.bloquea.join(", ")}</span></p> : null}
+                  {data.faltantes.empresa.avisos.length ? <p className="m-0"><Etiqueta tono="ambar">Para timbrar después</Etiqueta> <span className="ml-1">{data.faltantes.empresa.avisos.join(", ")}</span></p> : null}
+                </div>
+              ) : <p className="m-0 font-semibold text-green-700">A la empresa no le falta nada.</p>}
+              <div className="grid gap-2">
+                <h3 className="m-0 text-[13px] font-bold text-slate-900">Las personas ({data.faltantes.personas_bloqueadas} sin poder calcular de {data.faltantes.total_personas})</h3>
+                {data.faltantes.empleados.length === 0 ? <p className="m-0 font-semibold text-green-700">A nadie le falta nada.</p> : (
+                  <Tabla etiqueta="Personas con datos por completar" acciones minimo={900}
+                    columnas={[{ titulo: "Persona" }, { titulo: "Puesto" }, { titulo: "Bloquea el cálculo" }, { titulo: "Para timbrar después" }]}>
+                    {data.faltantes.empleados.map((p) => {
+                      const href = `/panel/nomina/configuracion/personas/${p.id_empleado}`;
+                      return (
+                        <tr key={p.id_empleado} className={FILA_NOMINA} data-persona={p.id_empleado}>
+                          <CeldaNombre>{p.nombre}</CeldaNombre>
+                          <td>{p.puesto || <span className={SECUNDARIO}>—</span>}</td>
+                          <td className="max-w-[320px] truncate" title={p.bloquea.join(", ") || undefined}>{p.bloquea.length ? <span className="font-semibold text-red-700">{p.bloquea.join(", ")}</span> : <span className={SECUNDARIO}>—</span>}</td>
+                          <td className="max-w-[320px] truncate" title={p.avisos.join(", ") || undefined}>{p.avisos.length ? <span className="text-amber-800">{p.avisos.join(", ")}</span> : <span className={SECUNDARIO}>—</span>}</td>
+                          <CeldaAcciones acciones={[{ accion: "editar", etiqueta: "Completar datos", href }]} />
+                        </tr>
+                      );
+                    })}
+                  </Tabla>
+                )}
+              </div>
+            </div>
+          </SeccionFicha>
         </div>
       )}
     </ModuloNomina>

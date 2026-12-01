@@ -1,8 +1,14 @@
 "use client";
 
-// Proyectos: agrupan tareas que se hacen una vez y tienen fin. Tarjetas con avance; al abrir uno se ve su tablero.
+// Proyectos: agrupan tareas que se hacen una vez y tienen fin. Tabla estándar con avance; al abrir uno se ve su tablero.
 import { useState } from "react";
-import { ArrowLeft, FolderKanban, Plus } from "lucide-react";
+import { ArrowLeft, Plus } from "lucide-react";
+import BarraTabla from "@/components/tabla/estandar/BarraTabla";
+import { AccionesFila, BOTON_TEXTO, VARIANTE_TEXTO } from "@/components/tabla/estandar/Acciones";
+import {
+  CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA_CLIC, FILA_ENCABEZADO, SIN_DATOS, TARJETA_TABLA, TH, TH_ACCIONES, TH_NOMBRE, VACIO,
+  etiqueta as etiquetaEstandar,
+} from "@/components/tabla/estandar/estilos";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { avanceProyecto } from "@/lib/tareas/reglas.mjs";
 import { useTareas } from "./store";
@@ -50,6 +56,8 @@ export default function Proyectos({ alAbrirTarea }) {
   const { proyectos, tareas, persona, hoy } = useTareas();
   const [abierto, setAbierto] = useState(null);
   const [nuevo, setNuevo] = useState(false);
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
   const pry = proyectos.find((p) => p.id === abierto);
 
   if (pry) {
@@ -57,57 +65,83 @@ export default function Proyectos({ alAbrirTarea }) {
     return (
       <div className="space-y-4">
         <button type="button" onClick={() => setAbierto(null)} className="inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-brand"><ArrowLeft className="size-4" /> Todos los proyectos</button>
-        <div className="flex flex-wrap items-start gap-4 rounded-xl border border-slate-200 bg-white p-4">
+        <div className="flex flex-wrap items-start gap-4 border-b border-slate-100 pb-4" data-proyecto-abierto>
           <span className="mt-1 size-3 shrink-0 rounded-full" style={{ backgroundColor: pry.color }} />
           <div className="min-w-0 flex-1">
-            <h2 className="text-lg font-extrabold text-[#080d36]">{pry.nombre}</h2>
-            <p className="text-sm text-slate-500">{pry.descripcion}</p>
-            <p className="mt-1 text-[12.5px] text-slate-600">Responsable: <b>{persona(pry.responsable)?.nombre ?? "sin asignar"}</b>{pry.fin ? <> · termina el <b>{fechaCorta(pry.fin)}</b></> : null}</p>
+            <h2 className="text-[15px] font-bold text-slate-900">{pry.nombre}</h2>
+            <p className="text-[13px] text-slate-500">{pry.descripcion}</p>
+            <p className="mt-1 text-[13px] text-slate-600">Responsable: <b>{persona(pry.responsable)?.nombre ?? "sin asignar"}</b>{pry.fin ? <> · termina el <b>{fechaCorta(pry.fin)}</b></> : null}</p>
           </div>
           <div className="w-56">
-            <p className="flex justify-between text-[12.5px] font-semibold"><span>{a.hechas} de {a.total} tareas</span><span>{a.porcentaje}%</span></p>
+            <p className="flex justify-between text-[13px] font-semibold text-slate-700"><span>{a.hechas} de {a.total} tareas</span><span>{a.porcentaje}%</span></p>
             <div className="mt-1"><Barra porcentaje={a.porcentaje} color="bg-green-600" alto="h-2" /></div>
             {a.vencidas ? <p className="mt-1 text-[12px] font-semibold text-red-700">{a.vencidas} vencida{a.vencidas === 1 ? "" : "s"}</p> : null}
           </div>
-          <button type="button" className={botonPrimario} onClick={() => alAbrirTarea({ nueva: true, proyecto: pry.id })}><Plus className="size-4" /> Tarea en este proyecto</button>
+          <button type="button" className={`${BOTON_TEXTO} ${VARIANTE_TEXTO.primario}`} onClick={() => alAbrirTarea({ nueva: true, proyecto: pry.id })}><Plus aria-hidden="true" /> Tarea en este proyecto</button>
         </div>
         <Tablero alAbrir={alAbrirTarea} proyectoFijo={pry.id} sinEquipo />
       </div>
     );
   }
 
+  const pagina = proyectos.slice((page - 1) * limit, page * limit);
   return (
-    <div className="space-y-3">
-      <div className="flex justify-end"><button type="button" className={botonPrimario} onClick={() => setNuevo(true)}><Plus className="size-4" /> Nuevo proyecto</button></div>
-      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {proyectos.map((p) => {
-          const propias = tareas.filter((t) => t.proyecto === p.id);
-          const a = avanceProyecto(propias, hoy);
-          const gente = [...new Set(propias.map((t) => t.persona))].map(persona).filter(Boolean);
-          return (
-            <li key={p.id}>
-              <button type="button" onClick={() => setAbierto(p.id)} className="flex h-full w-full flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left hover:border-blue-300">
-                <span className="flex items-center gap-2"><span className="size-2.5 rounded-full" style={{ backgroundColor: p.color }} /><b className="text-[15px] text-[#080d36]">{p.nombre}</b></span>
-                <span className="text-[13px] text-slate-500">{p.descripcion}</span>
-                <span className="mt-auto space-y-1">
-                  <span className="flex justify-between text-[12.5px] font-semibold text-slate-700"><span>{a.hechas} de {a.total} tareas</span><span>{a.porcentaje}%</span></span>
-                  <Barra porcentaje={a.porcentaje} color="bg-green-600" alto="h-2" />
-                </span>
-                <span className="flex items-center gap-2 text-[12px]">
-                  <span className="flex -space-x-1.5">{gente.slice(0, 4).map((g) => <Avatar key={g.id} persona={g} tam="size-6" />)}</span>
-                  {a.vencidas ? <span className="font-semibold text-red-700">{a.vencidas} vencida{a.vencidas === 1 ? "" : "s"}</span> : null}
-                  <span className="ml-auto text-slate-500">{p.fin ? `Termina ${fechaCorta(p.fin)}` : "Sin fecha"}</span>
-                </span>
-              </button>
-            </li>
-          );
-        })}
-        <li>
-          <button type="button" onClick={() => setNuevo(true)} className="flex h-full min-h-40 w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 p-4 text-sm font-semibold text-slate-500 hover:border-blue-300 hover:text-brand">
-            <FolderKanban className="size-6" /> Nuevo proyecto
-          </button>
-        </li>
-      </ul>
+    <div className="space-y-3" data-lista-proyectos data-estilo="adamia">
+      {/* ESTÁNDAR DE LISTAS ADAMIA (01/12/2026, docs/estandar-listas.md): antes tarjetas en 3 columnas; ahora una línea por
+          proyecto en TARJETA_TABLA con BarraTabla arriba («Nuevo proyecto» a la izquierda) y AccionesFila a la derecha.
+          Clic en el nombre (o «Ver») abre su tablero, como antes. */}
+      <section className={TARJETA_TABLA} aria-label="Proyectos" data-tabla-proyectos>
+        <BarraTabla page={page} limit={limit} total={proyectos.length} onPageChange={setPage} onLimitChange={setLimit}
+          izquierda={<button type="button" className={`${BOTON_TEXTO} ${VARIANTE_TEXTO.primario}`} onClick={() => setNuevo(true)}><Plus aria-hidden="true" /> Nuevo proyecto</button>} />
+        {!proyectos.length ? <p className={SIN_DATOS}>Aún no hay proyectos. Crea uno con «Nuevo proyecto» y luego agrégale sus tareas.</p> : (
+          <div className={DESPLAZA_TABLA}>
+            <table className="w-full border-collapse" data-tabla-proyectos-estandar>
+              <thead>
+                <tr className={FILA_ENCABEZADO}>
+                  <th scope="col" className={TH_NOMBRE}>Proyecto</th>
+                  <th scope="col" className={TH}>Para qué es</th>
+                  <th scope="col" className={TH}>Responsable</th>
+                  <th scope="col" className={TH}>Equipo</th>
+                  <th scope="col" className={TH}>Avance</th>
+                  <th scope="col" className={TH}>Vencidas</th>
+                  <th scope="col" className={TH}>Termina</th>
+                  <th scope="col" className={TH_ACCIONES}><span className="sr-only">Acciones</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {pagina.map((p) => {
+                  const propias = tareas.filter((t) => t.proyecto === p.id);
+                  const a = avanceProyecto(propias, hoy);
+                  const gente = [...new Set(propias.map((t) => t.persona))].map(persona).filter(Boolean);
+                  return (
+                    <tr key={p.id} className={FILA_CLIC} data-proyecto={p.id} onClick={() => setAbierto(p.id)}>
+                      <td className={CELDA_NOMBRE}>
+                        <button type="button" onClick={(e) => { e.stopPropagation(); setAbierto(p.id); }} className="inline-flex items-center gap-2 text-left hover:text-brand">
+                          <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: p.color }} aria-hidden="true" />{p.nombre}
+                        </button>
+                      </td>
+                      <td className="max-w-[320px] truncate" title={p.descripcion || undefined}>{p.descripcion || <span className={VACIO}>—</span>}</td>
+                      <td>{persona(p.responsable)?.nombre ?? <span className={VACIO}>Sin asignar</span>}</td>
+                      <td><span className="flex -space-x-1.5">{gente.slice(0, 4).map((g) => <Avatar key={g.id} persona={g} tam="size-6" />)}</span></td>
+                      <td>
+                        <span className="flex items-center gap-2">
+                          <span className="w-24"><Barra porcentaje={a.porcentaje} color="bg-green-600" alto="h-2" /></span>
+                          <span>{a.hechas} de {a.total} · {a.porcentaje}%</span>
+                        </span>
+                      </td>
+                      <td>{a.vencidas ? <span className={etiquetaEstandar("error")}>{a.vencidas} vencida{a.vencidas === 1 ? "" : "s"}</span> : <span className={VACIO}>—</span>}</td>
+                      <td>{p.fin ? fechaCorta(p.fin) : <span className={VACIO}>Sin fecha</span>}</td>
+                      <td className={CELDA_ACCIONES}>
+                        <AccionesFila acciones={[{ accion: "ver", etiqueta: "Abrir proyecto", onClick: () => setAbierto(p.id) }]} />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
       {nuevo ? <FormProyecto abierto alCerrar={() => setNuevo(false)} /> : null}
     </div>
   );

@@ -1,6 +1,8 @@
 // (27/11/2026, docs/contratos.md del backend) El sueldo vive en el contrato vigente. Si la ficha de alguien dice otro,
 // la nómina no se crea ni se autoriza hasta que RH decida cuál es el correcto en «Revisar sueldos». Ver sí se puede.
+// (01/12/2026, homologación) Con el trazo de AvisoFicha: 13 px, ícono de aviso y el botón de 36 px.
 import Link from "next/link";
+import { AlertTriangle } from "lucide-react";
 import { dinero } from "@/lib/nomina/nomina.mjs";
 
 const POR = { Mensual: "al mes", Quincenal: "a la quincena", Catorcenal: "a la catorcena", Semanal: "a la semana", Diario: "al día", "Por hora": "por hora" };
@@ -15,7 +17,9 @@ export default function AvisoSueldosPorRevisar({ personas = [], accion = "autori
   const periodicidad = personas.filter((p) => p.motivo === "periodicidad_por_confirmar");
   const diferencia = personas.filter((p) => p.motivo !== "periodicidad_por_confirmar");
   return (
-    <div role="alert" className="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-[16px] text-amber-900" data-aviso="sueldos-por-revisar">
+    <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-[13px] text-amber-900" data-aviso="sueldos-por-revisar">
+      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+      <div className="min-w-0">
       <p className="m-0 font-bold">No se puede {accion} esta nómina: hay sueldos por revisar.</p>
       {diferencia.length ? (
         <>
@@ -41,9 +45,10 @@ export default function AvisoSueldosPorRevisar({ personas = [], accion = "autori
           </ul>
         </>
       ) : null}
-      <Link href="/panel/contratos/revisar-sueldos" className="mt-2 inline-flex min-h-12 items-center rounded-[14px] bg-[#2C56E8] px-5 font-bold text-white no-underline hover:bg-[#1E40C4]">
+      <Link href="/panel/contratos/revisar-sueldos" className="mt-2 inline-flex h-9 items-center rounded-xl bg-[#2563eb] px-3.5 text-[13px] font-semibold text-white no-underline hover:bg-[#1d4ed8]">
         Revisar sueldos
       </Link>
+      </div>
     </div>
   );
 }

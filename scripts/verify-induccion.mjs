@@ -11,6 +11,7 @@ import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
+import { revisarDiseno } from "./lib/reglasDiseno.mjs";
 
 // JPEG real de 2×1 px (con EXIF «girar 90°»): la conversión a WebP necesita una foto que el navegador pueda abrir.
 const JPEG_REAL = Buffer.from("/9j/4QDIRXhpZgAASUkqAAgAAAAHABIBAwABAAAABgAAABoBBQABAAAAYgAAABsBBQABAAAAagAAACgBAwABAAAAAgAAADEBAgACAAAAeAAAABMCAwABAAAAAQAAAGmHBAABAAAAcgAAAAAAAAA4YwAA6AMAADhjAADoAwAABgAAkAcABAAAADAyMTABkQcABAAAAAECAwAAoAcABAAAADAxMDABoAMAAQAAAP//AAACoAQAAQAAAAIAAAADoAQAAQAAAAEAAAAAAAAA/9sAQwBQNzxGPDJQRkFGWlVQX3jIgnhubnj1r7mRyP///////////////////////////////////////////////////9sAQwFVWlp4aXjrgoLr/////////////////////////////////////////////////////////////////////////8AAEQgAAQACAwEiAAIRAQMRAf/EABUAAQEAAAAAAAAAAAAAAAAAAAAE/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/EABQBAQAAAAAAAAAAAAAAAAAAAAD/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwC0AH//2Q==", "base64");
@@ -240,6 +241,9 @@ async function revisar(page, selector, { movil }) {
       const b = el.getBoundingClientRect();
       if (!b.width || !b.height || getComputedStyle(el).visibility === "hidden" || el.closest(".sr-only")) continue;
       if (el.closest("[data-slot='dialog-content'] > button.absolute")) continue; // la X del diálogo (shadcn) tiene su propio estándar
+      // (01/12/2026) Piezas compartidas del estándar de listas y fichas (tamaños aprobados, no se tocan aquí): la barra de
+      // la tabla (botones de 32 px), la ruta «← Nuevos ingresos» y el «⋯» del encabezado de ficha.
+      if (el.closest("[data-barra-tabla], [data-encabezado-ficha] nav, button[aria-label='Más acciones']")) continue;
       const objetivo = el.closest("label") ?? el;
       const ob = objetivo.getBoundingClientRect();
       if (movil && ob.height < 43.5 && b.height < 43.5) chicos.push(`${el.tagName} «${(el.innerText || el.getAttribute("aria-label") || el.value || "").trim().slice(0, 30)}» ${Math.round(ob.height)}px`);
@@ -250,6 +254,10 @@ async function revisar(page, selector, { movil }) {
       if (!n.textContent.trim() || !n.parentElement) continue;
       const estilo = getComputedStyle(n.parentElement);
       if (estilo.display === "none" || n.parentElement.closest(".sr-only, [aria-hidden=true]")) continue;
+      // (01/12/2026) Estándar de listas y fichas: encabezados de tabla (12.5 px), franja de indicadores y etiquetas de estado (12 px).
+      if (n.parentElement.closest("thead, [data-resumen-franja], [data-estado]")) continue;
+      // Etiquetas (píldoras) de etiqueta() de tabla/estandar: 12 px aprobados, pero nunca menos.
+      if (n.parentElement.closest("span.rounded-full.whitespace-nowrap") && parseFloat(estilo.fontSize) >= 11.99) continue;
       if (parseFloat(estilo.fontSize) < 12.99) letra.push(`«${n.textContent.trim().slice(0, 30)}» ${estilo.fontSize}`);
     }
     return { anchoDoc, ventana: window.innerWidth, chicos, letra };
@@ -287,11 +295,12 @@ async function recorrido(browser, { ancho, alto, sufijo }) {
 
   // ——— 0. Plantillas de inducción: lista y editor ———
   await page.goto(base + "/panel/plantillas-induccion", { waitUntil: "domcontentloaded" });
-  await page.locator("[data-plantilla='1']").waitFor({ timeout: 40000 });
-  assert.match(await page.locator("[data-plantilla='1']").innerText(), /Cajera[\s\S]*Puesto: Cajera[\s\S]*6 documentos · 4 a firmar · 2 pasos de bienvenida · 5 tareas/);
+  // (01/12/2026) Estándar de listas: tabla en escritorio y tarjetas en teléfono (las dos con data-plantilla): la visible.
+  await page.locator("[data-plantilla='1']:visible").waitFor({ timeout: 40000 });
+  assert.match(await page.locator("[data-plantilla='1']:visible").innerText(), /Cajera[\s\S]*Puesto: Cajera[\s\S]*6 documentos · 4 a firmar · 2 pasos de bienvenida · 5 tareas/);
   await revisar(page, "[data-pantalla='plantillas-induccion']", { movil });
   await captura(page, `0a-plantillas-lista-${sufijo}`);
-  await page.locator("[data-plantilla='1']").getByRole("link", { name: "Editar" }).click();
+  await page.locator("[data-plantilla='1']:visible").getByRole("link", { name: "Editar" }).click();
   await page.locator("[data-pantalla='editor-plantilla']").waitFor({ timeout: 30000 });
   await page.getByRole("heading", { name: "Plantilla de inducción: Cajera" }).waitFor();
   assert.match(await page.locator("[data-doc='domicilio']").innerText(), /Obligatorio · máx\. 3 meses/);
@@ -299,7 +308,11 @@ async function recorrido(browser, { ancho, alto, sufijo }) {
   assert.match(await page.locator("[data-firma='11']").innerText(), /tu formato «Contrato tiempo determinado»/);
   assert.equal(await page.locator("[data-tarea='presentar'] select[aria-label='Responsable']").inputValue(), "jefe");
   assert.equal(await page.locator("[data-tarea='imss'] select[aria-label='Cuándo']").inputValue(), "-1");
-  await revisar(page, "[data-pantalla='editor-plantilla']", { movil });
+  // (01/12/2026) El editor sigue el estándar de editar (docs/estandar-editar.md): PaginaFormulario, EncabezadoFormulario,
+  // secciones planas, campos de 36 px y la barra de guardar pegada abajo (13 px, botones de 36 y de ícono de 32 px).
+  await page.locator("[data-pantalla='editor-plantilla'] [data-encabezado-formulario]").waitFor();
+  await page.locator("[data-barra-formulario] [data-accion='guardar']").waitFor();
+  await revisarDiseno(page, movil, `editor de plantilla ${sufijo}`, "[data-pantalla='editor-plantilla']", { estandar: true });
   await captura(page, `0b-plantilla-editor-${sufijo}`);
   // Editar: agregar una tarea del jefe a 3 días y guardar (control de versión).
   await page.getByRole("button", { name: "Agregar tarea" }).click();
@@ -315,12 +328,15 @@ async function recorrido(browser, { ancho, alto, sufijo }) {
 
   // ——— 1. Nuevos ingresos (tablero) ———
   await page.goto(base + "/panel/nuevos-ingresos", { waitUntil: "domcontentloaded" });
-  await page.locator("[data-proceso='1']").waitFor({ timeout: 30000 });
-  assert.match(await page.locator("[data-proceso='1']").innerText(), /María Torres[\s\S]*Vino de Reclutamiento[\s\S]*Cajera · Sucursal Centro[\s\S]*✓ Datos[\s\S]*Documentos 5\/7[\s\S]*Falta INE y comprobante/);
-  assert.equal(await page.locator("[data-proceso='2']").getByRole("link", { name: "Revisar y dar de alta" }).count(), 1);
-  assert.match(await page.locator("[data-proceso='3']").innerText(), /Invitación enviada · sin abrir[\s\S]*Reenviar por WhatsApp/);
-  assert.match(await page.locator("[data-proceso='4']").innerText(), /Ingresó hoy[\s\S]*hoy[\s\S]*checklist del primer día 6\/9[\s\S]*Ver checklist/);
-  assert.equal(await page.locator("[data-kpi='tareas_atrasadas']").innerText().then((t) => t.match(/\d+/)[0]), "1");
+  // (01/12/2026) Estándar de listas: tabla en escritorio (Puesto y Sucursal en columnas propias) y tarjetas en teléfono.
+  await page.locator("[data-proceso='1']:visible").waitFor({ timeout: 30000 });
+  assert.match(await page.locator("[data-proceso='1']:visible").innerText(), /María Torres[\s\S]*Vino de Reclutamiento[\s\S]*Cajera[\s\S]*Sucursal Centro[\s\S]*✓ Datos[\s\S]*Documentos 5\/7[\s\S]*Falta INE y comprobante/);
+  assert.equal(await page.locator("[data-proceso='2']:visible").getByRole("link", { name: "Revisar y dar de alta" }).count(), 1);
+  assert.match(await page.locator("[data-proceso='3']:visible").innerText(), /Invitación enviada · sin abrir[\s\S]*Reenviar por WhatsApp/);
+  assert.match(await page.locator("[data-proceso='4']:visible").innerText(), /Ingresó hoy[\s\S]*hoy[\s\S]*checklist del primer día 6\/9[\s\S]*Ver checklist/);
+  // Antes una tarjeta (data-kpi); ahora un segmento de la ResumenFranja.
+  assert.equal(await page.locator("[data-resumen-franja] span").filter({ hasText: "Tareas del primer día atrasadas" }).last().innerText().then((t) => t.match(/\d+/)[0]), "1");
+  assert.equal(await page.locator("[data-tabla-ingresos] [data-barra-tabla]").count(), 1, "BarraTabla arriba de la tabla");
   await revisar(page, "[data-pantalla='nuevos-ingresos']", { movil });
   await captura(page, `1-nuevos-ingresos-${sufijo}`);
 

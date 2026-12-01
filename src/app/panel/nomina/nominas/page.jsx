@@ -2,7 +2,10 @@
 
 // Nómina sin timbrado R1: lista de periodos y alta de una nómina nueva. Backend: /checador/nomina
 // (hr360-checkin-backend/docs/nomina-r1.md). RH calcula y envía; el dueño autoriza.
-import { useState } from "react";
+// (01/12/2026, homologación: docs/estandar-listas.md) Las 4 tarjetas de números pasaron a una ResumenFranja (sus
+// segmentos filtran por estado; «Última autorizada» va en la leyenda) y la tabla es la del estándar con la BarraTabla
+// arriba y «Ver» en la columna de acciones.
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import useSWR from "swr";
 import { useSnackbar } from "notistack";
@@ -10,12 +13,17 @@ import { Plus } from "lucide-react";
 import axios from "@/lib/axios";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Chip, Kpi, SelectorEmpresa, mensajeError, useEmpresaNomina } from "@/components/nomina/comun";
-import { ModuloNomina, Tabla, FilaEnlace, CeldaEnlace, celda, Cargando, ErrorCarga, Vacio } from "@/components/nomina/ModuloNomina";
+import ResumenFranja from "@/components/tabla/estandar/ResumenFranja";
+import BarraTabla from "@/components/tabla/estandar/BarraTabla";
+import { BotonTexto } from "@/components/tabla/estandar/Acciones";
+import { Chip, SelectorEmpresa, mensajeError, useEmpresaNomina } from "@/components/nomina/comun";
+import { ModuloNomina, Tabla, FilaEnlace, CeldaEnlace, CeldaAcciones, Cargando, ErrorCarga, Vacio, usePaginacion } from "@/components/nomina/ModuloNomina";
 import { ESTADOS, PERIODICIDADES, dinero, fechaCorta, periodoSugerido } from "@/lib/nomina/nomina.mjs";
 import AvisoSueldosPorRevisar from "@/components/nomina/AvisoSueldosPorRevisar";
 
 const get = (url) => axios.get(url).then((r) => r.data);
+const COLOR = { por_autorizar: "#f59e0b", borrador: "#94a3b8", autorizado: "#16a34a", cancelado: "#ef4444" };
+const SEGMENTOS = [["por_autorizar", "Por autorizar"], ["borrador", "En borrador"], ["autorizado", "Autorizadas"], ["cancelado", "Canceladas"]];
 const hoy = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
 
 export default function NominaPage() {
@@ -27,7 +35,11 @@ export default function NominaPage() {
   const [creando, setCreando] = useState(false);
   // (27/11/2026) Personas con el sueldo de la ficha distinto al de su contrato vigente: la nómina no se crea.
   const [porRevisar, setPorRevisar] = useState([]);
-  const periodos = data?.periodos ?? [];
+  const periodos = useMemo(() => data?.periodos ?? [], [data]);
+  // Filtro por estado desde la franja (en el navegador; la lista ya viene completa).
+  const [estado, setEstado] = useState("");
+  const lista = useMemo(() => (estado ? periodos.filter((p) => p.estado === estado) : periodos), [periodos, estado]);
+  const pag = usePaginacion(lista);
 
   const abrirNuevo = () => { setPorRevisar([]); setNuevo({ periodicidad: "Semanal", ...periodoSugerido("Semanal", hoy()) }); };
   const crear = async (e) => {
@@ -44,37 +56,44 @@ export default function NominaPage() {
   };
 
   return (
-    <ModuloNomina acciones={<><SelectorEmpresa {...empresa} /><Button onClick={abrirNuevo} disabled={!empresa.idEmpresa}><Plus className="size-4" /> Nueva nómina</Button></>}>
+    <ModuloNomina acciones={<><SelectorEmpresa {...empresa} /><BotonTexto variante="primario" Icono={Plus} onClick={abrirNuevo} disabled={!empresa.idEmpresa}>Nueva nómina</BotonTexto></>}>
       {error ? (
         <ErrorCarga error={error} texto="No se pudieron cargar las nóminas." />
       ) : isLoading || !empresa.idEmpresa ? (
         <Cargando />
       ) : periodos.length === 0 ? (
         <Vacio titulo="Aún no hay nóminas." texto="Crea la primera: ADAMIA calcula días, horas extra, bonos y descuentos con la asistencia y tú revisas antes de autorizar.">
-          <Button onClick={abrirNuevo}><Plus className="size-4" /> Nueva nómina</Button>
+          <BotonTexto variante="primario" Icono={Plus} onClick={abrirNuevo}>Nueva nómina</BotonTexto>
         </Vacio>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <Kpi titulo="Por autorizar" valor={periodos.filter((p) => p.estado === "por_autorizar").length} clase={periodos.some((p) => p.estado === "por_autorizar") ? "text-amber-700" : "text-gray-900"} />
-            <Kpi titulo="En borrador" valor={periodos.filter((p) => p.estado === "borrador").length} />
-            <Kpi titulo="Autorizadas" valor={periodos.filter((p) => p.estado === "autorizado").length} />
-            <Kpi titulo="Última autorizada" valor={(() => { const u = periodos.find((p) => p.estado === "autorizado"); return u ? dinero(u.total_neto) : "—"; })()} clase="text-brand" />
-          </div>
-          <Tabla columnas={[{ titulo: "Periodo" }, { titulo: "Pago" }, { titulo: "Estado" }, { titulo: "Personas" }, { titulo: "Neto" }, { titulo: "Transferencias" }, { titulo: "Efectivo" }]}>
-            {periodos.map((p) => {
+          <ResumenFranja cifra={periodos.length} etiqueta={<>Nóminas<br />registradas</>}
+            segmentos={SEGMENTOS.map(([id, label]) => ({ id, label, n: periodos.filter((p) => p.estado === id).length, color: COLOR[id], activo: estado === id, onClick: () => setEstado(estado === id ? "" : id) }))}>
+            <button type="button" onClick={() => setEstado("")} aria-pressed={!estado} data-franja-todos
+              className={`inline-flex items-center gap-1.5 rounded-md px-1 text-xs font-semibold transition-colors ${!estado ? "text-brand shadow-[0_1.5px_0_0_#2563eb]" : "text-gray-600 hover:text-gray-900"}`}>
+              Todas <b className="font-bold tabular-nums text-gray-900">{periodos.length}</b>
+            </button>
+            <span className="inline-flex items-center gap-1.5 px-1 text-xs font-semibold text-gray-600" data-ultima-autorizada>
+              Última autorizada <b className="font-bold tabular-nums text-[#2563eb]">{(() => { const u = periodos.find((p) => p.estado === "autorizado"); return u ? dinero(u.total_neto) : "—"; })()}</b>
+            </span>
+          </ResumenFranja>
+          <Tabla etiqueta="Nóminas" acciones minimo={900} vacio={lista.length ? null : "No hay nóminas en este estado."}
+            barra={<BarraTabla page={pag.page} limit={pag.limit} total={pag.total} onPageChange={pag.onPageChange} onLimitChange={pag.onLimitChange} />}
+            columnas={[{ titulo: "Periodo" }, { titulo: "Pago" }, { titulo: "Estado" }, { titulo: "Personas" }, { titulo: "Neto" }, { titulo: "Transferencias" }, { titulo: "Efectivo" }]}>
+            {pag.visibles.map((p) => {
               const e = ESTADOS[p.estado] ?? ESTADOS.borrador;
               const href = `/panel/nomina/${p.id}`;
               const periodo = `${fechaCorta(p.fecha_inicio)} – ${fechaCorta(p.fecha_fin)}`;
               return (
-                <FilaEnlace key={p.id} href={href} etiqueta={`Nómina ${periodo}`}>
+                <FilaEnlace key={p.id} href={href} etiqueta={`Nómina ${periodo}`} data-periodo={p.id}>
                   <CeldaEnlace href={href}>{periodo}</CeldaEnlace>
-                  <td className={celda}>{p.periodicidad}</td>
-                  <td className={celda}><Chip tono={e.tono}>{e.texto}</Chip></td>
-                  <td className={celda}>{p.empleados}</td>
-                  <td className={`${celda} font-semibold`}>{dinero(p.total_neto)}</td>
-                  <td className={celda}>{dinero(p.total_transferencia)}</td>
-                  <td className={celda}>{dinero(p.total_efectivo)}</td>
+                  <td>{p.periodicidad}</td>
+                  <td><Chip tono={e.tono}>{e.texto}</Chip></td>
+                  <td>{p.empleados}</td>
+                  <td className="font-semibold text-slate-800">{dinero(p.total_neto)}</td>
+                  <td>{dinero(p.total_transferencia)}</td>
+                  <td>{dinero(p.total_efectivo)}</td>
+                  <CeldaAcciones acciones={[{ accion: "ver", etiqueta: "Ver nómina", href }]} />
                 </FilaEnlace>
               );
             })}

@@ -17,6 +17,7 @@ import { createHmac, randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { createRequire } from "node:module";
+import { revisarDiseno } from "./lib/reglasDiseno.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || "playwright");
@@ -186,7 +187,7 @@ try {
       const saldo = page.locator("[data-saldo]");
       await saldo.waitFor();
       assert.match((await saldo.innerText()).replace(/\s/g, " "), /\$84\.20 MXN/);
-      const texto = await page.locator("div.mx-auto.max-w-4xl").innerText();
+      const texto = await page.locator("[data-vista=creditos-ia]").innerText();
       assert.ok(!prohibido.test(texto), `el cliente no ve costo ni margen: ${texto.match(prohibido)?.[0]}`);
       assert.match(texto, /bajó del 20 % de tu última recarga/);
       assert.match(texto, /\+ IVA \$80\.00 · total \$580\.00/);
@@ -197,7 +198,9 @@ try {
       assert.match(texto, /El agente de WhatsApp no usa estos créditos/);
       assert.ok(pedidos.some((x) => x.ruta === "/checador/ia/creditos" && /empresa=10/.test(x.query)));
       assert.ok(await sinDesborde(page), `sin desborde lateral a ${ancho}`);
-      if (ancho < 500) assert.deepEqual(await pequenos(page.locator("div.mx-auto.max-w-4xl")), [], "táctiles ≥ 44 px");
+      // (01/12/2026, homologación: docs/homologacion.md) La pantalla ya va con las medidas del estándar (13 px, botones y
+      // campos de 36 px, tablas del estándar, saldo en una fila compacta), iguales en escritorio y celular.
+      await revisarDiseno(page, ancho < 500, `créditos ${ancho}`, "[data-vista=creditos-ia]", { estandar: true });
       await foto(page, `${ancho}-creditos`);
       await Promise.all([page.waitForURL(/checkout\.stripe\.com/), page.getByRole("button", { name: "Recargar $500.00" }).click()]);
       const pedido = pedidos.find((x) => x.ruta === "/checador/ia/creditos/recargar");
@@ -443,7 +446,7 @@ try {
       await page.goto(base + "/panel/creditos-ia", { waitUntil: "domcontentloaded" });
       await page.getByRole("heading", { name: "Créditos de Adamia AI" }).waitFor({ timeout: 30000 });
       await page.locator("[data-saldo]").waitFor();
-      const texto = await page.locator("div.mx-auto.max-w-4xl").innerText();
+      const texto = await page.locator("[data-vista=creditos-ia]").innerText();
       assert.match(texto, /Gratis por ahora: el cobro de Adamia AI aún no está activo\. Tus consultas no descuentan saldo/);
       assert.match(texto, /Cuando se active el cobro, cada consulta/);
       assert.match(texto, /Lo que habría costado cada función/);

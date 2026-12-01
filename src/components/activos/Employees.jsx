@@ -12,6 +12,16 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { ArrowLeftRight, PackagePlus, Plus, Ruler, Undo2 } from "lucide-react";
+import { BotonTexto, AccionesFila } from "@/components/tabla/estandar/Acciones";
+import {
+  FILA,
+  CELDA_NOMBRE,
+  CELDA_ACCIONES,
+  FILA_FILTROS,
+  SECUNDARIO,
+} from "@/components/tabla/estandar/estilos";
+import { EncabezadoFicha, FranjaDatos } from "@/components/ficha/estandar/Ficha";
 import { ActivosProvider, useActivos } from "./ActivosProvider";
 import {
   companiesFor,
@@ -29,62 +39,86 @@ import {
   ResourceLink,
   SearchBox,
   matches,
+  ListaTabla,
   Empty,
   dateLabel,
+  useEnlace,
 } from "./ui";
+// (01/12/2026, homologación; docs/homologacion.md) Personas: lista estándar (BarraTabla arriba, una línea por persona,
+// «Abrir» en AccionesFila) y la persona como ficha (EncabezadoFicha → FranjaDatos → secciones planas con tablas).
+const iniciales = (nombre = "") =>
+  nombre
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase())
+    .join("");
 
 export default function Employees() {
   const { state, resourceType } = useActivos();
+  const enlace = useEnlace();
   const [q, setQ] = useState("");
+  const rows = state.employees.filter((e) =>
+    matches(q, e.name, e.role, e.department)
+  );
   return (
     <>
       <Heading
         title="Personas"
         subtitle="Qué tiene cada empleado. Abre a la persona para entregar, recibir o ver sus resguardos."
       ></Heading>
-      <div className="mb-4">
+      <div className={`${FILA_FILTROS} mb-4`}>
         <SearchBox
           value={q}
           onChange={setQ}
           placeholder="Buscar empleado o puesto…"
         />
       </div>
-      <Panel>
-        <Table
-          headers={[
-            "Empleado",
-            "Puesto",
-            "Artículos a su cargo",
-            "",
-          ]}
-        >
-          {state.employees
-            .filter((e) => matches(q, e.name, e.role, e.department))
-            .map((e) => (
-              <tr key={e.id}>
-                <td>
-                  <div className="font-semibold">{e.name}</div>
-                  <Badge tone="gray">{e.active ? "Activo" : "Inactivo"}</Badge>
-                </td>
-                <td>{e.role}</td>
-                <td>
-                  {employeeLines(state, e.id, resourceType).reduce(
-                    (n, l) => n + l.pending,
-                    0
-                  )}
-                </td>
-                <td>
-                  <ResourceLink
-                    to={`/empleados/${e.id}`}
-                    className="font-medium text-blue-700"
-                  >
-                    Abrir
-                  </ResourceLink>
-                </td>
-              </tr>
-            ))}
-        </Table>
-      </Panel>
+      <ListaTabla
+        rows={rows}
+        headers={[
+          "Empleado",
+          "Estado",
+          "Puesto",
+          "Departamento",
+          "Artículos a su cargo",
+          "Acciones",
+        ]}
+        render={(e) => (
+          <tr key={e.id} className={FILA}>
+            <td className={CELDA_NOMBRE}>
+              <ResourceLink
+                to={`/empleados/${e.id}`}
+                className="hover:text-[#2563eb] hover:underline"
+              >
+                {e.name}
+              </ResourceLink>
+            </td>
+            <td>
+              <Badge tone="gray">{e.active ? "Activo" : "Inactivo"}</Badge>
+            </td>
+            <td>{e.role || <span className={SECUNDARIO}>—</span>}</td>
+            <td>{e.department || <span className={SECUNDARIO}>—</span>}</td>
+            <td>
+              {employeeLines(state, e.id, resourceType).reduce(
+                (n, l) => n + l.pending,
+                0
+              )}
+            </td>
+            <td className={CELDA_ACCIONES}>
+              <AccionesFila
+                acciones={[
+                  {
+                    accion: "ver",
+                    etiqueta: "Abrir",
+                    href: enlace(`/empleados/${e.id}`),
+                  },
+                ]}
+              />
+            </td>
+          </tr>
+        )}
+      />
     </>
   );
 }
@@ -125,35 +159,44 @@ export function EmployeeResources({ employeeId, type, showHistory = true }) {
         }
       >
         <Table
+          acciones={type !== "asset"}
           headers={
             type === "asset"
               ? [
-                  "Equipo / código",
+                  "Equipo",
+                  "Código",
+                  "Serie",
                   "Entrega",
                   "A su cargo",
                   "Devolución",
                   "Resguardo",
                 ]
               : [
-                  "Prenda / talla",
+                  "Prenda",
+                  "Variante",
+                  "Código",
                   "Entrega",
                   "Cantidad vigente",
                   "Reposición sugerida",
+                  "Resguardo",
                   "Acciones",
                 ]
           }
         >
           {active.map((l) => (
-            <tr key={l.id}>
-              <td>
-                <div className="font-semibold">{l.snapshot.name}</div>
-                <p className="text-xs text-slate-500">
-                  {l.snapshot.variant} · {l.snapshot.code}
-                </p>
-                {type === "asset" && (
-                  <p className="text-xs text-slate-400">{l.snapshot.serial}</p>
-                )}
-              </td>
+            <tr key={l.id} className={FILA}>
+              <td className={CELDA_NOMBRE}>{l.snapshot.name}</td>
+              {type === "asset" ? (
+                <>
+                  <td>{l.snapshot.code}</td>
+                  <td>{l.snapshot.serial || <span className={SECUNDARIO}>—</span>}</td>
+                </>
+              ) : (
+                <>
+                  <td>{l.snapshot.variant || <span className={SECUNDARIO}>—</span>}</td>
+                  <td>{l.snapshot.code}</td>
+                </>
+              )}
               <td>{dateLabel(l.delivery.date)}</td>
               <td>{l.pending}</td>
               <td>
@@ -166,32 +209,36 @@ export function EmployeeResources({ employeeId, type, showHistory = true }) {
                   : renewal(l)}
               </td>
               <td>
-                <div className="flex flex-wrap gap-2">
-                  <ResourceLink
-                    to={`/resguardos/${l.delivery.id}`}
-                    className="text-blue-700"
-                  >
-                    {l.delivery.folio}
-                  </ResourceLink>
-                  {!self && type === "uniform" && l.snapshot.returnable && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => {
-                        setExchange(l);
-                        setForm({
-                          productId: "",
-                          qty: 1,
-                          condition: "good",
-                          note: "",
-                        });
-                      }}
-                    >
-                      Cambiar talla
-                    </Button>
-                  )}
-                </div>
+                <ResourceLink
+                  to={`/resguardos/${l.delivery.id}`}
+                  className="text-[#2563eb] hover:underline"
+                >
+                  {l.delivery.folio}
+                </ResourceLink>
               </td>
+              {type !== "asset" && (
+                <td className={CELDA_ACCIONES}>
+                  <AccionesFila
+                    acciones={[
+                      {
+                        accion: "cambiar-talla",
+                        etiqueta: "Cambiar talla",
+                        Icono: ArrowLeftRight,
+                        oculto: !(!self && l.snapshot.returnable),
+                        onClick: () => {
+                          setExchange(l);
+                          setForm({
+                            productId: "",
+                            qty: 1,
+                            condition: "good",
+                            note: "",
+                          });
+                        },
+                      },
+                    ]}
+                  />
+                </td>
+              )}
             </tr>
           ))}
         </Table>
@@ -204,23 +251,25 @@ export function EmployeeResources({ employeeId, type, showHistory = true }) {
         )}
       </Panel>
       {showHistory && !!lines.length && (
-        <details className="mt-4 rounded-lg border bg-white p-4">
-          <summary className="cursor-pointer text-sm font-medium">
+        <details className="mt-4 border-t border-slate-100 pt-4">
+          <summary className="cursor-pointer text-[13px] font-semibold text-slate-700">
             Historial de entregas y devoluciones
           </summary>
-          <Table
-            headers={["Artículo", "Entregado", "Devuelto", "Pérdida", "Fecha"]}
-          >
-            {lines.map((l) => (
-              <tr key={l.id}>
-                <td>{l.snapshot.name}</td>
-                <td>{l.qty}</td>
-                <td>{l.returned}</td>
-                <td>{l.lost}</td>
-                <td>{dateLabel(l.delivery.date)}</td>
-              </tr>
-            ))}
-          </Table>
+          <div className="mt-3 overflow-hidden rounded-xl border border-slate-200">
+            <Table
+              headers={["Artículo", "Entregado", "Devuelto", "Pérdida", "Fecha"]}
+            >
+              {lines.map((l) => (
+                <tr key={l.id} className={FILA}>
+                  <td className={CELDA_NOMBRE}>{l.snapshot.name}</td>
+                  <td>{l.qty}</td>
+                  <td>{l.returned}</td>
+                  <td>{l.lost}</td>
+                  <td>{dateLabel(l.delivery.date)}</td>
+                </tr>
+              ))}
+            </Table>
+          </div>
         </details>
       )}
       <Dialog open={!!exchange} onOpenChange={(v) => !v && setExchange(null)}>
@@ -306,37 +355,75 @@ export function EmployeeResources({ employeeId, type, showHistory = true }) {
 
 export function EmployeeDetail({ id }) {
   const { state, execute, resourceType } = useActivos();
+  const enlace = useEnlace();
   const employee = state.employees.find((e) => e.id === id);
   const [editing, setEditing] = useState(false),
     [form, setForm] = useState(employee || {});
   if (!employee) return <Empty>Empleado no encontrado en esta empresa.</Empty>;
   return (
-    <>
-      <Heading
-        title={employee.name}
-        subtitle={`${employee.role} · ${employee.department} · Recursos del empleado`}
-      >
-        <Button
-          variant="outline"
-          onClick={() => {
-            setForm(employee);
-            setEditing(true);
-          }}
-        >
-          Tallas del empleado
-        </Button>
-        <Button variant="outline" asChild>
-          <ResourceLink to={`/devoluciones?empleado=${id}`}>
-            Recibir devolución
-          </ResourceLink>
-        </Button>
-        <Button asChild>
-          <ResourceLink moduleType={resourceType} to={`/entregas/nueva?empleado=${id}`}>
-            Entregar
-          </ResourceLink>
-        </Button>
-      </Heading>
-      <div className="space-y-5">
+    <div data-ficha-persona className="space-y-5">
+      <EncabezadoFicha
+        volver={{ href: enlace("/empleados"), texto: "Personas" }}
+        titulo={employee.name}
+        iniciales={iniciales(employee.name)}
+        estado={{
+          tono: employee.active ? "exito" : "neutro",
+          texto: employee.active ? "Activo" : "Inactivo",
+        }}
+        subtitulo={`${employee.role} · ${employee.department} · Recursos del empleado`}
+        acciones={
+          <>
+            <BotonTexto Icono={Undo2} href={enlace(`/devoluciones?empleado=${id}`)}>
+              Recibir devolución
+            </BotonTexto>
+            <BotonTexto
+              variante="primario"
+              Icono={PackagePlus}
+              href={enlace(`/entregas/nueva?empleado=${id}`, resourceType)}
+            >
+              Entregar
+            </BotonTexto>
+          </>
+        }
+        menu={[
+          {
+            accion: "tallas",
+            etiqueta: "Tallas del empleado",
+            Icono: Ruler,
+            onClick: () => {
+              setForm(employee);
+              setEditing(true);
+            },
+          },
+        ]}
+      />
+      <FranjaDatos
+        datos={[
+          { etiqueta: "Puesto", valor: employee.role },
+          { etiqueta: "Departamento", valor: employee.department },
+          { etiqueta: "Sucursal", valor: employee.branch },
+          {
+            etiqueta: "Tallas",
+            valor: [employee.size, employee.pantsSize, employee.shoeSize]
+              .filter(Boolean)
+              .join(" · ") || null,
+            onClick: () => {
+              setForm(employee);
+              setEditing(true);
+            },
+          },
+          {
+            etiqueta: "Artículos a su cargo",
+            valor: employeeLines(state, id, resourceType).reduce(
+              (n, l) => n + l.pending,
+              0
+            ),
+            destacado: true,
+            dato: "a-su-cargo",
+          },
+        ]}
+      />
+      <div className="space-y-8">
         {resourceType !== "uniform" && (
           <EmployeeResources employeeId={id} type="asset" />
         )}
@@ -399,7 +486,7 @@ export function EmployeeDetail({ id }) {
           </form>
         </DialogContent>
       </Dialog>
-    </>
+    </div>
   );
 }
 
@@ -425,19 +512,18 @@ export function ExpedienteResources({ employee, companyId, type }) {
   );
 }
 function ExpedienteInner({ employee, type }) {
+  const enlace = useEnlace();
   const id = employee?.id_empleado ? String(employee.id_empleado) : null;
   if (!id) return <Empty>No se pudo identificar al empleado.</Empty>;
   return (
     <>
       <div className="mb-4 flex items-center justify-between gap-3">
-        <p className="text-xs text-slate-500">
+        <p className="text-[13px] text-slate-500">
           Entregas e historial del empleado en esta empresa.
         </p>
-        <Button variant="outline" asChild>
-          <ResourceLink moduleType={type} to={`/entregas/nueva?empleado=${id}`}>
-            Nueva entrega
-          </ResourceLink>
-        </Button>
+        <BotonTexto Icono={Plus} href={enlace(`/entregas/nueva?empleado=${id}`, type)}>
+          Nueva entrega
+        </BotonTexto>
       </div>
       <EmployeeResources employeeId={id} type={type} />
     </>

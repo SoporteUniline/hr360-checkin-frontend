@@ -3,24 +3,33 @@
 // Datos fiscales de una persona para la nómina formal (R3): salario diario integrado (calculado con el factor de ley o
 // capturado), código postal fiscal y claves SAT de contrato, régimen y jornada. NSS, RFC y CURP siguen en su ficha.
 // Backend: GET/PUT /checador/nomina/fiscal/empleados/:id. Es una página, no una ventana.
+// (01/12/2026, homologación: docs/homologacion.md y docs/estandar-editar.md) Antes eran tarjetas de PiezasFormal (48 px,
+// 16–17 px); ahora es un formulario a página completa del estándar: PaginaFormulario + EncabezadoFormulario
+// («← Configuración de nómina / Nombre»), lo que falta en AvisoFicha, «De su ficha» como sección plana de solo lectura,
+// secciones planas con campos de 36 px y 13 px y la barra de Guardar pegada abajo. Mismas llamadas, mismos datos.
+// PiezasFormal no cambia: lo sigue usando /dashboard/tablas-fiscales.
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import useSWR from "swr";
 import { useSnackbar } from "notistack";
-import { ArrowLeft } from "lucide-react";
 import axios from "@/lib/axios";
 import { mensajeError } from "@/components/nomina/comun";
 import { Cargando, ErrorCarga } from "@/components/nomina/ModuloNomina";
-import { Aviso, BOTON, BOTON_SECUNDARIO, CAMPO, Campo, Etiqueta, Tarjeta } from "@/components/nomina/PiezasFormal";
+import { BarraAccionesFormulario, CampoFormulario, EncabezadoFormulario, PaginaFormulario, RENGLON_COMPLETO, SeccionFormulario } from "@/components/formulario";
+import { AvisoFicha, Campo, Campos, SeccionFicha } from "@/components/ficha/estandar/Ficha";
+import { BotonTexto } from "@/components/tabla/estandar/Acciones";
+import { etiqueta } from "@/components/tabla/estandar/estilos";
 import { dinero, fechaCorta } from "@/lib/nomina/nomina.mjs";
 import { cambiosDe, valorCampo } from "@/lib/nomina/formal.mjs";
 
 const get = (url) => axios.get(url).then((r) => r.data);
 const CAMPOS = ["sdi_manual", "cp_fiscal", "tipo_contrato_sat", "tipo_regimen_sat", "tipo_jornada_sat"];
+const VOLVER = { href: "/panel/nomina/configuracion", texto: "Configuración de nómina" };
+const ID_FORM = "form-datos-fiscales";
 
 export default function DatosFiscalesPersona() {
   const { id } = useParams();
+  const router = useRouter();
   const { enqueueSnackbar } = useSnackbar();
   const { data, error, isLoading, mutate } = useSWR(`/checador/nomina/fiscal/empleados/${id}`, get);
   const [borrador, setBorrador] = useState({});
@@ -30,15 +39,21 @@ export default function DatosFiscalesPersona() {
     if (data?.fiscal) setBorrador(Object.fromEntries(CAMPOS.map((k) => [k, valorCampo(data.fiscal[k])])));
   }, [data]);
 
-  if (error) return <div className="p-1"><ErrorCarga error={error} texto="No se pudieron cargar sus datos fiscales." /></div>;
-  if (isLoading || !data) return <div className="p-1"><Cargando /></div>;
+  if (error || isLoading || !data) {
+    return (
+      <PaginaFormulario data-pagina="datos-fiscales-persona" encabezado={<EncabezadoFormulario volver={VOLVER} titulo="Datos fiscales" />}>
+        {error ? <ErrorCarga error={error} texto="No se pudieron cargar sus datos fiscales." /> : <Cargando />}
+      </PaginaFormulario>
+    );
+  }
 
   const { empleado, fiscal, sugerencias, sdi_ley: sdiLey, faltantes, catalogos } = data;
   const original = Object.fromEntries(CAMPOS.map((k) => [k, fiscal?.[k] ?? null]));
   const cambios = cambiosDe(original, borrador);
-  const campo = (k) => ({ id: `fis-${k}`, value: borrador[k] ?? "", onChange: (e) => setBorrador({ ...borrador, [k]: e.target.value }) });
+  const hayCambios = Object.keys(cambios).length > 0;
+  const campo = (k) => ({ value: borrador[k] ?? "", onChange: (e) => setBorrador({ ...borrador, [k]: e.target.value }) });
   const sugerir = (k) => (sugerencias?.[k] && !borrador[k] ? (
-    <button type="button" className="inline-flex min-h-12 w-fit items-center text-base font-bold text-[#1D3FB8] underline" onClick={() => setBorrador({ ...borrador, [k]: sugerencias[k] })}>
+    <button type="button" className="inline-flex h-9 w-fit items-center text-[13px] font-semibold text-[#2563eb] hover:underline" onClick={() => setBorrador({ ...borrador, [k]: sugerencias[k] })}>
       Usar la sugerida: {sugerencias[k]}
     </button>
   ) : null);
@@ -57,76 +72,70 @@ export default function DatosFiscalesPersona() {
     }
   };
 
+  // Lista de un catálogo del SAT con «Usar la sugerida» debajo.
+  const listaSat = (k, opciones) => function ListaSat(p) {
+    return (
+      <>
+        <select {...p} {...campo(k)}>
+          <option value="">Elige…</option>
+          {opciones.map((c) => <option key={c.clave} value={c.clave}>{c.clave} · {c.texto}</option>)}
+        </select>
+        {sugerir(k)}
+      </>
+    );
+  };
+  const datosFicha = [["Número de seguridad social (NSS)", empleado.nss], ["RFC", empleado.rfc], ["CURP", empleado.curp], ["Fecha de ingreso", empleado.fecha_ingreso ? fechaCorta(empleado.fecha_ingreso) : null]];
+
   return (
-    <div className="grid max-w-4xl gap-5 p-1 text-base text-[#0B1033]" data-pagina="datos-fiscales-persona">
-      <header className="grid gap-2">
-        <Link href="/panel/nomina/configuracion" className="inline-flex min-h-12 w-fit items-center gap-2 text-base font-bold text-[#1D3FB8] hover:underline">
-          <ArrowLeft className="size-5" aria-hidden="true" /> Configuración de nómina
-        </Link>
-        <h1 className="text-3xl font-bold">{empleado.nombre}</h1>
-        <p className="text-[17px] text-slate-700">Datos fiscales para la nómina formal{empleado.puesto ? ` · ${empleado.puesto}` : ""}</p>
-      </header>
-
+    <PaginaFormulario data-pagina="datos-fiscales-persona"
+      encabezado={<EncabezadoFormulario volver={VOLVER} migas={empleado.nombre} titulo={empleado.nombre}
+        subtitulo={`Datos fiscales para la nómina formal${empleado.puesto ? ` · ${empleado.puesto}` : ""}`}
+        estado={faltantes.bloquea.length ? { tono: "error", texto: "Sin poder calcular" } : { tono: "exito", texto: "Lista para calcular" }} />}
+      barra={<BarraAccionesFormulario
+        aviso={hayCambios ? <span className="font-medium text-amber-700">Tienes cambios sin guardar</span> : null}
+        cancelar={{ onClick: () => router.push(VOLVER.href) }}
+        principal={{ texto: guardando ? "Guardando…" : "Guardar datos fiscales", type: "submit", form: ID_FORM, cargando: guardando, deshabilitado: !hayCambios }} />}>
       {faltantes.bloquea.length ? (
-        <Aviso tono="rojo" titulo="Sin esto no se le puede calcular el ISR ni el IMSS">
-          <ul className="grid list-disc gap-1 pl-5">{faltantes.bloquea.map((f) => <li key={f}>{f}</li>)}</ul>
-        </Aviso>
-      ) : <Aviso tono="verde" titulo="Ya se le puede calcular el ISR y el IMSS." />}
+        <AvisoFicha tono="error">
+          <b>Sin esto no se le puede calcular el ISR ni el IMSS</b>
+          <ul className="mt-1 grid list-disc gap-0.5 pl-5">{faltantes.bloquea.map((f) => <li key={f}>{f}</li>)}</ul>
+        </AvisoFicha>
+      ) : <p role="status" className="m-0 text-[13px] font-semibold text-green-700">Ya se le puede calcular el ISR y el IMSS.</p>}
 
-      <Tarjeta id="titulo-ficha" titulo="De su ficha" acciones={<Link href={`/panel/empleados?id=${empleado.id_empleado}`} className={BOTON_SECUNDARIO}>Editar en su ficha</Link>}>
-        <dl className="grid gap-3 sm:grid-cols-2">
-          {[["Número de seguridad social (NSS)", empleado.nss], ["RFC", empleado.rfc], ["CURP", empleado.curp], ["Fecha de ingreso", empleado.fecha_ingreso ? fechaCorta(empleado.fecha_ingreso) : null]].map(([k, v]) => (
-            <div key={k} className="grid gap-0.5">
-              <dt className="font-bold">{k}</dt>
-              <dd>{v || <Etiqueta tono="ambar">Sin capturar</Etiqueta>}</dd>
-            </div>
-          ))}
-        </dl>
-      </Tarjeta>
+      <SeccionFicha primera id="titulo-ficha" titulo="De su ficha"
+        acciones={<BotonTexto accion="editar" href={`/panel/empleados?id=${empleado.id_empleado}`}>Editar en su ficha</BotonTexto>}>
+        <Campos columnas={4}>
+          {datosFicha.map(([k, v]) => <Campo key={k} etiqueta={k}>{v || <span className={etiqueta("aviso")}>Sin capturar</span>}</Campo>)}
+        </Campos>
+      </SeccionFicha>
 
-      <form onSubmit={guardar} className="grid gap-5">
-        <Tarjeta id="titulo-sdi" titulo="Salario diario integrado (SDI)">
-          {sdiLey ? (
-            <p data-sdi-ley>Calculado por ley: <b>{dinero(sdiLey.sdi)}</b>. <span className="text-slate-700">{sdiLey.formula}.</span></p>
-          ) : <p className="text-slate-700">No tiene sueldo fijo para calcularlo (por ejemplo, cobra por comisión): captúralo.</p>}
-          <Campo etiqueta="SDI capturado (opcional)" htmlFor="fis-sdi_manual"
-            ayuda="Déjalo vacío para usar el calculado. Captúralo si tiene prestaciones mayores a las de la ley o una parte variable.">
-            <input className={CAMPO} inputMode="decimal" placeholder={sdiLey ? String(sdiLey.sdi) : "$"} {...campo("sdi_manual")} />
-          </Campo>
-        </Tarjeta>
-
-        <Tarjeta id="titulo-sat" titulo="Para timbrar más adelante (catálogos del SAT)">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Campo etiqueta="Código postal fiscal" htmlFor="fis-cp_fiscal" ayuda="El de su constancia de situación fiscal.">
-              <input className={CAMPO} inputMode="numeric" maxLength={5} {...campo("cp_fiscal")} />
-            </Campo>
-            <Campo etiqueta="Tipo de régimen" htmlFor="fis-tipo_regimen_sat">
-              <select className={CAMPO} {...campo("tipo_regimen_sat")}>
-                <option value="">Elige…</option>
-                {catalogos.tipo_regimen.map((c) => <option key={c.clave} value={c.clave}>{c.clave} · {c.texto}</option>)}
-              </select>
-              {sugerir("tipo_regimen_sat")}
-            </Campo>
-            <Campo etiqueta="Tipo de contrato" htmlFor="fis-tipo_contrato_sat" ayuda={empleado.tipo_contrato_texto ? `En su contrato dice: «${empleado.tipo_contrato_texto}».` : null}>
-              <select className={CAMPO} {...campo("tipo_contrato_sat")}>
-                <option value="">Elige…</option>
-                {catalogos.tipo_contrato.map((c) => <option key={c.clave} value={c.clave}>{c.clave} · {c.texto}</option>)}
-              </select>
-              {sugerir("tipo_contrato_sat")}
-            </Campo>
-            <Campo etiqueta="Tipo de jornada" htmlFor="fis-tipo_jornada_sat" ayuda={empleado.tipo_jornada_texto ? `En su contrato dice: «${empleado.tipo_jornada_texto}».` : null}>
-              <select className={CAMPO} {...campo("tipo_jornada_sat")}>
-                <option value="">Elige…</option>
-                {catalogos.tipo_jornada.map((c) => <option key={c.clave} value={c.clave}>{c.clave} · {c.texto}</option>)}
-              </select>
-              {sugerir("tipo_jornada_sat")}
-            </Campo>
+      <form id={ID_FORM} onSubmit={guardar} className="flex flex-col gap-6 border-t border-slate-100 pt-6">
+        <SeccionFormulario id="titulo-sdi" titulo="Salario diario integrado (SDI)" columnas="auto">
+          <div className={RENGLON_COMPLETO}>
+            {sdiLey ? (
+              <p className="m-0" data-sdi-ley>Calculado por ley: <b className="font-semibold text-slate-900">{dinero(sdiLey.sdi)}</b>. <span className="text-slate-500">{sdiLey.formula}.</span></p>
+            ) : <p className="m-0 text-slate-500">No tiene sueldo fijo para calcularlo (por ejemplo, cobra por comisión): captúralo.</p>}
           </div>
-          {faltantes.avisos.length ? <p className="text-slate-700">Faltan para timbrar: {faltantes.avisos.join(", ")}.</p> : null}
-        </Tarjeta>
+          <CampoFormulario id="fis-sdi_manual" etiqueta="SDI capturado (opcional)"
+            ayuda="Déjalo vacío para usar el calculado. Captúralo si tiene prestaciones mayores a las de la ley o una parte variable.">
+            {(p) => <input {...p} inputMode="decimal" placeholder={sdiLey ? String(sdiLey.sdi) : "$"} {...campo("sdi_manual")} />}
+          </CampoFormulario>
+        </SeccionFormulario>
 
-        <button type="submit" className={`${BOTON} w-fit`} disabled={!Object.keys(cambios).length || guardando}>{guardando ? "Guardando…" : "Guardar datos fiscales"}</button>
+        <SeccionFormulario id="titulo-sat" titulo="Para timbrar más adelante (catálogos del SAT)" columnas="auto">
+          <CampoFormulario id="fis-cp_fiscal" etiqueta="Código postal fiscal" ayuda="El de su constancia de situación fiscal.">
+            {(p) => <input {...p} inputMode="numeric" maxLength={5} {...campo("cp_fiscal")} />}
+          </CampoFormulario>
+          <CampoFormulario id="fis-tipo_regimen_sat" etiqueta="Tipo de régimen">{listaSat("tipo_regimen_sat", catalogos.tipo_regimen)}</CampoFormulario>
+          <CampoFormulario id="fis-tipo_contrato_sat" etiqueta="Tipo de contrato" ayuda={empleado.tipo_contrato_texto ? `En su contrato dice: «${empleado.tipo_contrato_texto}».` : null}>
+            {listaSat("tipo_contrato_sat", catalogos.tipo_contrato)}
+          </CampoFormulario>
+          <CampoFormulario id="fis-tipo_jornada_sat" etiqueta="Tipo de jornada" ayuda={empleado.tipo_jornada_texto ? `En su contrato dice: «${empleado.tipo_jornada_texto}».` : null}>
+            {listaSat("tipo_jornada_sat", catalogos.tipo_jornada)}
+          </CampoFormulario>
+          {faltantes.avisos.length ? <p className={`m-0 text-slate-500 ${RENGLON_COMPLETO}`}>Faltan para timbrar: {faltantes.avisos.join(", ")}.</p> : null}
+        </SeccionFormulario>
       </form>
-    </div>
+    </PaginaFormulario>
   );
 }

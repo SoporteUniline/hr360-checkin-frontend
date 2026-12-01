@@ -8,7 +8,7 @@ import useSWR, { mutate } from "swr";
 import { useSnackbar } from "notistack";
 import axios from "@/lib/axios";
 import { aplicarPropuesta, minutosEstimados, nuevaPregunta, preguntasDe, textoMinutos } from "@/lib/clima/modelo.mjs";
-import { Boton, ChipIA, Tarjeta, errorDe, get, ruta } from "./ui";
+import { BotonPanel as Boton, ChipIA, Tarjeta, errorDe, get, ruta } from "./ui";
 import IndicadorCreditos from "@/components/ia/IndicadorCreditos";
 
 const LLAVE_REVISION = "clima:revision-ia";
@@ -84,7 +84,7 @@ export function CrearConIa({ idEmpresa }) {
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
           disabled={!activa}
-          className="mt-1 w-full rounded-xl border border-violet-200 bg-white px-3 py-2 text-[14px] disabled:bg-slate-50"
+          className="mt-1 w-full rounded-xl border border-violet-200 bg-white px-3 py-2 text-[13px] disabled:bg-slate-50"
           placeholder="Ej. Tenemos mucha rotación en las sucursales y quiero saber por qué se van los cajeros nuevos."
         />
       </label>

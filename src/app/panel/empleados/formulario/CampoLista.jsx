@@ -39,8 +39,7 @@ export default function CampoLista({
               cargando={cargando}
               disabled={disabled}
               name={name}
-              data-variante="linea"
-              className={claseControl(fieldState.error, "", "linea")}
+              className={claseControl(fieldState.error, "")}
             />
           </FormControl>
           <FormMessage />

@@ -2,10 +2,11 @@
 
 // Tarjeta de identidad de Mi cuenta: avatar circular grande, nombre, correo, rol y empresa, y el
 // cambio de foto con vista previa antes de guardar. Mismo guardado de siempre: PUT /users/:id/upload-image (campo «imagen»).
+// (01/12/2026, homologación) Nombre en 15 px, datos en 13 px y botones de 36 px (BotonTexto).
 import { useEffect, useRef, useState } from "react";
 import { Building2, Camera, ShieldCheck } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
+import { BotonTexto } from "@/components/tabla/estandar/Acciones";
 import { obtenerIniciales } from "@/lib/utils";
 import Cookies from "js-cookie";
 import { useSnackbar } from "notistack";
@@ -84,7 +85,7 @@ export default function ImageUpload({ user, rol, empresa }) {
   return (
     <div className="flex flex-col items-center text-center" data-tarjeta-identidad>
       <div className="relative">
-        <Avatar className={`size-28 rounded-full ring-4 ${imagePreview ? "ring-amber-200" : "ring-slate-100"}`}>
+        <Avatar className={`size-24 rounded-full ring-4 ${imagePreview ? "ring-amber-200" : "ring-slate-100"}`}>
           <AvatarImage src={imagePreview || user?.url_imagen || ""} alt={`Foto de ${user?.nombre ?? "perfil"}`} className="object-cover" />
           <AvatarFallback className="bg-blue-50 text-2xl font-semibold text-brand">{obtenerIniciales(user?.nombre)}</AvatarFallback>
         </Avatar>
@@ -94,14 +95,14 @@ export default function ImageUpload({ user, rol, empresa }) {
             onClick={elegir}
             title="Cambiar foto"
             aria-label="Cambiar foto de perfil"
-            className="absolute -bottom-1 -right-1 grid size-11 cursor-pointer place-items-center rounded-full border-2 border-white bg-brand text-white shadow-sm outline-none hover:bg-[#1d4ed8] focus-visible:ring-[3px] focus-visible:ring-brand/40"
+            className="absolute -bottom-1 -right-1 grid size-9 cursor-pointer place-items-center rounded-full border-2 border-white bg-brand text-white shadow-sm outline-none hover:bg-[#1d4ed8] focus-visible:ring-[3px] focus-visible:ring-brand/40"
           >
-            <Camera className="size-[18px]" aria-hidden="true" />
+            <Camera className="size-4" aria-hidden="true" />
           </button>
         ) : null}
       </div>
 
-      <h2 className="mt-4 max-w-full break-words text-lg font-semibold text-[#080d36]">{user?.nombre || "Sin nombre"}</h2>
+      <h2 className="mt-4 max-w-full break-words text-[15px] font-bold text-slate-900">{user?.nombre || "Sin nombre"}</h2>
       {user?.correo ? <p className="max-w-full break-all text-[13px] text-slate-500">{user.correo}</p> : null}
 
       {(rol || empresa) ? (
@@ -124,21 +125,16 @@ export default function ImageUpload({ user, rol, empresa }) {
       <div className="mt-4 w-full border-t border-slate-100 pt-4">
         {imagePreview ? (
           <div className="space-y-3" data-foto-pendiente>
-            <p className="text-[12.5px] text-amber-700">Vista previa. La foto aún no se guarda.</p>
+            <p data-chico className="m-0 text-[12.5px] text-amber-700">Vista previa. La foto aún no se guarda.</p>
             <div className="grid grid-cols-2 gap-2">
-              <Button type="button" variant="outline" className="min-h-11 sm:min-h-9" disabled={loading} onClick={removeImage}>
-                Cancelar
-              </Button>
-              <Button type="button" className="min-h-11 bg-[#2563EB] font-semibold text-white hover:bg-[#1d4ed8] sm:min-h-9" disabled={loading} onClick={onSubmit}>
-                {loading ? "Guardando…" : "Guardar foto"}
-              </Button>
+              <BotonTexto disabled={loading} onClick={removeImage}>Cancelar</BotonTexto>
+              <BotonTexto variante="primario" disabled={loading} onClick={onSubmit}>{loading ? "Guardando…" : "Guardar foto"}</BotonTexto>
             </div>
           </div>
         ) : (
-          <Button type="button" variant="outline" onClick={elegir} disabled={preparando} className="min-h-11 w-full font-semibold text-slate-700 sm:min-h-9">
-            <Camera className="size-4" aria-hidden="true" />
+          <BotonTexto Icono={Camera} onClick={elegir} disabled={preparando} className="w-full">
             {preparando ? <span role="status">{TEXTO_PREPARANDO}</span> : "Cambiar foto"}
-          </Button>
+          </BotonTexto>
         )}
         <input ref={inputRef} type="file" accept="image/*" className="hidden" tabIndex={-1} aria-hidden="true" onChange={handleImageChange} data-input-foto />
       </div>

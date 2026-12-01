@@ -329,16 +329,19 @@ try {
     const persona = vista.locator("#permiso-empleado");
     await page.waitForFunction(() => !document.querySelector("#permiso-empleado")?.disabled, null, { timeout: 15000 });
     assert.equal(await persona.getAttribute("role"), "combobox", "persona: lista desplegable");
-    assert.equal(await persona.getAttribute("data-variante"), "linea", "en línea como los demás campos");
+    // (01/12/2026, estándar de editar; docs/estandar-editar.md) Campos en caja de 36 px (ya no «en línea»).
+    assert.equal(await persona.getAttribute("data-variante"), null, "persona: en caja como los demás campos");
+    assert.equal(Math.round((await estilo(persona)).alto), 36, "persona: campo de 36 px");
     // A los lados no quedan huecos: las secciones usan todo el ancho de la página.
     const sec = await vista.locator("[data-seccion-formulario]").first().boundingBox();
     assert.ok(sec.width >= ancho - (movil ? 40 : 360), `nuevo ${sufijo}: la sección usa el ancho (${Math.round(sec.width)} de ${ancho})`);
-    // «Qué pasó», «Motivo» y «Goce» en línea, con su ícono.
+    // «Qué pasó», «Motivo» y «Goce» siguen en línea, con su ícono (QuePasoMotivo es de Asistencias y no se toca), del
+    // alto de un campo del estándar (36 px).
     const quePaso = await estilo(vista.getByLabel("Qué pasó"));
     assert.deepEqual([quePaso.ancho, quePaso.fondo], ["0px", "rgba(0, 0, 0, 0)"], "«Qué pasó» sin caja (solo línea abajo)");
-    assert.ok(quePaso.alto >= minimos(movil).campoLinea - 0.5, `«Qué pasó» del alto de un campo en línea (${quePaso.alto})`);
+    assert.ok(quePaso.alto >= minimos(movil, { estandar: true }).campoLinea - 0.5, `«Qué pasó» del alto de un campo (${quePaso.alto})`);
     await captura(page, `nuevo-vacio-${sufijo}`);
-    await revisarDiseno(page, movil, `nuevo vacío ${sufijo}`, "[data-vista='formulario-permiso']");
+    await revisarDiseno(page, movil, `nuevo vacío ${sufijo}`, "[data-vista='formulario-permiso']", { estandar: true });
     // Guardar vacío: errores en rojo y el foco al primero (Persona).
     await page.getByRole("button", { name: "Guardar y ver permiso" }).click();
     const faltan = vista.locator("[data-errores-permiso]");
@@ -348,7 +351,7 @@ try {
     await page.waitForFunction(() => document.activeElement?.id === "permiso-empleado", null, { timeout: 5000 });
     assert.equal(pet.masivo.length, 0, "sin datos no se manda nada");
     await captura(page, `nuevo-errores-${sufijo}`);
-    await revisarDiseno(page, movil, `nuevo con errores ${sufijo}`, "[data-vista='formulario-permiso']");
+    await revisarDiseno(page, movil, `nuevo con errores ${sufijo}`, "[data-vista='formulario-permiso']", { estandar: true });
     // Elegir persona escribiendo en el buscador.
     await persona.click();
     await page.getByRole("searchbox", { name: "Buscar por nombre o puesto" }).fill("tres");
@@ -368,7 +371,7 @@ try {
     await vista.getByLabel("Hasta qué hora").fill("12:00");
     assert.match(await vista.locator("[data-dato-permiso]").innerText(), /2 h/, "por horas: las horas en grande");
     await captura(page, `nuevo-por-horas-${sufijo}`);
-    await revisarDiseno(page, movil, `nuevo por horas ${sufijo}`, "[data-vista='formulario-permiso']");
+    await revisarDiseno(page, movil, `nuevo por horas ${sufijo}`, "[data-vista='formulario-permiso']", { estandar: true });
     await vista.getByRole("radio", { name: "Días completos" }).click();
     await elegir(vista.getByLabel("Motivo", { exact: true }), { label: "Permiso personal" });
     await vista.locator("#permiso-fecha-inicio").fill("2026-12-14");

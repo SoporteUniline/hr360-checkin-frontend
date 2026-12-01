@@ -402,8 +402,7 @@ export default function TabJornada({ renderCampos = () => null, form, soloLectur
                 </label>
                 <ListaConBuscador
                   id="ficha-turno"
-                  data-variante="linea"
-                  className={claseControl(null, "sm:max-w-md", "linea")}
+                  className={claseControl(null, "sm:max-w-md")}
                   opciones={turnos.map((turno) => ({ value: String(turno.id_turno), label: turno.nombre }))}
                   valor={idTurno ? String(idTurno) : ""}
                   onCambio={seleccionarTurno}
@@ -542,7 +541,7 @@ export default function TabJornada({ renderCampos = () => null, form, soloLectur
 
           <div className="overflow-x-auto">
             <table className="w-full text-cuerpo border border-borde rounded min-w-[600px]">
-              <thead className="bg-suave text-left">
+              <thead className="bg-slate-50 text-left">
                 <tr>
                   <th className="p-2">Día</th>
                   <th className="p-2">Entrada</th>
@@ -622,7 +621,7 @@ export default function TabJornada({ renderCampos = () => null, form, soloLectur
                   <FormLabel className="text-sm font-medium text-gray-700">
                     Promedio de horas por día
                   </FormLabel>
-                  <div data-dato-calculado className="font-titulo text-[24px] font-bold text-navy">
+                  <div data-dato-calculado className="flex min-h-9 items-center text-[13px] font-semibold tabular-nums text-slate-800">
                     {field.value ?? "0.00"} hrs
                   </div>
                 </FormItem>
@@ -637,7 +636,7 @@ export default function TabJornada({ renderCampos = () => null, form, soloLectur
                   <FormLabel className="text-sm font-medium text-gray-700">
                     Horas de comida por día
                   </FormLabel>
-                  <div data-dato-calculado className="font-titulo text-[24px] font-bold text-navy">
+                  <div data-dato-calculado className="flex min-h-9 items-center text-[13px] font-semibold tabular-nums text-slate-800">
                     {field.value ?? "0.00"} hrs
                   </div>
                 </FormItem>
@@ -649,7 +648,7 @@ export default function TabJornada({ renderCampos = () => null, form, soloLectur
               <FormLabel className="text-sm font-medium text-gray-700">
                 Horas totales por semana
               </FormLabel>
-              <div data-dato-calculado className="font-titulo text-[24px] font-bold text-navy">
+              <div data-dato-calculado className="flex min-h-9 items-center text-[13px] font-semibold tabular-nums text-slate-800">
                 {hrsSemana} hrs
               </div>
             </FormItem>

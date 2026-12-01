@@ -3,8 +3,9 @@
 // Pestaña «Seguridad»: nueva contraseña y confirmación con mostrar/ocultar, recomendaciones que
 // se marcan en vivo y aviso de si coinciden. Mismo guardado y misma validación de siempre (ambos campos y que coincidan):
 // PUT /users/update-password/:id con { password, confirmPassword }. Las recomendaciones son guía, no bloquean.
+// (01/12/2026, homologación) Secciones planas de Piezas, campos de 36 px y 13 px y el botón de mostrar/ocultar de 36 px.
 import { useState } from "react";
-import { Check, Circle, KeyRound, ShieldCheck, X } from "lucide-react";
+import { Check, Circle, X } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
 import Cookies from "js-cookie";
@@ -13,6 +14,10 @@ import axiosInstance from "@/lib/axios";
 import { errorCambioContrasena, estadoConfirmacion, recomendacionesContrasena } from "@/lib/miCuenta.mjs";
 import { BarraGuardar, Tarjeta, claseCampo, claseEtiqueta } from "./Piezas";
 import { useCambiosCuenta } from "./GuardiaCuenta";
+
+// El ojo de mostrar/ocultar va dentro del campo: deja lugar a la derecha y lo baja a 36 px.
+const campoContrasena = `${claseCampo} min-h-9 pr-10`;
+const CAJA_CONTRASENA = "[&_button]:min-h-9 [&_button]:w-9 [&_button_svg]:size-4";
 
 export default function PasswordChange({ user }) {
   const token = Cookies.get("token");
@@ -81,13 +86,12 @@ export default function PasswordChange({ user }) {
         <Tarjeta
           titulo="Cambiar contraseña"
           descripcion="Es la que usas para entrar al panel con tu correo."
-          icono={KeyRound}
           pie={<BarraGuardar hayCambios={hayCambios} guardando={loading} texto="Cambiar contraseña" conEstado={false} />}
         >
           {/* Campo oculto para que el administrador de contraseñas sepa de qué cuenta es. */}
           <input type="text" name="username" autoComplete="username" value={user?.correo ?? ""} readOnly hidden />
           <div className="grid max-w-xl grid-cols-1 gap-4">
-            <div className="grid gap-2">
+            <div className={`grid gap-1.5 ${CAJA_CONTRASENA}`}>
               <Label htmlFor="password" className={claseEtiqueta}>Nueva contraseña</Label>
               <PasswordInput
                 id="password"
@@ -97,13 +101,13 @@ export default function PasswordChange({ user }) {
                 onChange={handleChange}
                 value={input.password}
                 disabled={loading}
-                className={claseCampo}
+                className={campoContrasena}
                 aria-describedby="recomendaciones-contrasena"
                 placeholder="Ingresa tu nueva contraseña"
               />
             </div>
 
-            <div className="grid gap-2">
+            <div className={`grid gap-1.5 ${CAJA_CONTRASENA}`}>
               <Label htmlFor="confirmPassword" className={claseEtiqueta}>Confirmar contraseña</Label>
               <PasswordInput
                 id="confirmPassword"
@@ -113,7 +117,7 @@ export default function PasswordChange({ user }) {
                 onChange={handleChange}
                 value={input.confirmPassword}
                 disabled={loading}
-                className={claseCampo}
+                className={campoContrasena}
                 aria-invalid={confirmacion === "no-coincide" || undefined}
                 aria-describedby="estado-confirmacion"
                 placeholder="Repite tu nueva contraseña"
@@ -128,7 +132,7 @@ export default function PasswordChange({ user }) {
             </div>
 
             {error ? (
-              <p role="alert" data-error-contrasena className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm font-medium text-red-700">
+              <p role="alert" data-error-contrasena className="m-0 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-[13px] font-medium text-red-700">
                 {error}
               </p>
             ) : null}
@@ -136,7 +140,7 @@ export default function PasswordChange({ user }) {
         </Tarjeta>
       </form>
 
-      <Tarjeta titulo="Recomendaciones" descripcion="Se marcan mientras escribes." icono={ShieldCheck}>
+      <Tarjeta titulo="Recomendaciones" descripcion="Se marcan mientras escribes.">
         <ul id="recomendaciones-contrasena" className="space-y-2.5 text-[13px]" data-recomendaciones>
           {recomendaciones.map((r) => (
             <li key={r.id} data-cumple={r.cumple ? "si" : "no"} className={`flex items-center gap-2.5 ${r.cumple ? "text-green-700" : "text-slate-600"}`}>
