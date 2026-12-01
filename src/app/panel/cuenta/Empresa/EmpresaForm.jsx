@@ -168,9 +168,11 @@ export default function EmpresaForm({ idEmpresa, lateral = null }) {
             pie={<BarraGuardar hayCambios={hayCambios} guardando={formState.isSubmitting} />}
           >
             <div className="space-y-7">
+              {/* (01/12/2026, homologación parte 4, versión A) Grilla de 3 sin renglones a medias: Empresa (2) | Dueño ;
+                  Giro | Zona horaria (2) · Correo | Teléfono | Dirección · Facebook | Instagram | Página web. */}
               <Grupo titulo="Datos generales">
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  <FormItem>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                  <FormItem className="md:col-span-2">
                     <FormLabel className={claseEtiqueta}>Empresa</FormLabel>
                     <FormControl>
                       <Input
@@ -204,7 +206,7 @@ export default function EmpresaForm({ idEmpresa, lateral = null }) {
                     <FormLabel className={claseEtiqueta} htmlFor="giro_autocomplete">Giro</FormLabel>
                     {/* Selector de giro (react-select) de 36 px, como los demás campos. data-compacto: la caja (control) mide 36 px; el
                         <input> de adentro de react-select es más bajo y no es el objetivo (scripts/lib/reglasDiseno.mjs). */}
-                    <div data-compacto className="text-[13px] [&_[class*=-control]]:min-h-9 [&_[class*=-control]]:rounded-xl [&_[class*=-control]]:border-slate-200">
+                    <div data-compacto className="text-[13px] [&_[class*=-control]]:!min-h-9 [&_[class*=-control]]:!rounded-none [&_[class*=-control]]:!border-0 [&_[class*=-control]]:!border-b [&_[class*=-control]]:!border-slate-300 [&_[class*=-control]]:!bg-transparent [&_[class*=-control]]:!shadow-none [&_[class*=-ValueContainer]]:!px-0.5">
                       <AutocompleteInput
                         form={form}
                         name="giro"
@@ -216,7 +218,7 @@ export default function EmpresaForm({ idEmpresa, lateral = null }) {
                     <FormMessage>{formState.errors.giro?.message}</FormMessage>
                   </FormItem>
 
-                  <FormItem>
+                  <FormItem className="md:col-span-2">
                     <FormLabel className={claseEtiqueta} htmlFor="zona_horaria">Zona horaria</FormLabel>
                     <Combobox
                       name="zona_horaria"
@@ -229,7 +231,7 @@ export default function EmpresaForm({ idEmpresa, lateral = null }) {
                         form.clearErrors("zona_horaria");
                       }}
                       disabled={loading}
-                      className="h-9 min-h-9 rounded-xl border-slate-200 bg-white px-3 text-[13px] font-normal shadow-none"
+                      className="h-9 min-h-9 rounded-none border-0 border-b border-slate-300 bg-transparent !px-0.5 text-[13px] font-normal shadow-none hover:bg-transparent"
                     />
                     <FormMessage>{formState.errors.zona_horaria?.message}</FormMessage>
                   </FormItem>
@@ -237,7 +239,7 @@ export default function EmpresaForm({ idEmpresa, lateral = null }) {
               </Grupo>
 
               <Grupo titulo="Contacto">
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                   <FormItem>
                     <FormLabel className={claseEtiqueta}>Correo</FormLabel>
                     <FormControl>
@@ -277,7 +279,7 @@ export default function EmpresaForm({ idEmpresa, lateral = null }) {
                     <FormMessage>{formState.errors.celular?.message}</FormMessage>
                   </FormItem>
 
-                  <FormItem className="md:col-span-2">
+                  <FormItem>
                     <FormLabel className={claseEtiqueta}>Dirección</FormLabel>
                     <FormControl>
                       <Input
@@ -323,7 +325,22 @@ export default function EmpresaForm({ idEmpresa, lateral = null }) {
               </Grupo>
 
               <Grupo titulo="Registro automático de asistencias">
-                <div className="flex items-start gap-3">
+                {/* Renglón plano: etiqueta y ayuda a la izquierda, el interruptor a la derecha (sin caja). */}
+                <div className="flex items-start justify-between gap-4 py-1" data-interruptor="cron_asistencias_activo">
+                  <div className="flex min-w-0 flex-col gap-1">
+                    <label
+                      htmlFor="cron_asistencias_activo"
+                      className="cursor-pointer select-none text-[13px] font-semibold text-slate-900"
+                    >
+                      {cronActivo ? "Activo" : "Inactivo"}
+                    </label>
+                    <p data-chico className="m-0 text-[12.5px] leading-relaxed text-slate-700">
+                      Cuando está <strong>activo</strong>, el sistema genera y cierra automáticamente los registros de asistencia cada día para todos los empleados de esta empresa.
+                    </p>
+                    <p data-chico className="m-0 text-[12.5px] font-medium leading-relaxed text-amber-700">
+                      Desactívalo mientras das de alta a tus empleados y vuelve a activarlo cuando estés listo para comenzar el registro diario.
+                    </p>
+                  </div>
                   <Switch
                     id="cron_asistencias_activo"
                     checked={!!cronActivo}
@@ -335,20 +352,6 @@ export default function EmpresaForm({ idEmpresa, lateral = null }) {
                     disabled={loading}
                     className="mt-0.5 shrink-0"
                   />
-                  <div className="flex min-w-0 flex-col gap-1">
-                    <label
-                      htmlFor="cron_asistencias_activo"
-                      className="cursor-pointer select-none text-[13px] font-semibold text-slate-900"
-                    >
-                      {cronActivo ? "Activo" : "Inactivo"}
-                    </label>
-                    <p className="m-0 text-[13px] leading-relaxed text-slate-600">
-                      Cuando está <strong>activo</strong>, el sistema genera y cierra automáticamente los registros de asistencia cada día para todos los empleados de esta empresa.
-                    </p>
-                    <p className="m-0 text-[13px] font-medium leading-relaxed text-amber-700">
-                      Desactívalo mientras das de alta a tus empleados y vuelve a activarlo cuando estés listo para comenzar el registro diario.
-                    </p>
-                  </div>
                 </div>
               </Grupo>
             </div>

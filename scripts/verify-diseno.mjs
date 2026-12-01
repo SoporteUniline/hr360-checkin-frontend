@@ -201,10 +201,11 @@ try {
     await dormir(500);
     await captura(page, `ventana-puesto-${sufijo}`);
     if (!SOLO_CAPTURAS) {
-      // (01/12/2026, estándar de editar) Encabezado blanco (sin franja gris) con el título de 16 px y la X de 32 px.
+      // (01/12/2026, estándar de editar) Encabezado blanco (sin franja gris) con la X de 32 px. (01/12/2026, parte 4,
+      // ventanas flotantes) El título de todas las ventanas es de 17 px.
       const franja = await estilo(ventana.locator("[data-franja]"));
       assert.equal(franja.fondo, BLANCO, "ventana: encabezado blanco");
-      assert.equal(await ventana.getByRole("heading").first().evaluate((el) => getComputedStyle(el).fontSize), "16px", "ventana: título de 16 px");
+      assert.equal(await ventana.getByRole("heading").first().evaluate((el) => getComputedStyle(el).fontSize), "17px", "ventana: título de 17 px");
       const x = await estilo(ventana.getByRole("button", { name: "Cerrar" }));
       assert.ok(x.alto >= minimos(movil, ESTANDAR).icono - 0.5, `ventana: X de ${minimos(movil, ESTANDAR).icono} px (mide ${x.alto})`);
       // Vacía: Guardar deshabilitado en gris sólido (#E5E7EB), no azul desvanecido.
