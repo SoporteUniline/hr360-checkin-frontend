@@ -151,7 +151,7 @@ export default function MuroPanel() {
     <div className="w-full space-y-5" data-pantalla="muro-panel" data-estilo="adamia">
       <EncabezadoPagina titulo="Muro" acciones={<SelectorEmpresa {...empresa} />} />
       <PestanasComunicados />
-      <div className="mx-auto grid w-full max-w-[680px] gap-4" data-columna-muro>
+      <div className="mx-auto grid w-full max-w-[680px] grid-cols-[minmax(0,1fr)] gap-4" data-columna-muro>
         {/* Como era la primera pantalla (antes el Monitor): RH o dueño que también son empleados ven sus encuestas por contestar. */}
         <AvisoEncuestas base={RUTA_MIS_ENCUESTAS} />
         {primera ? <Portada portada={primera.portada} acciones={botonPortada} /> : null}

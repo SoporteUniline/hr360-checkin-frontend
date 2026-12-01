@@ -74,7 +74,7 @@ function Tipo({ row }) {
   const motivo = row.motivo_permiso ? String(row.motivo_permiso) : "";
   const titulo = [nombreTipo(row), horario, motivo].filter(Boolean).join(" · ");
   return (
-    <span className="flex min-w-0 max-w-[170px] items-center gap-2" title={titulo}>
+    <span className="flex min-w-0 max-w-[130px] items-center gap-2" title={titulo}>
       <IconoTipo permiso={row} className="h-4 w-4" />
       <span className="min-w-0 truncate">
         <span className="font-medium text-slate-700">{nombreTipo(row)}</span>

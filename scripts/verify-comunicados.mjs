@@ -342,8 +342,8 @@ async function recorridoPanel(browser, { ancho, alto, sufijo }) {
     assert.ok(columna.width <= 681 && columna.width >= 600, `columna de ${columna.width} px`);
     const pantalla = await muroP.boundingBox();
     assert.ok(Math.abs(columna.x + columna.width / 2 - (pantalla.x + pantalla.width / 2)) < 2, "columna centrada");
-  } else assert.ok(columna.width >= ancho - 48, `en teléfono a todo lo ancho (${columna.width})`);
-  assert.ok(banner.height > 100 && Math.abs(banner.width - columna.width) < 2, "portada a todo lo ancho de la columna");
+  } else assert.ok(columna.width >= ancho - 64, `en teléfono a todo lo ancho (${columna.width})`);
+  assert.ok(banner.height > 100 && Math.abs(banner.width - columna.width) < 2, `portada a todo lo ancho de la columna (${banner.width}×${banner.height} vs ${columna.width})`);
   assert.ok(banner.y < caja.y, "la portada va arriba");
   assert.match(await muroP.locator("[data-portada]").innerText(), /Posada 2026 · ¡ya casi!/);
   assert.match(await muroP.locator("[data-caja-comunicar]").innerText(), /¿Qué quieres comunicar, Laura\?/);

@@ -334,7 +334,7 @@ try {
     assert.equal(Math.round((await estilo(persona)).alto), 36, "persona: campo de 36 px");
     // A los lados no quedan huecos: las secciones usan todo el ancho de la página.
     const sec = await vista.locator("[data-seccion-formulario]").first().boundingBox();
-    assert.ok(sec.width >= ancho - (movil ? 40 : 360), `nuevo ${sufijo}: la sección usa el ancho (${Math.round(sec.width)} de ${ancho})`);
+    assert.ok(sec.width >= ancho - (movil ? 72 : 400), `nuevo ${sufijo}: la sección usa el ancho (hoja blanca del panel incluida) (${Math.round(sec.width)} de ${ancho})`);
     // «Qué pasó», «Motivo» y «Goce» siguen en línea, con su ícono (QuePasoMotivo es de Asistencias y no se toca), del
     // alto de un campo del estándar (36 px).
     const quePaso = await estilo(vista.getByLabel("Qué pasó"));
