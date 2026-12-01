@@ -120,7 +120,7 @@ export default function DetalleContrato({ id }) {
     const st = error?.response?.status;
     return (
       <div className="mx-auto flex max-w-xl flex-col items-start gap-3 py-16 text-[13px] text-slate-700">
-        <h1 className="m-0 font-titulo text-[22px] font-extrabold text-[#0b1437]">{st === 404 ? "No encontramos este contrato" : st === 403 ? "No tienes acceso a este contrato" : "No se pudo abrir el contrato"}</h1>
+        <h1 className="m-0 font-titulo text-[22px] font-bold text-[#0b1437]">{st === 404 ? "No encontramos este contrato" : st === 403 ? "No tienes acceso a este contrato" : "No se pudo abrir el contrato"}</h1>
         <p className="m-0 text-slate-500">{mensajeDeError(error, "Intenta de nuevo en un momento.")}</p>
         <Link href="/panel/contratos" className={LINK}>← Volver a Contratos</Link>
       </div>

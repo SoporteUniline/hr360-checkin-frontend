@@ -185,7 +185,7 @@ export default function TableroCumplimiento() {
       <ResumenFranja cifra={r ? <span data-porcentaje-general>{r.porcentaje} %</span> : "—"} cargando={!data}
         etiqueta={<>Cumplimiento<br />general</>} titulo="Promedio de lo que exige la ley a cada persona" segmentos={segmentos}>
         <span className="inline-flex items-center gap-1.5 px-1 text-xs font-semibold text-gray-600" data-personas-total>
-          Personas <b className="font-extrabold tabular-nums text-gray-900">{r ? r.personas : "—"}</b>
+          Personas <b className="font-bold tabular-nums text-gray-900">{r ? r.personas : "—"}</b>
         </span>
       </ResumenFranja>
 

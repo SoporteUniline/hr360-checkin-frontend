@@ -13,7 +13,7 @@ export default function ResumenFranja({ cifra, etiqueta, segmentos = [], cargand
   return (
     <div className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl border border-gray-100 bg-white px-6 py-4 shadow-sm" data-resumen-franja>
       <div className="flex items-baseline gap-3">
-        <div className="text-[38px] font-extrabold leading-none tracking-tight tabular-nums text-brand">{cargando ? "—" : cifra}</div>
+        <div className="text-[38px] font-bold leading-none tracking-tight tabular-nums text-brand">{cargando ? "—" : cifra}</div>
         <div className="text-[13px] font-semibold leading-tight text-gray-600" title={titulo || undefined}>{etiqueta}</div>
       </div>
       <div className="min-w-[280px] flex-1">
@@ -33,7 +33,7 @@ export default function ResumenFranja({ cifra, etiqueta, segmentos = [], cargand
             const contenido = (
               <>
                 <span className="h-2 w-2 rounded-[3px]" style={{ backgroundColor: s.color }} />
-                {s.label} <b className="font-extrabold tabular-nums text-gray-900">{cargando ? "—" : s.n}</b>
+                {s.label} <b className="font-bold tabular-nums text-gray-900">{cargando ? "—" : s.n}</b>
                 {s.extra}
                 {s.activo && <span className="text-[10px] font-bold text-blue-400">✕ quitar</span>}
               </>

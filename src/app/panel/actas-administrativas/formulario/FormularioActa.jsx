@@ -157,7 +157,7 @@ export default function FormularioActa({ mode = "create", actaToEdit = null, dat
                     <li key={emp.id_empleado} role="option" aria-selected={idx === f.hoveredEmpSuggestionIndex}
                       onMouseDown={() => f.handleSelectEmpleadoSugerencia(emp)} onMouseEnter={() => f.setHoveredEmpSuggestionIndex(idx)}
                       className={cn("flex min-h-10 cursor-pointer items-center rounded-lg px-3 text-[13px] text-slate-800 lg:min-h-8",
-                        idx === f.hoveredEmpSuggestionIndex && "bg-blue-50 font-semibold text-[#2563eb]")}>
+                        idx === f.hoveredEmpSuggestionIndex && "bg-seleccion font-semibold text-[#2563eb]")}>
                       {emp.nombre_completo}
                     </li>
                   ))}

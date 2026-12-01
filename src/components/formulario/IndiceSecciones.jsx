@@ -98,8 +98,8 @@ export default function IndiceSecciones({ secciones = [], titulo = "Secciones", 
             ? "h-8 shrink-0 whitespace-nowrap rounded-full border px-3"
             : "min-h-9 justify-between rounded-lg border-l-2 py-1.5 pl-3 pr-2",
           compacto
-            ? activa ? "border-[#2563eb] bg-blue-50 font-semibold text-[#2563eb]" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-            : activa ? "border-[#2563eb] bg-blue-50 font-semibold text-[#2563eb]" : "border-transparent text-slate-700 hover:bg-slate-50",
+            ? activa ? "border-[#2563eb] bg-seleccion font-semibold text-[#2563eb]" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+            : activa ? "border-[#2563eb] bg-seleccion font-semibold text-[#2563eb]" : "border-transparent text-slate-700 hover:bg-slate-50",
         )}
       >
         <span className={cn(!compacto && "min-w-0")}>{s.texto}</span>

@@ -463,7 +463,7 @@ export default function RegistroEmpleados() {
           {estadisticas?.total_departamentos != null && (
             <span className="inline-flex items-center gap-1.5 px-1 text-xs font-semibold text-gray-600">
               <Building2 className="h-3 w-3 text-gray-400" aria-hidden="true" />
-              Departamentos <b className="font-extrabold tabular-nums text-gray-900">{estadisticas.total_departamentos}</b>
+              Departamentos <b className="font-bold tabular-nums text-gray-900">{estadisticas.total_departamentos}</b>
             </span>
           )}
         </ResumenFranja>

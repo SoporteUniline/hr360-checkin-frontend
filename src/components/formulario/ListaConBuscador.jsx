@@ -179,7 +179,7 @@ export default function ListaConBuscador({
                 onClick={() => elegir(o)}
                 className={cn(
                   "flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-3 py-1.5 lg:min-h-8",
-                  activa === i && "bg-blue-50",
+                  activa === i && "bg-seleccion",
                   o.vacia || o.fueraDeCatalogo ? "text-slate-500" : "text-slate-800",
                 )}
               >
@@ -202,7 +202,7 @@ export default function ListaConBuscador({
               onMouseMove={() => activa !== visibles.length && setActiva(visibles.length)}
               onMouseDown={(e) => e.preventDefault()}
               onClick={pedirCrear}
-              className={cn("flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-3 py-1.5 font-semibold text-[#2563eb] lg:min-h-8", visibles.length && "mt-1 border-t border-slate-100", activa === visibles.length && "bg-blue-50")}
+              className={cn("flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-3 py-1.5 font-semibold text-[#2563eb] lg:min-h-8", visibles.length && "mt-1 border-t border-slate-100", activa === visibles.length && "bg-seleccion")}
             >
               <Plus aria-hidden="true" className="size-4 shrink-0" />
               <span className="min-w-0 break-words">Crear «{consulta.trim()}»</span>

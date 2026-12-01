@@ -77,7 +77,7 @@ export default function PasosGuiados({ pasos, actual, visitados = [], errores = 
           );
           const caja = cn(
             "flex w-full items-center gap-3 rounded-xl border-l-2 px-3 py-2",
-            esActual ? "border-[#2563eb] bg-blue-50" : paso.estado === "error" ? "border-red-300 bg-white" : "border-transparent bg-white",
+            esActual ? "border-[#2563eb] bg-seleccion" : paso.estado === "error" ? "border-red-300 bg-white" : "border-transparent bg-white",
           );
           return (
             <li key={paso.clave} data-paso={paso.clave} data-estado-paso={paso.estado} aria-current={esActual ? "step" : undefined}>
