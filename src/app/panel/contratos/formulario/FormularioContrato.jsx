@@ -51,7 +51,12 @@ import { Campo, Lista, Dato, Nota } from "./campos";
 
 const PERIODOS = PERIODICIDADES.map((p) => ({ value: p, label: p }));
 const comoOpciones = (nombres) => nombres.map((n) => ({ value: n, label: n }));
-const HORAS_ANCHO = "@[26rem]:col-span-2 @[42rem]:col-span-1";
+// (01/12/2026, homologación de formularios; docs/estandar-editar.md, maqueta «versión A») Máximo 3 columnas en todas las
+// secciones y sin renglones a medias. Horario y comida (dos horas cada uno) ocupan 2 columnas: «Tipo de jornada | Horario»
+// y «Horas a la semana | Comida», con las horas de entrada/salida y de comida una debajo de la otra.
+const HORAS_ANCHO = "@[26rem]:col-span-2";
+// Lugar de trabajo al editar (no hay «Lo elabora»): 2 columnas para cerrar el renglón con Modalidad.
+const DOS_DE_TRES = "@[42rem]:col-span-2";
 // Secciones de 3 o 4 datos (máximo 3 columnas): que no quede un hueco cuando hay 2 columnas. El 3.º dato de 3 va a lo
 // ancho solo con 2 columnas; el 4.º (un texto largo) se queda junto al 3.º con 2 columnas y va a lo ancho con 3.
 const TERCERO_A_LO_ANCHO = "@[26rem]:col-span-2 @[42rem]:col-span-1";
@@ -167,7 +172,9 @@ export default function FormularioContrato({ modo, id = null, duplicar = null, i
 
   // ——— Secciones, una debajo de otra ———
   const Persona = (
-    <SeccionFormulario id={anclaSeccion("persona")} titulo="Persona y puesto" descripcion="Quién firma y qué hará." icono={CircleUser} columnas="auto" maxColumnas={4} data-panel="persona">
+    // Persona (2) | Empresa ; Puesto | Departamento | Jefe inmediato ; Lugar de trabajo | Modalidad | Lo elabora (al editar,
+    // Lugar de trabajo ocupa 2). Si se elige la empresa (varias), va primero: Empresa | Persona (2).
+    <SeccionFormulario id={anclaSeccion("persona")} titulo="Persona y puesto" descripcion="Quién firma y qué hará." icono={CircleUser} columnas="auto" maxColumnas={3} data-panel="persona">
       {editar ? (
         <>
           <Dato etiqueta="Persona" className={CAMPO_ANCHO} ayuda="La persona no se cambia: para otra, crea un contrato nuevo.">
@@ -184,11 +191,12 @@ export default function FormularioContrato({ modo, id = null, duplicar = null, i
                 ? <ListaConBuscador {...p} opciones={opcionesEmpresa} valor={valor("id_empresa")} onCambio={alCambiar("id_empresa")} vacio="Elige la empresa" buscar="Buscar empresa…" />
                 : <Lista {...p} opciones={opcionesEmpresa} valor={valor("id_empresa")} onCambio={alCambiar("id_empresa")} vacio="Elige la empresa" />)}
             </Campo>
-          ) : <Dato etiqueta="Empresa">{empresaNombre || "—"}</Dato>}
-          <Campo id="ct-id_empleado" etiqueta="Persona" obligatorio error={errorDe("id_empleado")} ayuda={sinEmpresa ? "Primero elige la empresa." : null}>
+          ) : null}
+          <Campo id="ct-id_empleado" etiqueta="Persona" obligatorio error={errorDe("id_empleado")} ayuda={sinEmpresa ? "Primero elige la empresa." : null} className={CAMPO_ANCHO}>
             {(p) => <ListaConBuscador {...p} disabled={sinEmpresa} opciones={personas} valor={valor("id_empleado")} onCambio={alCambiar("id_empleado")}
               cargando={f.cargandoPersonas} vacio="Elige a la persona" buscar="Buscar por nombre o puesto…" sinResultados="Nadie con ese nombre." />}
           </Campo>
+          {empresas.length > 1 ? null : <Dato etiqueta="Empresa">{empresaNombre || "—"}</Dato>}
         </>
       )}
       <Campo id="ct-puesto" etiqueta="Puesto" error={errorDe("puesto")}>
@@ -201,7 +209,7 @@ export default function FormularioContrato({ modo, id = null, duplicar = null, i
         {(p) => <ListaConBuscador {...p} opciones={jefes} valor={valor("jefe_inmediato_id")} onCambio={alCambiar("jefe_inmediato_id")} opcionVacia="Sin jefe directo"
           vacio="Sin jefe directo" buscar="Buscar por nombre…" sinResultados="Nadie con ese nombre." disabled={soloLectura || sinEmpresa} cargando={f.cargandoPersonas} />}
       </Campo>
-      <Campo id="ct-lugar_trabajo" etiqueta="Lugar de trabajo">
+      <Campo id="ct-lugar_trabajo" etiqueta="Lugar de trabajo" className={editar ? DOS_DE_TRES : ""}>
         {listaCatalogo("lugar", "lugar_trabajo", { vacio: "Elige la sucursal", buscar: "Buscar sucursal…" })}
       </Campo>
       <Campo id="ct-modalidad_trabajo" etiqueta="Modalidad">
@@ -261,10 +269,9 @@ export default function FormularioContrato({ modo, id = null, duplicar = null, i
     </div>
   );
   const Jornada = (
-    <SeccionFormulario id={anclaSeccion("jornada")} titulo="Jornada y horario" descripcion="Cuándo trabaja." icono={Clock} columnas="auto" maxColumnas={4} data-panel="jornada"
-      // Las dos horas de un renglón necesitan ~260 px para no cortar «09:00 a. m.»: de 416 a 672 px van a lo ancho; de 672
-      // a 960, dos por renglón; desde 960, cuatro con las horas más anchas que «Horas a la semana».
-      className="@[42rem]:grid-cols-2 @[60rem]:grid-cols-[1fr_0.6fr_1.2fr_1.2fr]">
+    // Tipo de jornada | Horario (2) ; Horas a la semana | Comida (2). Las dos horas de un renglón necesitan ~260 px para no
+    // cortar «09:00 a. m.»: con 2 columnas van a lo ancho.
+    <SeccionFormulario id={anclaSeccion("jornada")} titulo="Jornada y horario" descripcion="Cuándo trabaja." icono={Clock} columnas="auto" maxColumnas={3} data-panel="jornada">
       {!form.horario_reconocido ? (
         <Nota tono="aviso" className={RENGLON_COMPLETO} data-horario-guardado>
           Horario guardado: «{form.horario_original}». Se queda tal cual; si escribes la entrada y la salida, se reemplaza por las horas que pongas.
@@ -273,12 +280,12 @@ export default function FormularioContrato({ modo, id = null, duplicar = null, i
       <Campo id="ct-tipo_jornada" etiqueta="Tipo de jornada">
         {(p) => <Lista {...p} opciones={JORNADAS} valor={valor("tipo_jornada")} onCambio={alCambiar("tipo_jornada")} disabled={soloLectura} />}
       </Campo>
-      <Campo id="ct-horas_semanales" etiqueta="Horas a la semana" error={errorDe("horas_semanales")} ayuda="Diurna: máximo 48.">
-        {(p) => <input {...p} type="number" inputMode="decimal" min="1" max="168" step="0.5" value={valor("horas_semanales")} onChange={alCambiar("horas_semanales")} disabled={soloLectura} />}
-      </Campo>
       <Campo id="ct-hora_entrada" etiqueta="Horario (entrada y salida)" error={errorDe("hora_entrada")} className={HORAS_ANCHO}
         aviso={f.avisoJornada} nota={f.notaJornada}>
         {(p) => dosHoras(p, "hora_salida", errorDe("hora_entrada"), { primera: "Entrada", otra: "Salida", aviso: Boolean(f.avisoJornada) })}
+      </Campo>
+      <Campo id="ct-horas_semanales" etiqueta="Horas a la semana" error={errorDe("horas_semanales")} ayuda="Diurna: máximo 48.">
+        {(p) => <input {...p} type="number" inputMode="decimal" min="1" max="168" step="0.5" value={valor("horas_semanales")} onChange={alCambiar("horas_semanales")} disabled={soloLectura} />}
       </Campo>
       <Campo id="ct-hora_comida_inicio" etiqueta="Comida (empieza y termina)" error={errorDe("hora_comida_inicio")} ayuda="Vacío si no tiene horario de comida." className={HORAS_ANCHO}>
         {(p) => dosHoras(p, "hora_comida_fin", errorDe("hora_comida_inicio"), { primera: "Comida: empieza", otra: "Comida: termina", aviso: Boolean(f.avisoJornada) })}

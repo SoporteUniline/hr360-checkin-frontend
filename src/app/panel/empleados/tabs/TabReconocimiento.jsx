@@ -69,16 +69,18 @@ export default function TabReconocimiento({
   // Tres columnas en vez de una tira angosta: 1) documento (consentimiento),
   // 2) firma y PIN + aviso del rostro desde la app, 3) reconocimiento facial (instrucciones, cámara y botones).
   // Por ancho del contenedor (no de la ventana): 3 columnas ≥ 1024 px; 2 + 1 en tableta; apiladas en teléfono.
+  // (01/12/2026, homologación de formularios) Si no hay firma ni aviso (p. ej. en el alta), esa columna no ocupa lugar y
+  // quedan dos columnas parejas: documento | reconocimiento (employee-fields.css), sin un hueco en medio.
   // (29/11/2026, estilo ADAMIA) Todo en una tarjeta #F5F6FB con ícono (SeccionFicha); los avisos con colores de estado.
   return (
-    <SeccionFicha titulo="Rostro, firma y PIN" subtitulo="Consentimiento, registro del rostro y firma con PIN" icono={ScanFace} cuerpo="lg:px-5">
+    <SeccionFicha titulo="Rostro, firma y PIN" subtitulo="Consentimiento, registro del rostro y firma con PIN" icono={ScanFace}>
     <div className="@container w-full space-y-4">
       {renderCampos("inicio", true)}
       <div className="grid grid-cols-1 items-start gap-4 @2xl:grid-cols-2 @5xl:grid-cols-3" data-reconocimiento-columnas>
         <div className="min-w-0" data-columna="documento">
           <ConsentimientoRostro idEmpresa={idEmpresa} idEmpleado={valores.id_empleado} nombre={nombreEmpleado} empresa={empresaNombre} />
         </div>
-        <div className="grid min-w-0 gap-4" data-columna="firma">
+        <div className="grid min-w-0 gap-4 empty:hidden" data-columna="firma">
           <FirmaPinRh idEmpleado={valores.id_empleado} />
           <AvisoRostroApp idEmpleado={valores.id_empleado} />
         </div>

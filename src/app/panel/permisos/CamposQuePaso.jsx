@@ -42,8 +42,17 @@ export default function CamposQuePaso({ tipos, idTipo, onTipo, motivos, par, onP
         </div>
       ) : null}
       {est && tercero ? tercero : null}
-      {tipo && r.clase === "parcial" && motivo ? (
-        <p data-chico={grande || est ? "" : undefined} className={cn(est ? AYUDA : grande ? "m-0 text-ayuda text-texto-secundario" : "text-[12px] text-slate-500", linea && "md:col-span-2", est && "col-span-full")}>Día con goce; las horas no trabajadas se tratan como diga el motivo{rh ? "" : " (RH lo confirma)"}.</p>
+      {/* «estandar» (01/12/2026, homologación de formularios): en «Salir en medio turno» y los demás parciales no hay
+          desplegable de goce; el tercer lugar del renglón lo ocupa el goce fijo del día como dato, para no dejarlo vacío. */}
+      {est && tipo && r.clase === "parcial" ? (
+        <div className={CAMPO} data-goce-parcial>
+          <span className={ETIQUETA}>Goce del día</span>
+          <span className="inline-flex min-h-9 items-center text-[13px] text-slate-900">Día con goce</span>
+          <span data-chico className={AYUDA}>Las horas no trabajadas se tratan como diga el motivo{rh ? "" : " (RH lo confirma)"}.</span>
+        </div>
+      ) : null}
+      {!est && tipo && r.clase === "parcial" && motivo ? (
+        <p data-chico={grande || est ? "" : undefined} className={cn(est ? AYUDA : grande ? "m-0 text-ayuda text-texto-secundario" : "text-[12px] text-slate-500", linea && "md:col-span-2")}>Día con goce; las horas no trabajadas se tratan como diga el motivo{rh ? "" : " (RH lo confirma)"}.</p>
       ) : null}
     </div>
   );

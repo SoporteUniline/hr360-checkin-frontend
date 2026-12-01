@@ -429,9 +429,9 @@ try {
     assert.equal(await page.locator("[data-indice-secciones], [data-indice-compacto], [data-resumen-formulario], [data-resumen-plegable]").count(), 0, "editar: sin índice ni resumen");
     const seccion = await page.locator("[data-panel='persona']").evaluate((el) => { const s = getComputedStyle(el); const h = getComputedStyle(el.querySelector("h2")); return [s.backgroundColor, s.borderTopLeftRadius, !!el.querySelector("[data-icono-seccion]"), h.fontSize, h.fontWeight]; });
     assert.deepEqual(seccion, ["rgba(0, 0, 0, 0)", "0px", false, "15px", "700"], "editar: sección plana (sin fondo ni ícono), título de 15 px");
-    // La grilla usa el ancho de la caja (1 a 4 columnas). «Ver documento» abre el contrato en otra pestaña.
+    // La grilla usa el ancho de la caja (1 a 3 columnas; 01/12/2026, máximo 3 como el estándar). «Ver documento» abre el contrato en otra pestaña.
     const grilla = await grillaDe(page, "persona");
-    assert.equal(grilla.columnas, columnasEsperadas(grilla.ancho), `editar: columnas con la caja de ${Math.round(grilla.ancho)} px`);
+    assert.equal(grilla.columnas, columnasEsperadas(grilla.ancho, 3), `editar: columnas con la caja de ${Math.round(grilla.ancho)} px`);
     if (!movil) assert.ok(grilla.columnas >= 3, "editar: en escritorio, al menos 3 columnas");
     // La jornada del contrato (08:00–16:00) no es la del turno de la ficha (09:00–18:00): aviso ámbar para conciliar,
     // sin cambiar lo guardado.

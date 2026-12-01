@@ -282,10 +282,12 @@ export default function TabContactosEmergencia({
             {CAMPOS.map(([campo, etiqueta, obligatorio]) => (
               <label
                 key={campo}
+                // (01/12/2026, homologación de formularios) Nombre (2) | Parentesco ; Teléfono | Celular | Correo ;
+                // Dirección y Observaciones a lo ancho: sin renglones a medias en la grilla de 3 columnas.
                 className={
                   campo === "direccion" || campo === "observaciones"
-                    ? "grid gap-1 sm:col-span-2"
-                    : "grid gap-1"
+                    ? "grid gap-1 sm:col-span-3"
+                    : campo === "nombre" ? "grid gap-1 sm:col-span-2" : "grid gap-1"
                 }
               >
                 <span className={ETIQUETA}>

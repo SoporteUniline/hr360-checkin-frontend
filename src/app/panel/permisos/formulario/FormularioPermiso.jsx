@@ -130,6 +130,13 @@ export default function FormularioPermiso({ editItem = null, idEmpresa = "all", 
 
   // «Horas no trabajadas» (permiso por horas de un tipo del catálogo, con motivo): va en el renglón de «Qué pasó».
   const horasNoTrabajadas = f.porHoras && f.parcial && f.ap.motivo ? { valor: f.ap.horas ?? "reponen", bloqueado: !f.ap.r.horasCambian, onChange: f.cambiarHoras } : null;
+  // (01/12/2026, homologación de formularios) «Días que cubre» / «Permiso por horas» cierra el último renglón de «Cuándo»:
+  // toma las columnas que queden libres (3 si va solo, como en días completos), así no queda un renglón a medias.
+  const camposCuando = 1 + (f.porHoras
+    ? 1 + (f.parcial ? 0 : 1) + (horasNoTrabajadas ? 1 : 0)
+      + (form.tipo_horas && form.tipo_horas !== "llega_tarde" ? 1 : 0) + (form.tipo_horas && form.tipo_horas !== "sale_antes" ? 1 : 0)
+    : 2);
+  const spanResumen = { 0: "md:col-span-3", 1: "md:col-span-2", 2: "" }[camposCuando % 3];
   // Empresa: dato fijo (una sola o al editar) después de Persona; si se elige, va primero (de ella salen las personas).
   const empresaFija = isEdit || empresas.length <= 1;
   const campoEmpresa = empresaFija ? (
@@ -187,7 +194,10 @@ export default function FormularioPermiso({ editItem = null, idEmpresa = "all", 
       {/* (01/12/2026, maqueta «versión A» aprobada por el dueño) Campos «en línea» (solo línea abajo) con la etiqueta arriba,
           en 3 columnas (1 en celular): Persona (2) | Empresa ; Qué pasó | Motivo | Goce del día ; Duración | Fecha inicio o
           Día | Fecha fin, Tipo u Horas no trabajadas ; (por horas) Sale a las | Regresa a las | Permiso por horas ; (días)
-          Días que cubre ; la nota a lo ancho ; Observaciones a lo ancho. */}
+          Días que cubre ; la nota a lo ancho ; Observaciones a lo ancho.
+          (01/12/2026, homologación de formularios) Sin renglones a medias: en «Salir en medio turno» y los demás parciales
+          el tercer lugar de «Razón» es el goce fijo del día (Día con goce) y el texto de «Otro» va a lo ancho; el resumen
+          de «Cuándo» (Días que cubre / Permiso por horas) toma las columnas que queden libres en su renglón. */}
       <SeccionFormulario id={anclaSeccion("persona")} titulo="Persona" descripcion="A quién se le da el permiso." icono={CircleUser} columnas={1} className={GRILLA} data-panel="persona">
         {empresaFija ? null : campoEmpresa}
         <CampoFormulario id="permiso-empleado" etiqueta="Persona" obligatorio error={errorDe("permiso-empleado")} className={isEdit ? "" : "md:col-span-2"}
@@ -247,7 +257,7 @@ export default function FormularioPermiso({ editItem = null, idEmpresa = "all", 
           </>
         )}
         {/* Lo que cubre el permiso (días hábiles u horas) como un dato más de la grilla (antes una caja aparte a la derecha). */}
-        <Dato etiqueta={f.porHoras ? "Permiso por horas" : "Días que cubre"} data-dato-permiso
+        <Dato etiqueta={f.porHoras ? "Permiso por horas" : "Días que cubre"} data-dato-permiso className={spanResumen}
           ayuda={[
             destacado.valor !== "—" ? destacado.detalle : (f.porHoras ? "Elige el día y las horas." : "Elige las fechas."),
             !f.porHoras && !f.empleado && destacado.valor !== "—" ? "Sin domingos ni festivos." : null,
