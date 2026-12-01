@@ -31,7 +31,7 @@ export function EncabezadoFicha({ volver, migas, titulo, subtitulo, iniciales, f
             : iniciales ? <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-blue-50 text-[15px] font-bold text-[#2563eb] sm:h-14 sm:w-14 sm:text-[18px]">{iniciales}</span> : null}
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <h1 className="font-titulo text-[22px] font-extrabold leading-tight tracking-tight text-[#0b1437] sm:text-[28px]">{titulo}</h1>
+              <h1 className="font-titulo text-[22px] font-bold leading-tight tracking-tight text-[#0b1437] sm:text-[28px]">{titulo}</h1>
               {estado ? <span className={clasesEtiqueta(estado.tono)} data-estado={estado.dato ?? estado.texto}>{estado.texto}</span> : null}
             </div>
             {subtitulo ? <p className="mt-1 text-[13px] text-slate-700">{subtitulo}</p> : null}

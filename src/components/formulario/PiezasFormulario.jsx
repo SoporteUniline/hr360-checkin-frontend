@@ -40,7 +40,7 @@ export function Dato({ etiqueta, ayuda = null, className = "", children, ...prop
 // Explicación: recuadro gris claro, sin color decorativo. Aviso y error: colores de estado (los de AvisoFicha).
 const TONO_NOTA = {
   info: "border-slate-200 bg-slate-50 text-slate-700",
-  aviso: "border-amber-200 bg-amber-50 text-amber-900",
+  aviso: "border-amber-200 bg-estado-aviso text-amber-900",
   error: "border-red-200 bg-red-50 text-red-800",
 };
 

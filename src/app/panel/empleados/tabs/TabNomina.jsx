@@ -32,7 +32,7 @@ const pesos = (n) => `$${Number(n || 0).toLocaleString("es-MX", { minimumFractio
 // (azul información, ámbar aviso) y sin cuadros de colores propios. Los campos y lo que se guarda no cambian.
 function SueldoDelContrato({ salario }) {
   return (
-    <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-[13px] text-blue-900 sm:col-span-3" data-sueldo-contrato>
+    <div className="rounded-xl border border-blue-200 bg-estado-info px-4 py-2.5 text-[13px] text-blue-900 sm:col-span-3" data-sueldo-contrato>
       <p className="m-0 font-semibold">Sueldo del contrato {salario.folio ?? "vigente"}</p>
       <p className="m-0 mt-1 text-[13px] font-semibold tabular-nums text-slate-900">{pesos(salario.salario)} <span className="font-normal text-slate-500">{POR_PERIODO[salario.periodicidad] ?? ""}</span></p>
       <p className="m-0 mt-1">Es el sueldo que usan la nómina, los finiquitos y los aguinaldos. Para cambiarlo, haz un convenio en el contrato.</p>
@@ -49,7 +49,7 @@ function SinContratoVigente({ form, empleadoId }) {
   if (form.getValues("sueldo")) q.set("sueldo", String(form.getValues("sueldo")));
   if (form.getValues("periodo_pago")) q.set("periodicidad", String(form.getValues("periodo_pago")));
   return (
-    <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-[13px] text-amber-900 sm:col-span-3" data-sin-contrato>
+    <div className="rounded-xl border border-amber-200 bg-estado-aviso px-4 py-2.5 text-[13px] text-amber-900 sm:col-span-3" data-sin-contrato>
       <p className="m-0 font-semibold">Sin contrato vigente</p>
       <p className="m-0 mt-1">Mientras no tenga contrato, la nómina, los finiquitos y los aguinaldos usan el sueldo de esta ficha (marcado «sin contrato vigente»).</p>
       <Link href={`/panel/contratos/nuevo?${q}`} className="mt-2 inline-flex min-h-12 items-center font-semibold text-estado-aviso-texto underline lg:min-h-0">Crear contrato con este sueldo</Link>

@@ -124,7 +124,7 @@ export default function PermisosTable({
   } else if (!filas.length) {
     cuerpo = (
       <div className={`flex flex-col items-center gap-2 px-6 ${SIN_DATOS}`} data-lista-vacia>
-        <span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-xl bg-blue-50 text-brand"><Inbox className="h-5 w-5" /></span>
+        <span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-xl bg-icono-seccion text-brand"><Inbox className="h-5 w-5" /></span>
         <p className="m-0 text-sm font-semibold text-slate-700">{vacio.titulo}</p>
         <p className="m-0 text-[13px] text-slate-400">{vacio.texto}</p>
         {onCreate ? <Button className="mt-2 rounded-xl" onClick={onCreate}><Plus aria-hidden="true" /> Nuevo permiso</Button> : null}

@@ -685,7 +685,7 @@ export default function VacacionesPage() {
         >
           <span className="px-1 text-xs font-semibold text-gray-500">
             Total empleados{" "}
-            <b className="font-extrabold tabular-nums text-gray-900">{loading ? "—" : numberFormat(kpis.total)}</b>
+            <b className="font-bold tabular-nums text-gray-900">{loading ? "—" : numberFormat(kpis.total)}</b>
           </span>
         </ResumenFranja>
       )}
