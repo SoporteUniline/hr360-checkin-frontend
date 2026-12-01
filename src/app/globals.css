@@ -763,3 +763,45 @@ body:has([data-bandeja-completa]) .panel-modules-content {
   min-height: 0;
   padding: 0;
 }
+
+/* ==========================================================================
+   (02/12/2026) Hoja única del panel (aprobado por el dueño): fondo gris claro y TODO el contenido de cada página en un
+   solo cuadro blanco. Dentro de la hoja, las tarjetas blancas (tablas, franjas, Card de shadcn…) se aplanan: sin caja,
+   sombra ni esquinas; solo una línea fina arriba y abajo. Al pasar por una fila se pinta del gris del fondo.
+   Las ventanas flotantes (Dialog, Sheet, menús) van fuera de la hoja y no cambian.
+   ========================================================================== */
+:root { --fondo-panel: #f4f6fa; }
+.panel-modules-content { background: var(--fondo-panel); }
+.hoja-panel {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  padding: 20px;
+}
+@media (max-width: 767px) {
+  .panel-modules-content { padding: 8px !important; }
+  .hoja-panel { border-radius: 14px; }
+}
+body:has([data-bandeja-completa]) .hoja-panel {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.hoja-panel :is(div, section, article, aside, dl, ul, form, fieldset):is([class~="rounded-2xl"], [class~="rounded-xl"], [class~="rounded-3xl"])[class~="border"][class~="bg-white"]:not([role="dialog"]),
+.hoja-panel [data-slot="card"] {
+  border-width: 1px 0 !important;
+  border-color: #eef1f5 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.hoja-panel tbody tr:hover,
+.hoja-panel tbody tr:hover > td {
+  background-color: var(--fondo-panel) !important;
+}

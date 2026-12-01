@@ -49,7 +49,7 @@ export default async function LayoutPanel({ children }) {
           <SidebarInset>
             <SiteHeader><VisitaDemo vence={visita.vence} id={visita.datos.visitaId} identidad={visita.datos.identidad} /></SiteHeader>
             <div className="panel-modules-content flex flex-1 flex-col p-5 text-sm text-gray-900">
-              {children}
+              <div className="hoja-panel" data-hoja-panel>{children}</div>
             </div>
           </SidebarInset>
         </SidebarProvider>
@@ -96,7 +96,9 @@ export default async function LayoutPanel({ children }) {
         <SiteHeader />
 
         <div className="panel-modules-content flex flex-1 flex-col p-5 text-sm text-gray-900">
-          {!hasActivePlan ? <SubscriptionRequiredView /> : <FichaEmpleadoProvider><GuardaPermiso><GuardaModulo>{children}</GuardaModulo></GuardaPermiso></FichaEmpleadoProvider>}
+          <div className="hoja-panel" data-hoja-panel>
+            {!hasActivePlan ? <SubscriptionRequiredView /> : <FichaEmpleadoProvider><GuardaPermiso><GuardaModulo>{children}</GuardaModulo></GuardaPermiso></FichaEmpleadoProvider>}
+          </div>
         </div>
       </SidebarInset>
     </SidebarProvider>
