@@ -10,7 +10,7 @@ import { EstiloCampos } from "./CampoFormulario";
 /**
  * Ventana chica (28/11/2026, mockup aprobado; docs/sistema-diseno.md) para formularios de HASTA 6 campos y una sola
  * idea: crear un puesto, un departamento, una categoría, un motivo. Más campos o varias secciones → página
- * (PaginaFormulario). (01/12/2026, estándar de editar) Encabezado blanco con el título (16 px negrita) y la X; campos del
+ * (PaginaFormulario). (01/12/2026, estándar de editar) Encabezado blanco con el título (17 px negrita) y la X; campos del
  * estándar (36 px, 13 px) y pie con Cancelar y Guardar de 36 px (TOKENS_ESTANDAR en la ventana).
  * NO se cierra al hacer clic afuera (lo hace src/components/ui/dialog.jsx para todas las ventanas): solo con Esc,
  * Cancelar, Guardar o la X, así lo escrito no se pierde.
@@ -56,7 +56,7 @@ export default function VentanaChica({
         className={cn("gap-0 overflow-hidden rounded-2xl border-0 bg-white p-0 text-[13px] text-slate-900 shadow-[0_20px_50px_rgba(0,0,0,0.25)] sm:max-w-[560px]", TOKENS_ESTANDAR, className)}
       >
         <div data-franja className="flex items-center justify-between gap-3 border-b border-slate-100 bg-white px-5 py-3">
-          <DialogTitle className="text-[16px] font-bold leading-tight text-slate-900">{titulo}</DialogTitle>
+          <DialogTitle className="text-[17px] font-bold leading-tight text-slate-900">{titulo}</DialogTitle>
           <DialogClose asChild>
             <Button type="button" variant="outline" size="icon" aria-label="Cerrar">
               <X aria-hidden="true" />

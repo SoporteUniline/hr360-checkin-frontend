@@ -42,7 +42,18 @@ Referencia: el formulario del empleado (`/panel/empleados/nuevo` y `/panel/emple
 - Formularios viejos con campos de shadcn (`FormLabel`, `Input`, `SelectTrigger`): van dentro de `PaginaFormulario` (o con `TOKENS_ESTANDAR` y `SHADCN_ESTANDAR` en su contenedor) y toman las mismas medidas.
 
 ## Ventana chica (`VentanaChica`)
-Para hasta 6 campos de una sola idea. Encabezado blanco con el título en 16 px negrita y la X. Mismos campos. Pie con Cancelar y Guardar de 36 px.
+Para hasta 6 campos de una sola idea. Encabezado blanco con el título en 17 px negrita y la X. Mismos campos. Pie con Cancelar y Guardar de 36 px.
+
+## Ventanas flotantes (Dialog, AlertDialog, Sheet) — (01/12/2026, parte 4, maqueta aprobada por el dueño)
+Una sola regla para todas, desde las piezas base (`src/components/ui/dialog.jsx`, `alert-dialog.jsx`, `sheet.jsx`,
+`ventana-estilo.js`) y `src/app/globals.css` («Ventanas flotantes»); no se toca la lógica de cada ventana.
+- Velo slate-900 al 40 %. Ventana blanca, esquinas de 16 px, sombra suave. Tamaños: chica 420 px (confirmar, `AlertDialog`), normal 520 px (por omisión), grande 720 px (`sm:max-w-[720px]` en detalles); panel lateral 440 px. Quien pasa su ancho (tablas anchas) lo conserva. En celular: todo el ancho menos 16 px por lado y los botones del pie apilados.
+- Encabezado: título 17 px negrita, descripción 13 px slate-500, ✕ de 32 px arriba a la derecha y línea fina `#eef1f5` debajo.
+- Cuerpo: 20 px de relleno; campos «versión A» (etiqueta negra en negritas arriba, campo en línea) para los campos de shadcn (`Input`, `Textarea`, `SelectTrigger`), `CampoFormulario` y las etiquetas sueltas arriba de un campo; botones de 36 px (`TOKENS_ESTANDAR`). El cuerpo se desplaza; encabezado y pie se quedan.
+- Pie: franja gris (`--fondo-panel`) con línea arriba, botones a la derecha, Cancelar a la izquierda de la acción.
+- Confirmación: ícono y botón rojos solo si borra o da de baja (lo pone la base si el `AlertDialogAction` es rojo); si no, azul.
+- `data-ventana` dice cómo se dibujó: `estandar` (usa el relleno de la base: franjas completas), `propia` (arma su relleno: solo velo, esquinas, sombra, ✕, letra y campos; las franjas de color de antes pasan a encabezado blanco), `clasica` (Asistencias y la bandeja de WhatsApp: sin cambios) y `menu` (paneles de navegación).
+- Accesibilidad: sin `DialogDescription` la base pasa `aria-describedby={undefined}` (sin aviso de Radix); con ella, Radix la liga como siempre.
 
 ## Reglas
 - Sin tarjetas dentro de tarjetas, sin `rounded-3xl`, sin fondos azul-gris (`bg-suave`) ni letra de 16–17 px (`text-cuerpo` fuera de la página, `text-lg`).

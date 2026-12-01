@@ -43,7 +43,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { History, TriangleAlert } from "lucide-react";
 import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
-import { BarraAccionesFormulario, CampoFormulario, SeccionFormulario, estandarFormulario } from "@/components/formulario";
+import { BarraAccionesFormulario, CampoFormulario, EstiloCampos, SeccionFormulario, estandarFormulario } from "@/components/formulario";
 import { AvisoFicha, SeccionFicha } from "@/components/ficha/estandar/Ficha";
 import { BotonTexto } from "@/components/tabla/estandar/Acciones";
 
@@ -51,6 +51,8 @@ import { BotonTexto } from "@/components/tabla/estandar/Acciones";
 // una tarjeta gris por regla. Ahora: EncabezadoPagina, a todo el ancho, las tres reglas como campos del estándar (36 px,
 // 13 px) en una sección plana, los avisos en AvisoFicha y «Guardar configuración» en la barra pegada abajo. «Aplicar a
 // datos históricos» sigue con su ventana de confirmación. Mismas llamadas y mismas validaciones.
+// (01/12/2026, homologación parte 4, versión A) Campos «en línea» (etiqueta negra en negritas arriba, solo línea abajo) y la
+// barra de guardar justo después del último campo (antes quedaba hasta abajo, después de «Aplicar a datos históricos»).
 const MEDIDAS = `${estandarFormulario.TOKENS_ESTANDAR} ${estandarFormulario.SHADCN_ESTANDAR}`;
 const ID_FORM = "form-config-checador";
 
@@ -79,7 +81,8 @@ const schema = z.object({
 ───────────────────────────────────────────── */
 function Regla({ id, titulo, descripcion, unidad, error, children }) {
   return (
-    <CampoFormulario id={id} etiqueta={titulo} ayuda={descripcion} error={error}>
+    // md:[&>label]: las tres etiquetas miden dos renglones en la grilla de 3, así los campos quedan a la misma altura.
+    <CampoFormulario id={id} etiqueta={titulo} ayuda={descripcion} error={error} className="md:[&>label]:min-h-[2.7em]">
       {(p) => (
         <div className="flex items-center gap-2">
           {children(p)}
@@ -236,11 +239,11 @@ export default function ConfiguracionChecadorPage() {
   }
 
   const numero = (campo, extra) => function CampoNumero(p) {
-    return <Input {...p} type="number" {...extra} className={`${p.className} max-w-40`} {...register(campo)} />;
+    return <Input {...p} type="number" {...extra} className={`${p.className} max-w-40 shadow-none focus-visible:ring-0`} {...register(campo)} />;
   };
 
   return (
-    <div className={`space-y-5 p-1 text-[13px] text-slate-700 ${MEDIDAS}`} data-vista="configuracion-checador">
+    <div className={`space-y-5 p-1 text-[13px] text-slate-900 ${MEDIDAS}`} data-vista="configuracion-checador">
       <EncabezadoPagina
         titulo="Configuración del Checador"
         subtitulo="Reglas de tolerancia y jornada para los registros de entrada y salida"
@@ -271,6 +274,7 @@ export default function ConfiguracionChecadorPage() {
       ) : null}
 
       {/* Formulario */}
+      <EstiloCampos variante="linea">
       <form id={ID_FORM} onSubmit={handleSubmit(onSubmit)}>
         <SeccionFormulario titulo="Reglas de tolerancia y jornada" descripcion="Se aplican a los registros de entrada y salida de esta empresa." columnas={3}>
           <Regla id="tolerancia_entrada_min" titulo="Tolerancia de entrada (0 = sin tolerancia)" unidad="min"
@@ -290,6 +294,11 @@ export default function ConfiguracionChecadorPage() {
           </Regla>
         </SeccionFormulario>
       </form>
+      </EstiloCampos>
+
+      <BarraAccionesFormulario className="px-1 lg:px-1"
+        aviso={isDirty ? <span className="font-medium text-amber-700">Tienes cambios sin guardar</span> : null}
+        principal={{ texto: guardando ? "Guardando..." : "Guardar configuración", type: "submit", form: ID_FORM, cargando: guardando, deshabilitado: !isDirty, clave: "guardar" }} />
 
       {/* ── Sección: Aplicar reglas a datos históricos ── */}
       <SeccionFicha titulo="Aplicar reglas a datos históricos"
@@ -318,7 +327,7 @@ export default function ConfiguracionChecadorPage() {
         </div>
       </SeccionFicha>
 
-      {/* Confirmación (ventana: se queda como estaba) */}
+      {/* Confirmación (01/12/2026, parte 4: ventana del estándar; botón azul porque no borra ni da de baja) */}
       <AlertDialog open={confirmarHistorico} onOpenChange={setConfirmarHistorico}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -344,7 +353,6 @@ export default function ConfiguracionChecadorPage() {
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
               onClick={ejecutarAplicarHistorico}
-              className="bg-amber-600 hover:bg-amber-700 text-white"
             >
               Sí, aplicar ahora
             </AlertDialogAction>
@@ -352,9 +360,6 @@ export default function ConfiguracionChecadorPage() {
         </AlertDialogContent>
       </AlertDialog>
 
-      <BarraAccionesFormulario className="px-1 lg:px-1"
-        aviso={isDirty ? <span className="font-medium text-amber-700">Tienes cambios sin guardar</span> : null}
-        principal={{ texto: guardando ? "Guardando..." : "Guardar configuración", type: "submit", form: ID_FORM, cargando: guardando, deshabilitado: !isDirty, clave: "guardar" }} />
     </div>
   );
 }

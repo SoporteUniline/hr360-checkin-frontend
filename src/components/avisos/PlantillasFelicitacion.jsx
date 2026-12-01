@@ -26,10 +26,12 @@ import { useSesionAvisos } from "./useAvisos";
 import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
 import { AvisoFicha } from "@/components/ficha/estandar/Ficha";
 import { BotonTexto } from "@/components/tabla/estandar/Acciones";
-import { BarraAccionesFormulario, estandarFormulario } from "@/components/formulario";
+import { BarraAccionesFormulario, CLASE_CONTROL_LINEA, estandarFormulario } from "@/components/formulario";
 
 const get = (url) => axios.get(url).then((r) => r.data);
-const { CONTROL, TEXTO_LARGO, ETIQUETA } = estandarFormulario;
+// (01/12/2026, homologación parte 4, versión A) Asunto y Mensaje «en línea» (sin caja, solo línea abajo), como los demás
+// formularios; la etiqueta ya es negra en negritas (ETIQUETA).
+const { TEXTO_LARGO, ETIQUETA } = estandarFormulario;
 const NOMBRE_REGLA = { cumpleanos: "Felicitar cumpleaños", aniversario: "Felicitar aniversario" };
 
 export default function PlantillasFelicitacion() {
@@ -107,7 +109,7 @@ export default function PlantillasFelicitacion() {
   const sinMigracion = data.migracion === false;
 
   return (
-    <div data-plantillas-felicitacion className="flex w-full min-w-0 flex-col gap-5 p-1 text-[13px] text-slate-700">
+    <div data-plantillas-felicitacion className={cn("flex w-full min-w-0 flex-col gap-5 p-1 text-[13px] text-slate-700", estandarFormulario.TOKENS_ESTANDAR)}>
       <EncabezadoPagina
         titulo="Plantillas de felicitación"
         subtitulo="Lo que reciben tus empleados en su cumpleaños y en su aniversario, por correo y por WhatsApp."
@@ -202,14 +204,14 @@ function Editor({ tipo, actual, guardada, data, cambiar, restaurar, desconocidas
         Asunto del correo
         <input ref={asuntoRef} value={actual.asunto} maxLength={data.limites?.asunto ?? 150} onFocus={() => { ultimo.current = "asunto"; }}
           onChange={(e) => cambiar({ asunto: e.target.value })}
-          className={CONTROL} />
+          className={CLASE_CONTROL_LINEA} />
       </label>
 
       <label className={`flex flex-col gap-1.5 ${ETIQUETA}`}>
         Mensaje
         <textarea ref={mensajeRef} rows={7} value={actual.mensaje} maxLength={data.limites?.mensaje ?? 2000} onFocus={() => { ultimo.current = "mensaje"; }}
           onChange={(e) => cambiar({ mensaje: e.target.value })} aria-describedby={`${ids}-ayuda`}
-          className={cn(CONTROL, TEXTO_LARGO, "resize-y leading-relaxed")} />
+          className={cn(CLASE_CONTROL_LINEA, TEXTO_LARGO, "resize-y leading-relaxed")} />
         <span id={`${ids}-ayuda`} data-chico className="text-[12.5px] font-normal text-slate-500">Deja una línea en blanco para separar párrafos. No se puede poner HTML: lo que escribas sale tal cual.</span>
       </label>
 

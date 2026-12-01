@@ -16,7 +16,7 @@ Aprobado por el dueño (01/12/2026). Referencias ya en producción, que NO se to
   - los avisos van en `AvisoFicha`;
   - nada de tarjetas dentro de tarjetas, `rounded-3xl`, fondos azul-gris de panel ni letra de 16–17 px (`text-cuerpo`, `text-lg`).
 - **Tamaños:** encabezado de tabla 12.5 px (regla global); datos, etiquetas y valores 13 px; título de sección 15 px negrita; botones de ícono 32 px; botones con texto 36 px y 13 px; campos de 36 px.
-- **Ventanas flotantes** (Dialog, Sheet): se dejan como están, salvo que una tabla dentro necesite las mismas clases.
+- **Ventanas flotantes** (Dialog, AlertDialog, Sheet): (01/12/2026, parte 4) ya homologadas desde las piezas base; ver «Ventanas flotantes» en `docs/estandar-editar.md`. No se les cambia la lógica ni se rehace cada una.
 - **Tableros** (gráficas y KPI): `EncabezadoPagina` + `ResumenFranja` o una fila compacta de cifras (sin StatCards grandes); las gráficas se quedan, en secciones planas.
 
 ## Lo que NUNCA se hace
