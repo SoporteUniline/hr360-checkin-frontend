@@ -18,7 +18,7 @@ El módulo **Nómina** te ayuda a pagarle a tu equipo sin hacer cuentas a mano. 
 
 ## Qué incluye
 
-En el menú lateral, dentro de **Nómina**, encuentras estas secciones. Cuatro comparten la misma pantalla con pestañas arriba: **Nóminas**, **Bonos y descuentos**, **Préstamos** y **Configuración**.
+En el menú lateral, dentro de **Nómina**, encuentras estas secciones; cada una es su propia pantalla. También están **Resumen** (el tablero de la nómina), **Timbrado** y **Mis timbres**.
 
 | Sección | Qué haces ahí | Guía |
 | --- | --- | --- |

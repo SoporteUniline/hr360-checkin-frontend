@@ -27,7 +27,6 @@ import { API, LIMITES, RUTA_NUEVO, avanceSeguimiento, errorDe, fuenteMuro, rutaS
 import { ListaMuro, Portada } from "./Muro";
 import TarjetaMuro, { useHilos } from "./TarjetaMuro";
 import EditorPortada from "./EditorPortada";
-import PestanasComunicados from "./PestanasComunicados";
 import useFeedMuro from "./useFeedMuro";
 import { AvisoError, Avatar, Mensaje, botonPrimario, botonSecundario, useEmpresa, usePuedeEditar, useZona } from "./comun";
 
@@ -150,7 +149,6 @@ export default function MuroPanel() {
   return (
     <div className="w-full space-y-5" data-pantalla="muro-panel" data-estilo="adamia">
       <EncabezadoPagina titulo="Muro" acciones={<SelectorEmpresa {...empresa} />} />
-      <PestanasComunicados />
       <div className="mx-auto grid w-full max-w-[680px] grid-cols-[minmax(0,1fr)] gap-4" data-columna-muro>
         {/* Como era la primera pantalla (antes el Monitor): RH o dueño que también son empleados ven sus encuestas por contestar. */}
         <AvisoEncuestas base={RUTA_MIS_ENCUESTAS} />

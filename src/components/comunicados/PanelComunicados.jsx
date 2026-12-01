@@ -3,7 +3,7 @@
 // referencia: Permisos). Antes (maqueta «Main», 27/11/2026): 4 tarjetas de resumen, botones-filtro redondos, lista en
 // rejilla y paginación abajo. Ahora, de arriba a abajo:
 //   - EncabezadoPagina: título, descripción, selector de empresa y «+ Nuevo comunicado» (solo con permiso de editar);
-//   - pestañas de Comunicados (PestanasComunicados, compartidas con el muro);
+//   - (01/12/2026) sin pestañas de Comunicados: Muro, Administrar, Automáticos y Moderar el muro están en el menú lateral;
 //   - ResumenFranja: publicados este mes (cifra) y, en la leyenda, Programados y Por aprobar (FILTRAN, como antes los
 //     botones) más Lectura promedio y Confirmaciones pendientes (solo informan, como las tarjetas de antes);
 //   - aviso «N publicaciones esperan tu aprobación» con «Revisar» (AvisoFicha);
@@ -35,7 +35,6 @@ import {
   API, FILTROS_PANEL, LIMITES, RUTA_NUEVO, errorDe, etiquetaEstado, fechaRelativa, filtrarLocal,
   rutaSeguimiento, textoCanales, textoLectura, textoPara, textoTipo, urlListado,
 } from "@/lib/comunicados/comunicados.mjs";
-import PestanasComunicados from "./PestanasComunicados";
 import { claseEtiqueta } from "./estandar";
 import { AvisoError, Mensaje, botonPrimario, botonSecundario, entrada, get, opcionesSwr, useZona, useEmpresa, usePuedeEditar } from "./comun";
 
@@ -222,7 +221,6 @@ export default function PanelComunicados() {
           </>
         )}
       />
-      <PestanasComunicados />
 
       <ResumenFranja cifra={valor(resumen.publicados_mes)} etiqueta={<>Publicados<br />este mes</>} segmentos={segmentos} cargando={isLoading && !data} />
 

@@ -545,8 +545,12 @@ const jwt = () => {
   await go("");
   await page.getByRole("heading", { name: "Campañas de evaluación" }).waitFor();
   await page.waitForURL("**/panel/evaluaciones/campanas");
-  assert.deepEqual(await pestanas(), ["Campañas", "Plantillas", "Por responder", "Configuración"]);
-  assert.equal(await page.locator('[data-ev-pestanas] a[aria-current="page"]').innerText(), "Campañas");
+  // (01/12/2026, «no quiero tabs cuando tienen vista») RH no ve pestañas: las vistas son entradas del menú lateral.
+  assert.deepEqual(await pestanas(), []);
+  const menuEv = page.locator('[data-sidebar="content"] div.mt-1\\.5').filter({ has: page.getByRole("button", { name: "Evaluación de desempeño", exact: true }) });
+  for (let i = 0; i < 100 && (await menuEv.locator('[data-sidebar="menu-button"]').allInnerTexts()).map((t) => t.trim()).join() !== "Campañas,Plantillas,Por responder,Configuración"; i++) await page.waitForTimeout(100);
+  assert.deepEqual((await menuEv.locator('[data-sidebar="menu-button"]').allInnerTexts()).map((t) => t.trim()), ["Campañas", "Plantillas", "Por responder", "Configuración"]);
+  assert.equal((await menuEv.locator('[data-sidebar="menu-button"][aria-current="page"]').innerText()).trim(), "Campañas");
   await page.getByText("Resumen de todas las campañas").waitFor();
   // Enlaces viejos (Tablero, Resultados, Seguimiento) llevan a la entrada del módulo, que abre Campañas.
   for (const viejo of ["/tablero", "/resultados", "/seguimiento"]) {

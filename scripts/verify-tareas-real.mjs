@@ -14,6 +14,8 @@ const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || "playwright");
 const BACKEND_DIR = path.resolve(process.env.BACKEND_DIR || "../hr360-checkin-backend");
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
+// Entrada del menú lateral por su texto exacto (las secciones ya no son pestañas).
+const entradaMenu = (pg, texto) => pg.locator('[data-sidebar="content"] [data-sidebar="menu-button"]').filter({ hasText: new RegExp(`^\\s*${texto}\\s*$`) }).first();
 const captura = (pg, nombre) => (process.env.CAPTURAS ? pg.screenshot({ path: `${process.env.CAPTURAS}/${nombre}.png`, fullPage: true }) : null);
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
 
@@ -54,13 +56,13 @@ try {
   await pg.getByText("Aún no hay tareas.").waitFor({ timeout: 15000 });
 
   // 2) Proyecto y tareas.
-  await pg.getByRole("navigation", { name: "Secciones de tareas" }).getByRole("link", { name: "Proyectos", exact: true }).click();
-  // Marco homologado (01/12/2026): EncabezadoPagina (h1 «Tareas») y pestañas subrayadas de 14 px con la activa marcada.
-  await pg.getByRole("heading", { level: 1, name: "Tareas" }).waitFor({ timeout: 15000 });
-  const pestanaActiva = pg.getByRole("navigation", { name: "Secciones de tareas" }).locator('a[aria-current="page"]');
+  // (01/12/2026, «no quiero tabs cuando tienen vista») Sin pestañas: se entra a cada vista desde el menú lateral.
+  await entradaMenu(pg, "Proyectos").click();
+  // Marco homologado: EncabezadoPagina (h1 con el título de la vista) y la entrada del menú activa marcada.
+  await pg.getByRole("heading", { level: 1, name: "Proyectos" }).waitFor({ timeout: 15000 });
   await pg.waitForURL("**/panel/tareas/proyectos", { timeout: 15000 });
-  assert.equal((await pestanaActiva.innerText()).trim(), "Proyectos", "la pestaña activa es Proyectos");
-  assert.equal(await pestanaActiva.evaluate((el) => getComputedStyle(el).fontSize), "14px", "pestañas de 14 px (como PestanasFicha)");
+  assert.equal(await pg.getByRole("navigation", { name: "Secciones de tareas" }).count(), 0, "sin barra de pestañas");
+  assert.equal((await pg.locator('[data-sidebar="menu-button"][aria-current="page"]').innerText()).trim(), "Proyectos", "la entrada activa es Proyectos");
   await pg.getByRole("button", { name: "Nuevo proyecto" }).first().click();
   await pg.getByLabel("Nombre").fill("Apertura sucursal Norte");
   await pg.getByRole("button", { name: "Crear proyecto" }).click();
@@ -155,7 +157,7 @@ try {
   assert.ok(await pe.evaluate(() => document.documentElement.scrollWidth <= 390), "sin desborde en celular");
 
   // ===== El jefe revisa =====
-  await pg.getByRole("navigation", { name: "Secciones de checklists" }).getByRole("link", { name: /^Revisar/ }).click();
+  await entradaMenu(pg, "Revisar").click();
   await pg.getByRole("list", { name: "Por revisar" }).getByText("Ana Torres").waitFor({ timeout: 15000 });
   await pg.getByRole("img", { name: "Foto: ¿Cómo está el comedor?" }).waitFor({ timeout: 15000 });
   await pg.getByRole("img", { name: "Firma: Firma de quien abre" }).waitFor();

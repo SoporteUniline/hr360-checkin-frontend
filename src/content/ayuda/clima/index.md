@@ -36,16 +36,16 @@ fuentes: [src/components/clima/ModuloClima.jsx, src/components/Sidebar/nav-main.
 - Para mandar encuestas por WhatsApp, ADAMIA debe tener configurado el número de notificaciones. Si no lo está, la encuesta se manda por correo.
 - Las funciones con Adamia AI (crear, revisar preguntas, agrupar comentarios y sugerir acciones) solo funcionan si Adamia AI está activa en tu empresa.
 
-## Las cuatro pestañas del módulo
+## Las cuatro secciones del módulo
 
-| Pestaña | Dirección | Para qué |
+| Sección | Dónde está | Para qué |
 |---|---|---|
 | Resultados | Clima y NOM-035 › Resultados | Tablero de la última encuesta cerrada, plan de acción y riesgo de rotación. |
 | Encuestas y plantillas | Clima y NOM-035 › Encuestas y plantillas | Plantillas, tus encuestas, su avance y las encuestas de ciclo de vida. |
 | Analítica | Clima y NOM-035 › Analítica | Cortes por antigüedad, puesto y sucursal, mapa de calor y qué mueve el compromiso. |
 | NOM-035 | Clima y NOM-035 › NOM-035 | Resultados oficiales, Guía I confidencial, expediente para inspección y buzón confidencial. |
 
-Si tienes varias empresas, arriba a la derecha está el selector de empresa: todo lo que ves es de la empresa elegida.
+Cada sección tiene su entrada en el menú lateral, dentro de **Clima y NOM-035**. Si tienes varias empresas, arriba a la derecha está el selector de empresa: todo lo que ves es de la empresa elegida.
 
 ## El camino completo, en orden
 

@@ -10,8 +10,10 @@
 //   /panel/clima/nom035/buzon       Buzón confidencial de quejas y denuncias (26/11/2026)
 //   /panel/clima/analitica       Cortes, mapa de calor e impulsores del compromiso (26/11/2026)
 // Homologación 01/12/2026 (docs/homologacion.md): página blanca de orilla a orilla con secciones planas (como la ficha),
-// EncabezadoPagina del estándar y las secciones como pestañas subrayadas (PestanasFicha), que siguen siendo enlaces.
-import Link from "next/link";
+// EncabezadoPagina del estándar.
+// (01/12/2026, pedido del dueño: «no quiero tabs cuando tienen vista») Sin barra de pestañas: cada sección es su página
+// y se llega desde el menú lateral (grupo CLIMA Y NOM-035, en este orden); el encabezado lleva el título y el subtítulo
+// de la sección actual.
 import useSWR from "swr";
 import { HeartHandshake } from "lucide-react";
 import { EncabezadoPagina } from "@/components/formulario";
@@ -33,6 +35,7 @@ const PESTANAS = [
     clave: "resultados",
     href: "/panel/clima",
     texto: "Resultados",
+    titulo: "Clima y NOM-035",
     subtitulo: "Cómo se siente tu gente: clima, eNPS y participación, siempre anónimo.",
   },
   {
@@ -112,24 +115,10 @@ export default function ModuloClima({ segmentos = [] }) {
     >
       <EncabezadoPagina
         icono={HeartHandshake}
-        titulo="Clima y NOM-035"
+        titulo={pestana.titulo ?? pestana.texto}
         descripcion={pestana.subtitulo}
         acciones={<SelectorEmpresa {...empresa} />}
       />
-      <nav aria-label="Secciones de clima" className="flex gap-1 overflow-x-auto border-b border-slate-200 [scrollbar-width:none]">
-        {PESTANAS.map((p) => (
-          <Link
-            key={p.clave}
-            href={p.href}
-            aria-current={p.clave === v.pestana ? "page" : undefined}
-            className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-[14px] font-semibold transition-colors ${
-              p.clave === v.pestana ? "border-brand text-brand" : "border-transparent text-slate-500 hover:text-slate-800"
-            }`}
-          >
-            {p.texto}
-          </Link>
-        ))}
-      </nav>
       {empresa.idEmpresa ? <Contenido key={empresa.idEmpresa} v={v} idEmpresa={empresa.idEmpresa} /> : <Cargando />}
     </div>
   );

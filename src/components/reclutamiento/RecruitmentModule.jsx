@@ -3,7 +3,6 @@
 // Reclutamiento y selección: un solo estado compartido por todas las pantallas del módulo, el resumen de la
 // empresa (SWR, /api/reclutamiento/panel/resumen) y las acciones que escriben en el servidor.
 import { useCallback, useState } from "react";
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Plus, Loader2 } from "lucide-react";
 import { useSnackbar } from "notistack";
@@ -320,19 +319,8 @@ export default function RecruitmentModule({ children }) {
             }
           />
         )}
-        <nav className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:thin] md:hidden" aria-label="Secciones de reclutamiento">
-          {RECRUITMENT_NAV.map((item) => (
-            <Link
-              key={item.key}
-              href={item.href}
-              aria-current={isRecruitmentNavActive(pathname, item) ? "page" : undefined}
-              className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 px-3 text-[13px] text-slate-500 aria-[current=page]:border-blue-200 aria-[current=page]:bg-blue-50 aria-[current=page]:font-semibold aria-[current=page]:text-[#1d4ed8]"
-            >
-              <item.icon className="h-4 w-4" aria-hidden="true" />
-              {item.label}
-            </Link>
-          ))}
-        </nav>
+        {/* (01/12/2026, pedido del dueño: «no quiero tabs cuando tienen vista») Sin la fila de secciones del celular: las
+            secciones están en el menú lateral (grupo RECLUTAMIENTO Y SELECCIÓN), también en celular. */}
         {error && (
           <AvisoFicha tono="error" accion={{ texto: "Volver a intentar", onClick: () => reload() }}>
             <span role="alert">{mensajeError(error, "No se pudo actualizar la información.")}</span>

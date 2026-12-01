@@ -128,9 +128,14 @@ try {
     await page.goto(base + "/panel/nomina", { waitUntil: "domcontentloaded" });
     const vista = page.locator("[data-dashboard-cargado]");
     await vista.waitFor({ timeout: 60000 });
-    const pestanas = page.getByRole("navigation", { name: "Secciones de nómina" }).getByRole("link");
-    assert.equal(await pestanas.first().innerText(), "Resumen");
-    assert.equal(await pestanas.first().getAttribute("aria-current"), "page");
+    // (01/12/2026) Sin pestañas: las secciones de Nómina están en el menú lateral y «Resumen» es la entrada activa.
+    assert.equal(await page.locator("[data-seccion-nomina]").getAttribute("data-seccion-nomina"), "resumen");
+    assert.equal(await page.getByRole("navigation", { name: "Secciones de nómina" }).count(), 0, "sin barra de pestañas");
+    if (!movil) {
+      const activa = page.locator('[data-sidebar="menu-button"][aria-current="page"]');
+      await activa.first().waitFor();
+      assert.deepEqual((await activa.allInnerTexts()).map((t) => t.trim()), ["Resumen"]);
+    }
     await page.getByRole("heading", { level: 1, name: "Nómina" }).waitFor();
     await page.getByText("Quincena del 16 al 30 de noviembre · 42 personas · Todos los departamentos").waitFor();
     const tarjeta = (k) => page.locator(`[data-tarjeta-resumen=${k}]`);

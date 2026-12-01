@@ -97,6 +97,7 @@ import {
   isRecruitmentNavActive,
 } from "@/components/reclutamiento/navigation";
 import { VISTAS_RH } from "@/lib/evaluaciones/vistas.mjs";
+import { SECCIONES_NOMINA } from "@/lib/nomina/secciones.mjs";
 import { useMenuEvaluaciones } from "./useMenuEvaluaciones";
 import useMonitorEquipo from "@/hooks/useMonitorEquipo";
 import { ContadorEncuestas, useMisEncuestas } from "@/components/clima/AvisoEncuestas";
@@ -109,6 +110,15 @@ const ICONOS_EVALUACION = {
   calibracion: Grid3x3,
   reconocimientos: MessageSquareHeart,
   configuracion: Settings2,
+};
+const ICONOS_NOMINA = {
+  resumen: LayoutDashboard,
+  nominas: Wallet,
+  bonos: ReceiptText,
+  prestamos: Landmark,
+  configuracion: Settings2,
+  timbrado: Stamp,
+  timbres: CreditCard,
 };
 const dashboardItems = [
   {
@@ -430,13 +440,12 @@ const menuGroups = [
   },
   {
     // Nómina es su propio módulo; incluye Finiquitos y Aguinaldos porque también son pagos.
-    // Nóminas/Bonos/Préstamos también son pestañas del módulo.
+    // (01/12/2026, pedido del dueño: «no quiero tabs cuando tienen vista») Las secciones del módulo ya no son pestañas:
+    // son estas entradas, en el orden y con el nombre de las antiguas pestañas (src/lib/nomina/secciones.mjs).
     group: "NÓMINA",
     groupIcon: Wallet,
     items: [
-      { title: "Nóminas", url: "/panel/nomina", rol: "Recruiter", icon: Wallet },
-      { title: "Bonos y descuentos", url: "/panel/nomina/bonos", matchPrefix: true, rol: "Recruiter", icon: ReceiptText },
-      { title: "Préstamos", url: "/panel/nomina/prestamos", matchPrefix: true, rol: "Recruiter", icon: Landmark },
+      ...SECCIONES_NOMINA.map((s) => ({ title: s.texto, url: s.href, activa: s.activa, rol: "Recruiter", icon: ICONOS_NOMINA[s.clave] })),
       { title: "Finiquitos y liquidaciones", url: "/panel/finiquitos-y-liquidaciones", rol: "Recruiter", icon: HandCoins },
       { title: "Aguinaldos", url: "/panel/aguinaldos", rol: "Recruiter", icon: Gift },
     ],
@@ -615,7 +624,9 @@ const menuGroups = [
     items: [
       { title: "Resultados", url: "/panel/clima", rol: "Recruiter", icon: LayoutDashboard },
       { title: "Encuestas y plantillas", url: "/panel/clima/encuestas", matchPrefix: true, rol: "Recruiter", icon: ClipboardList },
-      { title: "NOM-035", url: "/panel/clima/nom035", rol: "Recruiter", icon: ShieldCheck },
+      // (01/12/2026) Analítica era solo una pestaña del módulo; ahora es su entrada (mismo orden que las pestañas).
+      { title: "Analítica", url: "/panel/clima/analitica", rol: "Recruiter", icon: BarChart3 },
+      { title: "NOM-035", url: "/panel/clima/nom035", matchPrefix: true, rol: "Recruiter", icon: ShieldCheck },
     ],
   },
   // Reclutamiento depende del módulo de la empresa; NEXT_PUBLIC_RECRUITMENT_ENABLED="false" queda como interruptor
@@ -1051,6 +1062,7 @@ export function NavMain({ consulta = "" } = {}) {
                 <SidebarMenuButton
                   tooltip={item.title}
                   onClick={() => handleClick(item.url)}
+                  aria-current={isRecruitmentNavActive(path, item, consulta) ? "page" : undefined}
                   className={`${
                     isRecruitmentNavActive(path, item, consulta)
                       ? ITEM_ACTIVO
@@ -1121,6 +1133,7 @@ export function NavMain({ consulta = "" } = {}) {
                                 handleClick(item.url);
                               }
                             }}
+                            aria-current={isRecruitmentNavActive(path, item, consulta) ? "page" : undefined}
                             className={`${
                               isRecruitmentNavActive(path, item, consulta)
                                 ? ITEM_ACTIVO
@@ -1153,6 +1166,7 @@ export function NavMain({ consulta = "" } = {}) {
                                       key={child.title}
                                       tooltip={child.title}
                                       onClick={() => handleClick(child.url)}
+                                      aria-current={isRecruitmentNavActive(path, child, consulta) ? "page" : undefined}
                                       className={`${
                                         isRecruitmentNavActive(path, child, consulta)
                                           ? ITEM_ACTIVO

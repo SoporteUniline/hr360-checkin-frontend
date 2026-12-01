@@ -75,7 +75,9 @@ export const RECRUITMENT_NAV = [
 ];
 // `consulta`: la búsqueda actual sin «?» (p. ej. «vista=entrevistas»). Una entrada con consulta solo se activa con ella;
 // la entrada de la misma ruta sin consulta (Conversaciones) no se activa cuando la consulta es de otra entrada.
+// `activa(path)`: una entrada puede decidir sola cuándo se resalta (p. ej. Nómina › Nóminas también en /panel/nomina/<id>).
 export const isRecruitmentNavActive = (path, item, consulta = "") => {
+  if (typeof item.activa === "function") return !!item.activa(path ?? "");
   const url = item.href || item.url || "";
   const [base, q] = url.split("?");
   const actual = consulta ? `${path}?${consulta}` : path;

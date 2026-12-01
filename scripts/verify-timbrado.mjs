@@ -209,7 +209,8 @@ try {
     await page.goto(base + "/panel/nomina/timbrado", { waitUntil: "domcontentloaded" });
     const raiz = page.locator("[data-pagina=timbrado-nomina]");
     await raiz.getByRole("heading", { name: "Sello digital (CSD)" }).waitFor({ timeout: 20000 });
-    assert.equal(await page.getByRole("link", { name: "Timbrado", exact: true }).getAttribute("aria-current"), "page", "pestaña Timbrado activa");
+    // (01/12/2026) Sin pestañas: «Timbrado» es la entrada activa del menú lateral (en celular el menú está cerrado).
+    if (ancho >= 1024) assert.equal((await page.locator('[data-sidebar="menu-button"][aria-current="page"]').innerText()).trim(), "Timbrado", "entrada Timbrado activa");
     await raiz.locator("[data-seccion=csd]").getByText("Vence en 22 días").waitFor();
     await raiz.getByText("Ambiente de pruebas (sandbox)").waitFor();
     await raiz.locator("[data-faltantes-empresa]").getByText("Razón social de la empresa", { exact: false }).waitFor();

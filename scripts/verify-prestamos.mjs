@@ -188,8 +188,12 @@ try {
   assert.equal(await page.getByRole("link", { name: "Ana Torres" }).count(), 0, "filtra por estado");
   await page.locator("[data-franja-todos]").click();
 
-  // Módulo Nómina: las tres secciones como pestañas.
-  for (const t of ["Nóminas", "Bonos y descuentos", "Préstamos"]) await page.getByRole("navigation", { name: "Secciones de nómina" }).getByRole("link", { name: t }).waitFor();
+  // Módulo Nómina (01/12/2026, «no quiero tabs cuando tienen vista»): sin pestañas; las secciones están en el menú lateral
+  // y «Préstamos» es la entrada activa.
+  assert.equal(await page.getByRole("navigation", { name: "Secciones de nómina" }).count(), 0, "sin barra de pestañas");
+  const menuLateral = page.locator('[data-sidebar="content"] [data-sidebar="menu-button"]');
+  for (const t of ["Nóminas", "Bonos y descuentos", "Préstamos"]) await menuLateral.filter({ hasText: new RegExp(`^\\s*${t}\\s*$`) }).first().waitFor();
+  assert.equal((await page.locator('[data-sidebar="menu-button"][aria-current="page"]').innerText()).trim(), "Préstamos");
 
   // 2) Clic en el renglón (fuera del nombre) → página de detalle. Aprobar en 5 pagos (ve el plan nuevo) → por firmar.
   await page.getByRole("row", { name: "Préstamo de Ana Torres" }).getByRole("cell").nth(1).click();

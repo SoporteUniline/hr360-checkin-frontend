@@ -1,7 +1,7 @@
 "use client";
 
-// Marco común del módulo Nómina: mismo encabezado, pestañas Nóminas / Bonos y descuentos / Préstamos, selector de
-// empresa y botón principal; misma tabla con renglones que llevan al detalle y mismo estado vacío.
+// Marco común del módulo Nómina: mismo encabezado (título y subtítulo de la sección), selector de empresa y botón
+// principal; misma tabla con renglones que llevan al detalle y mismo estado vacío.
 // (01/12/2026, homologación: docs/homologacion.md y docs/estandar-listas.md) El encabezado es el EncabezadoPagina de
 // @/components/formulario y la tabla común es la del estándar de listas: TARJETA_TABLA con la BarraTabla arriba
 // (registros por página y «1–10 de N»), TH/FILA/CELDA_NOMBRE, una línea por registro y la columna de acciones fija a
@@ -16,40 +16,17 @@ import {
   CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA, FILA_CLIC, FILA_ENCABEZADO, SECUNDARIO, SIN_DATOS, TARJETA_TABLA, TH, TH_ACCIONES, TH_NOMBRE,
 } from "@/components/tabla/estandar/estilos";
 import { mensajeError } from "./comun";
+import { SECCIONES_NOMINA, seccionNomina } from "@/lib/nomina/secciones.mjs";
 
-export const PESTANAS = [
-  // (29/11/2026) Dashboard de nómina: la pantalla de entrada del módulo (docs/nomina/dashboard.md). La lista de nóminas
-  // pasó a /panel/nomina/nominas.
-  { href: "/panel/nomina", texto: "Resumen", exacta: true, subtitulo: "Cuánto cuesta la nómina, a dónde se va el dinero y qué revisar antes de autorizar." },
-  { href: "/panel/nomina/nominas", texto: "Nóminas", subtitulo: "Calcula, revisa y autoriza el pago de tu equipo. Recibos sin timbrar." },
-  { href: "/panel/nomina/bonos", texto: "Bonos y descuentos", subtitulo: "Catálogo de bonos y descuentos y a quién se le aplican." },
-  { href: "/panel/nomina/prestamos", texto: "Préstamos", subtitulo: "Sin intereses. Se descuentan en la nómina cuando la persona firma su acuerdo." },
-  // (27/11/2026) Nómina formal: el interruptor, datos fiscales de la empresa y de cada persona, y lo que falta.
-  { href: "/panel/nomina/configuracion", texto: "Configuración", subtitulo: "Nómina formal (ISR e IMSS), datos fiscales y lo que falta para calcularla." },
-  // (28/11/2026) Timbrado CFDI de nómina: sello digital, datos para timbrar y timbres del mes.
-  { href: "/panel/nomina/timbrado", texto: "Timbrado", subtitulo: "Sello digital (CSD), datos para timbrar los recibos ante el SAT, logo del recibo y timbres del mes." },
-  // (29/11/2026) Venta de timbres: saldo, compra con Stripe e historial (página propia, estilo ADAMIA).
-  { href: "/panel/nomina/timbres", texto: "Mis timbres", subtitulo: "Saldo, compra e historial de tus timbres de nómina." },
-];
+// (01/12/2026, pedido del dueño: «no quiero tabs cuando tienen vista») Sin barra de pestañas: cada sección es su página
+// y se llega desde el menú lateral (grupo NÓMINA). El encabezado muestra el título y el subtítulo de la sección actual.
+export const PESTANAS = SECCIONES_NOMINA;
 
 export function ModuloNomina({ acciones, descripcion, children }) {
-  const pathname = usePathname();
-  const actual = [...PESTANAS].reverse().find((p) => pathname === p.href || (!p.exacta && pathname.startsWith(`${p.href}/`))) ?? PESTANAS[0];
+  const actual = seccionNomina(usePathname());
   return (
-    <div className="space-y-5" data-estilo="adamia" data-modulo-nomina>
-      <EncabezadoPagina titulo="Nómina" descripcion={descripcion ?? actual.subtitulo} acciones={acciones ? <div className="flex flex-wrap items-center justify-end gap-2">{acciones}</div> : null} />
-      {/* Pestañas del módulo con subrayado (mismo trazo que PestanasFicha): son enlaces, cada sección es su página. */}
-      <nav aria-label="Secciones de nómina" className="-mt-1 flex gap-1 overflow-x-auto border-b border-slate-200 [scrollbar-width:none]">
-        {PESTANAS.map((p) => {
-          const activa = p === actual;
-          return (
-            <Link key={p.href} href={p.href} aria-current={activa ? "page" : undefined}
-              className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 pb-2.5 pt-1 text-[14px] transition-colors ${activa ? "border-[#2563eb] font-semibold text-[#2563eb]" : "border-transparent text-slate-500 hover:text-slate-900"}`}>
-              {p.texto}
-            </Link>
-          );
-        })}
-      </nav>
+    <div className="space-y-5" data-estilo="adamia" data-modulo-nomina data-seccion-nomina={actual.clave}>
+      <EncabezadoPagina titulo={actual.titulo} descripcion={descripcion ?? actual.subtitulo} acciones={acciones ? <div className="flex flex-wrap items-center justify-end gap-2">{acciones}</div> : null} />
       {children}
     </div>
   );
