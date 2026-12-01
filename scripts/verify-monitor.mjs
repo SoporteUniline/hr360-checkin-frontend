@@ -331,7 +331,14 @@ try {
   const grupo = vista.getByRole("group", { name: "Contadores de hoy" });
   const contadores = await grupo
     .locator("[data-contador]")
-    .evaluateAll((bs) => bs.map((b) => [b.innerText.replace(/\s+/g, " ").trim(), b.className.includes("bg-red-50")]));
+    // (01/12/2026, propuesta de homologación) Franja compacta: la alerta es data-alerta y el pie va en la etiqueta roja
+    // del estándar (etiqueta("error"): bg-red-100); antes era la tarjeta entera en bg-red-50.
+    .evaluateAll((bs) =>
+      bs.map((b) => [
+        b.innerText.replace(/\s+/g, " ").trim(),
+        b.dataset.alerta === "true" && Boolean(b.querySelector("[data-pie]")?.className.includes("bg-red-100")),
+      ])
+    );
   assert.deepEqual(contadores, [
     ["Trabajando 15 1 en hora extra", false],
     ["En comida 2 1 ya se pasó", true],

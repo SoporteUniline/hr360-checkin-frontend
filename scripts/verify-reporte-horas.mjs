@@ -101,7 +101,9 @@ try {
   assert.equal((await page.locator('[data-filtro="fechas"]').innerText()).trim(), "1 – 25 ene 2027");
   assert.equal((await page.locator('[data-filtro="personas"]').innerText()).trim(), "Todas (3)");
   for (const f of ["unidad", "puesto", "periodo", "personas", "fechas"]) {
-    assert.equal(await page.locator(`[data-filtro="${f}"]`).getAttribute("data-variante"), "linea", `filtro ${f} con línea abajo`);
+    // (01/12/2026, propuesta de homologación) Fila de filtros del estándar: cajas de 36 px (antes «solo línea abajo»).
+    assert.equal(await page.locator(`[data-filtro="${f}"]`).getAttribute("data-variante"), null, `filtro ${f} en caja`);
+    assert.equal(await page.locator(`[data-filtro="${f}"]`).evaluate((b) => Math.round(b.getBoundingClientRect().height)), 36, `filtro ${f} de 36 px`);
   }
   const tarjeta = (c) => page.locator(`[data-tarjeta-total="${c}"]`);
   assert.match(await tarjeta("trabajadas").innerText(), /Horas trabajadas\s*110 h\s*de 104 h programadas/);
@@ -176,7 +178,7 @@ try {
   assert.match(textoUno, /Día por día · Persona Uno Demo/);
   assert.deepEqual((await hojaUno.locator("thead th").allInnerTexts()).map((t) => t.trim()), ["Día", "Entrada", "Salida", "Horas", "Comida", "Estado", "Extra / ley"]);
   assert.match(textoUno, /Lun 18 ene\s*08:00 a\.m\.\s*05:00 p\.m\.\s*10:00\s*2:00 p\.m\.–3:10 p\.m\.\s*\+10 min\s*Presente\s*\+2 h/);
-  assert.equal(await color(hojaUno.locator("[data-comida-de-mas]")), "rgb(146, 64, 14)", "comida de más en ámbar");
+  assert.equal(await color(hojaUno.locator("[data-comida-de-mas]")), "oklch(0.473 0.137 46.201)", "comida de más en ámbar");
   assert.equal(await hojaUno.locator('[data-dia="2027-01-18"] [data-comida]').getAttribute("title"), "2:00 p.m.–3:10 p.m. · 70 de 60 min · +10 min");
   assert.match(textoUno, /Mar 19 ene[\s\S]*11:00[\s\S]*\+5 h\s*Más de 4 h extra/);
   assert.match(textoUno, /Mié 20 ene\s*08:00 a\.m\.\s*06:00 p\.m\.\s*10:00[\s\S]*Tarde\s*Retardo\s*Nota: Llegó tarde por tráfico/);

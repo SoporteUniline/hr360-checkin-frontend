@@ -1,8 +1,10 @@
 // Índice de catálogos, ESTÁNDAR DE LISTAS ADAMIA (01/12/2026, docs/estandar-listas.md): EncabezadoPagina y una tabla
 // estándar (TARJETA_TABLA con BarraTabla arriba) con un renglón por catálogo; antes eran tarjetas grandes (CatalogoCard).
-// Los enlaces son los mismos de antes (sin cambiar rutas).
+// (02/12/2026) Los catálogos son los mismos del menú lateral. «Sucursales» lleva a Unidades de negocio (el catálogo de
+// sucursales) y «Empleados» a la lista de empleados; «Cuentas bancarias» se quitó: es de la administración de ADAMIA
+// (/dashboard/cuentas-bancarias), no de la empresa, y su página en el panel estaba vacía.
 import Link from "next/link";
-import { BookText, Building, Handshake, Landmark, Store, UserRound } from "lucide-react";
+import { BookText, Briefcase, Building, Handshake, MapPin, Store, UserRound } from "lucide-react";
 import { EncabezadoPagina } from "@/components/formulario";
 import BarraTabla from "@/components/tabla/estandar/BarraTabla";
 import { AccionesFila } from "@/components/tabla/estandar/Acciones";
@@ -11,12 +13,13 @@ import {
 } from "@/components/tabla/estandar/estilos";
 
 const catalogos = [
-  { Icon: UserRound, title: "Empleados", path: "/panel/catalogos/empleados" },
-  { Icon: BookText, title: "Tipos de registro", path: "/panel/catalogos/tipos-registro" },
   { Icon: Building, title: "Departamentos", path: "/panel/catalogos/departamentos" },
-  { Icon: Store, title: "Sucursales", path: "/panel/catalogos/sucursales" },
+  { Icon: Briefcase, title: "Puestos", path: "/panel/catalogos/puestos" },
+  { Icon: Store, title: "Unidades de negocio (sucursales)", path: "/panel/catalogos/unidades-de-negocio" },
+  { Icon: MapPin, title: "Áreas de check", path: "/panel/catalogos/areas-check" },
+  { Icon: BookText, title: "Tipos de registro", path: "/panel/catalogos/tipos-registro" },
   { Icon: Handshake, title: "Estado civil", path: "/panel/catalogos/estado-civil" },
-  { Icon: Landmark, title: "Cuentas bancarias", path: "/panel/catalogos/cuentas-bancarias" },
+  { Icon: UserRound, title: "Empleados", path: "/panel/empleados" },
 ];
 
 export default function Catalogos() {

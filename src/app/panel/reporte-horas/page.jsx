@@ -102,8 +102,9 @@ export default function ReporteHorasPage() {
   return (
     <>
       {/* (01/12/2026) Homologado en parte (docs/homologacion.md): ancho y fondo de la página como las demás listas, texto de
-          13 px, cifras en una franja compacta, resumen con la tabla estándar y Excel/PDF como BotonTexto. Los filtros con
-          etiqueta, la hoja día por día y las reglas de la LFT se quedan como estaban. */}
+          13 px, cifras en una franja compacta, resumen con la tabla estándar y Excel/PDF como BotonTexto. Propuesta
+          (01/12/2026): filtros como fila estándar de cajas de 36 px (FiltrosReporte), hoja día por día con TH/FILA y
+          etiquetas de 12 px (HojaDiaPorDia, Chip) y reglas de la LFT en una sección plana de 13 px (ResumenLey). */}
       <div className="flex flex-col gap-5 text-[13px] text-slate-700"
         data-vista="reporte-horas" data-estilo="adamia" aria-busy={cargando || undefined}>
         <EncabezadoPagina
