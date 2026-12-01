@@ -127,9 +127,9 @@ try {
       const barra = page.locator("[data-barra-formulario]");
       await revisarBotones(barra, `contrato ${sufijo}`, { principal: "Guardar y ver contrato", movil });
       await revisarDiseno(page, movil, `contrato nuevo ${sufijo}`, "[data-vista]", ESTANDAR);
-      // Grilla que se acomoda al ancho de la TARJETA: 1, 2, 3 o 4 columnas (Persona y puesto, hasta 4).
+      // Grilla que se acomoda al ancho de la TARJETA: 1, 2 o 3 columnas (01/12/2026, homologación: máximo 3, como el estándar).
       const grilla = await page.locator("[data-panel='persona'] [data-caja-blanca] > div").first().evaluate((el) => ({ columnas: getComputedStyle(el).gridTemplateColumns.split(" ").length, ancho: el.closest("[data-caja-blanca]").getBoundingClientRect().width }));
-      const esperadas = grilla.ancho >= 960 ? 4 : grilla.ancho >= 672 ? 3 : grilla.ancho >= 416 ? 2 : 1;
+      const esperadas = grilla.ancho >= 672 ? 3 : grilla.ancho >= 416 ? 2 : 1;
       assert.equal(grilla.columnas, esperadas, `contrato ${sufijo}: ${esperadas} columnas con la tarjeta de ${Math.round(grilla.ancho)} px`);
       if (!movil) assert.ok(grilla.columnas >= 2, `contrato ${sufijo}: en escritorio, al menos 2 columnas (${grilla.columnas})`);
       // Guardar vacío: el campo con error lleva el borde rojo y el mensaje debajo (12.5 px).

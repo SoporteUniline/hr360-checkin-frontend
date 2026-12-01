@@ -33,7 +33,16 @@ import { RH, backendEmpleados, comoObjeto } from "./lib/empleado-simulado.mjs";
 
 const OUT = process.env.CAPTURAS || null;
 const ANTES = JSON.parse(readFileSync(new URL("./fixtures/empleado-payload-antes.json", import.meta.url), "utf8"));
-const captura = async (page, nombre) => { if (OUT) await page.screenshot({ path: `${OUT}/${nombre}.png`, fullPage: true }); };
+// (01/12/2026) La barra de guardar solo se fija abajo cuando el formulario no cabe en la pantalla (BarraFijaFicha): para la
+// captura de página completa, la ventana toma el alto de la página y la barra queda en su lugar, después del último campo.
+const captura = async (page, nombre) => {
+  if (!OUT) return;
+  const v = page.viewportSize();
+  const alto = await page.evaluate(() => document.documentElement.scrollHeight);
+  if (alto > v.height) { await page.setViewportSize({ width: v.width, height: alto }); await dormir(300); }
+  await page.screenshot({ path: `${OUT}/${nombre}.png`, fullPage: true });
+  if (alto > v.height) { await page.setViewportSize(v); await dormir(200); }
+};
 const AZUL = "rgb(37, 99, 235)";
 const ROJO = "rgb(220, 38, 38)";
 const BLANCO = "rgb(255, 255, 255)";
@@ -197,6 +206,16 @@ try {
       await revisarDiseno(page, movil, `alta · ${p} ${sufijo}`, VISTA, { estandar: true });
       await sinDesborde(page, `alta · ${p} ${sufijo}`);
       if (p !== "personal") await captura(page, `${sufijo}-alta-${p}`);
+      // (01/12/2026, homologación) La hoja mide lo que el formulario: si cabe en la pantalla, la barra de guardar va justo
+      // al final de la hoja (no fija abajo de la ventana); si no cabe, se fija abajo para seguir a la vista.
+      const hoja = await page.evaluate(() => {
+        const h = document.querySelector("[data-hoja-panel]").getBoundingClientRect();
+        const b = document.querySelector("[data-barra-formulario]").getBoundingClientRect();
+        return { fija: Boolean(document.querySelector("[data-barra-fija-activa]")), doc: document.documentElement.scrollHeight, alto: innerHeight, hojaAbajo: h.bottom, barraAbajo: b.bottom };
+      });
+      if (hoja.doc <= hoja.alto + 1) {
+        assert.ok(!hoja.fija && hoja.hojaAbajo - hoja.barraAbajo < 30, `alta · ${p} ${sufijo}: la barra queda al final de la hoja ${JSON.stringify(hoja)}`);
+      } else assert.ok(hoja.fija, `alta · ${p} ${sufijo}: formulario más alto que la pantalla, la barra se fija abajo ${JSON.stringify(hoja)}`);
     }
     await irA(page, "personal", movil);
 

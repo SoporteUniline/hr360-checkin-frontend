@@ -17,8 +17,10 @@ export function MedioPago({ form, soloLectura }) {
   const medio = form.watch("medio_pago") ?? "";
   const error = form.formState.errors?.monto_transferencia?.message;
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      <label className="grid gap-1 text-etiqueta font-semibold text-texto-apagado">
+    // (01/12/2026, homologación de formularios) 3 columnas como el resto de la ficha: Medio de pago | Monto por
+    // transferencia (2) si es mixto; si no, junto al medio va qué significa, para no dejar el renglón a medias.
+    <div className="grid gap-x-6 gap-y-5 md:grid-cols-3" data-medio-pago>
+      <label className="grid content-start gap-1 text-etiqueta font-semibold text-texto-apagado">
         Medio de pago
         <select className={campo} disabled={soloLectura} {...form.register("medio_pago")}>
           <option value="">Sin definir</option>
@@ -28,13 +30,19 @@ export function MedioPago({ form, soloLectura }) {
         </select>
       </label>
       {medio === "Mixto" ? (
-        <label className="grid gap-1 text-etiqueta font-semibold text-texto-apagado">
+        <label className="grid content-start gap-1 text-etiqueta font-semibold text-texto-apagado md:col-span-2">
           Monto por transferencia ($)
           <input type="number" min="0" step="0.01" inputMode="decimal" className={claseControl(error, "", "linea")} data-variante="linea" aria-invalid={error ? true : undefined} disabled={soloLectura} {...form.register("monto_transferencia")} />
           <span data-chico className="text-ayuda font-normal text-texto-secundario">El resto del neto se paga en efectivo. Se puede cambiar en cada nómina.</span>
           {error ? <span role="alert" data-chico className="text-ayuda font-medium text-peligro-texto">{error}</span> : null}
         </label>
-      ) : null}
+      ) : (
+        <p data-chico className="m-0 self-end pb-2 text-[12.5px] text-slate-700 md:col-span-2" data-ayuda-medio>
+          {medio === "Transferencia" ? "Se deposita completo en la cuenta de «Cuentas bancarias»."
+            : medio === "Efectivo" ? "Se paga completo en efectivo."
+              : "Transferencia, efectivo o mixto (parte transferencia, parte efectivo)."}
+        </p>
+      )}
     </div>
   );
 }

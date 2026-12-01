@@ -41,7 +41,7 @@ export default function TabCuentasBancarias({ renderCampos = () => null, form, s
   return (
     <section className="space-y-6">
       <SeccionFicha titulo="Cuentas bancarias" subtitulo="Información para depósitos" icono={Landmark}>
-        <div className="employee-fields employee-fields-three">
+        <div className="employee-fields">
       {/* Tipo de cuenta */}
       {renderCampos("inicio", true)}
       <FormField
@@ -102,7 +102,9 @@ export default function TabCuentasBancarias({ renderCampos = () => null, form, s
         name="numero_cuenta"
         control={form.control}
         render={({ field }) => (
-          <FormItem>
+          // (01/12/2026, homologación de formularios) Tipo | Banco | Número; con «Otro» banco, Tipo | Banco | Nombre del
+          // banco y el número a lo ancho (sin renglón a medias).
+          <FormItem className={bancoEsOtro ? "sm:col-span-3" : ""}>
             <FormLabel>
               {form.watch("tipo_cuenta") === "CLABE"
                 ? "CLABE interbancaria (18 dígitos)"

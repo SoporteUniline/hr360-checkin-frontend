@@ -21,7 +21,8 @@ Referencia: el formulario del empleado (`/panel/empleados/nuevo` y `/panel/emple
    - Planas: sin fondo gris, sin caja blanca adentro, sin ícono. Entre dos secciones seguidas, una línea fina `border-slate-100`.
    - Título 15 px negrita `text-slate-900`. Descripción 13 px `text-slate-700` (oscura, no gris claro).
    - Grilla: 1 columna en celular; 2–3 en escritorio (`columnas={2}`, `{3}` o `"auto"`, que se acomoda al ancho del contenedor). Un campo largo usa `CAMPO_ANCHO`; un aviso a lo ancho, `RENGLON_COMPLETO`.
-6. **Barra de guardar.** `BarraAccionesFormulario`, pegada abajo (`sticky`; el empleado la fija con `BarraFijaFicha`).
+   - (01/12/2026, homologación) Máximo 3 columnas. Campos agrupados por significado, pares juntos (inicio | fin, sale | regresa, periodicidad | sueldo) y **sin renglones a medias**: se reordena o el último campo ocupa 2 o 3 columnas. Notas de ayuda y textos largos a lo ancho. En la ficha del empleado, `.employee-fields` dentro de `SeccionFicha` es la misma grilla de 3 (`sm:col-span-2` / `sm:col-span-3`).
+6. **Barra de guardar.** `BarraAccionesFormulario`, justo después del último campo (`sticky`). El empleado usa `BarraFijaFicha`: la barra va en su lugar y solo se fija abajo de la ventana cuando el formulario es más alto que la pantalla (la hoja mide lo que su contenido, como los demás).
    - Barra blanca con `border-t`. A la izquierda el aviso en 12.5 px («Tienes cambios sin guardar» en ámbar, «Faltan N datos» en rojo).
    - A la derecha «Cancelar» (secundario) y «Guardar» (primario), con `BotonTexto` de `src/components/tabla/estandar/Acciones.jsx`: 36 px y 13 px.
    - Atrás y Siguiente, si hay pasos, también secundarios.

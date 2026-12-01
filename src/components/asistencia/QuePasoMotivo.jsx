@@ -86,7 +86,14 @@ export default function QuePasoMotivo({
           </Campo>
         ) : null}
       </span>
-      {motivoVisible && esOtro && solo !== "tipo" ? (
+      {/* «estandar»: el texto de «Otro» va al final de la grilla y a lo ancho (no deja solo al goce en otro renglón). */}
+      {motivoVisible && esOtro && solo !== "tipo" && estandar ? (
+        <span className={`${CAMPO} order-last col-span-full`} data-motivo-otro>
+          <span className={ETIQUETA} aria-hidden>Cuál motivo</span>
+          <input aria-label="Escribe el motivo" placeholder="Escribe el motivo" value={texto} maxLength={120} disabled={disabled}
+            onChange={(e) => onTexto?.(e.target.value)} className={claseControl(null, "", "linea")} data-variante="linea" />
+        </span>
+      ) : motivoVisible && esOtro && solo !== "tipo" ? (
         <input aria-label="Escribe el motivo" placeholder="Escribe el motivo" value={texto} maxLength={120} disabled={disabled}
           onChange={(e) => onTexto?.(e.target.value)} className={linea || estandar ? claseControl(null, "", "linea") : claseCampo({ variante: "campo", movil }).replace("pr-8", "pr-2.5")}
           data-control={grande ? "campo" : undefined} data-variante={linea || estandar ? "linea" : undefined} />
