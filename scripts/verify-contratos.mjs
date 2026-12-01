@@ -1,7 +1,10 @@
 // Verificación en navegador de Contratos (27/11/2026) con el backend SIMULADO y datos de demostración. 1440, 390 y 360:
-//   1. Lista → la fila abre la vista de detalle (/panel/contratos/[id]); ?id= redirige al detalle.
-//   2. Detalle: encabezado limpio (blanco con filo azul, SIN degradado), una acción principal, tarjetas Sueldo («el que
-//      usan la nómina…»), Jornada, Prestaciones, Historial y El documento con las dos firmas.
+//   1. Lista → acciones por fila del estándar (docs/estandar-fichas.md: Ver, Editar y Eliminar de 32 px a la vista;
+//      Cambiar estatus y Renovar en «⋯»; columna fija a la derecha) y la fila abre la ficha (/panel/contratos/[id]);
+//      ?id= redirige a la ficha.
+//   2. Ficha (01/12/2026, estándar de fichas): EncabezadoFicha (título en Outfit, estado calculado, a la vista Terminar
+//      y Editar de 36 px, lo demás en «⋯»), FranjaDatos, avisos (vencido → «Renovar contrato») y pestañas Contrato ·
+//      Documento · Firmas · Convenios de sueldo · Historial; etiquetas y valores de 13 px.
 //   3. Firmar como empresa → «Mandar a firmar» genera el PDF en el navegador y pide el enlace al flujo de firma digital
 //      (tipo CONTRATO) → la tarjeta de la persona pasa a «enviado».
 //   4. Cambiar sueldo con convenio: el servidor recibe el sueldo, la fecha y el motivo; la tarjeta y el historial cambian.
@@ -18,7 +21,7 @@
 //       quien ya escribe en otro: regresión INC-012); duplicar copia condiciones y encadena la renovación.
 //   6. Editor de plantillas (categoría Contrato): «Se usa para», «Datos que se llenan solos» insertan {{contrato.*}} y la
 //      vista previa con un empleado la llena el servidor.
-//   En cada pantalla: letra ≥ 16 px (≥ 17 px en celular, salvo pastillas `data-chico`; en escritorio las etiquetas de
+//   En la lista y la ficha: las medidas del estándar (revisarFicha). En el formulario y las ventanas: letra ≥ 16 px (≥ 17 px en celular, salvo pastillas `data-chico`; en escritorio las etiquetas de
 //   campo y los botones, 15), títulos en 700, botones ≥ 38 px en escritorio y ≥ 48 en celular (mockup v3,
 //   scripts/lib/reglasDiseno.mjs), sin desborde horizontal y sin fondos degradados.
 // Uso: NEXT_PUBLIC_RUTA_BACKEND=https://api.prueba.invalid/api npx next build
@@ -228,6 +231,29 @@ async function revisarLectura(page, movil, donde) {
   assert.deepEqual(r.degradados, [], `${donde}: fondos degradados`);
   assert.ok(r.doc <= r.ventana + 1, `${donde}: scroll horizontal (${r.doc} > ${r.ventana})`);
 }
+// (01/12/2026) Estándar de fichas y listas (docs/estandar-fichas.md): etiqueta y valor de 13 px, títulos de sección de
+// 15 px en 700, botones de ícono de las tablas de 32 px, botones con texto del encabezado de 36 px, título en Outfit,
+// sin degradados y sin desborde horizontal.
+async function revisarFicha(page, movil, donde) {
+  const r = await page.evaluate(() => {
+    const raiz = document.querySelector("[data-vista]") ?? document.body;
+    const visible = (el) => { const b = el.getBoundingClientRect(); const s = getComputedStyle(el); return b.width > 0 && b.height > 0 && s.visibility !== "hidden" && s.display !== "none"; };
+    const px = (el) => parseFloat(getComputedStyle(el).fontSize);
+    const alto = (el) => Math.round(el.getBoundingClientRect().height);
+    const campos = [...raiz.querySelectorAll("dt, dd")].filter(visible).filter((el) => px(el) !== 13).map((el) => `${el.tagName} ${px(el)}px «${el.textContent.trim().slice(0, 30)}»`);
+    const secciones = [...raiz.querySelectorAll("section h2")].filter(visible).filter((el) => px(el) !== 15 || Number(getComputedStyle(el).fontWeight) !== 700).map((el) => el.textContent.trim());
+    const iconos = [...raiz.querySelectorAll("td button[aria-label], td a[aria-label]")].filter(visible).filter((el) => alto(el) !== 32).map((el) => `${el.getAttribute("aria-label")} ${alto(el)}px`);
+    const textos = [...raiz.querySelectorAll("[role=toolbar] [data-accion]")].filter(visible).filter((el) => alto(el) !== 36 || px(el) !== 13).map((el) => `${el.textContent.trim()} ${alto(el)}px`);
+    const degradados = [...raiz.querySelectorAll("*")].filter(visible).filter((el) => /gradient/.test(getComputedStyle(el).backgroundImage)).map((el) => el.tagName);
+    return { campos, secciones, iconos, textos, degradados, doc: document.documentElement.scrollWidth, ventana: window.innerWidth };
+  });
+  assert.deepEqual(r.campos, [], `${donde}: etiquetas y valores que no son de 13 px`);
+  assert.deepEqual(r.secciones, [], `${donde}: títulos de sección que no son de 15 px en 700`);
+  assert.deepEqual(r.iconos, [], `${donde}: botones de ícono que no son de 32 px`);
+  assert.deepEqual(r.textos, [], `${donde}: botones del encabezado que no son de 36 px y 13 px`);
+  assert.deepEqual(r.degradados, [], `${donde}: fondos degradados`);
+  assert.ok(r.doc <= r.ventana + 1, `${donde}: scroll horizontal (${r.doc} > ${r.ventana}${movil ? ", celular" : ""})`);
+}
 // (28/11/2026) El formulario del contrato va en UNA SOLA HOJA: sin pasos. Las listas que vienen de un catálogo son
 // ListaConBuscador (un botón con data-valor y un menú con buscador).
 const valorLista = (page, id) => page.locator(`#${id}`).getAttribute("data-valor");
@@ -254,8 +280,25 @@ async function opcionesConBusqueda(page, id, buscar) {
 const columnasEsperadas = (ancho, max = 4) => Math.min(max, ancho >= 960 ? 4 : ancho >= 672 ? 3 : ancho >= 416 ? 2 : 1);
 // (28/11/2026, estilo ADAMIA) La grilla vive dentro de la caja blanca de la sección; las columnas van con el ancho de la caja.
 const grillaDe = (page, panel) => page.locator(`[data-panel='${panel}'] [data-caja-blanca] > div`).first().evaluate((el) => ({ columnas: getComputedStyle(el).gridTemplateColumns.split(" ").length, ancho: el.closest("[data-caja-blanca]").getBoundingClientRect().width }));
-// Las pestañas de abajo del detalle (Historial, Firmas, Convenios de sueldo, Documento).
-const verPestana = async (page, clave) => { await page.locator(`[data-pestana='${clave}']`).click(); await page.locator(`#panel-${clave}:not([hidden])`).waitFor(); };
+// Las pestañas de la ficha (PestanasFicha): Contrato, Documento, Firmas, Convenios de sueldo e Historial. El nombre
+// accesible puede llevar el conteo («Historial 3»): se busca por el principio.
+const PESTANAS = { contrato: "Contrato", documento: "Documento", firmas: "Firmas", convenios: "Convenios de sueldo", historial: "Historial" };
+const verPestana = async (page, clave) => {
+  await page.getByRole("tablist", { name: "Secciones del contrato" }).getByRole("tab", { name: new RegExp(`^${PESTANAS[clave]}`) }).click();
+  await page.getByRole("tabpanel", { name: PESTANAS[clave], exact: true }).waitFor();
+};
+// Encabezado de la ficha: botones a la vista (role=toolbar) y menú «⋯» («Más acciones»).
+const encabezado = (page) => page.locator("[data-vista='detalle-contrato'] header").first();
+const barraFicha = (page) => page.getByRole("toolbar", { name: "Acciones del contrato" });
+async function menuFicha(page) {
+  await encabezado(page).getByRole("button", { name: "Más acciones" }).click();
+  const menu = page.getByRole("menu");
+  await menu.waitFor();
+  const textos = (await menu.getByRole("menuitem").allInnerTexts()).map((t) => t.trim());
+  await page.keyboard.press("Escape");
+  await menu.waitFor({ state: "detached", timeout: 5000 });
+  return textos;
+}
 const ignorar = (m) => /ResizeObserver|Failed to load resource|hydrat/i.test(m);
 
 const { base, firmar, cerrar } = await levantarNext();
@@ -271,27 +314,35 @@ try {
     const { ctx, page } = await contexto(browser, { base, ancho, alto, cookie: firmar("Recruiter", { id_usuario: 1 }), usuario: () => RH, manejar });
     const errores = [];
     page.on("pageerror", (e) => errores.push(e.message));
-    // Botón de acción visible: en escritorio la barra; en celular la barra fija o «Más acciones».
+    // Acción del encabezado de la ficha (igual en escritorio y celular): a la vista (Terminar, Editar) o en «⋯».
     const accion = async (texto) => {
-      if (!movil) return page.getByRole("toolbar", { name: "Acciones del contrato" }).getByRole("button", { name: texto, exact: true }).click();
       // Radix deja el resto de la página «aria-hidden» mientras cierra un diálogo: se espera a que se vaya.
       await page.locator("[role=dialog]").first().waitFor({ state: "detached", timeout: 15000 }).catch(() => {});
       await dormir(300);
-      // En celular los avisos (snackbar) quedan encima de la barra de abajo: se espera a que se vayan (crear un puesto
-      // desde el contrato deja uno más, «Puesto … creado»). El puntero se quita de encima: notistack no los cierra
-      // mientras el puntero está sobre ellos.
+      // Los avisos (snackbar) pueden quedar encima del menú: se espera a que se vayan. El puntero se quita de encima:
+      // notistack no los cierra mientras el puntero está sobre ellos.
       await page.mouse.move(200, 10);
       await page.waitForFunction(() => !document.querySelector(".notistack-SnackbarContainer [role=alert]"), null, { timeout: 20000 }).catch(() => {});
-      const barra = page.locator("[data-barra-movil]");
-      const boton = barra.locator("[data-accion]").filter({ hasText: new RegExp(`^${texto.replace(/[()]/g, "\\$&")}$`) });
+      const boton = barraFicha(page).locator("[data-accion]").filter({ hasText: new RegExp(`^${texto.replace(/[()]/g, "\\$&")}$`) });
       if (await boton.count()) return boton.click();
-      await barra.getByRole("button", { name: "Más acciones" }).click();
-      return page.getByRole("dialog").getByRole("button", { name: texto, exact: true }).click();
+      await encabezado(page).getByRole("button", { name: "Más acciones" }).click();
+      return page.getByRole("menu").getByRole("menuitem", { name: texto, exact: true }).click();
     };
 
-    // 1. Lista → detalle; ?id= redirige.
+    // 1. Lista → acciones por fila del estándar → detalle; ?id= redirige.
     await page.goto(base + "/panel/contratos", { waitUntil: "domcontentloaded" });
     await page.locator("[data-abrir-contrato='142']").waitFor({ timeout: 60000 });
+    const fila = page.locator("tr").filter({ has: page.locator("[data-abrir-contrato='142']") });
+    const celdaAcciones = fila.locator("td").last();
+    assert.deepEqual(await celdaAcciones.locator("[aria-label]").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label"))),
+      ["Ver contrato", "Editar datos", "Más acciones", "Eliminar"], "lista: Ver, Editar y Eliminar a la vista; lo demás en «⋯»");
+    assert.equal(await celdaAcciones.evaluate((el) => getComputedStyle(el).position), "sticky", "lista: columna de acciones fija a la derecha");
+    assert.equal(await celdaAcciones.getByRole("link", { name: "Ver contrato" }).getAttribute("href"), "/panel/contratos/142");
+    await celdaAcciones.getByRole("button", { name: "Más acciones" }).click();
+    assert.deepEqual((await page.getByRole("menu").getByRole("menuitem").allInnerTexts()).map((t) => t.trim()), ["Cambiar estatus", "Renovar (duplicar)"]);
+    await page.keyboard.press("Escape");
+    await page.getByRole("menu").waitFor({ state: "detached", timeout: 5000 });
+    await revisarFicha(page, movil, `lista ${sufijo}`);
     await page.locator("[data-abrir-contrato='142']").click();
     await page.waitForURL(/\/panel\/contratos\/142$/, { timeout: 30000 });
     await page.getByRole("heading", { level: 1, name: "Ana Torres Ruiz" }).waitFor({ timeout: 30000 });
@@ -299,56 +350,56 @@ try {
     await page.waitForURL(/\/panel\/contratos\/142$/, { timeout: 30000 });
     await page.locator("[data-tarjeta='sueldo']").waitFor({ timeout: 30000 });
 
-    // 2. Detalle ESTILO ADAMIA (28/11/2026, mockup «EstiloDetalle»): página blanca, encabezado sin franja con el título en
-    //    Outfit, estado calculado, tarjetas #F5F6FB con ícono y caja blanca, datos destacados y pestañas abajo.
+    // 2. Ficha (01/12/2026, estándar de fichas): título en Outfit (28 px; 22 en celular), estado calculado, franja de
+    //    datos, secciones con etiqueta y valor de 13 px, pestañas y a la vista solo Terminar y Editar (la principal).
     const enc = await page.locator("[data-vista='detalle-contrato']").evaluate((el) => {
-      const h1 = el.querySelector("h1"); const s = getComputedStyle(h1); const t = getComputedStyle(el.querySelector("[data-tarjeta='sueldo']"));
-      return { fondo: getComputedStyle(el).backgroundColor, letra: s.fontFamily, tam: parseFloat(s.fontSize), tarjeta: t.backgroundColor, radio: t.borderTopLeftRadius, borde: t.borderTopWidth, degradado: getComputedStyle(el).backgroundImage };
+      const s = getComputedStyle(el.querySelector("h1"));
+      return { letra: s.fontFamily, tam: parseFloat(s.fontSize) };
     });
-    assert.deepEqual([enc.fondo, enc.tarjeta, enc.radio, enc.borde, enc.degradado], ["rgb(255, 255, 255)", "rgb(245, 246, 251)", "20px", "0px", "none"], "página blanca, tarjetas #F5F6FB de radio 20 sin borde");
     assert.match(enc.letra, /Outfit|__outfit|outfit/i, "el título en la letra de títulos (Outfit)");
-    assert.equal(enc.tam, movil ? 28 : 34, "título de 34 px (28 en celular)");
+    assert.equal(enc.tam, movil ? 22 : 28, "título de 28 px (22 en celular)");
     assert.equal(await page.locator("[data-estado-contrato]").innerText(), "Vigente");
-    await page.locator("[data-encabezado-pagina]").getByText("CT-2026-0142").first().waitFor();
-    const sueldoGrande = page.locator("[data-tarjeta='sueldo'] [data-valor-destacado]");
-    assert.equal((await sueldoGrande.innerText()).trim(), "$10,500 al mes");
-    assert.equal(await sueldoGrande.evaluate((el) => getComputedStyle(el).color), "rgb(37, 99, 235)", "el dinero en azul");
-    assert.deepEqual(await page.locator("[data-tarjeta='sueldo'] dd").allInnerTexts(), ["Quincenal", "$5,250.00", "$350.00", "MXN"]);
+    await encabezado(page).getByText("Contrato CT-2026-0142 · Tiempo indeterminado · Cajera").waitFor();
+    const franja = page.locator("[data-vista='detalle-contrato'] > dl").first();
+    assert.deepEqual(await franja.locator("dt").allInnerTexts(), ["Folio", "Empleado", "Empresa / Unidad", "Tipo", "Inicio", "Fin", "Vigencia", "Sueldo"]);
+    assert.deepEqual(await franja.locator("dd").allInnerTexts(),
+      ["CT-2026-0142", "Ana Torres Ruiz", "Comercializadora Demo · Sucursal Centro", "Tiempo indeterminado", "10 ene 2025", "Sin fecha", "Sin fecha de término", "$10,500 al mes"]);
+    assert.equal(await franja.getByRole("link", { name: /Ana Torres Ruiz/ }).getAttribute("href"), "/panel/empleados?id=15", "el empleado abre su ficha");
+    assert.equal((await page.locator("[data-tarjeta='sueldo'] [data-sueldo-destacado]").innerText()).trim(), "$10,500 al mes");
+    assert.deepEqual(await page.locator("[data-tarjeta='sueldo'] dd").allInnerTexts(), ["$10,500 al mes", "Quincenal", "$5,250.00", "$350.00", "MXN"]);
     await page.locator("[data-tarjeta='sueldo']").getByText("Lo que usan la nómina, los finiquitos y los aguinaldos").waitFor();
-    assert.equal((await page.locator("[data-tarjeta='jornada'] [data-valor-destacado]").innerText()).trim(), "08:00 – 16:00");
+    assert.equal((await page.locator("[data-tarjeta='jornada'] [data-horario]").innerText()).trim(), "08:00 – 16:00");
     await page.locator("[data-tarjeta='jornada']").getByText("Domingo").waitFor();
     // Ana entró el 01/03/2024: hoy está en su 3.er año → la ley pide 16; el contrato dice 12.
     await page.locator("[data-tarjeta='prestaciones'] [data-vacaciones]").getByText("La ley pide 16").waitFor();
-    assert.deepEqual(await page.locator("[data-avisos-contrato] li").allInnerTexts(), ["Sin firmar", "Vacaciones menores a la ley"]);
+    assert.deepEqual(await page.locator("[data-avisos-contrato] [data-pastilla-aviso]").allInnerTexts(), ["Sin firmar", "Vacaciones menores a la ley"]);
+    await verPestana(page, "historial");
     await page.locator("[data-tarjeta='historial']").getByText("Contrato creado · renovación de CT-2024-0098").waitFor();
     await verPestana(page, "documento");
     await page.locator("[data-documento]").getByText("CONTRATO INDIVIDUAL DE TRABAJO POR TIEMPO INDETERMINADO").waitFor();
     await verPestana(page, "firmas");
     assert.deepEqual(await page.locator("[data-firma]").evaluateAll((els) => els.map((e) => e.dataset.firma)), ["pendiente", "pendiente"]);
-    await verPestana(page, "historial");
-    const principal = movil ? page.locator("[data-barra-movil] [data-accion]").first() : page.getByRole("toolbar", { name: "Acciones del contrato" }).locator("[data-accion]").last();
-    assert.equal((await principal.innerText()).trim(), "Firmar como empresa", "una sola acción principal: firmar como empresa");
-    if (!movil) {
-      const textos = await page.getByRole("toolbar", { name: "Acciones del contrato" }).locator("[data-accion]").allInnerTexts();
-      assert.deepEqual(textos.map((t) => t.trim()), ["Ver documento", "Editar", "Mandar a firmar", "Descargar PDF", "Cambiar sueldo (convenio)", "Terminar", "Renovar", "Firmar como empresa"]);
-      const primarios = await page.getByRole("toolbar", { name: "Acciones del contrato" }).locator("[data-accion]").evaluateAll((els) => els.filter((e) => getComputedStyle(e).backgroundColor === "rgb(37, 99, 235)").length);
-      assert.equal(primarios, 1, "una sola principal (azul lleno)");
-    }
-    await revisarLectura(page, movil, `detalle ${sufijo}`);
+    await verPestana(page, "contrato");
+    // A la vista solo Terminar (peligro) y Editar (principal, azul lleno); lo demás en «⋯».
+    assert.deepEqual((await barraFicha(page).locator("[data-accion]").allInnerTexts()).map((t) => t.trim()), ["Terminar", "Editar"]);
+    const primarios = await barraFicha(page).locator("[data-accion]").evaluateAll((els) => els.filter((e) => getComputedStyle(e).backgroundColor === "rgb(37, 99, 235)").map((e) => e.textContent.trim()));
+    assert.deepEqual(primarios, ["Editar"], "una sola principal (azul lleno): Editar");
+    assert.deepEqual(await menuFicha(page), ["Ver documento", "Descargar PDF", "Firmar como empresa", "Mandar a firmar", "Cambiar sueldo (convenio)", "Renovar"]);
+    await revisarFicha(page, movil, `detalle ${sufijo}`);
     await captura(page, `detalle-vigente-${sufijo}`, true);
     if (!movil) await captura(page, `detalle-${sufijo}-pantalla`);
     // 2a. Detalle de un contrato VENCIDO con todo lo que pide atención: estado «Vencido», franja roja con sus pastillas,
-    //     «Menor al mínimo», «La ley pide 12» y la principal pasa a «Renovar contrato».
+    //     «Menor al mínimo», «La ley pide 12» y el aviso de vencimiento ofrece «Renovar contrato».
     await page.goto(base + "/panel/contratos/143", { waitUntil: "domcontentloaded" });
     await page.locator("[data-tarjeta='sueldo']").waitFor({ timeout: 30000 });
     assert.equal(await page.locator("[data-estado-contrato]").innerText(), "Vencido");
     assert.equal(await page.locator("[data-avisos-contrato]").getAttribute("data-avisos-contrato"), "error");
-    assert.deepEqual(await page.locator("[data-avisos-contrato] li").allInnerTexts(), ["Prueba vencida el 30/04/2026", "Sueldo menor al mínimo", "Sin firmar", "Vacaciones menores a la ley"]);
+    assert.deepEqual(await page.locator("[data-avisos-contrato] [data-pastilla-aviso]").allInnerTexts(), ["Prueba vencida el 30/04/2026", "Sueldo menor al mínimo", "Sin firmar", "Vacaciones menores a la ley"]);
     await page.locator("[data-tarjeta='sueldo'] [data-pastilla-dato]").getByText(/Menor al mínimo/).waitFor();
     await page.locator("[data-tarjeta='prestaciones'] [data-vacaciones]").getByText("La ley pide 12").waitFor();
-    const principalV = movil ? page.locator("[data-barra-movil] [data-accion]").first() : page.getByRole("toolbar", { name: "Acciones del contrato" }).locator("[data-accion]").last();
-    assert.equal((await principalV.innerText()).trim(), "Renovar contrato", "vencido: la principal es renovar");
-    await revisarLectura(page, movil, `detalle vencido ${sufijo}`);
+    await page.locator("[data-avisos-contrato]").getByRole("button", { name: "Renovar contrato" }).waitFor();
+    assert.ok((await menuFicha(page)).includes("Renovar"), "vencido: «Renovar» también en «⋯»");
+    await revisarFicha(page, movil, `detalle vencido ${sufijo}`);
     await captura(page, `detalle-vencido-${sufijo}`, true);
     await page.goto(base + "/panel/contratos/142", { waitUntil: "domcontentloaded" });
     await page.locator("[data-tarjeta='sueldo']").waitFor({ timeout: 30000 });
@@ -359,12 +410,7 @@ try {
     const abrirEditar = async () => {
       await page.goto(base + "/panel/contratos/142", { waitUntil: "domcontentloaded" });
       await page.locator("[data-tarjeta='sueldo']").waitFor({ timeout: 30000 });
-      if (movil) {
-        await page.locator("[data-barra-movil]").getByRole("button", { name: "Más acciones" }).click();
-        await page.getByRole("dialog").locator("[data-accion='editar']").click();
-      } else {
-        await page.getByRole("toolbar", { name: "Acciones del contrato" }).locator("[data-accion='editar']").click();
-      }
+      await barraFicha(page).locator("[data-accion='editar']").click();
       await page.waitForURL(/\/panel\/contratos\/142\/editar$/, { timeout: 30000 });
       await page.locator("[data-vista='formulario-contrato']").waitFor({ timeout: 30000 });
       await page.locator("#ct-puesto").waitFor({ timeout: 30000 });
@@ -460,13 +506,11 @@ try {
     await accion("Cambiar sueldo (convenio)");
     await page.getByRole("dialog").getByRole("button", { name: "Cerrar" }).click();
     await page.getByRole("dialog").waitFor({ state: "detached", timeout: 5000 });
-    if (movil) {
-      // «Más acciones» es un menú, no una ventana: se cierra al tocar afuera.
-      await page.locator("[data-barra-movil]").getByRole("button", { name: "Más acciones" }).click();
-      await page.getByRole("dialog").waitFor();
-      await page.touchscreen.tap(6, 6);
-      await page.getByRole("dialog").waitFor({ state: "detached", timeout: 5000 });
-    }
+    // «Más acciones» es un menú, no una ventana: se cierra al tocar (o hacer clic) afuera.
+    await encabezado(page).getByRole("button", { name: "Más acciones" }).click();
+    await page.getByRole("menu").waitFor();
+    if (movil) await page.touchscreen.tap(6, 6); else await page.mouse.click(6, 6);
+    await page.getByRole("menu").waitFor({ state: "detached", timeout: 5000 });
     E.contrato.puesto = "Cajera";
 
     // 2d. Alta en página (una sola hoja): Guardar con faltantes marca todo y baja a la primera sección con errores;
@@ -585,13 +629,14 @@ try {
       await page.locator("[data-firma='firmado']").waitFor({ timeout: 15000 });
       await verPestana(page, "historial");
       await page.locator("[data-tarjeta='historial']").getByText("Firmó la empresa: Laura Ríos").waitFor();
-      assert.equal((await principal.innerText()).trim(), "Mandar a firmar", "después de firmar la empresa, la principal es mandar a firmar");
+      const menuFirmado = await menuFicha(page);
+      assert.ok(menuFirmado.includes("Mandar a firmar") && !menuFirmado.includes("Firmar como empresa"), `después de firmar la empresa queda «Mandar a firmar»: ${menuFirmado}`);
       await accion("Mandar a firmar");
       await page.getByRole("dialog").getByRole("button", { name: "Generar enlace de firma" }).click();
       await page.locator("[data-enlace-firma]").waitFor({ timeout: 60000 });
       assert.match(await page.locator("[data-enlace-firma]").innerText(), /\/firmar\/tok-demo-123$/);
       assert.deepEqual([E.pedidos.preparar, E.pedidos.solicitud], [1, 1], "congela el texto y crea la solicitud de firma");
-      await revisarLectura(page, movil, `enlace de firma ${sufijo}`);
+      await revisarFicha(page, movil, `enlace de firma ${sufijo}`);
       await captura(page, `mandar-a-firmar-${sufijo}`);
       await page.getByRole("dialog").getByRole("button", { name: "Listo" }).click();
       await verPestana(page, "firmas");
@@ -604,17 +649,18 @@ try {
       await dlg.getByLabel(/Sueldo nuevo/).fill("5500");
       await dlg.getByLabel("Motivo (opcional)").fill("Revisión anual");
       await dlg.locator("[data-sueldo-actual]").getByText("$5,500.00 a la quincena").waitFor();
-      await revisarLectura(page, movil, `convenio ${sufijo}`);
+      await revisarFicha(page, movil, `convenio ${sufijo}`);
       await captura(page, `convenio-${sufijo}`);
       await dlg.getByRole("button", { name: "Guardar convenio" }).click();
-      await page.locator("[data-tarjeta='sueldo'] [data-valor-destacado]").getByText("$11,000").waitFor({ timeout: 15000 });
+      await verPestana(page, "contrato");
+      await page.locator("[data-tarjeta='sueldo'] [data-sueldo-destacado]").getByText("$11,000").waitFor({ timeout: 15000 });
       assert.deepEqual([E.pedidos.convenio[0].salario_nuevo, E.pedidos.convenio[0].fecha_efectiva, E.pedidos.convenio[0].motivo], [5500, hoy, "Revisión anual"]);
       await verPestana(page, "historial");
       await page.locator("[data-tarjeta='historial']").getByText("Convenio: sueldo $5,250.00 → $5,500.00").waitFor();
       await verPestana(page, "convenios");
-      await page.locator("[data-tarjeta='convenios']").getByText("$5,250.00 → $5,500.00").waitFor();
+      await page.locator("[data-tarjeta='convenios'] tr").filter({ hasText: "$5,250.00" }).filter({ hasText: "$5,500.00" }).waitFor();
       await verPestana(page, "historial");
-      await revisarLectura(page, movil, `detalle después ${sufijo}`);
+      await revisarFicha(page, movil, `detalle después ${sufijo}`);
       await captura(page, `detalle-firmas-convenio-${sufijo}`, true);
     }
 

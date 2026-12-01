@@ -13,21 +13,15 @@ import {
 } from "@/components/ui/table";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Pencil, FileSpreadsheet, MoreHorizontal, Eye, KeyRound, Trash2, ShieldCheck } from "lucide-react";
+import { FileSpreadsheet } from "lucide-react";
+import { AccionesFila } from "@/components/tabla/estandar/Acciones";
 import EstadoEmpleadoDialog from "./EstadoEmpleadoDialog";
 import CambiarContrasenaEmpleado from "./CambiarContrasenaEmpleado";
 import { EstadoBadge } from "@/lib/estados";
 import dayjs from "dayjs";
 import "dayjs/locale/es";
 import { formatDateDMY } from "@/lib/formatDate";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import HeaderMultiFilter from "@/components/tabla/HeaderMultiFilter";
 import ActiveFilterChips from "@/components/tabla/ActiveFilterChips";
 import BarraTabla from "@/components/tabla/estandar/BarraTabla";
@@ -43,6 +37,8 @@ import {
   SIN_DATOS,
   BOTON_BARRA,
   SECUNDARIO,
+  TH_ACCIONES,
+  CELDA_ACCIONES,
 } from "@/components/tabla/estandar/estilos";
 
 dayjs.locale("es");
@@ -204,6 +200,13 @@ export default function EmpleadosTable({
   const [estadoSeleccionado, setEstadoSeleccionado] = useState([]);
   // Bandera de export.
   const [exportando, setExportando] = useState(false);
+  // (01/12/2026, estándar de acciones) Ventanas de las acciones de fila, una sola vez para toda la tabla (fuera de los
+  // renglones, para que sus clics no abran la ficha). El empleado se conserva al cerrar: la baja pregunta después por
+  // el finiquito con ese mismo registro.
+  const [empContrasena, setEmpContrasena] = useState(null);
+  const [contrasenaAbierta, setContrasenaAbierta] = useState(false);
+  const [empEstado, setEmpEstado] = useState(null);
+  const [estadoAbierto, setEstadoAbierto] = useState(false);
 
   // Visibilidad de columnas: si `visibleColumns` viene (no vacío) manda;
   // si no, todas las columnas del registro se muestran (comportamiento previo).
@@ -627,9 +630,7 @@ export default function EmpleadosTable({
           <TableHeader>
             <TableRow className={FILA_ENCABEZADO}>
               {columnasOrdenadas.map(renderEncabezado)}
-              <TableHead className={`${TH} right-0 z-20 text-right`}>
-                Acciones
-              </TableHead>
+              <TableHead className={TH_ACCIONES}>Acciones</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -650,19 +651,15 @@ export default function EmpleadosTable({
                     onClick={() => abrirFormulario(emp)}
                   >
                     {columnasOrdenadas.map(key => renderCelda(key, emp, nombreCompleto))}
-                    <TableCell
-                      className="sticky right-0 z-[5] bg-white group-hover:bg-gray-50"
-                      onClick={(e) => e.stopPropagation()}
-                    >
+                    <TableCell className={CELDA_ACCIONES} onClick={(e) => e.stopPropagation()}>
                       <AccionesFila
-                        emp={emp}
-                        nombreCompleto={nombreCompleto}
-                        onVer={() => abrirFormulario(emp)}
-                        onEditar={() => (editarEmpleado ?? abrirFormulario)(emp)}
-                        page={page}
-                        limit={limit}
-                        mutate={mutate}
-                        onEmployeeChanged={onEmployeeChanged}
+                        acciones={[
+                          { accion: "editar", onClick: () => (editarEmpleado ?? abrirFormulario)(emp) },
+                          { accion: "contrasena", oculto: demoCompartida, onClick: () => { setEmpContrasena(emp); setContrasenaAbierta(true); } },
+                          emp.estado === "Activo"
+                            ? { accion: "baja", onClick: () => { setEmpEstado(emp); setEstadoAbierto(true); } }
+                            : { accion: "reactivar", onClick: () => { setEmpEstado(emp); setEstadoAbierto(true); } },
+                        ]}
                       />
                     </TableCell>
                   </TableRow>
@@ -673,87 +670,22 @@ export default function EmpleadosTable({
         </Table>
       </div>
       )}
-    </div>
-  );
-}
 
-// Acciones de cada renglón (01/12/2026, estándar de listas): un lápiz compacto (32 px) y el menú «⋯» con TODAS las
-// acciones que ya existían (ver ficha, editar, cambiar contraseña, dar de baja / reactivar). CambiarContrasenaEmpleado y
-// EstadoEmpleadoDialog traen su propio botón y su diálogo; se montan ocultos y el menú pulsa su botón, así sus diálogos
-// y llamadas siguen idénticos.
-function AccionesFila({ emp, nombreCompleto, onVer, onEditar, page, limit, mutate, onEmployeeChanged }) {
-  const ocultosRef = useRef(null);
-  // Tras cerrar el menú (setTimeout) para que el diálogo no compita con el foco del menú.
-  const pulsar = (accion) => setTimeout(() => {
-    ocultosRef.current?.querySelector(`[data-accion-oculta="${accion}"] button`)?.click();
-  }, 0);
-  const activo = emp.estado === "Activo";
-  const item = "gap-2 text-[13px]";
-
-  return (
-    <div className="flex items-center justify-end gap-1">
-      <button
-        type="button"
-        onClick={onEditar}
-        className="grid h-8 w-8 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
-        title="Editar"
-        aria-label={`Editar a ${nombreCompleto}`}
-      >
-        <Pencil className="h-4 w-4" />
-      </button>
-      <DropdownMenu modal={false}>
-        <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            className="grid h-8 w-8 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 data-[state=open]:bg-slate-100"
-            aria-label={`Más acciones de ${nombreCompleto}`}
-            title="Más acciones"
-          >
-            <MoreHorizontal className="h-4 w-4" />
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="min-w-48">
-          <DropdownMenuItem className={item} onSelect={onVer}>
-            <Eye className="h-4 w-4" /> Ver ficha
-          </DropdownMenuItem>
-          <DropdownMenuItem className={item} onSelect={onEditar}>
-            <Pencil className="h-4 w-4" /> Editar
-          </DropdownMenuItem>
-          {!demoCompartida && (
-            <DropdownMenuItem className={item} onSelect={() => pulsar("contrasena")}>
-              <KeyRound className="h-4 w-4" /> Cambiar contraseña
-            </DropdownMenuItem>
-          )}
-          <DropdownMenuSeparator />
-          {activo ? (
-            <DropdownMenuItem className={`${item} text-red-700 focus:text-red-700`} onSelect={() => pulsar("estado")}>
-              <Trash2 className="h-4 w-4 text-red-600" /> Dar de baja
-            </DropdownMenuItem>
-          ) : (
-            <DropdownMenuItem className={`${item} text-green-700 focus:text-green-700`} onSelect={() => pulsar("estado")}>
-              <ShieldCheck className="h-4 w-4 text-green-600" /> Reactivar
-            </DropdownMenuItem>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
-
-      {/* Botones originales ocultos: abren sus propios diálogos (en portal, se ven aunque esto esté oculto). */}
-      <span ref={ocultosRef} className="hidden" aria-hidden="true">
-        {!demoCompartida && (
-          <span data-accion-oculta="contrasena">
-            <CambiarContrasenaEmpleado empleado={emp} />
-          </span>
-        )}
-        <span data-accion-oculta="estado">
-          <EstadoEmpleadoDialog
-            item={emp}
-            limit={limit}
-            page={page}
-            mutate={mutate}
-            onEmployeeChanged={onEmployeeChanged}
-          />
-        </span>
-      </span>
+      {empContrasena && !demoCompartida ? (
+        <CambiarContrasenaEmpleado key={`c-${empContrasena.id_empleado}`} empleado={empContrasena} open={contrasenaAbierta} onOpenChange={setContrasenaAbierta} />
+      ) : null}
+      {empEstado ? (
+        <EstadoEmpleadoDialog
+          key={`e-${empEstado.id_empleado}`}
+          item={empEstado}
+          limit={limit}
+          page={page}
+          mutate={mutate}
+          onEmployeeChanged={onEmployeeChanged}
+          open={estadoAbierto}
+          onOpenChange={setEstadoAbierto}
+        />
+      ) : null}
     </div>
   );
 }

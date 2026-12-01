@@ -6,7 +6,7 @@
 //  - orden fijo (ORDEN) y máximo `max` visibles; el resto va al menú «⋯». «Eliminar» siempre al final.
 import Link from "next/link";
 import {
-  Check, Download, Ellipsis, Eye, History, KeyRound, Pencil, Share2, Trash2, UserCheck, UserX, X,
+  Check, Download, Ellipsis, Eye, History, KeyRound, Pencil, Printer, Share2, Trash2, UserCheck, UserX, X,
 } from "lucide-react";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
@@ -24,6 +24,7 @@ export const ACCIONES = {
   reactivar: { Icono: UserCheck, texto: "Reactivar", tono: "verde" },
   baja: { Icono: UserX, texto: "Dar de baja", tono: "rojo" },
   eliminar: { Icono: Trash2, texto: "Eliminar", tono: "rojo" },
+  imprimir: { Icono: Printer, texto: "Imprimir", tono: "azul" },
   mas: { Icono: Ellipsis, texto: "Más acciones", tono: "azul" },
 };
 const ORDEN = ["aprobar", "rechazar", "ver", "editar", "descargar", "historial", "compartir", "contrasena", "reactivar", "baja", "eliminar"];
@@ -111,6 +112,8 @@ export const VARIANTE_TEXTO = {
 };
 export function BotonTexto({ accion, etiqueta, Icono, variante, onClick, href, disabled, className = "", children, ...resto }) {
   const d = datos({ accion, etiqueta, Icono });
+  // Sin ícono si se pasa Icono={false} o la acción no está en el catálogo y no trae ícono propio.
+  if (Icono === false || (!Icono && !ACCIONES[accion])) d.Icono = null;
   const v = variante || (d.tono === "rojo" ? "peligro" : "secundario");
   const clases = `${BOTON_TEXTO} ${VARIANTE_TEXTO[v]} ${className}`;
   const cuerpo = <>{d.Icono ? <d.Icono strokeWidth={1.9} /> : null}{children || d.texto}</>;

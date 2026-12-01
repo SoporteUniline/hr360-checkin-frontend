@@ -5,12 +5,13 @@
 // Backend: /checador/expediente/empresa/:id/cumplimiento (hr360-checkin-backend/docs/expediente-ley.md).
 // (01/12/2026) Rediseño al estándar de listas (docs/estandar-listas.md, referencia visual: Asistencias): encabezado con
 // las descargas, franja de indicadores, una fila de filtros sin etiquetas y tabla de una línea por persona con la
-// paginación arriba (en el navegador, sobre la lista cargada). El expediente de cada persona (Piezas.jsx) no cambia.
+// paginación arriba (en el navegador, sobre la lista cargada). (01/12/2026, estándar de acciones) La última columna,
+// fija a la derecha, lleva AccionesFila: «Ver expediente» y «Descargar ZIP» (el mismo ZIP del expediente de la persona).
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import useSWR from "swr";
 import { useSnackbar } from "notistack";
-import { ChevronRight, FileSpreadsheet, FileText, RotateCcw, Search } from "lucide-react";
+import { FileSpreadsheet, FileText, RotateCcw, Search } from "lucide-react";
 import { expedienteApi } from "@/lib/expedienteApi";
 import { consultaTablero, fechaMx, leerErrorBlob, mensajeError, nombreDescarga, tonoPorcentaje } from "@/lib/expediente/presentacion.mjs";
 import { useEmpresaNomina } from "@/components/nomina/comun";
@@ -20,9 +21,10 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import ResumenFranja from "@/components/tabla/estandar/ResumenFranja";
 import BarraTabla from "@/components/tabla/estandar/BarraTabla";
+import { AccionesFila } from "@/components/tabla/estandar/Acciones";
 import {
-  BOTON_LIMPIAR, BUSCADOR, BUSCADOR_CAMPO, BUSCADOR_ICONO, CELDA_NOMBRE, DESPLAZA_TABLA, FILA, FILA_ENCABEZADO, FILA_FILTROS,
-  SECUNDARIO, SELECT_FILTRO, SIN_DATOS, TARJETA_TABLA, TH, TH_NOMBRE, VACIO, etiqueta,
+  BOTON_LIMPIAR, BUSCADOR, BUSCADOR_CAMPO, BUSCADOR_ICONO, CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA, FILA_ENCABEZADO, FILA_FILTROS,
+  SECUNDARIO, SELECT_FILTRO, SIN_DATOS, TARJETA_TABLA, TH, TH_ACCIONES, TH_NOMBRE, VACIO, etiqueta,
 } from "@/components/tabla/estandar/estilos";
 
 const FILTROS_INICIALES = { estado: "activos", departamento: "", sucursal: "", q: "", incompletos: false };
@@ -47,7 +49,7 @@ function queFalta(p) {
   return partes;
 }
 
-function FilaPersona({ p, idEmpresa }) {
+function FilaPersona({ p, idEmpresa, onZip, zipOcupado, zipDeshabilitado }) {
   const tono = tonoPorcentaje(p.porcentaje);
   const href = `/panel/expediente/${p.id_empleado}?empresa=${idEmpresa}`;
   const falta = queFalta(p);
@@ -74,11 +76,11 @@ function FilaPersona({ p, idEmpresa }) {
       <td className="max-w-[280px] truncate" title={falta.join("\n") || undefined} data-que-falta>
         {falta.length ? falta.join(" · ") : <span className={VACIO}>—</span>}
       </td>
-      <td className="w-10 text-right">
-        <Link href={href} aria-label={`Ver expediente de ${p.nombre}`} title="Ver expediente"
-          className="inline-grid size-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-900">
-          <ChevronRight className="h-4 w-4" />
-        </Link>
+      <td className={CELDA_ACCIONES}>
+        <AccionesFila acciones={[
+          { accion: "ver", href, etiqueta: `Ver expediente de ${p.nombre}` },
+          { accion: "descargar", etiqueta: zipOcupado ? "Preparando el ZIP…" : `Descargar ZIP de ${p.nombre}`, disabled: zipDeshabilitado, onClick: () => onZip(p) },
+        ]} />
       </td>
     </tr>
   );
@@ -112,6 +114,28 @@ export default function TableroCumplimiento() {
     } catch (err) {
       await leerErrorBlob(err);
       enqueueSnackbar(mensajeError(err, "No se pudo descargar."), { variant: "error" });
+    } finally {
+      setDescargando(null);
+    }
+  };
+
+  // El mismo ZIP del expediente de la persona (exportar modo «expediente»); queda en la bitácora del backend.
+  const descargarZip = async (p) => {
+    setDescargando(`zip-${p.id_empleado}`);
+    try {
+      const r = await expedienteApi.exportar(p.id_empleado, idEmpresa, "expediente");
+      const enlace = URL.createObjectURL(r.data);
+      const a = document.createElement("a");
+      a.href = enlace;
+      a.download = nombreDescarga(r.headers?.["content-disposition"], "Expediente.zip");
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(enlace), 60000);
+      enqueueSnackbar(`Expediente de ${p.nombre} descargado.`, { variant: "success" });
+    } catch (err) {
+      await leerErrorBlob(err);
+      enqueueSnackbar(mensajeError(err, "No se pudo exportar el expediente."), { variant: "error" });
     } finally {
       setDescargando(null);
     }
@@ -218,13 +242,14 @@ export default function TableroCumplimiento() {
                 <th className={TH}>Faltan</th>
                 <th className={TH}>Vencidos</th>
                 <th className={TH}>Qué falta</th>
-                <th className={TH}><span className="sr-only">Abrir</span></th>
+                <th className={TH_ACCIONES}>Acciones</th>
               </tr>
             </thead>
             <tbody>
               {!data && !error ? <tr><td colSpan={10} className={SIN_DATOS} role="status">Cargando…</td></tr> : null}
               {data && personas.length === 0 ? <tr><td colSpan={10} className={SIN_DATOS}>Nadie con estos filtros.</td></tr> : null}
-              {visibles.map((p) => <FilaPersona key={p.id_empleado} p={p} idEmpresa={idEmpresa} />)}
+              {visibles.map((p) => <FilaPersona key={p.id_empleado} p={p} idEmpresa={idEmpresa} onZip={descargarZip}
+                zipOcupado={descargando === `zip-${p.id_empleado}`} zipDeshabilitado={sinMigracion || Boolean(descargando)} />)}
             </tbody>
           </table>
         </div>

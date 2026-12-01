@@ -13,15 +13,15 @@ export const VALOR_CAMPO = "mt-0.5 text-[13px] text-slate-800";
 export const VACIO_CAMPO = "mt-0.5 text-[13px] italic text-slate-400";
 
 // Encabezado: migas + avatar + nombre + estado + subtítulo; a la derecha `acciones` (BotonTexto…) y `menu` («⋯»).
-export function EncabezadoFicha({ volver, titulo, subtitulo, iniciales, foto, estado, acciones = null, menu = [], children = null }) {
+export function EncabezadoFicha({ volver, migas, titulo, subtitulo, iniciales, foto, estado, acciones = null, menu = [], children = null, ...resto }) {
   return (
-    <header className="space-y-4">
+    <header className="space-y-4" {...resto}>
       {volver ? (
         <nav className="flex flex-wrap items-center gap-1.5 text-[13px] text-slate-500" aria-label="Ruta">
           <Link href={volver.href} className="inline-flex items-center gap-1.5 font-semibold text-[#2563eb] hover:underline">
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />{volver.texto}
           </Link>
-          {titulo ? <span className="truncate">/ {titulo}</span> : null}
+          {(migas ?? titulo) ? <span className="truncate">/ {migas ?? titulo}</span> : null}
         </nav>
       ) : null}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
@@ -31,7 +31,7 @@ export function EncabezadoFicha({ volver, titulo, subtitulo, iniciales, foto, es
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <h1 className="font-titulo text-[22px] font-extrabold leading-tight tracking-tight text-[#0b1437] sm:text-[28px]">{titulo}</h1>
-              {estado ? <span className={clasesEtiqueta(estado.tono)}>{estado.texto}</span> : null}
+              {estado ? <span className={clasesEtiqueta(estado.tono)} data-estado={estado.dato ?? estado.texto}>{estado.texto}</span> : null}
             </div>
             {subtitulo ? <p className="mt-1 text-[13px] text-slate-500">{subtitulo}</p> : null}
           </div>
@@ -55,10 +55,10 @@ export function EncabezadoFicha({ volver, titulo, subtitulo, iniciales, foto, es
 }
 
 // Franja de datos clave: [{ etiqueta, valor, href?, onClick?, destacado? }]. Una línea en escritorio, 2 columnas en celular.
-export function FranjaDatos({ datos = [] }) {
+export function FranjaDatos({ datos = [], ...resto }) {
   const items = datos.filter(Boolean);
   return (
-    <dl className="grid grid-cols-2 overflow-hidden rounded-2xl border border-slate-200 bg-white lg:flex lg:divide-x lg:divide-slate-100">
+    <dl className="grid grid-cols-2 overflow-hidden rounded-2xl border border-slate-200 bg-white lg:flex lg:divide-x lg:divide-slate-100" {...resto}>
       {items.map((d, i) => {
         const cuerpo = (
           <>
@@ -68,9 +68,10 @@ export function FranjaDatos({ datos = [] }) {
         );
         const borde = `border-slate-100 ${i % 2 === 0 ? "border-r" : ""} ${i < items.length - 2 ? "border-b" : ""} lg:border-0`;
         const clases = `min-w-0 flex-auto px-4 py-3 ${borde}`;
-        if (d.href) return <Link key={i} href={d.href} className={`${clases} hover:bg-slate-50`}>{cuerpo}</Link>;
-        if (d.onClick) return <button key={i} type="button" onClick={d.onClick} className={`${clases} text-left hover:bg-slate-50`}>{cuerpo}</button>;
-        return <div key={i} className={clases}>{cuerpo}</div>;
+        const extra = d.dato ? { "data-dato": d.dato } : {};
+        if (d.href) return <Link key={i} href={d.href} className={`${clases} hover:bg-slate-50`} {...extra}>{cuerpo}</Link>;
+        if (d.onClick) return <button key={i} type="button" onClick={d.onClick} className={`${clases} text-left hover:bg-slate-50`} {...extra}>{cuerpo}</button>;
+        return <div key={i} className={clases} {...extra}>{cuerpo}</div>;
       })}
     </dl>
   );
@@ -100,7 +101,7 @@ export function PestanasFicha({ pestanas = [], valor, onElegir, etiqueta = "Secc
       {pestanas.map((p) => {
         const activa = p.id === valor;
         return (
-          <button key={p.id} type="button" role="tab" aria-selected={activa} onClick={() => onElegir?.(p.id)}
+          <button key={p.id} type="button" role="tab" aria-selected={activa} data-pestana={p.id} onClick={() => onElegir?.(p.id)}
             className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 pb-2.5 pt-1 text-[14px] transition-colors ${activa ? "border-[#2563eb] font-semibold text-[#2563eb]" : "border-transparent text-slate-500 hover:text-slate-900"}`}>
             {p.texto}
             {p.aviso ? <span className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full bg-amber-500 align-middle" aria-label="con pendientes" /> : null}
@@ -113,12 +114,12 @@ export function PestanasFicha({ pestanas = [], valor, onElegir, etiqueta = "Secc
 }
 
 // Sección plana: título 15 px + «✎ Editar» junto al título + acciones a la derecha. Separador arriba si no es la primera.
-export function SeccionFicha({ titulo, onEditar, hrefEditar, textoEditar = "Editar", acciones = null, children, primera = false, className = "" }) {
+export function SeccionFicha({ titulo, subtitulo = null, onEditar, hrefEditar, textoEditar = "Editar", acciones = null, children, primera = false, className = "", ...resto }) {
   const editar = hrefEditar
     ? <Link href={hrefEditar} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-[13px] font-semibold text-[#2563eb] hover:bg-blue-50"><Pencil className="h-3.5 w-3.5" />{textoEditar}</Link>
     : onEditar ? <button type="button" onClick={onEditar} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-[13px] font-semibold text-[#2563eb] hover:bg-blue-50"><Pencil className="h-3.5 w-3.5" />{textoEditar}</button> : null;
   return (
-    <section className={`${primera ? "" : "border-t border-slate-100 pt-5"} ${className}`}>
+    <section className={`${primera ? "" : "border-t border-slate-100 pt-5"} ${className}`} {...resto}>
       {(titulo || editar || acciones) ? (
         <div className="flex flex-wrap items-center gap-2">
           {titulo ? <h2 className="text-[15px] font-bold text-slate-900">{titulo}</h2> : null}
@@ -126,6 +127,7 @@ export function SeccionFicha({ titulo, onEditar, hrefEditar, textoEditar = "Edit
           {acciones ? <div className="ml-auto flex items-center gap-2">{acciones}</div> : null}
         </div>
       ) : null}
+      {subtitulo ? <p className="mt-1 text-[13px] text-slate-500">{subtitulo}</p> : null}
       <div className="mt-3">{children}</div>
     </section>
   );
@@ -136,12 +138,12 @@ export function Campos({ columnas = 3, children }) {
   const c = columnas === 4 ? "lg:grid-cols-4" : columnas === 2 ? "lg:grid-cols-2" : "lg:grid-cols-3";
   return <dl className={`grid grid-cols-2 gap-x-8 gap-y-4 ${c}`}>{children}</dl>;
 }
-export function Campo({ etiqueta, valor, vacio = "Sin capturar", tono = null, ancho = false, children }) {
+export function Campo({ etiqueta, valor, vacio = "Sin capturar", tono = null, ancho = false, children, ...resto }) {
   const contenido = children ?? valor;
   const hay = contenido !== null && contenido !== undefined && contenido !== "";
   const color = tono === "aviso" ? "font-semibold text-amber-700" : tono === "error" ? "font-semibold text-red-600" : "";
   return (
-    <div className={`min-w-0 ${ancho ? "col-span-2 lg:col-span-1" : ""}`}>
+    <div className={`min-w-0 ${ancho ? "col-span-2 lg:col-span-1" : ""}`} {...resto}>
       <dt className={ETIQUETA_CAMPO}>{etiqueta}</dt>
       <dd className={hay ? `${VALOR_CAMPO} break-words ${color}` : VACIO_CAMPO}>{hay ? contenido : vacio}</dd>
     </div>

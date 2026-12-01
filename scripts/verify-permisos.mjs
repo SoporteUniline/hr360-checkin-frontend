@@ -2,10 +2,12 @@
 // estilo»). Backend SIMULADO con datos de demostración (nada sale a internet), a 1920, 1366 y 390 px (ANCHOS=…). Revisa:
 //   · lista: título Outfit sin caja, «+ Nuevo permiso» azul, tarjetas #F5F6FB que FILTRAN (la activa con borde azul),
 //     una barra de filtros de 40 px (48 en celular), buscador por persona/área/empresa, tabla con encabezado suave,
-//     tipo con ícono, estado en etiqueta redonda (ámbar, verde, rojo), Aprobar y Rechazar SOLO en pendientes y «⋯»;
+//     tipo con ícono, estado en etiqueta redonda (ámbar, verde, rojo), acciones a la vista (estándar 01/12/2026):
+//     Aprobar y Rechazar SOLO en pendientes, luego Editar y Eliminar (botones de ícono con aria-label);
 //   · aprobar y rechazar desde la lista (PATCH de siempre) y que el renglón cambie de estado;
-//   · picar el renglón abre el detalle /panel/permisos/[id] (tarjetas Persona · Razón y goce · Cuándo · Observaciones);
-//   · aprobar desde el detalle;
+//   · picar el renglón abre la ficha /panel/permisos/[id] (estándar de fichas: EncabezadoFicha, FranjaDatos y secciones
+//     Persona · Motivo y goce · Fechas · Observaciones y seguimiento);
+//   · aprobar y rechazar desde la ficha (Editar es la principal azul);
 //   · nuevo: UN solo empleado con lista desplegable con buscador (sin casillas), ?empleado= preseleccionado, errores en
 //     rojo con el foco al primero, por horas, y «Guardar y ver permiso» manda UN arreglo de una persona y lleva al detalle;
 //   · las reglas de diseño (scripts/lib/reglasDiseno.mjs) en lista, formulario y detalle, sin desborde.
@@ -174,8 +176,12 @@ try {
       ["rgb(254, 243, 199)", "rgb(220, 252, 231)", "rgb(254, 226, 226)"], "Pendiente ámbar, Aprobado verde, Rechazado rojo");
     assert.ok(parseFloat((await etiqueta(501)).radio) >= 999, "etiqueta redonda");
     const fila = (id) => page.locator(`${tabla ? "tr[data-permiso" : "[data-permiso-movil"}="${id}"]`);
-    assert.equal(await fila(503).locator("[data-accion-fila=aprobar]").count(), 0, "un aprobado no se aprueba otra vez");
-    assert.equal(await fila(501).locator("[data-accion-fila=aprobar]").count(), 1, "pendiente: Aprobar");
+    const boton = (id, nombre) => fila(id).getByRole("button", { name: nombre, exact: true });
+    const nombresAcciones = (id) => fila(id).locator("[data-no-row-click] button").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
+    assert.equal(await boton(503, "Aprobar").count(), 0, "un aprobado no se aprueba otra vez");
+    assert.equal(await boton(501, "Aprobar").count(), 1, "pendiente: Aprobar");
+    assert.deepEqual(await nombresAcciones(501), ["Aprobar", "Rechazar", "Editar", "Eliminar"], "pendiente: Aprobar · Rechazar · Editar · Eliminar a la vista");
+    assert.deepEqual(await nombresAcciones(503), ["Editar", "Eliminar"], "aprobado: Editar · Eliminar a la vista");
     await captura(page, `lista-${sufijo}`);
     await revisarDiseno(page, movil, `lista ${sufijo}`, "[data-vista='lista-permisos']");
 
@@ -205,18 +211,16 @@ try {
     assert.equal((await idsVisibles(page, !tabla)).length, 4, "Limpiar regresa todo");
 
     // Aprobar y rechazar desde la lista.
-    await fila(501).locator("[data-accion-fila=aprobar]").click();
+    await boton(501, "Aprobar").click();
     await esperar(() => pet.estado.length === 1, "PATCH aprobar");
     assert.deepEqual(pet.estado[0], { id: 501, estado: "Aprobado", actualizado_por: 1 }, "aprobar: el mismo PATCH de siempre");
     await page.waitForFunction((sel) => document.querySelector(sel)?.getAttribute("data-estado") === "exito", `${tabla ? "tr[data-permiso" : "[data-permiso-movil"}="501"] [data-estado]`, { timeout: 10000 });
-    await fila(502).locator("[data-accion-fila=rechazar]").click();
+    await boton(502, "Rechazar").click();
     await esperar(() => pet.estado.length === 2, "PATCH rechazar");
     assert.deepEqual(pet.estado[1], { id: 502, estado: "Rechazado", actualizado_por: 1 });
     await page.waitForFunction((sel) => document.querySelector(sel)?.getAttribute("data-estado") === "error", `${tabla ? "tr[data-permiso" : "[data-permiso-movil"}="502"] [data-estado]`, { timeout: 10000 });
-    // «⋯» con Ver, Editar y Eliminar.
-    await fila(503).locator("[data-accion-fila=mas]").click();
-    assert.deepEqual((await page.getByRole("menuitem").allInnerTexts()).map((t) => t.trim()), ["Ver", "Editar", "Eliminar"], "menú ⋯");
-    await page.keyboard.press("Escape");
+    // Sin «⋯» en la fila: todas las acciones caben a la vista (máximo 4).
+    assert.equal(await fila(503).getByRole("button", { name: "Más acciones" }).count(), 0, "sin menú ⋯ en la fila");
 
     // ——— 2. Picar el renglón abre el detalle ———
     PERMISOS.find((p) => p.id === 502).estado = "Pendiente"; // otra vez pendiente para aprobarlo en el detalle
@@ -226,32 +230,32 @@ try {
     await page.waitForURL(/\/panel\/permisos\/502$/, { timeout: 30000 });
     const detalle = page.locator("[data-vista='detalle-permiso']");
     await detalle.waitFor({ timeout: 30000 });
-    assert.equal((await page.locator("[data-encabezado-pagina] h1").innerText()).trim(), "Persona Dos Demo");
-    assert.equal(await page.locator("[data-estado-permiso]").innerText(), "Pendiente");
-    for (const t of ["persona", "razon", "cuando", "seguimiento"]) assert.equal(await page.locator(`[data-tarjeta="${t}"]`).count(), 1, `tarjeta ${t}`);
-    assert.equal((await estilo(page.locator("[data-tarjeta='persona']"))).fondo, SUAVE, "tarjetas #F5F6FB");
-    assert.match(await page.locator("[data-dias-destacado]").innerText(), /1\s*día hábil/, "el día en grande");
+    assert.equal((await detalle.locator("h1").innerText()).trim(), "Persona Dos Demo");
+    assert.equal(await detalle.getAttribute("data-estado-permiso"), "Pendiente");
+    for (const t of ["Persona", "Motivo y goce", "Fechas", "Observaciones y seguimiento"]) {
+      assert.equal(await detalle.getByRole("heading", { level: 2, name: t, exact: true }).count(), 1, `sección ${t}`);
+    }
+    assert.equal((await detalle.locator("[data-dias-destacado]").innerText()).trim(), "1", "días hábiles en la franja");
     assert.match(await page.locator("[data-goce-detalle]").innerText(), /Con goce/, "goce del permiso");
     await captura(page, `detalle-${sufijo}`);
     await revisarDiseno(page, movil, `detalle ${sufijo}`, "[data-vista='detalle-permiso']");
-    // Aprobar desde el detalle (escritorio: barra de arriba; celular: barra fija abajo).
-    const aprobarDetalle = movil ? page.locator("[data-barra-movil] [data-accion=aprobar]") : page.locator("[role=toolbar] [data-accion=aprobar]");
-    assert.equal((await estilo(aprobarDetalle)).fondo, AZUL, "Aprobar es la principal (azul)");
+    // Aprobar desde la ficha (encabezado, igual en escritorio y celular). Editar es la principal (azul).
+    assert.equal((await estilo(detalle.getByRole("link", { name: "Editar", exact: true }))).fondo, AZUL, "Editar es la principal (azul)");
+    const aprobarDetalle = detalle.getByRole("button", { name: "Aprobar", exact: true });
     await aprobarDetalle.click();
     await esperar(() => pet.estado.length === 3, "PATCH aprobar en detalle");
     assert.deepEqual(pet.estado[2], { id: 502, estado: "Aprobado", actualizado_por: 1 });
-    await page.waitForFunction(() => document.querySelector("[data-estado-permiso]")?.textContent === "Aprobado", null, { timeout: 10000 });
-    assert.equal(await page.locator("[data-accion=aprobar]").count(), 0, "aprobado: ya no se ofrece Aprobar");
+    await page.waitForFunction(() => document.querySelector("[data-estado-permiso]")?.getAttribute("data-estado-permiso") === "Aprobado", null, { timeout: 10000 });
+    assert.equal(await detalle.getByRole("button", { name: "Aprobar", exact: true }).count(), 0, "aprobado: ya no se ofrece Aprobar");
     assert.match(await page.locator("[data-ultimo-cambio]").innerText(), /Usuario Demo/, "quién lo cambió");
     // Rechazar desde el detalle (otro pendiente).
     PERMISOS.find((p) => p.id === 501).estado = "Pendiente";
     await page.goto(url + "/panel/permisos/501", { waitUntil: "domcontentloaded" });
     await detalle.waitFor({ timeout: 30000 });
-    if (movil) await page.locator("[data-barra-movil] [data-accion=rechazar]").click();
-    else await page.locator("[role=toolbar] [data-accion=rechazar]").click();
+    await detalle.getByRole("button", { name: "Rechazar", exact: true }).click();
     await esperar(() => pet.estado.length === 4, "PATCH rechazar en detalle");
     assert.deepEqual(pet.estado[3], { id: 501, estado: "Rechazado", actualizado_por: 1 });
-    await page.waitForFunction(() => document.querySelector("[data-estado-permiso]")?.textContent === "Rechazado", null, { timeout: 10000 });
+    await page.waitForFunction(() => document.querySelector("[data-estado-permiso]")?.getAttribute("data-estado-permiso") === "Rechazado", null, { timeout: 10000 });
     // Un folio que no existe (u otra empresa: el servidor responde 404).
     await page.goto(url + "/panel/permisos/999", { waitUntil: "domcontentloaded" });
     await page.getByText("No encontramos este permiso").waitFor({ timeout: 30000 });
@@ -319,7 +323,7 @@ try {
       motivo: "Trámite personal", id_motivo_permiso: 2, goce: "sin" }, "un arreglo de UNA persona, como espera el backend");
     await page.waitForURL(/\/panel\/permisos\/901$/, { timeout: 15000 });
     await page.locator("[data-vista='detalle-permiso']").waitFor({ timeout: 30000 });
-    assert.equal((await page.locator("[data-encabezado-pagina] h1").innerText()).trim(), "Persona Uno Demo", "«Guardar y ver permiso» lleva al detalle");
+    assert.equal((await page.locator("[data-vista='detalle-permiso'] h1").innerText()).trim(), "Persona Uno Demo", "«Guardar y ver permiso» lleva al detalle");
 
     // ——— 4. ?empleado= preseleccionado ———
     await page.goto(url + "/panel/permisos/nuevo?empleado=16", { waitUntil: "domcontentloaded" });

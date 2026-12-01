@@ -7,6 +7,9 @@
 import { Button, buttonVariants } from "@/components/ui/button";
 import { EtiquetaEstado, claseControl } from "@/components/formulario";
 import SeccionFicha from "../formulario/SeccionFicha";
+import { SeccionFicha as SeccionFichaEstandar } from "@/components/ficha/estandar/Ficha";
+import { AccionesFila, BotonTexto } from "@/components/tabla/estandar/Acciones";
+import { DESPLAZA_TABLA, FILA, FILA_ENCABEZADO, TH, VACIO as VACIO_CELDA, etiqueta } from "@/components/tabla/estandar/estilos";
 import { useEffect, useState } from "react";
 import axios from "@/lib/axios";
 import { useSnackbar } from "notistack";
@@ -48,6 +51,9 @@ export default function TabContactosEmergencia({
   soloLectura = false,
   borradores = [],
   setBorradores,
+  // (01/12/2026, estándar de fichas) En la ficha de solo lectura: sección plana (título 15 px) y los contactos en una
+  // tabla con las clases de las listas y AccionesFila. El formulario de edición sigue igual (sin `estandar`).
+  estandar = false,
 }) {
   const { enqueueSnackbar } = useSnackbar();
   const [contactos, setContactos] = useState([]);
@@ -218,14 +224,9 @@ export default function TabContactosEmergencia({
     : `${total} contacto${total === 1 ? "" : "s"} registrado${total === 1 ? "" : "s"}`;
   const ETIQUETA = "text-etiqueta font-semibold text-texto-apagado";
 
-  return (
-    <SeccionFicha titulo="Contactos de emergencia" subtitulo={subtitulo} icono={Siren} data-contactos-emergencia
-      accion={!soloLectura ? (
-        <Button type="button" variant="outline" onClick={() => abrir()} data-accion="agregar-contacto">
-          <Plus size={17} aria-hidden="true" />
-          Agregar contacto
-        </Button>
-      ) : null}>
+  const celda = (v) => (v ? v : <span className={VACIO_CELDA}>—</span>);
+
+  const contenido = (
     <div className="space-y-5">
       {renderCampos("inicio", true)}
       <AlertDialog
@@ -343,6 +344,49 @@ export default function TabContactosEmergencia({
             Agrega a las personas que deban ser notificadas en una emergencia.
           </p>
         </div>
+      ) : estandar ? (
+        <div className={`${DESPLAZA_TABLA} rounded-xl border border-slate-200`}>
+          <table className="w-full caption-bottom">
+            <thead>
+              <tr className={FILA_ENCABEZADO}>
+                <th className={TH}>Nombre</th>
+                <th className={TH}>Parentesco</th>
+                <th className={TH}>Teléfono</th>
+                <th className={TH}>Celular</th>
+                <th className={TH}>Correo</th>
+                <th className={TH}>Dirección</th>
+                <th className={TH}>Observaciones</th>
+                {!soloLectura ? <th className={`${TH} text-right`}>Acciones</th> : null}
+              </tr>
+            </thead>
+            <tbody>
+              {lista.map((contacto, indice) => (
+                <tr key={contacto.id_contacto || indice} className={`${FILA} last:border-0`} data-contacto>
+                  <td className="font-semibold text-slate-800">
+                    <span className="inline-flex items-center gap-2">
+                      {contacto.nombre}
+                      {Boolean(contacto.es_principal) && <span className={etiqueta("info")}>Principal</span>}
+                    </span>
+                  </td>
+                  <td>{celda(contacto.parentesco)}</td>
+                  <td>{celda(contacto.telefono)}</td>
+                  <td>{celda(contacto.celular)}</td>
+                  <td>{contacto.correo ? <a href={`mailto:${contacto.correo}`} className="hover:text-[#2563eb] hover:underline">{contacto.correo}</a> : celda(null)}</td>
+                  <td className="max-w-[260px] truncate" title={contacto.direccion || undefined}>{celda(contacto.direccion)}</td>
+                  <td className="max-w-[260px] truncate" title={contacto.observaciones || undefined}>{celda(contacto.observaciones)}</td>
+                  {!soloLectura ? (
+                    <td className="!py-1.5 text-right">
+                      <AccionesFila acciones={[
+                        { accion: "editar", onClick: () => abrir(contacto, indice) },
+                        { accion: "eliminar", onClick: () => setContactoAEliminar({ contacto, indice }) },
+                      ]} />
+                    </td>
+                  ) : null}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : (
         <div className="employee-fields employee-fields-compact">
           {lista.map((contacto, indice) => (
@@ -445,6 +489,31 @@ export default function TabContactosEmergencia({
       )}
       {renderCampos("fin", true)}
     </div>
+  );
+
+  if (estandar) {
+    return (
+      <div data-contactos-emergencia>
+        <SeccionFichaEstandar primera titulo="Contactos de emergencia"
+          acciones={!soloLectura ? (
+            <BotonTexto accion="agregar" etiqueta="Agregar contacto" Icono={Plus} onClick={() => abrir()} data-accion="agregar-contacto" />
+          ) : null}>
+          <p className="-mt-1 mb-3 text-[13px] text-slate-500">{subtitulo}</p>
+          {contenido}
+        </SeccionFichaEstandar>
+      </div>
+    );
+  }
+
+  return (
+    <SeccionFicha titulo="Contactos de emergencia" subtitulo={subtitulo} icono={Siren} data-contactos-emergencia
+      accion={!soloLectura ? (
+        <Button type="button" variant="outline" onClick={() => abrir()} data-accion="agregar-contacto">
+          <Plus size={17} aria-hidden="true" />
+          Agregar contacto
+        </Button>
+      ) : null}>
+      {contenido}
     </SeccionFicha>
   );
 }
