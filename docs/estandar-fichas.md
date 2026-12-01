@@ -12,7 +12,7 @@ Maqueta aprobada: «Empleados homologado». Referencia de listas: `docs/estandar
 
 ## Fichas (`src/components/ficha/estandar/Ficha.jsx`)
 Orden: `EncabezadoFicha` → `FranjaDatos` → `AvisoFicha` (si hay pendientes) → `PestanasFicha` (si hay secciones) → `SeccionFicha` + `Campos`/`Campo`.
-- **Etiqueta y valor del mismo tamaño: 13 px.** Etiqueta slate-500, valor slate-800. Vacío: «Sin capturar» en cursiva slate-400.
+- **Etiqueta y valor del mismo tamaño: 13 px.** (01/12/2026, aprobado por el dueño: «todo el texto negro») Etiqueta en **negritas** (`font-semibold`) `text-slate-900` (#0f172a), valor `text-slate-900`. Vacío: «Sin capturar» en cursiva slate-500. Subtítulos y descripciones `text-slate-700`.
 - Título de sección 15 px negrita con «✎ Editar» junto al título.
 - Encabezado: a la vista solo la acción principal (Editar) y la destructiva (Dar de baja/Eliminar); lo demás en «⋯».
 - Sin tarjetas dentro de tarjetas, sin paneles laterales; las tablas dentro de la ficha usan las mismas clases que las listas (`TH`, `FILA`, `etiqueta()`) y `AccionesFila`.

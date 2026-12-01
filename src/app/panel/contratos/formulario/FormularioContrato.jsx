@@ -254,10 +254,10 @@ export default function FormularioContrato({ modo, id = null, duplicar = null, i
   // Horario y comida: dos horas en un solo renglón («08:00 a 16:00»), así la sección cabe en 4 columnas sin huecos.
   const dosHoras = (p, segundo, error, { primera, otra, aviso = false }) => (
     <div className="flex min-w-0 items-center gap-2.5">
-      <input {...p} type="time" aria-label={primera} className={claseControl(error, "min-w-0 flex-1", "caja", aviso)} value={valor(p.id.slice(3))} onChange={alCambiar(p.id.slice(3))} disabled={soloLectura} />
+      <input {...p} type="time" aria-label={primera} className={claseControl(error, "min-w-0 flex-1", p["data-variante"] === "linea" ? "linea" : "caja", aviso)} value={valor(p.id.slice(3))} onChange={alCambiar(p.id.slice(3))} disabled={soloLectura} />
       <span aria-hidden="true" className="shrink-0 text-texto-secundario">a</span>
-      <input id={`ct-${segundo}`} type="time" aria-label={otra} aria-invalid={error ? true : undefined} aria-describedby={p["aria-describedby"]}
-        className={claseControl(error, "min-w-0 flex-1", "caja", aviso)} value={valor(segundo)} onChange={alCambiar(segundo)} disabled={soloLectura} />
+      <input id={`ct-${segundo}`} type="time" aria-label={otra} aria-invalid={error ? true : undefined} aria-describedby={p["aria-describedby"]} data-variante={p["data-variante"]}
+        className={claseControl(error, "min-w-0 flex-1", p["data-variante"] === "linea" ? "linea" : "caja", aviso)} value={valor(segundo)} onChange={alCambiar(segundo)} disabled={soloLectura} />
     </div>
   );
   const Jornada = (

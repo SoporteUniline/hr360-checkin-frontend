@@ -219,7 +219,7 @@ function SectionLink({ href, children }) {
 
 // Página de tablero del estándar: fondo blanco de orilla a orilla (como la ficha) con secciones planas.
 const PAGE_CLASS =
-  "-m-5 flex min-h-[calc(100dvh-4rem)] min-w-0 flex-col gap-5 bg-white px-4 pb-8 pt-5 lg:px-10 lg:pt-7";
+  "-m-5 flex min-w-0 flex-col gap-5 bg-white px-4 pb-8 pt-5 lg:px-10 lg:pt-7";
 
 const DASHBOARD_VIEWS = [
   { id: "inicio", texto: "Operación de hoy" },

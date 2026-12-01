@@ -7,7 +7,8 @@ Referencia: el formulario del empleado (`/panel/empleados/nuevo` y `/panel/emple
 ## Orden de la página (de arriba a abajo)
 1. **`PaginaFormulario`.** Fondo blanco de orilla a orilla, márgenes de 16 px (celular) y 40 px (escritorio).
    - Redefine los tokens del sistema de diseño (`TOKENS_ESTANDAR`). Así lo que todavía usa `text-cuerpo`, `h-campo`, `<Button>` o los campos de shadcn con `data-formulario-grande` queda en 13 px y 36 px sin tocar cada archivo.
-   - Campos en **caja** por omisión (`campos="caja"`). La variante «en línea» ya no se usa en formularios.
+   - (01/12/2026, maqueta «versión A» aprobada por el dueño) Campos **en línea** por omisión (`campos="linea"`): sin caja, solo una línea gris abajo. `VentanaChica` también. La caja queda solo para quien la pida (`campos="caja"` o `variante="caja"`). Las piezas compartidas con Asistencias (`QuePasoMotivo`, `SelectConIconos`, `CamposQuePaso`, `CamposPermisoHoras`) tienen `variante="estandar"` para usarse en un formulario en página (Permisos); sin ella, Asistencias se ve igual.
+   - La hoja blanca mide lo que su contenido (`.hoja-panel` ya no se estira; debajo se ve el gris del fondo): la barra de guardar queda justo después del último campo y solo se pega abajo si el formulario es más alto que la pantalla.
 2. **Encabezado.** `EncabezadoFormulario` (es el `EncabezadoFicha` de la ficha con los márgenes de la página).
    - Al editar: `volver={{ href: "/panel/empleados", texto: "Empleados" }}`, `migas` con el nombre (enlace a su ficha), `titulo="Editar empleado"`, `estado={{ tono, texto }}`, `subtitulo` (puesto · área · número).
    - Al crear: `migas="Nuevo"` y `titulo="Empleado nuevo"`, con una línea de ayuda en `subtitulo`.
@@ -18,7 +19,7 @@ Referencia: el formulario del empleado (`/panel/empleados/nuevo` y `/panel/emple
    - Formulario largo en una sola hoja: `IndiceSecciones` a la izquierda y `ResumenFormulario` a la derecha.
 5. **Secciones.** `SeccionFormulario` (o `SeccionFicha` del empleado, que usa el mismo marco).
    - Planas: sin fondo gris, sin caja blanca adentro, sin ícono. Entre dos secciones seguidas, una línea fina `border-slate-100`.
-   - Título 15 px negrita `text-slate-900`. Descripción 13 px `text-slate-500`.
+   - Título 15 px negrita `text-slate-900`. Descripción 13 px `text-slate-700` (oscura, no gris claro).
    - Grilla: 1 columna en celular; 2–3 en escritorio (`columnas={2}`, `{3}` o `"auto"`, que se acomoda al ancho del contenedor). Un campo largo usa `CAMPO_ANCHO`; un aviso a lo ancho, `RENGLON_COMPLETO`.
 6. **Barra de guardar.** `BarraAccionesFormulario`, pegada abajo (`sticky`; el empleado la fija con `BarraFijaFicha`).
    - Barra blanca con `border-t`. A la izquierda el aviso en 12.5 px («Tienes cambios sin guardar» en ámbar, «Faltan N datos» en rojo).
@@ -26,14 +27,15 @@ Referencia: el formulario del empleado (`/panel/empleados/nuevo` y `/panel/emple
    - Atrás y Siguiente, si hay pasos, también secundarios.
 
 ## Campos (`CampoFormulario`)
-- **Etiqueta** arriba: 13 px `text-slate-500`, con `*` rojo si es obligatoria.
-- **Campo**: 36 px (`h-9`), letra de 13 px (16 px en celular, para que iOS no acerque la pantalla), `border-slate-200`, `rounded-xl`, `px-3`, foco con borde y anillo azul (`#2563eb`).
-  - Con error: borde rojo. Con aviso («revisar», se puede guardar): borde ámbar.
-  - Deshabilitado: fondo `slate-50` y texto `slate-500`.
-- **Ayuda y error** debajo: 12.5 px; ayuda `text-slate-500`, error `text-red-600`, aviso `text-amber-700`.
-- `textarea`: la misma caja que crece (`CLASE_TEXTO_LARGO`, mínimo 96 px).
+- **Etiqueta** arriba: 13 px en **negritas** (`font-semibold`) `text-slate-900` (#0f172a), con `*` rojo si es obligatoria. (01/12/2026, aprobado por el dueño: en fichas y formularios todo el texto negro; las listas no cambian.)
+- **Campo** «en línea» (`CLASE_CONTROL_LINEA`): 36 px, valor `text-slate-900`, letra de 13 px (16 px en celular, para que iOS no acerque la pantalla), sin caja: `border-0`, solo `border-bottom` de 1 px `#cbd5e1` (slate-300), fondo transparente, radio 0, 2 px de relleno a los lados. Al enfocar, línea azul de 2 px (`#2563eb`).
+  - Con error: línea roja de 2 px (`#dc2626`) y el mensaje rojo de 12.5 px debajo. Con aviso («revisar», se puede guardar): línea ámbar.
+  - Deshabilitado: línea punteada y texto `slate-500`.
+  - Los datos de solo lectura (Empresa, Goce del día, Días que cubre) van como texto en su celda de la grilla, sin caja.
+- **Ayuda y error** debajo: 12.5 px; ayuda `text-slate-700`, error `text-red-600`, aviso `text-amber-700`.
+- `textarea`: también solo línea abajo; unos 3 renglones (`CLASE_TEXTO_LARGO`, mínimo 76 px) y crece.
 - **Listas**: de un catálogo o de más de 7 opciones, `ListaConBuscador` (13 px, renglones de 32 px); cortas y fijas, `Lista` (select nativo).
-- **Dato** de solo lectura: etiqueta 13 px `slate-500` y valor 13 px seminegrita `slate-800`, del alto de un campo.
+- **Dato** de solo lectura: etiqueta 13 px en negritas `slate-900` y valor 13 px `slate-900`, del alto de un campo.
 - **Nota**: recuadro de 13 px (gris, ámbar o rojo, como `AvisoFicha`).
 - **Etiqueta de estado**: `EtiquetaEstado` es la píldora de 12 px de las tablas (`etiqueta(tono)`).
 - Formularios viejos con campos de shadcn (`FormLabel`, `Input`, `SelectTrigger`): van dentro de `PaginaFormulario` (o con `TOKENS_ESTANDAR` y `SHADCN_ESTANDAR` en su contenedor) y toman las mismas medidas.

@@ -266,7 +266,7 @@ export default function DetalleEmpleado({ id }) {
           <div className="grid max-w-xl gap-3 text-[13px] text-slate-700" data-rostro-detalle>
             <ProbarRostro idEmpleado={e.id_empleado} nombre={nombre} tieneRostro={conRostro} sinGuardar={false} />
             <RostroRhResumen idEmpleado={e.id_empleado} tieneRostro={conRostro} />
-            <p className="m-0 text-slate-500">La persona puede registrarlo con su celular, o regístralo con la cámara de esta computadora en la edición.</p>
+            <p className="m-0 text-slate-700">La persona puede registrarlo con su celular, o regístralo con la cámara de esta computadora en la edición.</p>
             <RostroCelular idEmpleado={e.id_empleado} nombre={nombre} onRegistrado={() => mutate()} />
             <Link href={editarEn("checador")} className={LINK} data-accion="registrar-rostro-computadora">Registrar con la cámara de esta computadora</Link>
           </div>
@@ -284,7 +284,7 @@ export default function DetalleEmpleado({ id }) {
   };
 
   return (
-    <div className="-m-5 flex min-h-[calc(100dvh-4rem)] min-w-0 flex-col gap-5 bg-white px-4 pb-8 pt-5 lg:px-10 lg:pt-7" data-vista="detalle-empleado" data-estilo="estandar">
+    <div className="-m-5 flex min-w-0 flex-col gap-5 bg-white px-4 pb-8 pt-5 lg:px-10 lg:pt-7" data-vista="detalle-empleado" data-estilo="estandar">
       <EncabezadoFicha
         volver={{ href: "/panel/empleados", texto: "Empleados" }}
         titulo={nombre}

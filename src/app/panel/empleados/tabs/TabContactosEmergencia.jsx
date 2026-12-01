@@ -498,7 +498,7 @@ export default function TabContactosEmergencia({
           acciones={!soloLectura ? (
             <BotonTexto accion="agregar" etiqueta="Agregar contacto" Icono={Plus} onClick={() => abrir()} data-accion="agregar-contacto" />
           ) : null}>
-          <p className="-mt-1 mb-3 text-[13px] text-slate-500">{subtitulo}</p>
+          <p className="-mt-1 mb-3 text-[13px] text-slate-700">{subtitulo}</p>
           {contenido}
         </SeccionFichaEstandar>
       </div>

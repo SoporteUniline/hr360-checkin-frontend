@@ -15,6 +15,9 @@
 // guardar, se pregunta antes (useGuardiaSalida). Al guardar con datos faltantes se marcan en rojo, arriba sale la lista y
 // el foco va al primero con prepararFocoCampo (INC-012: si la persona ya está en otro campo, no se le mueve).
 // La lógica (validar, qué se manda, goce y horas del motivo) es la misma de la ventana: usePermisoFormulario.js.
+// (01/12/2026, estándar de editar; docs/estandar-editar.md) TODOS los campos en caja de 36 px (también «Qué pasó»,
+// «Motivo», «Horas no trabajadas», «Día» y las horas: variante «caja» de las piezas compartidas con Asistencias, que
+// siguen igual) y el resumen de «Cuándo» (días hábiles u horas) como una línea de texto dentro de la sección, sin caja.
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import useSWR, { useSWRConfig } from "swr";
@@ -25,7 +28,7 @@ import {
   BarraAccionesFormulario, CampoFormulario, EncabezadoFormulario, ListaConBuscador, Lista, Dato, Nota, PaginaFormulario,
   SeccionFormulario, CLASE_TEXTO_LARGO, RENGLON_COMPLETO, anclaSeccion,
 } from "@/components/formulario";
-import { DatoDestacado } from "@/components/detalle/SeccionDetalle";
+import { CAMPO, ETIQUETA } from "@/components/formulario/estandar";
 import { useAuth } from "@/context/AuthContext";
 import { rutaFestivosPermisos } from "@/lib/permisosApi";
 import { fetcherWithToken } from "@/lib/fetcher";
@@ -42,6 +45,8 @@ import usePermisoFormulario from "./usePermisoFormulario";
 
 const ESTADOS = ["Pendiente", "Aprobado", "Rechazado", "Cancelado"];
 const DURACION = [["dias", "Días completos"], ["horas", "Por horas"]];
+// Grilla de las secciones: 3 columnas desde 768 px, 1 en celular.
+const GRILLA = "md:grid-cols-3";
 const datos = (n) => (n === 1 ? "1 dato" : `${n} datos`);
 
 /**
@@ -123,6 +128,20 @@ export default function FormularioPermiso({ editItem = null, idEmpresa = "all", 
       ? calcDiasTotalesYHabiles({ fechaInicio: form.fecha_inicio, fechaFin: form.fecha_fin, festivosSet: festivos, diasTrabajo: f.empleado?.dias_trabajo })
       : null);
 
+  // «Horas no trabajadas» (permiso por horas de un tipo del catálogo, con motivo): va en el renglón de «Qué pasó».
+  const horasNoTrabajadas = f.porHoras && f.parcial && f.ap.motivo ? { valor: f.ap.horas ?? "reponen", bloqueado: !f.ap.r.horasCambian, onChange: f.cambiarHoras } : null;
+  // Empresa: dato fijo (una sola o al editar) después de Persona; si se elige, va primero (de ella salen las personas).
+  const empresaFija = isEdit || empresas.length <= 1;
+  const campoEmpresa = empresaFija ? (
+    <Dato etiqueta="Empresa" ayuda={isEdit ? "La empresa de un permiso ya creado no se cambia." : null}>{empresaNombre || "—"}</Dato>
+  ) : (
+    <CampoFormulario id="permiso-empresa" etiqueta="Empresa" obligatorio>
+      {(p) => (empresas.length > MAXIMO_SIN_BUSCADOR
+        ? <ListaConBuscador {...p} opciones={empresas} valor={f.idEmpresaSeleccionada} onCambio={f.cambiarEmpresa} vacio="Elige la empresa" buscar="Buscar empresa…" />
+        : <Lista {...p} opciones={empresas} valor={f.idEmpresaSeleccionada} onCambio={f.cambiarEmpresa} vacio="Elige la empresa" />)}
+    </CampoFormulario>
+  );
+
   const titulo = isEdit ? "Editar permiso" : "Nuevo permiso";
   // (01/12/2026, estándar de editar; docs/estandar-editar.md) «← Permisos / Persona» y título «Editar permiso».
   const encabezado = (
@@ -165,21 +184,18 @@ export default function FormularioPermiso({ editItem = null, idEmpresa = "all", 
         </div>
       ) : null}
 
-      <SeccionFormulario id={anclaSeccion("persona")} titulo="Persona" descripcion="A quién se le da el permiso." icono={CircleUser} columnas="auto" maxColumnas={isEdit ? 3 : 2} data-panel="persona">
-        {isEdit || empresas.length <= 1 ? (
-          <Dato etiqueta="Empresa" ayuda={isEdit ? "La empresa de un permiso ya creado no se cambia." : null}>{empresaNombre || "—"}</Dato>
-        ) : (
-          <CampoFormulario id="permiso-empresa" etiqueta="Empresa" obligatorio>
-            {(p) => (empresas.length > MAXIMO_SIN_BUSCADOR
-              ? <ListaConBuscador {...p} opciones={empresas} valor={f.idEmpresaSeleccionada} onCambio={f.cambiarEmpresa} vacio="Elige la empresa" buscar="Buscar empresa…" />
-              : <Lista {...p} opciones={empresas} valor={f.idEmpresaSeleccionada} onCambio={f.cambiarEmpresa} vacio="Elige la empresa" />)}
-          </CampoFormulario>
-        )}
-        <CampoFormulario id="permiso-empleado" etiqueta="Persona" obligatorio error={errorDe("permiso-empleado")}
+      {/* (01/12/2026, maqueta «versión A» aprobada por el dueño) Campos «en línea» (solo línea abajo) con la etiqueta arriba,
+          en 3 columnas (1 en celular): Persona (2) | Empresa ; Qué pasó | Motivo | Goce del día ; Duración | Fecha inicio o
+          Día | Fecha fin, Tipo u Horas no trabajadas ; (por horas) Sale a las | Regresa a las | Permiso por horas ; (días)
+          Días que cubre ; la nota a lo ancho ; Observaciones a lo ancho. */}
+      <SeccionFormulario id={anclaSeccion("persona")} titulo="Persona" descripcion="A quién se le da el permiso." icono={CircleUser} columnas={1} className={GRILLA} data-panel="persona">
+        {empresaFija ? null : campoEmpresa}
+        <CampoFormulario id="permiso-empleado" etiqueta="Persona" obligatorio error={errorDe("permiso-empleado")} className={isEdit ? "" : "md:col-span-2"}
           ayuda={sinEmpresa ? "Primero elige la empresa." : null}>
           {(p) => <ListaConBuscador {...p} disabled={sinEmpresa} opciones={personas} valor={f.empleadoId} onCambio={f.setEmpleadoId}
             cargando={!sinEmpresa && !f.empleadosListos} vacio="Elige a la persona" buscar="Buscar por nombre o puesto…" sinResultados="Nadie con ese nombre." />}
         </CampoFormulario>
+        {empresaFija ? campoEmpresa : null}
         {isEdit ? (
           <CampoFormulario id="permiso-estado" etiqueta="Estado de la solicitud"
             ayuda={aprobado ? "Un permiso aprobado solo se puede cancelar." : "Aprobar, rechazar o cancelar se aplica al guardar."}>
@@ -190,54 +206,57 @@ export default function FormularioPermiso({ editItem = null, idEmpresa = "all", 
 
       <SeccionFormulario id={anclaSeccion("razon")} titulo="Razón del permiso" icono={MessageSquareText} columnas={1} data-panel="razon"
         descripcion="El motivo dice si el día es con o sin goce y qué pasa con las horas.">
-        <CamposQuePaso variante="linea" tipos={tiposPermiso} idTipo={form.id_tipo_permiso} onTipo={f.elegirTipo} motivos={f.dataMotivos}
+        <CamposQuePaso variante="estandar" tipos={tiposPermiso} idTipo={form.id_tipo_permiso} onTipo={f.elegirTipo} motivos={f.dataMotivos}
           par={form.par} onPar={f.cambiarPar} errorMotivo={conError.has("permiso-motivo")} errorTipo={conError.has("permiso-que-paso")} />
         {errorDe("permiso-que-paso") || errorDe("permiso-motivo") ? (
           <p data-chico className="m-0 text-[12.5px] font-medium text-red-600">{errorDe("permiso-que-paso") ?? errorDe("permiso-motivo")}</p>
         ) : null}
       </SeccionFormulario>
 
-      <SeccionFormulario id={anclaSeccion("cuando")} titulo="Cuándo" icono={CalendarDays} columnas={1} data-panel="cuando"
+      <SeccionFormulario id={anclaSeccion("cuando")} titulo="Cuándo" icono={CalendarDays} columnas={1} className={GRILLA} data-panel="cuando"
         descripcion={f.parcial ? "Este tipo es por horas: abarca parte del día." : "Días completos o unas horas de un día."}>
-        <div className="flex min-w-0 flex-col gap-6 lg:flex-row lg:items-start lg:gap-10">
-          <div className="flex min-w-0 flex-1 flex-col gap-5">
-            {f.parcial ? null : (
-              <div className="flex min-w-0 flex-col gap-1.5">
-                <span className="text-[13px] text-slate-500" aria-hidden="true">Duración</span>
-                <div className="flex w-full gap-1 self-start rounded-xl bg-slate-100 p-1 sm:w-auto" role="radiogroup" aria-label="Duración del permiso" data-duracion>
-                  {DURACION.map(([valor, texto]) => (
-                    <button key={valor} type="button" role="radio" aria-checked={form.modalidad === valor}
-                      onClick={() => setForm((x) => ({ ...x, modalidad: valor }))}
-                      className={cn("h-8 flex-1 rounded-lg px-4 text-[13px] transition-colors sm:flex-none",
-                        form.modalidad === valor ? "bg-white font-semibold text-slate-900 shadow-[0_1px_2px_rgba(11,16,51,0.08)]" : "font-medium text-slate-500 hover:text-slate-900")}>
-                      {texto}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-            {f.porHoras ? (
-              <CamposPermisoHoras variante="linea" form={form} setForm={setForm} tipoFijo={f.parcial}
-                errores={{ dia: conError.has("permiso-dia"), tipo: conError.has("permiso-tipo-horas"), desde: conError.has("permiso-hora-desde"), hasta: conError.has("permiso-hora-hasta") }}
-                horas={f.parcial && f.ap.motivo ? { valor: f.ap.horas ?? "reponen", bloqueado: !f.ap.r.horasCambian, onChange: f.cambiarHoras } : null} />
-            ) : (
-              <div className="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2">
-                <CampoFormulario id="permiso-fecha-inicio" etiqueta="Fecha inicio" obligatorio error={errorDe("permiso-fecha-inicio")}>
-                  {(p) => <input {...p} type="date" value={form.fecha_inicio} onChange={(e) => setForm((x) => ({ ...x, fecha_inicio: e.target.value }))} />}
-                </CampoFormulario>
-                <CampoFormulario id="permiso-fecha-fin" etiqueta="Fecha fin" obligatorio error={errorDe("permiso-fecha-fin")}>
-                  {(p) => <input {...p} type="date" value={form.fecha_fin} min={form.fecha_inicio || undefined} onChange={(e) => setForm((x) => ({ ...x, fecha_fin: e.target.value }))} />}
-                </CampoFormulario>
-              </div>
-            )}
-            {errorDe("permiso-tratamiento") ? <p data-chico className="m-0 text-[12.5px] font-medium text-red-600">{errorDe("permiso-tratamiento")}</p> : null}
+        {f.parcial ? (
+          <Dato etiqueta="Duración" ayuda="Lo fija el tipo.">Por horas</Dato>
+        ) : (
+          <div className={CAMPO}>
+            <span className={ETIQUETA} aria-hidden="true">Duración</span>
+            <div className="flex w-full gap-1 rounded-xl bg-slate-100 p-1" role="radiogroup" aria-label="Duración del permiso" data-duracion>
+              {DURACION.map(([valor, texto]) => (
+                <button key={valor} type="button" role="radio" aria-checked={form.modalidad === valor}
+                  onClick={() => setForm((x) => ({ ...x, modalidad: valor }))}
+                  className={cn("h-7 flex-1 whitespace-nowrap rounded-lg px-3 text-[13px] transition-colors",
+                    form.modalidad === valor ? "bg-white font-semibold text-slate-900 shadow-[0_1px_2px_rgba(11,16,51,0.08)]" : "font-medium text-slate-700 hover:text-slate-900")}>
+                  {texto}
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="shrink-0 rounded-xl border border-slate-200 px-4 py-3 lg:min-w-60" data-dato-permiso>
-            <DatoDestacado etiqueta={f.porHoras ? "Permiso por horas" : "Días que cubre"} valor={destacado.valor} sufijo={destacado.sufijo} />
-            <p data-chico className="m-0 mt-1 text-ayuda text-texto-secundario">{destacado.detalle ?? (f.porHoras ? "Elige el día y las horas." : "Elige las fechas.")}</p>
-            {!f.porHoras && !f.empleado && destacado.valor !== "—" ? <p data-chico className="m-0 mt-1 text-ayuda text-texto-secundario">Sin domingos ni festivos.</p> : null}
-          </div>
-        </div>
+        )}
+        {f.porHoras ? (
+          <CamposPermisoHoras variante="estandar" form={form} setForm={setForm} tipoFijo={f.parcial}
+            errores={{ dia: conError.has("permiso-dia"), tipo: conError.has("permiso-tipo-horas"), desde: conError.has("permiso-hora-desde"), hasta: conError.has("permiso-hora-hasta") }}
+            horas={horasNoTrabajadas} />
+        ) : (
+          <>
+            <CampoFormulario id="permiso-fecha-inicio" etiqueta="Fecha inicio" obligatorio error={errorDe("permiso-fecha-inicio")}>
+              {(p) => <input {...p} type="date" value={form.fecha_inicio} onChange={(e) => setForm((x) => ({ ...x, fecha_inicio: e.target.value }))} />}
+            </CampoFormulario>
+            <CampoFormulario id="permiso-fecha-fin" etiqueta="Fecha fin" obligatorio error={errorDe("permiso-fecha-fin")}>
+              {(p) => <input {...p} type="date" value={form.fecha_fin} min={form.fecha_inicio || undefined} onChange={(e) => setForm((x) => ({ ...x, fecha_fin: e.target.value }))} />}
+            </CampoFormulario>
+          </>
+        )}
+        {/* Lo que cubre el permiso (días hábiles u horas) como un dato más de la grilla (antes una caja aparte a la derecha). */}
+        <Dato etiqueta={f.porHoras ? "Permiso por horas" : "Días que cubre"} data-dato-permiso
+          ayuda={[
+            destacado.valor !== "—" ? destacado.detalle : (f.porHoras ? "Elige el día y las horas." : "Elige las fechas."),
+            !f.porHoras && !f.empleado && destacado.valor !== "—" ? "Sin domingos ni festivos." : null,
+          ].filter(Boolean).join(" · ") || null}>
+          {destacado.valor !== "—"
+            ? <span className="font-semibold tabular-nums" data-valor-destacado>{[destacado.valor, destacado.sufijo].filter(Boolean).join(" ")}</span>
+            : <span className="italic text-slate-500">—</span>}
+        </Dato>
+        {errorDe("permiso-tratamiento") ? <p data-chico className="order-last col-span-full m-0 text-[12.5px] font-medium text-red-600">{errorDe("permiso-tratamiento")}</p> : null}
       </SeccionFormulario>
 
       <SeccionFormulario id={anclaSeccion("observaciones")} titulo="Observaciones" icono={StickyNote} columnas={1} data-panel="observaciones"

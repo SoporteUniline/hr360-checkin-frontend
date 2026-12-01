@@ -946,7 +946,7 @@ export default function FormularioEmpleado({
     );
     return (
       <Form {...form}>
-        <VarianteControl.Provider value={null}>
+        <VarianteControl.Provider value="linea">
           <AltaCatalogoContexto.Provider value={soloLectura ? null : setAltaCatalogo}>
             <PaginaFormulario
               data-vista="formulario-empleado"
@@ -996,14 +996,14 @@ export default function FormularioEmpleado({
 
   return (
     <Form {...form}>
-      <VarianteControl.Provider value={null}>
+      <VarianteControl.Provider value="linea">
       <AltaCatalogoContexto.Provider value={soloLectura ? null : setAltaCatalogo}>
       {/* Contenedor principal: columna fija en mobile, flujo normal en desktop.
           data-formulario-grande (28/11/2026, docs/sistema-diseno.md): los campos toman el tamaño del sistema de diseño
           desde globals.css, sin cambiar la lógica de las pestañas. (29/11/2026) Campos «en línea» y pestañas ADAMIA,
           igual que en la página. (01/12/2026, estándar de editar) Mismas medidas que la página: TOKENS_ESTANDAR (13 px,
           campos y botones de 36 px) y campos en caja. */}
-      <div data-vista="ficha-empleado" data-formulario-grande className={`flex flex-col text-[13px] text-slate-700 sm:block sm:h-auto ${TOKENS_ESTANDAR} ${SHADCN_ESTANDAR} ${enVentana ? "h-full" : "h-[calc(100dvh-3.5rem)]"}`}>
+      <div data-vista="ficha-empleado" data-formulario-grande className={`flex flex-col text-[13px] text-slate-900 sm:block sm:h-auto ${TOKENS_ESTANDAR} ${SHADCN_ESTANDAR} ${enVentana ? "h-full" : "h-[calc(100dvh-3.5rem)]"}`}>
         {/* ── Encabezado compacto (una sola franja): regresar, foto, nombre y estado, datos clave, credencial, guardar ── */}
         <EncabezadoFicha
           textoRegresar={textoRegresar}

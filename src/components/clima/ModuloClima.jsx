@@ -106,7 +106,7 @@ export default function ModuloClima({ segmentos = [] }) {
   const pestana = PESTANAS.find((p) => p.clave === v.pestana);
   return (
     <div
-      className="-m-5 flex min-h-[calc(100dvh-4rem)] min-w-0 flex-col gap-5 bg-white px-4 pb-8 pt-5 text-[13px] lg:px-10 lg:pt-7"
+      className="-m-5 flex min-w-0 flex-col gap-5 bg-white px-4 pb-8 pt-5 text-[13px] lg:px-10 lg:pt-7"
       data-vista="clima"
       data-estilo="estandar"
     >

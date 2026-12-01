@@ -668,7 +668,7 @@ select[data-variante="linea"] {
 [data-formulario-grande] [data-control="campo"][data-variante="linea"]:is(input, button, textarea):not([data-compacto]):not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
   height: var(--adamia-alto-campo-linea);
   border: 0;
-  border-bottom: 1px solid var(--adamia-borde-campo);
+  border-bottom: 1px solid var(--adamia-linea-campo, var(--adamia-borde-campo)); /* #cbd5e1 en los formularios del estándar */
   border-radius: 0;
   background-color: transparent;
   box-shadow: none;
@@ -772,9 +772,12 @@ body:has([data-bandeja-completa]) .panel-modules-content {
    ========================================================================== */
 :root { --fondo-panel: #f4f6fa; }
 .panel-modules-content { background: var(--fondo-panel); }
+/* (01/12/2026, pedido del dueño) La hoja blanca mide lo que su contenido: no se estira a todo el alto de la pantalla (debajo
+   se ve el gris del fondo) y la barra de guardar de un formulario queda justo después del último campo. Solo la bandeja
+   de WhatsApp a pantalla completa ocupa todo el alto. */
 .hoja-panel {
   display: flex;
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   flex-direction: column;
   min-width: 0;
   background: #fff;
@@ -788,6 +791,7 @@ body:has([data-bandeja-completa]) .panel-modules-content {
   .hoja-panel { border-radius: 14px; }
 }
 body:has([data-bandeja-completa]) .hoja-panel {
+  flex: 1 1 auto;
   padding: 0;
   border: 0;
   border-radius: 0;

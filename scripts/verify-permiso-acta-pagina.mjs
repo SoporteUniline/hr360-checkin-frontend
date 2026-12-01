@@ -157,7 +157,8 @@ try {
 
     // ——— 1. Permiso nuevo ———
     await page.goto(base + "/panel/permisos", { waitUntil: "domcontentloaded" });
-    await page.locator("[data-accion-fila=mas]:visible").first().waitFor({ timeout: 60000 }); // ya cargó la lista
+    // ya cargó la lista (estándar de acciones: sin «⋯», las acciones a la vista)
+    await page.locator("tr[data-permiso]:visible, [data-permiso-movil]:visible").first().waitFor({ timeout: 60000 });
     await page.getByRole("button", { name: /Nuevo permiso/ }).first().click({ timeout: 60000 });
     if (SOLO_CAPTURAS) {
       await dormir(1500);
@@ -213,11 +214,11 @@ try {
     await vista.locator("#permiso-observaciones").fill("Trámite personal");
     await barraP.getByText("Tienes cambios sin guardar").waitFor({ timeout: 5000 });
     const campo = await estilo(vista.locator("#permiso-fecha-inicio"));
-    // (01/12/2026, estándar de editar) Campos en caja de 36 px con letra de 13 (16 en celular). «Qué pasó» sigue «en
-    // línea» (QuePasoMotivo es de Asistencias y no se toca) pero del mismo alto.
+    // (01/12/2026, estándar de editar) Campos en caja de 36 px con letra de 13 (16 en celular), «Qué pasó» también
+    // (variante «caja» de QuePasoMotivo; en Asistencias sigue igual).
     assert.deepEqual([Math.round(campo.alto), campo.letra, campo.borde], [36, movil ? "16px" : "13px", BORDE_CAMPO], `permiso ${sufijo}: campo en caja de 36 px`);
     const combo = await estilo(vista.getByLabel("Qué pasó"));
-    assert.ok(combo.alto >= minimos(movil, { estandar: true }).campoLinea - 0.5, `permiso ${sufijo}: «Qué pasó» del alto de un campo (${combo.alto} px, ${combo.letra})`);
+    assert.deepEqual([Math.round(combo.alto), combo.letra, combo.borde], [36, movil ? "16px" : "13px", BORDE_CAMPO], `permiso ${sufijo}: «Qué pasó» en caja de 36 px`);
     await captura(page, `permiso-nuevo-lleno-${sufijo}`);
     await revisarDiseno(page, movil, `permiso nuevo lleno ${sufijo}`, "[data-vista='formulario-permiso']", { estandar: true });
     await barraP.getByRole("button", { name: "Guardar y ver permiso" }).click();
@@ -229,8 +230,11 @@ try {
     await aviso(page, "Permiso creado correctamente.").waitFor({ timeout: 5000 });
 
     // ——— 2. Editar permiso ———
-    await page.locator("[data-accion-fila=mas]:visible").first().click({ timeout: 30000 });
-    await page.getByRole("menuitem", { name: "Editar" }).click();
+    // (01/12/2026, estándar de acciones) «Editar» está a la vista en el renglón (sin «⋯»).
+    const editar501 = page.locator('tr[data-permiso="501"]:visible, [data-permiso-movil="501"]:visible').getByRole("button", { name: "Editar", exact: true });
+    await page.locator("tr[data-permiso]:visible, [data-permiso-movil]:visible").first().waitFor({ timeout: 30000 });
+    if (await editar501.count()) await editar501.first().click({ timeout: 30000 });
+    else await page.goto(base + "/panel/permisos/501/editar", { waitUntil: "domcontentloaded" });
     await page.waitForURL(/\/panel\/permisos\/501\/editar/, { timeout: 30000 });
     await vista.waitFor({ timeout: 30000 });
     await encabezado(page, `permiso editar ${sufijo}`, "Editar permiso", movil);

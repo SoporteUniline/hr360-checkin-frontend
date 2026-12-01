@@ -2,7 +2,7 @@
 
 import { createContext, useContext } from "react";
 import { cn } from "@/lib/utils";
-import { AVISO, AYUDA, CONTROL, CONTROL_AVISO, CONTROL_ERROR, ERROR, ETIQUETA, TEXTO_LARGO } from "./estandar";
+import { AVISO, AYUDA, CAMPO, CONTROL, CONTROL_AVISO, CONTROL_ERROR, ERROR, ETIQUETA, TEXTO_LARGO } from "./estandar";
 
 /**
  * Clases del control de un campo (input, select o textarea). (01/12/2026, estándar de editar; docs/estandar-editar.md)
@@ -18,11 +18,14 @@ export const CLASE_CONTROL_ERROR = CONTROL_ERROR;
  * radio ni relleno a los lados (el valor queda alineado con la etiqueta). 40 px de alto en escritorio y 48 en celular
  * (h-campo-linea), letra de 16 / 18 px. Al enfocar la línea pasa a azul de 2 px; con error, a rojo de 2 px. El segundo
  * píxel es una sombra interior: así el campo no brinca al enfocarlo.
- * (01/12/2026, estándar de editar) Los formularios en página ya NO usan esta variante (van en caja, CLASE_CONTROL). Se
- * conserva sin cambios porque la usan Asistencias (components/asistencia/QuePasoMotivo) y los filtros de Reporte de horas.
+ * (01/12/2026, maqueta «versión A» aprobada por el dueño) Es OTRA VEZ la variante de los formularios en página
+ * (PaginaFormulario y VentanaChica la ponen por omisión); la caja (CLASE_CONTROL) queda para quien la pida.
  */
+// (01/12/2026, cambio del dueño) ES la variante del estándar de editar: PaginaFormulario y VentanaChica la ponen por
+// omisión. Dentro de ellos los tokens la dejan en 36 px, 13 px (16 en celular) y línea #cbd5e1 (--adamia-linea-campo);
+// relleno de 2 px a los lados.
 export const CLASE_CONTROL_LINEA =
-  "block w-full min-w-0 h-campo-linea rounded-none border-0 border-b border-borde-campo bg-transparent px-0 text-campo text-texto placeholder:text-texto-deshabilitado focus:border-brand focus:shadow-[inset_0_-1px_0_0_var(--adamia-blue)] focus:outline-none disabled:cursor-not-allowed disabled:border-dashed disabled:text-texto-secundario";
+  "block w-full min-w-0 h-campo-linea rounded-none border-0 border-b border-[var(--adamia-linea-campo,var(--adamia-borde-campo))] bg-transparent px-0.5 text-campo text-texto placeholder:text-texto-deshabilitado focus:border-brand focus:shadow-[inset_0_-1px_0_0_var(--adamia-blue)] focus:outline-none disabled:cursor-not-allowed disabled:border-dashed disabled:text-texto-secundario";
 export const CLASE_CONTROL_LINEA_ERROR =
   "border-peligro shadow-[inset_0_-1px_0_0_var(--adamia-peligro)] focus:border-peligro focus:shadow-[inset_0_-1px_0_0_var(--adamia-peligro)]";
 // (28/11/2026, estilo ADAMIA) Campo que hay que REVISAR (no es error: se puede guardar), p. ej. vacaciones por debajo de
@@ -45,8 +48,7 @@ export const claseControl = (error = null, extra = "", variante = "caja", aviso 
     : cn(CLASE_CONTROL, error ? CLASE_CONTROL_ERROR : aviso ? CLASE_CONTROL_AVISO : "", extra);
 
 // Variante de los campos de todo un formulario (para no repetirla en cada campo). (01/12/2026, estándar de editar;
-// docs/estandar-editar.md) PaginaFormulario pone «caja» por omisión (antes «linea»); «linea» queda solo para quien la pida
-// con <EstiloCampos variante="linea"> (filtros de Reporte de horas).
+// docs/estandar-editar.md) PaginaFormulario y VentanaChica ponen «linea» por omisión; fuera de ellos, «caja».
 const VarianteCampo = createContext("caja");
 /** <EstiloCampos variante="linea">…</EstiloCampos>: todos los CampoFormulario (y Dato) de adentro toman esa variante. */
 export function EstiloCampos({ variante = "caja", children }) {
@@ -56,8 +58,8 @@ export function EstiloCampos({ variante = "caja", children }) {
 export const useVarianteCampo = () => useContext(VarianteCampo);
 
 /**
- * Campo de formulario (01/12/2026, estándar de editar; docs/estandar-editar.md): etiqueta arriba (13 px slate-500, ligada
- * con htmlFor/id), el control de 36 px, y abajo la ayuda (12.5 px gris) o el error (12.5 px rojo). El error se anuncia al
+ * Campo de formulario (01/12/2026, estándar de editar; docs/estandar-editar.md): etiqueta arriba (13 px en negritas slate-900, ligada
+ * con htmlFor/id), el control de 36 px, y abajo la ayuda (12.5 px slate-700) o el error (12.5 px rojo). El error se anuncia al
  * lector de pantalla con aria-describedby y aria-invalid.
  *
  * Props:
@@ -99,7 +101,7 @@ export default function CampoFormulario({ id, etiqueta, obligatorio = false, ayu
     "data-variante": linea ? "linea" : undefined,
   };
   return (
-    <div className={cn("flex min-w-0 flex-col", linea ? "gap-1" : "gap-1.5", className)} data-campo={id}>
+    <div className={cn(CAMPO, className)} data-campo={id}>
       <label htmlFor={id} className={ETIQUETA}>
         {etiqueta}
         {obligatorio ? <span className="text-red-600" aria-hidden="true"> *</span> : null}
