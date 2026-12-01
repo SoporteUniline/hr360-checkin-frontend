@@ -527,6 +527,7 @@ export default function CheckadoresPage() {
                 <TableRow className="bg-slate-50">
                   <TableHead>Número de serie (SN)</TableHead>
                   <TableHead>Empresa</TableHead>
+                  <TableHead>Último evento</TableHead>
                   <TableHead className="text-center">Activo</TableHead>
                   <TableHead className="w-24 text-center" />
                 </TableRow>
@@ -536,7 +537,7 @@ export default function CheckadoresPage() {
                 {filteredZkteco.length === 0 ? (
                   <TableRow>
                     <TableCell
-                      colSpan={4}
+                      colSpan={5}
                       className="py-10 text-center text-slate-400"
                     >
                       No hay checadores ZKTeco registrados
@@ -551,6 +552,18 @@ export default function CheckadoresPage() {
 
                       <TableCell className="text-slate-600">
                         {item.nombre_empresa}
+                      </TableCell>
+
+                      {/* (01/12/2026) Último evento del reloj (adms_log): si nunca llega, el reloj no está mandando checadas. */}
+                      <TableCell className="text-slate-600" data-ultimo-evento>
+                        <span className={item.ultimo_evento ? undefined : "text-amber-700"}>
+                          {formatDateTime(item.ultimo_evento)}
+                        </span>
+                        {item.ultimo_resultado && item.ultimo_resultado !== "ok" ? (
+                          <span className="block text-[12px] text-amber-700">
+                            {item.ultimo_resultado === "empleado_no_encontrado" ? "Código de empleado no encontrado" : "Error al registrar"}
+                          </span>
+                        ) : null}
                       </TableCell>
 
                       <TableCell className="text-center">
