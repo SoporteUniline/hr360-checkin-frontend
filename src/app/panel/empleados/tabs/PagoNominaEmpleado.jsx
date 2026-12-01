@@ -10,8 +10,8 @@ import axios from "@/lib/axios";
 import { Button } from "@/components/ui/button";
 import { dinero } from "@/lib/nomina/nomina.mjs";
 
-// (01/12/2026, estándar de editar; docs/estandar-editar.md) Campo en caja de 36 px, como los demás de la ficha.
-const campo = claseControl(null, "");
+// (01/12/2026, estándar de editar; docs/estandar-editar.md) Campo «en línea» de 36 px, como los demás de la ficha.
+const campo = claseControl(null, "", "linea");
 
 export function MedioPago({ form, soloLectura }) {
   const medio = form.watch("medio_pago") ?? "";
@@ -30,7 +30,7 @@ export function MedioPago({ form, soloLectura }) {
       {medio === "Mixto" ? (
         <label className="grid gap-1 text-etiqueta font-semibold text-texto-apagado">
           Monto por transferencia ($)
-          <input type="number" min="0" step="0.01" inputMode="decimal" className={claseControl(error, "")} aria-invalid={error ? true : undefined} disabled={soloLectura} {...form.register("monto_transferencia")} />
+          <input type="number" min="0" step="0.01" inputMode="decimal" className={claseControl(error, "", "linea")} data-variante="linea" aria-invalid={error ? true : undefined} disabled={soloLectura} {...form.register("monto_transferencia")} />
           <span data-chico className="text-ayuda font-normal text-texto-secundario">El resto del neto se paga en efectivo. Se puede cambiar en cada nómina.</span>
           {error ? <span role="alert" data-chico className="text-ayuda font-medium text-peligro-texto">{error}</span> : null}
         </label>

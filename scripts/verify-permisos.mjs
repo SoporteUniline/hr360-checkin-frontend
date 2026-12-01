@@ -22,7 +22,7 @@
 import assert from "node:assert/strict";
 import { chromium, contexto, dormir, levantarNext } from "./capturas-ayuda/comun.mjs";
 import { elegir } from "./lib/desplegable.mjs";
-import { minimos, revisarDiseno } from "./lib/reglasDiseno.mjs";
+import { revisarDiseno } from "./lib/reglasDiseno.mjs";
 
 const OUT = process.env.CAPTURAS || null;
 const ZONA = "America/Mexico_City";
@@ -41,6 +41,7 @@ const TIPOS = [
   T(2, "❌ Falta injustificada", "dia", 0, null, 0, { fijo_ley: 1 }),
   T(3, "📝 Falta justificada", "dia", 0, null, 1, { es_permiso: 1 }),
   T(4, "⌚ Entrada después de tiempo", "entrada", 1, "reponen", 1),
+  T(5, "🚶 Salir en medio turno", "medio", 1, "reponen", 1),
 ];
 const MOTIVOS = [{ id: 1, nombre: "Visita al médico", global: true }, { id: 2, nombre: "Permiso personal", global: true }, { id: 6, nombre: "Otro", global: true }];
 const base = (id, o) => ({
@@ -108,14 +109,19 @@ function manejar({ ruta, metodo, url, cuerpo, json }) {
   return undefined;
 }
 
-const estilo = (loc) => loc.evaluate((el) => { const s = getComputedStyle(el); return { fondo: s.backgroundColor, borde: s.borderTopColor, ancho: s.borderTopWidth, radio: s.borderTopLeftRadius, alto: el.getBoundingClientRect().height, letra: s.fontSize, peso: s.fontWeight, familia: s.fontFamily }; });
+const estilo = (loc) => loc.evaluate((el) => { const s = getComputedStyle(el); return { fondo: s.backgroundColor, borde: s.borderTopColor, ancho: s.borderTopWidth, abajo: s.borderBottomWidth, colorAbajo: s.borderBottomColor, radio: s.borderTopLeftRadius, alto: el.getBoundingClientRect().height, letra: s.fontSize, peso: s.fontWeight, familia: s.fontFamily }; });
 const AZUL = "rgb(37, 99, 235)";
+// (01/12/2026, aprobado por el dueño: en fichas y formularios todo el texto negro) Etiquetas en negritas slate-900 y
+// valores slate-900 (Tailwind 4 en oklch).
+const NEGRO = "oklch(0.208 0.042 265.755)";
+// (01/12/2026, maqueta «versión A») Campo «en línea»: sin caja, solo una línea #cbd5e1 abajo, fondo transparente, 36 px.
+const enLinea = (c) => c.ancho === "0px" && c.abajo === "1px" && ["rgb(203, 213, 225)", "rgb(37, 99, 235)"].includes(c.colorAbajo) && c.radio === "0px" && c.fondo === "rgba(0, 0, 0, 0)" && Math.round(c.alto) === 36;
 const SUAVE = "rgb(245, 246, 251)";
 // (01/12/2026) La ficha sigue el estándar de fichas (docs/estandar-fichas.md), no las reglas de 16 px de los formularios:
 // etiqueta y valor de 13 px, títulos de sección de 15 px en 700, botones con texto del encabezado (Aprobar, Rechazar,
 // Editar) de 36 px y 13 px, sin degradados y sin desborde horizontal.
 async function revisarFicha(page, movil, donde) {
-  const r = await page.evaluate(() => {
+  const r = await page.evaluate((NEGRO) => {
     const raiz = document.querySelector("[data-vista='detalle-permiso']");
     const visible = (el) => { const b = el.getBoundingClientRect(); const s = getComputedStyle(el); return b.width > 0 && b.height > 0 && s.visibility !== "hidden" && s.display !== "none"; };
     const px = (el) => parseFloat(getComputedStyle(el).fontSize);
@@ -125,8 +131,13 @@ async function revisarFicha(page, movil, donde) {
     const encabezado = [...raiz.querySelectorAll("button, a")].filter(visible).filter((el) => /^(Aprobar|Rechazar|Editar)$/.test(el.textContent.trim()));
     const textos = encabezado.filter((el) => alto(el) !== 36 || px(el) !== 13).map((el) => `${el.textContent.trim()} ${alto(el)}px ${px(el)}px`);
     const degradados = [...raiz.querySelectorAll("*")].filter(visible).filter((el) => /gradient/.test(getComputedStyle(el).backgroundImage)).map((el) => el.tagName);
-    return { campos, secciones, textos, encabezado: encabezado.length, degradados, doc: document.documentElement.scrollWidth, ventana: window.innerWidth };
-  });
+    const etiquetas = [...raiz.querySelectorAll("dt")].filter(visible).filter((el) => getComputedStyle(el).color !== NEGRO || getComputedStyle(el).fontWeight !== "600").map((el) => `${el.textContent.trim()} ${getComputedStyle(el).color}/${getComputedStyle(el).fontWeight}`);
+    const valores = [...raiz.querySelectorAll("dd")].filter(visible).filter((el) => !el.className.includes("italic") && !/amber|red/.test(el.className))
+      .filter((el) => getComputedStyle(el).color !== NEGRO).map((el) => `${el.textContent.trim().slice(0, 30)} ${getComputedStyle(el).color}`);
+    return { campos, secciones, textos, encabezado: encabezado.length, degradados, etiquetas, valores, doc: document.documentElement.scrollWidth, ventana: window.innerWidth };
+  }, NEGRO);
+  assert.deepEqual(r.etiquetas, [], `${donde}: etiquetas que no son negras (slate-900) en negritas`);
+  assert.deepEqual(r.valores, [], `${donde}: valores que no son negros (slate-900)`);
   assert.deepEqual(r.campos, [], `${donde}: etiquetas y valores que no son de 13 px`);
   assert.deepEqual(r.secciones, [], `${donde}: títulos de sección que no son de 15 px en 700`);
   assert.ok(r.encabezado >= 1, `${donde}: botones del encabezado`);
@@ -329,17 +340,19 @@ try {
     const persona = vista.locator("#permiso-empleado");
     await page.waitForFunction(() => !document.querySelector("#permiso-empleado")?.disabled, null, { timeout: 15000 });
     assert.equal(await persona.getAttribute("role"), "combobox", "persona: lista desplegable");
-    // (01/12/2026, estándar de editar; docs/estandar-editar.md) Campos en caja de 36 px (ya no «en línea»).
-    assert.equal(await persona.getAttribute("data-variante"), null, "persona: en caja como los demás campos");
-    assert.equal(Math.round((await estilo(persona)).alto), 36, "persona: campo de 36 px");
+    // (01/12/2026, maqueta «versión A»; docs/estandar-editar.md) TODOS los campos «en línea» de 36 px (sin caja): también
+    // «Qué pasó», «Motivo» y «Goce» (variante «estandar» de las piezas de Asistencias, que allá siguen igual).
+    assert.equal(await persona.getAttribute("data-variante"), "linea", "persona: en línea como los demás campos");
+    assert.ok(enLinea(await estilo(persona)), `persona: campo en línea de 36 px ${JSON.stringify(await estilo(persona))}`);
     // A los lados no quedan huecos: las secciones usan todo el ancho de la página.
     const sec = await vista.locator("[data-seccion-formulario]").first().boundingBox();
     assert.ok(sec.width >= ancho - (movil ? 72 : 400), `nuevo ${sufijo}: la sección usa el ancho (hoja blanca del panel incluida) (${Math.round(sec.width)} de ${ancho})`);
-    // «Qué pasó», «Motivo» y «Goce» siguen en línea, con su ícono (QuePasoMotivo es de Asistencias y no se toca), del
-    // alto de un campo del estándar (36 px).
     const quePaso = await estilo(vista.getByLabel("Qué pasó"));
-    assert.deepEqual([quePaso.ancho, quePaso.fondo], ["0px", "rgba(0, 0, 0, 0)"], "«Qué pasó» sin caja (solo línea abajo)");
-    assert.ok(quePaso.alto >= minimos(movil, { estandar: true }).campoLinea - 0.5, `«Qué pasó» del alto de un campo (${quePaso.alto})`);
+    assert.ok(enLinea(quePaso), `«Qué pasó» en línea de 36 px ${JSON.stringify(quePaso)}`);
+    assert.equal(await vista.locator("[data-campo] :is(input, select, textarea, button[role=combobox]):not([data-variante='linea'])").count(), 0, "ningún campo en caja");
+    const etiquetaPersona = await estilo(vista.locator("label[for='permiso-empleado']"));
+    assert.deepEqual([etiquetaPersona.letra, etiquetaPersona.peso], ["13px", "600"], "etiqueta de 13 px en negritas");
+    assert.equal(await vista.locator("label[for='permiso-empleado']").evaluate((el) => getComputedStyle(el).color), NEGRO, "etiqueta negra (slate-900)");
     await captura(page, `nuevo-vacio-${sufijo}`);
     await revisarDiseno(page, movil, `nuevo vacío ${sufijo}`, "[data-vista='formulario-permiso']", { estandar: true });
     // Guardar vacío: errores en rojo y el foco al primero (Persona).
@@ -369,7 +382,15 @@ try {
     await elegir(vista.getByLabel("Tipo de permiso por horas"), "sale_regresa");
     await vista.getByLabel("Desde qué hora").fill("10:00");
     await vista.getByLabel("Hasta qué hora").fill("12:00");
-    assert.match(await vista.locator("[data-dato-permiso]").innerText(), /2 h/, "por horas: las horas en grande");
+    assert.match(await vista.locator("[data-dato-permiso]").innerText(), /Permiso por horas\s*2 h/, "por horas: las horas en la línea de «Cuándo»");
+    // El resumen de «Cuándo» es texto dentro de la sección (sin caja aparte).
+    assert.equal((await estilo(vista.locator("[data-dato-permiso]"))).ancho, "0px", "resumen de «Cuándo» sin recuadro");
+    await page.locator("body").click({ position: { x: 5, y: 5 } }); // sin foco: la línea vuelve a gris
+    await dormir(400); // transition-colors
+    for (const id of ["#permiso-dia", "#permiso-hora-desde", "#permiso-hora-hasta", "#permiso-tipo-horas"]) {
+      const c = await estilo(vista.locator(id));
+      assert.ok(enLinea(c), `${id}: en línea de 36 px ${JSON.stringify(c)}`);
+    }
     await captura(page, `nuevo-por-horas-${sufijo}`);
     await revisarDiseno(page, movil, `nuevo por horas ${sufijo}`, "[data-vista='formulario-permiso']", { estandar: true });
     await vista.getByRole("radio", { name: "Días completos" }).click();
@@ -377,6 +398,16 @@ try {
     await vista.locator("#permiso-fecha-inicio").fill("2026-12-14");
     await vista.locator("#permiso-fecha-fin").fill("2026-12-18");
     assert.match(await vista.locator("[data-dato-permiso]").innerText(), /5\s*días hábiles[\s\S]*de 5 días naturales/, "días hábiles en grande");
+    await captura(page, `nuevo-dias-${sufijo}`);
+    if (!movil) {
+      // (01/12/2026) Duración, Fecha inicio, Fecha fin en un renglón de 3; Persona (2 columnas) y Empresa en otro.
+      const arriba = async (loc) => Math.round((await loc.boundingBox()).y);
+      const cuando = await Promise.all([vista.locator("[data-duracion]"), vista.locator("#permiso-fecha-inicio"), vista.locator("#permiso-fecha-fin")].map(arriba));
+      assert.ok(Math.max(...cuando) - Math.min(...cuando) <= 2, `nuevo ${sufijo}: Duración y fechas en un renglón (${cuando})`);
+      const p1 = await vista.locator("[data-campo='permiso-empleado']").boundingBox();
+      const sec = await vista.locator("[data-panel='persona'] [data-caja-blanca] > div").first().boundingBox();
+      assert.ok(p1.width > sec.width * 0.6, `nuevo ${sufijo}: Persona ocupa 2 de 3 columnas (${Math.round(p1.width)} de ${Math.round(sec.width)})`);
+    }
     await vista.locator("#permiso-observaciones").fill("Trámite personal");
     await page.getByRole("button", { name: "Guardar y ver permiso" }).click();
     await esperar(() => pet.masivo.length === 1, "POST masivo");
@@ -391,6 +422,40 @@ try {
     await vista.waitFor({ timeout: 30000 });
     await page.waitForFunction(() => document.querySelector("#permiso-empleado")?.dataset.valor === "16", null, { timeout: 15000 });
     assert.equal(await page.locator("[data-sin-guardar]").count(), 0, "la persona de la dirección no cuenta como cambio");
+
+    // ——— 5. Salir en medio turno + Visita al médico: «Horas no trabajadas», «Día», «Sale a las» y «Regresa a las» en línea ———
+    await page.goto(url + "/panel/permisos/nuevo?empleado=15", { waitUntil: "domcontentloaded" });
+    await vista.waitFor({ timeout: 30000 });
+    await page.waitForFunction(() => document.querySelector("#permiso-empleado")?.dataset.valor === "15", null, { timeout: 15000 });
+    await elegir(vista.getByLabel("Qué pasó"), "5");
+    await elegir(vista.getByLabel("Motivo", { exact: true }), { label: "Visita al médico" });
+    await vista.locator("#permiso-dia").fill("2026-12-14");
+    await vista.getByLabel("Desde qué hora").fill("12:00");
+    await vista.getByLabel("Hasta qué hora").fill("14:00");
+    await dormir(400); // transition-colors
+    for (const loc of [vista.getByLabel("Motivo", { exact: true }), vista.locator("#horas-no-trabajadas"), vista.locator("#permiso-dia"), vista.locator("#permiso-hora-desde"), vista.locator("#permiso-hora-hasta"), vista.locator("#permiso-observaciones")]) {
+      const c = await estilo(loc);
+      const area = await loc.evaluate((el) => el.tagName === "TEXTAREA");
+      assert.ok(area ? c.ancho === "0px" && c.abajo === "1px" && c.fondo === "rgba(0, 0, 0, 0)" : enLinea(c), `medio turno ${sufijo}: campo en línea ${JSON.stringify(c)}`);
+    }
+    assert.match(await vista.locator("[data-dato-permiso]").innerText(), /Permiso por horas\s*2 h de permiso/, "medio turno: el resumen en la línea de «Cuándo»");
+    if (!movil) {
+      // Duración | Día | Horas no trabajadas ; Sale a las | Regresa a las | Permiso por horas (3 columnas).
+      const y = async (l) => Math.round((await l.boundingBox()).y);
+      const r1 = await Promise.all([vista.locator("#permiso-dia"), vista.locator("#horas-no-trabajadas")].map(y));
+      const r2 = await Promise.all([vista.locator("#permiso-hora-desde"), vista.locator("#permiso-hora-hasta"), vista.locator("[data-dato-permiso]")].map(y));
+      const tops = await Promise.all([vista.getByLabel("Qué pasó"), vista.getByLabel("Motivo", { exact: true })].map(y));
+      assert.ok(Math.max(...tops) - Math.min(...tops) <= 2, `medio turno ${sufijo}: Qué pasó y Motivo en un renglón (${tops})`);
+      assert.ok(Math.max(...r2.slice(0, 2)) - Math.min(...r2.slice(0, 2)) <= 2 && r2[0] > Math.max(...r1), `medio turno ${sufijo}: Sale y Regresa en el renglón siguiente (${r1} / ${r2})`);
+      assert.ok(Math.abs(r1[0] - r1[1]) <= 2, `medio turno ${sufijo}: Día y Horas no trabajadas en un renglón (${r1})`);
+      // La hoja mide lo que el formulario: la barra de guardar queda justo después de Observaciones (no al fondo de la pantalla).
+      const obs = await vista.locator("#permiso-observaciones").boundingBox();
+      const barraG = await page.locator("[data-barra-formulario]").boundingBox();
+      const doc = await page.evaluate(() => document.documentElement.scrollHeight);
+      if (doc <= alto + 2) assert.ok(barraG.y - (obs.y + obs.height) < 120, `medio turno ${sufijo}: la barra queda junto al último campo (${Math.round(barraG.y - obs.y - obs.height)} px)`);
+    }
+    await revisarDiseno(page, movil, `nuevo medio turno ${sufijo}`, "[data-vista='formulario-permiso']", { estandar: true });
+    await captura(page, `nuevo-medio-turno-${sufijo}`);
 
     assert.deepEqual(errores.filter((m) => !/ResizeObserver|hydrat/i.test(m)), [], `errores en la página (${sufijo})`);
     await ctx.close();

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { TOKENS_ESTANDAR } from "./estandar";
+import { EstiloCampos } from "./CampoFormulario";
 
 /**
  * Ventana chica (28/11/2026, mockup aprobado; docs/sistema-diseno.md) para formularios de HASTA 6 campos y una sola
@@ -52,7 +53,7 @@ export default function VentanaChica({
     <Dialog open={abierta} onOpenChange={alCambiar}>
       <DialogContent
         showCloseButton={false}
-        className={cn("gap-0 overflow-hidden rounded-2xl border-0 bg-white p-0 text-[13px] text-slate-700 shadow-[0_20px_50px_rgba(0,0,0,0.25)] sm:max-w-[560px]", TOKENS_ESTANDAR, className)}
+        className={cn("gap-0 overflow-hidden rounded-2xl border-0 bg-white p-0 text-[13px] text-slate-900 shadow-[0_20px_50px_rgba(0,0,0,0.25)] sm:max-w-[560px]", TOKENS_ESTANDAR, className)}
       >
         <div data-franja className="flex items-center justify-between gap-3 border-b border-slate-100 bg-white px-5 py-3">
           <DialogTitle className="text-[16px] font-bold leading-tight text-slate-900">{titulo}</DialogTitle>
@@ -65,9 +66,10 @@ export default function VentanaChica({
         <form onSubmit={enviar} noValidate>
           <div className="flex flex-col gap-4 px-5 py-5">
             {descripcion
-              ? <DialogDescription className="m-0 text-[13px] text-slate-500">{descripcion}</DialogDescription>
+              ? <DialogDescription className="m-0 text-[13px] text-slate-700">{descripcion}</DialogDescription>
               : <DialogDescription className="sr-only">{titulo}</DialogDescription>}
-            {children}
+            {/* (01/12/2026) Campos «en línea», como en los formularios en página. */}
+            <EstiloCampos variante="linea">{children}</EstiloCampos>
           </div>
           <div className="flex gap-2 border-t border-slate-100 px-5 py-3 sm:justify-end">
             <DialogClose asChild>

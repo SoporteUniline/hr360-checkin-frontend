@@ -40,7 +40,7 @@ export default function BarraAccionesFormulario({ principal, cancelar = null, at
   return (
     <div role="toolbar" aria-label={etiqueta} data-barra-formulario
       className={cn("sticky bottom-0 z-20 flex flex-wrap items-center gap-2 border-t border-slate-200 bg-white px-4 py-3 lg:flex-nowrap lg:px-10", className)}>
-      {aviso ? <div data-chico data-aviso-barra className="w-full min-w-0 text-[12.5px] text-slate-500 lg:mr-auto lg:w-auto">{aviso}</div> : <span className="hidden lg:mr-auto lg:block" aria-hidden="true" />}
+      {aviso ? <div data-chico data-aviso-barra className="w-full min-w-0 text-[12.5px] text-slate-700 lg:mr-auto lg:w-auto">{aviso}</div> : <span className="hidden lg:mr-auto lg:block" aria-hidden="true" />}
       <div className="flex w-full items-center justify-end gap-2 lg:w-auto">
         {cancelar ? secundario(cancelar, { clave: "cancelar", texto: "Cancelar" }) : null}
         {atras ? secundario(atras, { clave: "atras", texto: "Atrás", Icono: ArrowLeft }) : null}

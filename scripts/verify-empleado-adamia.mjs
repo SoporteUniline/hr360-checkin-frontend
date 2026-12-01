@@ -19,7 +19,7 @@
 //   · ficha (01/12/2026, estándar de fichas; docs/estandar-fichas.md): encabezado («← Empleados / Nombre», Outfit 28/22,
 //     estado, puesto, Dar de baja y Editar de 36 px, «⋯» con Credencial y QR y Cambiar contraseña), franja de datos (2
 //     columnas en celular), avisos (RFC/CURP/NSS, sin rostro, contrato por vencer) con su enlace, pestañas con punto ámbar,
-//     secciones planas con Campo de 13 px (etiqueta slate-500, valor slate-800, «Sin capturar») y contactos en tabla;
+//     secciones planas con Campo de 13 px (01/12/2026: etiqueta en negritas slate-900, valor slate-900, «Sin capturar») y contactos en tabla;
 //   · reglas de diseño del estándar de editar (scripts/lib/reglasDiseno.mjs, { estandar: true }) en cada pestaña del alta
 //     y en la edición; en la ficha, las del
 //     estándar (revisarEstandar); sin desborde (en 390 las pestañas se desplazan a lo ancho dentro de su fila).
@@ -71,15 +71,16 @@ async function elegirSelect(page, etiqueta, opcion, movil) {
 const estilo = (loc) => loc.evaluate((el) => { const s = getComputedStyle(el); return { fondo: s.backgroundColor, color: s.color, alto: el.getBoundingClientRect().height, letra: s.fontSize, peso: s.fontWeight, familia: s.fontFamily }; });
 const lineaDe = (loc) => loc.evaluate((el) => { const s = getComputedStyle(el); return { arriba: s.borderTopWidth, abajo: s.borderBottomWidth, colorAbajo: s.borderBottomColor, fondo: s.backgroundColor, radio: s.borderTopLeftRadius, sombra: s.boxShadow, alto: el.getBoundingClientRect().height }; });
 const ROJO_ICONO = "oklch(0.637 0.237 25.331)"; // text-red-500 de los íconos de acción (Acciones.jsx; Tailwind 4 en oklch)
-const ETIQUETA_GRIS = "oklch(0.554 0.046 257.417)"; // slate-500 (Tailwind 4 en oklch)
-const VALOR_GRIS = "oklch(0.279 0.041 260.031)"; // slate-800 (Tailwind 4 en oklch)
+// (01/12/2026, aprobado por el dueño: en fichas y formularios todo el texto negro) Etiqueta en negritas y valor slate-900.
+const NEGRO = "oklch(0.208 0.042 265.755)"; // slate-900 (Tailwind 4 en oklch)
 const botonCaja = (loc) => loc.evaluate((el) => { const b = el.getBoundingClientRect(); return { ancho: Math.round(b.width), alto: Math.round(b.height), color: getComputedStyle(el).color }; });
-/** Campo del estándar de fichas: etiqueta y valor de 13 px (etiqueta slate-500, valor slate-800 o «Sin capturar»). */
+/** Campo del estándar de fichas: etiqueta y valor de 13 px (etiqueta en negritas slate-900, valor slate-900). */
 async function revisarCampo(loc, donde) {
   const [dt, dd] = await Promise.all([estilo(loc.locator("dt")), loc.locator("dd").evaluate((el) => ({ letra: getComputedStyle(el).fontSize, color: getComputedStyle(el).color }))]);
   assert.deepEqual([dt.letra, dd.letra], ["13px", "13px"], `${donde}: etiqueta y valor de 13 px`);
-  assert.equal(await loc.locator("dt").evaluate((el) => getComputedStyle(el).color), ETIQUETA_GRIS, `${donde}: etiqueta slate-500`);
-  assert.equal(dd.color, VALOR_GRIS, `${donde}: valor slate-800`);
+  assert.equal(await loc.locator("dt").evaluate((el) => getComputedStyle(el).color), NEGRO, `${donde}: etiqueta slate-900`);
+  assert.equal(dt.peso, "600", `${donde}: etiqueta en negritas`);
+  assert.equal(dd.color, NEGRO, `${donde}: valor slate-900`);
 }
 /**
  * Reglas del estándar de fichas en la ficha (la página o un panel): todos los Campo en 13 px; títulos de sección de 15 px
@@ -180,10 +181,11 @@ try {
     // Campo en caja (estándar de editar): borde de 1 px slate-200, radio 12, fondo blanco, 36 px, letra 13 (16 en celular).
     const caja = await lineaDe(campo(page, "nombre"));
     const letraCampo = await campo(page, "nombre").evaluate((el) => getComputedStyle(el).fontSize);
-    assert.deepEqual([caja.arriba, caja.abajo, [BLANCO, "rgba(0, 0, 0, 0)"].includes(caja.fondo), caja.radio, Math.round(caja.alto), letraCampo], ["1px", "1px", true, "12px", 36, movil ? "16px" : "13px"], `alta ${sufijo}: campo en caja de 36 px`);
-    assert.equal(await page.locator(`${VISTA} [data-variante='linea']:visible`).count(), 0, `alta ${sufijo}: ningún campo «en línea»`);
-    const etiquetaNombre = await page.locator(`${VISTA} [data-slot='form-label']`).first().evaluate((el) => [getComputedStyle(el).fontSize, getComputedStyle(el).fontWeight]);
-    assert.deepEqual(etiquetaNombre, ["13px", "400"], `alta ${sufijo}: etiqueta de 13 px`);
+    // (01/12/2026, maqueta «versión A») Campo «en línea»: sin caja, solo una línea #cbd5e1 abajo, fondo transparente, 36 px.
+    assert.deepEqual([caja.arriba, caja.abajo, caja.colorAbajo, caja.fondo, caja.radio, Math.round(caja.alto), letraCampo], ["0px", "1px", "rgb(203, 213, 225)", "rgba(0, 0, 0, 0)", "0px", 36, movil ? "16px" : "13px"], `alta ${sufijo}: campo en línea de 36 px`);
+    assert.ok(await page.locator(`${VISTA} [data-variante='linea']:visible`).count() > 3, `alta ${sufijo}: los campos van «en línea»`);
+    const etiquetaNombre = await page.locator(`${VISTA} [data-slot='form-label']`).first().evaluate((el) => [getComputedStyle(el).fontSize, getComputedStyle(el).fontWeight, getComputedStyle(el).color]);
+    assert.deepEqual(etiquetaNombre, ["13px", "600", NEGRO], `alta ${sufijo}: etiqueta de 13 px en negritas, negra`);
     assert.deepEqual(await page.locator("[data-pestanas-ficha] [role=tab]").allInnerTexts(), ["Personal", "Trabajo", "Checador y acceso", "Pago"], `alta ${sufijo}: pestañas`);
     if (movil) {
       const fila = await page.locator("[data-pestanas-ficha]").evaluate((el) => ({ desplaza: el.scrollWidth > el.clientWidth, ancho: el.getBoundingClientRect().right }));
@@ -207,7 +209,8 @@ try {
     assert.equal(await page.locator('[data-error-pestana="checador"]').count(), 0, `vacío ${sufijo}: sin círculo en Checador`);
     assert.equal(await campo(page, "nombre").getAttribute("aria-invalid"), "true", `vacío ${sufijo}: nombre con error`);
     const roja = await lineaDe(campo(page, "nombre"));
-    assert.deepEqual([roja.colorAbajo, roja.abajo], [ROJO, "2px"], `vacío ${sufijo}: borde rojo`);
+    // Con error: línea roja de 2 px (1 px de borde + 1 px de sombra interior, para que el campo no brinque).
+    assert.deepEqual([roja.colorAbajo, roja.abajo, /inset/.test(roja.sombra)], [ROJO, "1px", true], `vacío ${sufijo}: línea roja de 2 px`);
     // (01/12/2026) El círculo de la pestaña (PestanasFicha homologada) es bg-red-600 de Tailwind 4, en oklch.
     assert.equal((await estilo(page.locator('[data-error-pestana="trabajo"]'))).fondo, "oklch(0.577 0.245 27.325)", `vacío ${sufijo}: círculo rojo`);
     assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("name")), "nombre", `vacío ${sufijo}: el foco va al primer campo con error`);

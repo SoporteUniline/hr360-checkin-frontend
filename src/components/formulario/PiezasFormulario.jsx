@@ -1,8 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { useVarianteCampo } from "./CampoFormulario";
-import { AYUDA, ETIQUETA } from "./estandar";
+import { AYUDA, CAMPO, ETIQUETA } from "./estandar";
 
 // Piezas chicas de los formularios en página (28/11/2026; docs/sistema-diseno.md). Nacieron en el contrato
 // (src/app/panel/contratos/formulario/campos.jsx, que las reexporta) y las usan también el permiso y el acta.
@@ -25,15 +24,14 @@ export function Lista({ opciones, valor, onCambio, vacio = null, ...props }) {
 
 /**
  * Un dato de solo lectura (etiqueta arriba como la de un campo, valor en seminegritas). Mide lo mismo que un campo (36 px)
- * para que el renglón quede parejo. `ayuda`: una línea gris abajo. (01/12/2026, estándar de editar: 13 px, etiqueta
- * slate-500 y valor slate-800, como Campo de la ficha.)
+ * para que el renglón quede parejo. `ayuda`: una línea abajo. (01/12/2026, estándar de editar: 13 px, etiqueta en
+ * negritas slate-900 y valor slate-900, como Campo de la ficha.)
  */
 export function Dato({ etiqueta, ayuda = null, className = "", children, ...props }) {
-  const linea = useVarianteCampo() === "linea";
   return (
-    <div className={cn("flex min-w-0 flex-col", linea ? "gap-1" : "gap-1.5", className)} {...props}>
+    <div className={cn(CAMPO, className)} {...props}>
       <span className={ETIQUETA}>{etiqueta}</span>
-      <span className="flex min-h-9 items-center break-words text-[13px] font-semibold text-slate-800">{children}</span>
+      <span className="flex min-h-9 items-center break-words text-[13px] text-slate-900">{children}</span>
       {ayuda ? <span data-chico className={AYUDA}>{ayuda}</span> : null}
     </div>
   );

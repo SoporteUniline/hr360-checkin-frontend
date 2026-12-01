@@ -116,11 +116,14 @@ try {
       });
       assert.deepEqual(sec, ["rgba(0, 0, 0, 0)", "0px", false, "15px", "700", "rgba(0, 0, 0, 0)", "0px"], `contrato ${sufijo}: sección plana del estándar`);
       const etiqueta = await estilo(page.locator("[data-campo='ct-salario_base'] label"));
-      assert.deepEqual([etiqueta.letra, etiqueta.peso], ["13px", "400"], "contrato: etiqueta de 13 px (slate-500)");
+      // (01/12/2026, aprobado por el dueño: en formularios todo el texto negro) Etiqueta en negritas slate-900.
+      const colorEtiqueta = await page.locator("[data-campo='ct-salario_base'] label").evaluate((el) => getComputedStyle(el).color);
+      assert.deepEqual([etiqueta.letra, etiqueta.peso, colorEtiqueta], ["13px", "600", "oklch(0.208 0.042 265.755)"], "contrato: etiqueta de 13 px en negritas (slate-900)");
       // Campo en caja: borde slate-200 de 1 px, radio 12, fondo blanco, 36 px, letra de 13 (16 en celular).
-      const caja = await page.locator("#ct-salario_base").evaluate((el) => { const st = getComputedStyle(el); return { alto: el.getBoundingClientRect().height, letra: st.fontSize, arriba: st.borderTopWidth, abajo: st.borderBottomWidth, color: st.borderTopColor, fondo: st.backgroundColor, radio: st.borderTopLeftRadius }; });
+      const caja = await page.locator("#ct-salario_base").evaluate((el) => { const st = getComputedStyle(el); return { alto: el.getBoundingClientRect().height, letra: st.fontSize, arriba: st.borderTopWidth, abajo: st.borderBottomWidth, color: st.borderBottomColor, fondo: st.backgroundColor, radio: st.borderTopLeftRadius }; });
       assert.deepEqual([Math.round(caja.alto), caja.letra], [36, movil ? "16px" : "13px"], "contrato: campo de 36 px con letra de 13 (16 en celular)");
-      assert.deepEqual([caja.arriba, caja.abajo, BORDES_CAMPO.includes(caja.color), caja.fondo, caja.radio], ["1px", "1px", true, BLANCO, "12px"], "contrato: campo en caja slate-200, radio 12");
+      // (01/12/2026, maqueta «versión A») Campo «en línea»: sin caja, solo la línea #cbd5e1 abajo, fondo transparente.
+      assert.deepEqual([caja.arriba, caja.abajo, caja.color, caja.fondo, caja.radio], ["0px", "1px", "rgb(203, 213, 225)", "rgba(0, 0, 0, 0)", "0px"], "contrato: campo en línea (#cbd5e1 abajo)");
       const barra = page.locator("[data-barra-formulario]");
       await revisarBotones(barra, `contrato ${sufijo}`, { principal: "Guardar y ver contrato", movil });
       await revisarDiseno(page, movil, `contrato nuevo ${sufijo}`, "[data-vista]", ESTANDAR);
@@ -132,8 +135,10 @@ try {
       // Guardar vacío: el campo con error lleva el borde rojo y el mensaje debajo (12.5 px).
       await barra.getByRole("button", { name: "Guardar y ver contrato" }).click();
       await page.locator("#ct-salario_base-error").waitFor();
-      const conError = await page.locator("#ct-salario_base").evaluate((el) => { const st = getComputedStyle(el); return [st.borderTopColor, st.borderBottomColor]; });
-      assert.deepEqual(conError, ["rgb(220, 38, 38)", "rgb(220, 38, 38)"], "con error, el borde en rojo #DC2626");
+      // El borde cambia con transition-colors: se espera a que termine.
+      await page.waitForFunction(() => getComputedStyle(document.querySelector("#ct-salario_base")).borderBottomColor === "rgb(220, 38, 38)", null, { timeout: 3000 }).catch(() => {});
+      const conError = await page.locator("#ct-salario_base").evaluate((el) => { const st = getComputedStyle(el); return [st.borderBottomColor, /inset/.test(st.boxShadow)]; });
+      assert.deepEqual(conError, ["rgb(220, 38, 38)", true], "con error, la línea en rojo #DC2626 de 2 px");
       assert.equal(await page.locator("#ct-salario_base-error").evaluate((el) => getComputedStyle(el).fontSize), "12.5px", "el error en 12.5 px");
       await captura(page, `contrato-error-${sufijo}`);
       await revisarDiseno(page, movil, `contrato con errores ${sufijo}`, "[data-vista]", ESTANDAR);
@@ -158,7 +163,10 @@ try {
     //    payload y el detalle los revisa scripts/verify-empleado-adamia.mjs).
     await page.goto(base + "/panel/empleados", { waitUntil: "domcontentloaded" });
     await page.getByRole("button", { name: movil ? /^Nuevo$/ : "Nuevo empleado" }).first().click({ timeout: 60000 });
-    await page.waitForURL(/\/panel\/empleados\/nuevo/, { timeout: 60000 });
+    // Si la lista no tiene una empresa elegida, «Nuevo empleado» pide elegirla: se entra directo a la página de alta.
+    if (!(await page.waitForURL(/\/panel\/empleados\/nuevo/, { timeout: 15000 }).then(() => true).catch(() => false))) {
+      await page.goto(base + "/panel/empleados/nuevo?empresa=7", { waitUntil: "domcontentloaded" });
+    }
     await page.getByRole("tab", { name: "Personal" }).waitFor({ timeout: 60000 });
     await dormir(600);
     await captura(page, `empleado-nuevo-${sufijo}`);
@@ -183,8 +191,12 @@ try {
 
     // 3. Ventana chica: crear puesto.
     await page.goto(base + "/panel/catalogos/puestos", { waitUntil: "domcontentloaded" });
-    await page.getByRole("button", { name: "Nuevo puesto" }).first().click({ timeout: 60000 });
     const ventana = page.getByRole("dialog");
+    // El botón se pinta antes de que la página termine de hidratarse: si el primer clic no abre la ventana, se repite.
+    for (let i = 0; i < 4 && !(await ventana.isVisible()); i++) {
+      await page.getByRole("button", { name: "Nuevo puesto" }).first().click({ timeout: 60000 });
+      await ventana.waitFor({ timeout: 5000 }).catch(() => {});
+    }
     await ventana.waitFor();
     await dormir(500);
     await captura(page, `ventana-puesto-${sufijo}`);
@@ -215,7 +227,7 @@ try {
 
     assert.deepEqual(errores.filter((m) => !/ResizeObserver|hydrat/i.test(m)), [], `errores en la página (${sufijo})`);
     await ctx.close();
-    console.log(`✔ ${sufijo}: ${SOLO_CAPTURAS ? "capturas «antes»" : "contrato con el estándar de editar (sin índice ni resumen, secciones planas, encabezado «← Contratos / …», campos en caja de 36 px, error, botones de 36 px), alta de empleado y ventana chica según el estándar"}`);
+    console.log(`✔ ${sufijo}: ${SOLO_CAPTURAS ? "capturas «antes»" : "contrato con el estándar de editar (sin índice ni resumen, secciones planas, encabezado «← Contratos / …», campos en línea de 36 px, error, botones de 36 px), alta de empleado y ventana chica según el estándar"}`);
   }
   ok = true;
 } finally {

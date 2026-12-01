@@ -402,7 +402,8 @@ export default function TabJornada({ renderCampos = () => null, form, soloLectur
                 </label>
                 <ListaConBuscador
                   id="ficha-turno"
-                  className={claseControl(null, "sm:max-w-md")}
+                  data-variante="linea"
+                  className={claseControl(null, "sm:max-w-md", "linea")}
                   opciones={turnos.map((turno) => ({ value: String(turno.id_turno), label: turno.nombre }))}
                   valor={idTurno ? String(idTurno) : ""}
                   onCambio={seleccionarTurno}

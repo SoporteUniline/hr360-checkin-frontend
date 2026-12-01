@@ -22,7 +22,7 @@ export const RENGLON_COMPLETO = "col-span-full";
 /**
  * Sección de un formulario. (01/12/2026, estándar de editar; docs/estandar-editar.md) Sección PLANA, como SeccionFicha
  * de la ficha: sin tarjeta gris, sin caja blanca adentro, sin ícono; título de 15 px en negrita, descripción de 13 px
- * slate-500 y, debajo, la grilla de campos (1 columna en celular, 2–3 en escritorio). Entre dos secciones seguidas, una
+ * slate-700 y, debajo, la grilla de campos (1 columna en celular, 2–3 en escritorio). Entre dos secciones seguidas, una
  * línea fina (TarjetaAdamia, que la dibuja).
  *
  * Props:

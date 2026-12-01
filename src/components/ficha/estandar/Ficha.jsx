@@ -2,15 +2,16 @@
 
 // Estándar de ficha (detalle de un registro) de ADAMIA, 01/12/2026. Maqueta aprobada: «Empleados homologado».
 //  Encabezado compacto → FranjaDatos (datos clave con etiqueta) → AvisoFicha (lo urgente) → PestanasFicha → SeccionFicha.
-//  Etiqueta y valor del MISMO tamaño (13 px): la etiqueta en slate-500, el valor en slate-800. Sin tarjetas dentro de tarjetas.
+//  Etiqueta y valor del MISMO tamaño (13 px). (01/12/2026, aprobado por el dueño: «todo el texto negro») Etiqueta en
+//  negritas slate-900 y valor slate-900; subtítulos slate-700; «Sin capturar» en cursiva slate-500. Sin tarjetas dentro de tarjetas.
 import Link from "next/link";
 import { AlertTriangle, ArrowLeft, Pencil } from "lucide-react";
 import { MenuAcciones } from "@/components/tabla/estandar/Acciones";
 import { etiqueta as clasesEtiqueta } from "@/components/tabla/estandar/estilos";
 
-export const ETIQUETA_CAMPO = "text-[13px] text-slate-500";
-export const VALOR_CAMPO = "mt-0.5 text-[13px] text-slate-800";
-export const VACIO_CAMPO = "mt-0.5 text-[13px] italic text-slate-400";
+export const ETIQUETA_CAMPO = "text-[13px] font-semibold text-slate-900";
+export const VALOR_CAMPO = "mt-0.5 text-[13px] text-slate-900";
+export const VACIO_CAMPO = "mt-0.5 text-[13px] italic text-slate-500";
 
 // Encabezado: migas + avatar + nombre + estado + subtítulo; a la derecha `acciones` (BotonTexto…) y `menu` («⋯»).
 export function EncabezadoFicha({ volver, migas, titulo, subtitulo, iniciales, foto, estado, acciones = null, menu = [], children = null, ...resto }) {
@@ -33,7 +34,7 @@ export function EncabezadoFicha({ volver, migas, titulo, subtitulo, iniciales, f
               <h1 className="font-titulo text-[22px] font-extrabold leading-tight tracking-tight text-[#0b1437] sm:text-[28px]">{titulo}</h1>
               {estado ? <span className={clasesEtiqueta(estado.tono)} data-estado={estado.dato ?? estado.texto}>{estado.texto}</span> : null}
             </div>
-            {subtitulo ? <p className="mt-1 text-[13px] text-slate-500">{subtitulo}</p> : null}
+            {subtitulo ? <p className="mt-1 text-[13px] text-slate-700">{subtitulo}</p> : null}
           </div>
         </div>
         {(acciones || menu.length) ? (
@@ -63,7 +64,7 @@ export function FranjaDatos({ datos = [], ...resto }) {
         const cuerpo = (
           <>
             <dt className={ETIQUETA_CAMPO}>{d.etiqueta}</dt>
-            <dd className={`${VALOR_CAMPO} truncate ${d.destacado ? "font-semibold tabular-nums" : ""}`}>{d.valor ?? <span className="italic text-slate-400">—</span>}</dd>
+            <dd className={`${VALOR_CAMPO} truncate ${d.destacado ? "font-semibold tabular-nums" : ""}`}>{d.valor ?? <span className="italic text-slate-500">—</span>}</dd>
           </>
         );
         const borde = `border-slate-100 ${i % 2 === 0 ? "border-r" : ""} ${i < items.length - 2 ? "border-b" : ""} lg:border-0`;
@@ -127,7 +128,7 @@ export function SeccionFicha({ titulo, subtitulo = null, onEditar, hrefEditar, t
           {acciones ? <div className="ml-auto flex items-center gap-2">{acciones}</div> : null}
         </div>
       ) : null}
-      {subtitulo ? <p className="mt-1 text-[13px] text-slate-500">{subtitulo}</p> : null}
+      {subtitulo ? <p className="mt-1 text-[13px] text-slate-700">{subtitulo}</p> : null}
       <div className="mt-3">{children}</div>
     </section>
   );

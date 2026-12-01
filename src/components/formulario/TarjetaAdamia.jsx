@@ -4,7 +4,7 @@ import { SUBTITULO_SECCION, TITULO_SECCION } from "./estandar";
 /**
  * Marco de una sección. (01/12/2026, estándar de editar y de fichas; docs/estandar-editar.md) Ya es una sección PLANA,
  * como SeccionFicha de src/components/ficha/estandar/Ficha.jsx: sin fondo gris, sin radio grande y sin caja blanca
- * adentro; título de 15 px en negrita y subtítulo de 13 px slate-500. Si va justo después de otra sección lleva una
+ * adentro; título de 15 px en negrita y subtítulo de 13 px slate-700. Si va justo después de otra sección lleva una
  * línea fina arriba para separarlas. Lo comparten SeccionFormulario (formularios), SeccionDetalle (vistas de detalle),
  * la sección de la ficha del empleado y algunas pantallas de Nómina: cambia aquí y cambian todas.
  *

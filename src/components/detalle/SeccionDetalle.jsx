@@ -21,7 +21,7 @@ import EtiquetaEstado from "@/components/formulario/EtiquetaEstado";
  * DatoDestacado   el valor principal de la sección en grande (Outfit 30/34 px, 700); `tono="dinero"` lo pone en azul. Con
  *                 `pastilla` lleva su etiqueta de estado debajo («De ley», «La ley pide 14», «Menor al mínimo»).
  * ListaDetalle    <dl> en grilla de 1 a 3 columnas (según el ancho de la caja).
- * DatoDetalle     etiqueta gris (#6B7280 → aquí #4b5270, el mismo de las etiquetas de campo) y valor en 600.
+ * DatoDetalle     (01/12/2026, todo el texto negro) etiqueta en negritas slate-900 y valor slate-900 (vacío: cursiva slate-500).
  */
 export default function SeccionDetalle({ titulo, subtitulo = null, icono = null, accion = null, className = "", cuerpo = "", children, ...resto }) {
   const id = useId();
@@ -45,14 +45,14 @@ export function ListaDetalle({ columnas = 3, className = "", children }) {
   return <dl className={cn("m-0 grid min-w-0 flex-1 gap-x-6 gap-y-3.5", COLUMNAS[columnas] ?? COLUMNAS[3], className)}>{children}</dl>;
 }
 
-/** Un dato: etiqueta arriba y valor en 600. `apagado` para «Sin jefe directo» o «—». */
+/** Un dato: etiqueta arriba (negritas) y valor. `apagado` para «Sin jefe directo» o «—». */
 export function DatoDetalle({ etiqueta, valor = null, apagado = false, className = "", children, ...resto }) {
   const contenido = valor ?? children;
   const vacio = contenido == null || contenido === "";
   return (
     <div className={cn("min-w-0", className)} {...resto}>
-      <dt className="text-etiqueta text-texto-apagado">{etiqueta}</dt>
-      <dd className={cn("m-0 mt-1 break-words font-semibold", apagado || vacio ? "text-texto-secundario" : "text-texto")}>{vacio ? "—" : contenido}</dd>
+      <dt className="text-etiqueta font-semibold text-slate-900">{etiqueta}</dt>
+      <dd className={cn("m-0 mt-1 break-words", apagado || vacio ? "italic text-slate-500" : "text-slate-900")}>{vacio ? "—" : contenido}</dd>
     </div>
   );
 }
@@ -61,7 +61,7 @@ export function DatoDetalle({ etiqueta, valor = null, apagado = false, className
 export function DatoDestacado({ etiqueta, valor, sufijo = null, tono = "normal", pastilla = null, className = "", ...resto }) {
   return (
     <div className={cn("flex min-w-0 shrink-0 flex-col gap-1", className)} data-dato-destacado {...resto}>
-      <span className="text-etiqueta text-texto-apagado">{etiqueta}</span>
+      <span className="text-etiqueta font-semibold text-slate-900">{etiqueta}</span>
       <span className={cn("break-words font-titulo text-dato-destacado font-bold", tono === "dinero" ? "text-brand" : "text-navy")} data-valor-destacado>
         {valor}
         {sufijo ? <span className="font-sans text-[17px] font-semibold text-texto-apagado lg:text-[16px]"> {sufijo}</span> : null}

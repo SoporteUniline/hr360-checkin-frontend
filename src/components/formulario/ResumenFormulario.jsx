@@ -14,13 +14,13 @@ function Datos({ filas, faltan, nota }) {
       <dl className="m-0 grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-2.5 px-4 py-3 text-[13px]">
         {visibles.map((f) => (
           <div key={f.etiqueta} className="contents" data-resumen={f.clave ?? f.etiqueta}>
-            <dt data-chico className="text-slate-500">{f.etiqueta}</dt>
-            <dd className={cn("m-0 break-words text-right font-semibold tabular-nums text-slate-800", f.destacado && "font-bold text-slate-900")}>{f.valor}</dd>
+            <dt data-chico className="text-slate-700">{f.etiqueta}</dt>
+            <dd className={cn("m-0 break-words text-right font-semibold tabular-nums text-slate-900", f.destacado && "font-bold text-slate-900")}>{f.valor}</dd>
           </div>
         ))}
         {faltan ? (
           <div className="contents" data-resumen="falta">
-            <dt data-chico className="text-slate-500">Falta</dt>
+            <dt data-chico className="text-slate-700">Falta</dt>
             <dd className="m-0 flex flex-wrap justify-end gap-1.5">
               {faltan.length
                 ? faltan.map((t) => <span key={t} data-chico data-estado="error" className={etiqueta("error")}>{t}</span>)
@@ -29,7 +29,7 @@ function Datos({ filas, faltan, nota }) {
           </div>
         ) : null}
       </dl>
-      {nota ? <p data-chico className="m-0 border-t border-slate-100 px-4 py-2.5 text-[12.5px] text-slate-500">{nota}</p> : null}
+      {nota ? <p data-chico className="m-0 border-t border-slate-100 px-4 py-2.5 text-[12.5px] text-slate-700">{nota}</p> : null}
     </>
   );
 }
