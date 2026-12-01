@@ -468,8 +468,8 @@ try {
   await elegir(dp.getByLabel("Motivo"), { label: "Permiso personal" });
   assert.equal(await valorDe(dp.getByLabel("Goce del día")), "sin", "goce del motivo");
   await parAlineado(dp, "permisos");
-  // En página, los campos llevan la letra del sistema de diseño (17 px en escritorio).
-  await letraCampos(dp.locator("[data-que-paso-permiso]"), "permisos", 16, 18);
+  // En página, los campos llevan la letra del estándar de editar (01/12/2026; docs/estandar-editar.md): 13 px en escritorio.
+  await letraCampos(dp.locator("[data-que-paso-permiso]"), "permisos", 13, 13);
   await foto(page, "permisos", dp);
   await page.getByRole("button", { name: "Guardar y ver permiso" }).click();
   await esperar(() => pet.permisos.length === 1, "POST permiso");

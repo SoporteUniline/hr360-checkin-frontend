@@ -402,8 +402,8 @@ try {
   await dp.locator('input[type="date"]').nth(1).fill(fin);
   await elegir(dp.getByLabel("Motivo", { exact: true }), { label: "Permiso personal" });
   assert.equal(await valorDe(dp.getByLabel("Goce del día")), "sin", "goce preseleccionado");
-  // En página, los campos llevan la letra del sistema de diseño (campo en línea: 16 px en escritorio, 18 en celular).
-  await letraCampos(dp.locator("[data-que-paso-permiso]"), "permisos qué pasó y motivo", 16, 18);
+  // En página, los campos llevan la letra del estándar de editar (01/12/2026; docs/estandar-editar.md): 13 px en escritorio.
+  await letraCampos(dp.locator("[data-que-paso-permiso]"), "permisos qué pasó y motivo", 13, 13);
   await foto(page, "1440-permisos");
   await page.getByRole("button", { name: "Guardar y ver permiso" }).click();
   await esperar(() => pet.permisos.length === 1, "POST permiso masivo");

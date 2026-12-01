@@ -208,7 +208,8 @@ try {
     assert.equal(await campo(page, "nombre").getAttribute("aria-invalid"), "true", `vacío ${sufijo}: nombre con error`);
     const roja = await lineaDe(campo(page, "nombre"));
     assert.deepEqual([roja.colorAbajo, roja.abajo], [ROJO, "2px"], `vacío ${sufijo}: borde rojo`);
-    assert.equal((await estilo(page.locator('[data-error-pestana="trabajo"]'))).fondo, ROJO, `vacío ${sufijo}: círculo rojo`);
+    // (01/12/2026) El círculo de la pestaña (PestanasFicha homologada) es bg-red-600 de Tailwind 4, en oklch.
+    assert.equal((await estilo(page.locator('[data-error-pestana="trabajo"]'))).fondo, "oklch(0.577 0.245 27.325)", `vacío ${sufijo}: círculo rojo`);
     assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("name")), "nombre", `vacío ${sufijo}: el foco va al primer campo con error`);
     await captura(page, `${sufijo}-alta-errores`);
     await revisarDiseno(page, movil, `alta con errores ${sufijo}`, VISTA, { estandar: true });

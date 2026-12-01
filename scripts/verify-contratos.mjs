@@ -579,6 +579,8 @@ try {
     assert.equal(await page.locator("#ct-hora_entrada-aviso").count(), 0, "igual al turno: sin aviso");
     await page.locator("#ct-hora_entrada").fill("10:00");
     await page.locator("#ct-hora_entrada-aviso").waitFor();
+    // (01/12/2026) El campo en caja del estándar trae transition-colors: se espera a que termine la transición.
+    await page.waitForFunction(() => getComputedStyle(document.querySelector("#ct-hora_entrada")).borderBottomColor === "rgb(217, 119, 6)", null, { timeout: 3000 }).catch(() => {});
     const lineaAmbar = await page.locator("#ct-hora_entrada").evaluate((el) => getComputedStyle(el).borderBottomColor);
     assert.equal(lineaAmbar, "rgb(217, 119, 6)", "el borde del horario pasa a ámbar");
     await page.locator("#ct-fecha_inicio").fill(hoy);

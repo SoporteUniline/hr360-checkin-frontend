@@ -256,6 +256,8 @@ async function revisar(page, selector, { movil }) {
       if (estilo.display === "none" || n.parentElement.closest(".sr-only, [aria-hidden=true]")) continue;
       // (01/12/2026) Estándar de listas y fichas: encabezados de tabla (12.5 px), franja de indicadores y etiquetas de estado (12 px).
       if (n.parentElement.closest("thead, [data-resumen-franja], [data-estado]")) continue;
+      // Etiquetas (píldoras) de etiqueta() de tabla/estandar: 12 px aprobados, pero nunca menos.
+      if (n.parentElement.closest("span.rounded-full.whitespace-nowrap") && parseFloat(estilo.fontSize) >= 11.99) continue;
       if (parseFloat(estilo.fontSize) < 12.99) letra.push(`«${n.textContent.trim().slice(0, 30)}» ${estilo.fontSize}`);
     }
     return { anchoDoc, ventana: window.innerWidth, chicos, letra };

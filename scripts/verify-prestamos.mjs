@@ -131,7 +131,10 @@ async function rutas(ctx, usuario) {
 // más, botones y campos de 36 px y deja el título de la página en 800 (EncabezadoFicha). Mi espacio sigue con las de antes.
 async function revisarFormulario(page, ancho, nombre, opciones = {}) {
   const m = minimos(ancho < 1024, opciones);
-  const r = await page.evaluate(({ m }) => {
+  // (01/12/2026) camposEstandar: los campos son el CLASE_CONTROL compartido, ya del estándar de editar (36 px, letra de 13
+  // px; 16 en celular para que iOS no acerque la pantalla). Lo demás sigue con las medidas de `m`.
+  const mc = opciones.camposEstandar ? { letra: ancho < 768 ? 16 : 13, campo: 36 } : { letra: m.letra, campo: m.campo };
+  const r = await page.evaluate(({ m, mc }) => {
     const form = document.querySelector("[data-formulario-prestamo]");
     if (!form) return { falta: true };
     const visible = (el) => { const b = el.getBoundingClientRect(); const s = getComputedStyle(el); return b.width > 0 && b.height > 0 && s.visibility !== "hidden" && s.display !== "none"; };
@@ -141,16 +144,19 @@ async function revisarFormulario(page, ancho, nombre, opciones = {}) {
       const conTexto = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
       const control = ["INPUT", "SELECT", "TEXTAREA"].includes(el.tagName);
       // Etiquetas y texto de botones: 15 px en escritorio; lo que se escribe en un campo: 16 (mockup v3).
-      const minimo = !control && el.closest("label, .text-etiqueta, button, [data-slot='button']") ? m.letraControl : m.letra;
+      const minimo = control ? mc.letra : el.closest("label, .text-etiqueta, button, [data-slot='button']") ? m.letraControl : m.letra;
       if ((conTexto || control) && parseFloat(getComputedStyle(el).fontSize) < minimo) chicas.push(`${el.tagName} ${parseFloat(getComputedStyle(el).fontSize)}px «${(el.textContent || el.value || "").trim().slice(0, 40)}»`);
     }
-    const controles = [...form.querySelectorAll("button, input, select, a"), ...document.querySelectorAll("[data-barra-formulario] button, [data-barra-formulario] a")].filter(visible);
-    const altoMinimo = (el) => (["INPUT", "SELECT"].includes(el.tagName) ? m.campo : el.dataset.tamano === "icon" ? m.icono : m.boton) - 0.5;
+    // (01/12/2026) La ruta «← Préstamos / Nuevo» del encabezado (EncabezadoFicha, pieza compartida) es un enlace de texto,
+    // no un botón: no cuenta para el alto mínimo.
+    const controles = [...form.querySelectorAll("button, input, select, a"), ...document.querySelectorAll("[data-barra-formulario] button, [data-barra-formulario] a")]
+      .filter(visible).filter((el) => !el.closest("[data-encabezado-formulario] nav[aria-label='Ruta']"));
+    const altoMinimo = (el) => (["INPUT", "SELECT"].includes(el.tagName) ? mc.campo : el.dataset.tamano === "icon" ? m.icono : m.boton) - 0.5;
     const bajos = controles.filter((el) => el.getBoundingClientRect().height < altoMinimo(el)).map((el) => `${el.tagName} ${Math.round(el.getBoundingClientRect().height)}px «${(el.textContent || el.getAttribute("aria-label") || "").trim().slice(0, 30)}»`);
     const titulos = [...document.querySelectorAll("h1, h2, h3")].filter(visible).filter((h) => Number(getComputedStyle(h).fontWeight) > Math.max(...(m.pesosTitulo ?? [700]))).map((h) => h.textContent.trim().slice(0, 30));
     const degradados = [...document.querySelectorAll("body *")].filter((el) => /gradient/.test(getComputedStyle(el).backgroundImage)).map((el) => el.tagName);
     return { chicas, bajos, titulos, degradados, desborde: document.documentElement.scrollWidth > window.innerWidth };
-  }, { m });
+  }, { m, mc });
   assert.ok(!r.falta, `${nombre}: no está el formulario`);
   assert.deepEqual(r.chicas, [], `${nombre} @${ancho}: letra menor a ${m.letra} px (${m.letraControl} en etiquetas y botones)`);
   assert.deepEqual(r.bajos, [], `${nombre} @${ancho}: botones de menos de ${m.boton} px o campos de menos de ${m.campo}`);
@@ -257,7 +263,8 @@ try {
   await form.getByText("14 quincenas de $357.14").waitFor();
   await form.getByRole("button", { name: "Registrar y enviar a firma" }).click();
   await page.waitForURL("**/panel/nomina/prestamos/4");
-  await page.getByText(/Préstamo P-4/).waitFor();
+  // (01/12/2026) Ficha del estándar: el folio va en la ruta («/ Préstamo P-4») y en el subtítulo.
+  await page.locator("[data-ficha-prestamo] header p").getByText(/Préstamo P-4/).waitFor();
   const creado = estado.posts.find((x) => x.accion === "crear");
   assert.deepEqual([creado.id_empleado, creado.monto, creado.num_pagos, creado.abono], [17, 5000, 14, undefined]);
   await page.getByText("14 quincenas de $357.14 · la última de $357.18").first().waitFor();
@@ -317,7 +324,7 @@ try {
     await pd.getByText("6 quincenas de $500.00").waitFor();
     await pd.getByText("Primer descuento:").first().waitFor();
     await pd.getByLabel("¿Para qué lo necesitas?").fill("Útiles escolares");
-    await revisarFormulario(pd, ancho, "Pedir un préstamo (Mi espacio)");
+    await revisarFormulario(pd, ancho, "Pedir un préstamo (Mi espacio)", { camposEstandar: true });
     await captura(pd, `prestamos-pedir-${ancho}`);
     await pd.getByRole("button", { name: "Prefiero poner cuánto por nómina" }).click();
     await pd.getByLabel("¿Cuánto te pueden descontar en cada quincena?").fill("1000");

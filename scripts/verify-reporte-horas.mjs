@@ -290,8 +290,9 @@ try {
     await quieto(pg);
     await pg.locator('[data-persona="200"] [data-accion="dia-por-dia"]').click();
     await pg.locator('[data-hoja-persona="200"]').waitFor();
-    // (01/12/2026) La página siguió el estándar de listas (13 px); las reglas de 16 px de formularios solo aplican a los filtros.
-    await revisarDiseno(pg, movil, `reporte ${ancho}`, "[data-filtros-reporte]");
+    // (01/12/2026) La página siguió el estándar de listas (13 px) y los filtros son CampoFormulario, ya del estándar de
+    // editar (etiqueta de 13 px, campos de 36 px o más): se revisan con { estandar: true }.
+    await revisarDiseno(pg, movil, `reporte ${ancho}`, "[data-filtros-reporte]", { estandar: true });
     const medidas = await pg.evaluate(() => {
       const caja = (el) => el.getBoundingClientRect();
       const filtros = [...document.querySelectorAll("[data-filtros-reporte] > [data-campo]")].map((el) => Math.round(caja(el).top));

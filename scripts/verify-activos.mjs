@@ -118,7 +118,10 @@ try {
     await page.getByRole("menuitem", { name: accion }).waitFor();
   await page.getByRole("menuitem", { name: "Trasladar" }).click();
   await page.getByRole("dialog").getByText("Trasladar existencias").waitFor();
+  // El «⋯» termina de cerrarse (animación) antes de Escape; si no, Radix entrega la tecla al menú que se va.
+  await page.locator("[role=menu]").waitFor({ state: "detached" });
   await page.keyboard.press("Escape");
+  await page.getByRole("dialog").waitFor({ state: "detached" });
 
   // Personas → Ana → Entregar
   await nav.getByRole("link", { name: "Personas" }).click();
@@ -132,7 +135,10 @@ try {
   await page.getByRole("button", { name: "Más acciones" }).click();
   await page.getByRole("menuitem", { name: "Tallas del empleado" }).click();
   await page.getByRole("dialog").getByText("Tallas registradas para preparar sus entregas.").waitFor();
+  // El «⋯» termina de cerrarse (animación) antes de Escape; si no, Radix entrega la tecla al menú que se va.
+  await page.locator("[role=menu]").waitFor({ state: "detached" });
   await page.keyboard.press("Escape");
+  await page.getByRole("dialog").waitFor({ state: "detached" });
   if (process.env.CAPTURAS) await page.screenshot({ path: process.env.CAPTURAS + "/activos-persona.png" });
   await page.getByRole("link", { name: "Entregar", exact: true }).click();
   await page.getByRole("heading", { name: "Nueva entrega" }).waitFor({ timeout: 15000 });

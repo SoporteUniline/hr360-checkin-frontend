@@ -646,7 +646,10 @@ select[data-variante="linea"] {
   border-color: var(--adamia-borde-campo);
   padding: 12px 16px;
 }
-[data-formulario-grande] [data-control="campo"][aria-invalid="true"] {
+/* (01/12/2026) El segundo selector iguala al de arriba (+1 atributo) para ganarle a su border-color: con los campos en
+   caja (estándar de editar) el error se quedaba con 2 px pero en gris. */
+[data-formulario-grande] [data-control="campo"][aria-invalid="true"],
+[data-formulario-grande] [data-control="campo"][aria-invalid="true"]:is(input, button, textarea):not([data-compacto]):not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
   border: 2px solid var(--adamia-peligro);
 }
 [data-formulario-grande] :is([data-slot="form-label"], [data-slot="label"]) {

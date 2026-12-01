@@ -229,7 +229,8 @@ async function revisarMovil(page, nombre, ancho) {
       await ir("/campanas/7", "Tablero de la campaña");
       await page.getByText("Mapa de calor").first().waitFor();
       await page.getByRole("button", { name: /Ver quién falta/ }).click();
-      await page.getByText("Carla Gil Hernández").first().waitFor();
+      // (01/12/2026) Tabla estándar: en celular la tabla se oculta y se ve una tarjeta por registro (la visible).
+      await page.getByText("Carla Gil Hernández").locator("visible=true").first().waitFor();
       await page.getByLabel("Tu pregunta").fill("¿Qué competencia reforzamos primero?");
       await page.getByRole("button", { name: "Preguntar" }).click();
       await page.getByText("Seguridad e higiene es la competencia más baja").waitFor();

@@ -287,7 +287,9 @@ try {
       await pa.locator("[data-valor='ceav.2027.4_01']").getByText("8.603 %").waitFor();
       await pa.locator("[data-procedimiento]").getByText(/Salario mínimo · Cada 1 de enero/).waitFor();
     }
-    await legible(pa, "[data-pagina=tablas-fiscales]", { ancho, nombre: `tablas ${ancho}` });
+    // (01/12/2026) Sus secciones (TarjetaAdamia, pieza compartida ya homologada) llevan título de 15 px y subtítulo de 13 px
+    // del estándar: aquí basta con 13 px o más.
+    await legible(pa, "[data-pagina=tablas-fiscales]", { ancho, nombre: `tablas ${ancho}`, minLetra: 13 });
     await captura(pa, `nomina-formal-tablas${sufijo}`);
     if (ancho === 1440) {
       await uma.getByLabel("Nota (opcional)").fill("Cotejado contra el DOF");

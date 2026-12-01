@@ -432,7 +432,7 @@ export function IaResultado({ campaignId, subjectId, onPlan }) {
                 {a.medidaDeExito} · {a.dias} días{a.competencia ? ` · ${a.competencia}` : ""}
               </p>
               {onPlan && (
-                <button type="button" className={`${ENLACE} self-start`} onClick={() => onPlan(planDeSugerencia(a))}>
+                <button type="button" className={`${ENLACE} inline-flex min-h-9 items-center self-start text-[13px]`} onClick={() => onPlan(planDeSugerencia(a))}>
                   Crear plan con esta acción
                 </button>
               )}

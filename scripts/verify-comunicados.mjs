@@ -522,6 +522,8 @@ async function recorridoPanel(browser, { ancho, alto, sufijo }) {
   await menuFicha().click();
   const [descarga] = await Promise.all([page.waitForEvent("download"), page.getByRole("menuitem", { name: "Descargar constancia (PDF)" }).click()]);
   assert.equal(descarga.suggestedFilename(), "constancia-comunicado-1.pdf");
+  // El «⋯» termina de cerrarse (animación) antes de volver a abrirlo.
+  await page.locator("[role=menu]").waitFor({ state: "detached" });
   await menuFicha().click();
   await page.getByRole("menuitem", { name: "Fijar en el muro" }).click();
   await page.getByText("Fijado arriba del muro.").waitFor();

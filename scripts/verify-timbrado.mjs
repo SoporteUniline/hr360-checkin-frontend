@@ -17,7 +17,7 @@
 // (01/12/2026, homologación: docs/homologacion.md) Nómina › Timbrado, Timbrar recibos y Mis timbres ya son del estándar
 // (secciones planas, 13 px, botones de 36 px, los recibos en una tabla con XML / PDF / Reenviar / Cancelar en la columna
 // de acciones): se revisan con scripts/lib/estandarNomina.mjs. /dashboard/timbres (administración de ADAMIA) sigue con
-// scripts/lib/reglasDiseno.mjs.
+// scripts/lib/reglasDiseno.mjs, con { estandar: true } (sus secciones y campos son las piezas compartidas ya homologadas).
 // Uso: NEXT_PUBLIC_RUTA_BACKEND=https://api.prueba.invalid/api npx next build && node scripts/verify-timbrado.mjs
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -385,7 +385,9 @@ try {
     await pa.locator("[data-kpi='Margen']").getByText("-$51.98").waitFor();
     await pa.locator("[data-paquete-admin='5'] [data-advertencia-margen]").getByText(/por debajo del costo de Facturama/).waitFor();
     await pa.locator("[data-empresa-timbres='9']").getByText("Comercializadora del Norte").waitFor();
-    await revisarDiseno(pa, movil, `admin timbres ${ancho}`, "[data-vista=timbres-admin]");
+    // (01/12/2026) Sus secciones (TarjetaAdamia) y campos (CampoFormulario) ya son del estándar: 15 px los títulos, 13 px
+    // el texto y las etiquetas, 12 px las etiquetas de estado, botones y campos de 36 px.
+    await revisarDiseno(pa, movil, `admin timbres ${ancho}`, "[data-vista=timbres-admin]", { estandar: true });
     assert.ok(await pa.evaluate((w) => document.documentElement.scrollWidth <= w + 1, ancho), `admin sin desborde ${ancho}`);
     await captura(pa, `timbrado-admin${sufijo}`);
     if (ancho === 1920) {
