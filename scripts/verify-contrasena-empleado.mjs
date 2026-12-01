@@ -59,7 +59,9 @@ try {
     return json({});
   });
   await page.goto(base + "/panel/empleados", { waitUntil: "domcontentloaded" });
-  const llave = page.getByRole("button", { name: "Cambiar contraseña de Ana Torres" });
+  // (01/12/2026, estándar de acciones: src/components/tabla/estandar/Acciones.jsx) La llave de la fila se llama igual que
+  // la acción («Cambiar contraseña»); se busca dentro del renglón de Ana Torres.
+  const llave = page.getByRole("row", { name: /Ana Torres/ }).first().getByRole("button", { name: "Cambiar contraseña", exact: true });
   await llave.waitFor({ timeout: 30000 });
   await captura(page, "menu-titulos");
   await llave.click();
@@ -79,9 +81,12 @@ try {
   await dlg.getByText("ana@prueba.mx").waitFor();
   assert.deepEqual(puts, [{ contrasena: generada }, { contrasena: generada }], "solo manda la contraseña");
   await captura(page, "cambiar-contrasena");
-  await dlg.getByRole("button", { name: "Cerrar" }).click();
+  // El «Cerrar» del aviso de listo (la ✕ de la esquina, data-slot="dialog-cerrar", también se llama «Cerrar»).
+  await dlg.getByRole("button", { name: "Cerrar" }).and(dlg.locator(':not([data-slot="dialog-cerrar"])')).click();
   await dormir(400);
   assert.equal(await page.getByRole("dialog").count(), 0, "no abre la ficha del renglón");
+  // Desde el 29/11/2026 el renglón lleva al detalle (/panel/empleados/:id): la llave tampoco debe navegar.
+  assert.equal(new URL(page.url()).pathname, "/panel/empleados", "no lleva al detalle del renglón");
   // Menú: títulos de módulo en texto normal (no MAYÚSCULAS) y el de la página actual resaltado.
   const titulo = page.getByRole("button", { name: "Gestión de personal" });
   await titulo.waitFor();

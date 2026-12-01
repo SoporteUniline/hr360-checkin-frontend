@@ -762,7 +762,10 @@ export default function FormularioEmpleado({
       (errores) => { onInvalidSubmit(errores); resolve(false); },
     )().catch(() => resolve(false));
   });
-  const confirmarSalida = useGuardiaSalida({ hayCambios, guardar });
+  // La guardia sale solo con `true` (decidirTrasGuardar). Desde el 29/11/2026 onValidSubmit regresa el id del empleado
+  // (para «Guardar y ver empleado») y `false` si no se guardó: «Guardar y salir» guardaba pero se quedaba en la ficha.
+  const guardarParaSalir = async () => (await guardar()) !== false;
+  const confirmarSalida = useGuardiaSalida({ hayCambios, guardar: guardarParaSalir });
   const regresar = () => confirmarSalida(() => {
     setModoFormulario?.(false);
     setTab("personal");
