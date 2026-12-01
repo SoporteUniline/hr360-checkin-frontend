@@ -234,10 +234,12 @@ GRUPOS.empleados = async () => {
   await escena("empleados lista", async () => {
     const { ctx, page } = await abrir();
     await page.goto(base + "/panel/empleados", { waitUntil: "domcontentloaded" });
-    await page.getByText("Lista de empleados").waitFor({ timeout: 30000 });
+    await page.locator("[data-barra-tabla]").first().waitFor({ timeout: 30000 });
     await page.getByText("Ana Torres").first().waitFor();
     await guardar(page, "empleados", "lista-empleados");
-    await page.getByTitle("Dar de baja").first().click();
+    // Estándar de listas: las acciones de la fila están en el menú «⋯».
+    await page.getByRole("button", { name: /^Más acciones de/ }).first().click();
+    await page.getByRole("menuitem", { name: "Dar de baja" }).click();
     await page.getByRole("dialog").getByPlaceholder(/Renuncia voluntaria/).fill("Renuncia voluntaria");
     await guardar(page, "empleados", "dialogo-dar-de-baja", { zona: page.getByRole("dialog") });
     await page.keyboard.press("Escape");
@@ -249,7 +251,8 @@ GRUPOS.empleados = async () => {
     await guardar(page, "empleados", "sincronizar-con-reloj", { zona: page.getByRole("dialog") });
     await page.keyboard.press("Escape");
     await dormir(300);
-    await page.getByTitle(/Cambiar contraseña/).first().click();
+    await page.getByRole("button", { name: /^Más acciones de/ }).first().click();
+    await page.getByRole("menuitem", { name: /Cambiar contraseña/ }).click();
     await guardar(page, "empleados", "cambiar-contrasena", { zona: page.getByRole("dialog") });
     await ctx.close();
   });

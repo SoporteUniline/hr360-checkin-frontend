@@ -4,7 +4,10 @@ import { demoCompartida } from "@/lib/demo-compartida.mjs";
 // Lista de empleados. (29/11/2026, estilo ADAMIA) Solo cambió a dónde llevan las acciones: «Nuevo empleado» a la página
 // /panel/empleados/nuevo, el renglón al DETALLE /panel/empleados/[id] y el lápiz a /panel/empleados/[id]/editar (antes
 // las tres abrían el formulario encima de la lista). ?id= (búsqueda global, «Ver ficha» de otras pantallas) lleva al
-// detalle y ?id=&modo=editar a editar. La lista en sí no se rediseñó (es otro trabajo).
+// detalle y ?id=&modo=editar a editar.
+// (01/12/2026) Lista rediseñada con el estándar de listas (docs/estandar-listas.md, referencia Asistencias): encabezado con
+// acciones, una ResumenFranja en lugar de las 4 StatCards, fila de filtros sin tarjeta (pestañas de estado, buscador,
+// unidad, Limpiar, Columnas) y la tabla con su barra (Exportar Excel y paginación arriba). Celular sin cambios.
 
 import useCamposPersonalizados from "@/hooks/useCamposPersonalizados";
 import { FiltrosCamposEmpleado } from "@/components/CamposEmpleado";
@@ -19,8 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Users,
-  UsersRound,
-  UserPlus,
+  Plus,
   Building2,
   Search,
   RotateCcw,
@@ -42,8 +44,17 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
-import { FiltrosGrid, CampoFiltro } from "@/components/filtros/CampoFiltro";
-import StatCard from "@/components/StatCard";
+import ResumenFranja from "@/components/tabla/estandar/ResumenFranja";
+import { Pestanas } from "@/components/tabla/estandar/Segmentado";
+import {
+  FILA_FILTROS,
+  BUSCADOR,
+  BUSCADOR_ICONO,
+  BUSCADOR_CAMPO,
+  BOTON_FILTRO,
+  SELECT_FILTRO,
+  BOTON_LIMPIAR,
+} from "@/components/tabla/estandar/estilos";
 import ColumnasSelector, {
   cargarColumnasGuardadas,
 } from "@/components/tabla/ColumnasSelector";
@@ -60,6 +71,20 @@ import {
 import ImportarEmpleadosDialog from "./ImportarEmpleadosDialog";
 
 const LS_COLUMNAS_EMPLEADOS = "empleados-columnas-visibles";
+
+// (01/12/2026) La columna «Contacto» se separó en «Correo» y «Teléfono»: quien la tenía guardada ve las dos en su lugar.
+function migrarColumnasGuardadas() {
+  try {
+    const guardadas = JSON.parse(window.localStorage.getItem(LS_COLUMNAS_EMPLEADOS));
+    if (!Array.isArray(guardadas) || !guardadas.includes("contacto")) return;
+    const nuevas = guardadas.flatMap((k) => (k === "contacto" ? ["correo", "telefono"] : [k]));
+    window.localStorage.setItem(LS_COLUMNAS_EMPLEADOS, JSON.stringify([...new Set(nuevas)]));
+  } catch {
+    // sin preferencia guardada
+  }
+}
+
+const etiquetaTab = (tab) => (tab === "Todos" ? "Todos" : `${tab}s`);
 
 export default function RegistroEmpleados() {
   const isMobile = useIsMobile();
@@ -89,6 +114,14 @@ export default function RegistroEmpleados() {
   // encabezado (viven dentro de EmpleadosTable).
   const [visibleColumns, setVisibleColumns] = useState(null);
   const [limpiarFiltrosToken, setLimpiarFiltrosToken] = useState(0);
+  // Pestaña de estado (Activo / Inactivo / … / Todos); antes vivía dentro de EmpleadosTable. La tabla reporta los
+  // conteos por pestaña (sobre la lista filtrada por la búsqueda) para las Pestanas.
+  const [estadoTab, setEstadoTab] = useState("Activo");
+  const [conteosEstado, setConteosEstado] = useState(null);
+  const elegirEstadoTab = (tab) => {
+    setEstadoTab(tab);
+    setPage(1);
+  };
 
   // Al cambiar entre escritorio y móvil cambia el tamaño de página.
   // Reiniciar la paginación evita conservar una página que ya no corresponde
@@ -127,6 +160,7 @@ export default function RegistroEmpleados() {
   const { campos: camposConfigurados, error: errorCampos } = useCamposPersonalizados(idEmpresa, dataUser?.empresas_detalle || []);
   const columnasEmpleados = useMemo(() => [...COLUMNAS_EMPLEADOS, ...registroColumnasCampos(camposConfigurados)], [camposConfigurados]);
   useEffect(() => {
+    migrarColumnasGuardadas();
     setVisibleColumns(cargarColumnasGuardadas(columnasEmpleados, LS_COLUMNAS_EMPLEADOS));
   }, [columnasEmpleados]);
   const filtrosCamposVigentes = useMemo(() => {
@@ -236,11 +270,13 @@ export default function RegistroEmpleados() {
     filtroNombre,
     empresaActiva,
     visibleColumns,
+    estadoTab,
   });
 
   const aplicarEstadoVista = (v) => {
     if (!v) return;
     setFiltroNombre(v.filtroNombre || "");
+    if (v.estadoTab) setEstadoTab(v.estadoTab);
     if (esMultiEmpresa) setEmpresaActiva(v.empresaActiva || "all");
     if (Array.isArray(v.visibleColumns) && v.visibleColumns.length >= 2) {
       setVisibleColumns(v.visibleColumns);
@@ -293,6 +329,9 @@ export default function RegistroEmpleados() {
     estado: "",
     fechaDesde: "",
     setPage,
+    setLimit,
+    estadoTab,
+    onConteosEstado: setConteosEstado,
     abrirFormulario,
     editarEmpleado,
     resetFilters,
@@ -335,173 +374,172 @@ export default function RegistroEmpleados() {
     );
   }
 
+  // ——— Indicadores (ResumenFranja): plantilla de la empresa elegida ———
+  const estadisticas = data?.estadisticas;
+  const totalEmpleados = Number(estadisticas?.total_empleados ?? conteosEstado?.Todos ?? 0);
+  const totalActivos = Number(estadisticas?.empleados_activos ?? conteosEstado?.Activo ?? 0);
+  const totalInactivos = estadisticas
+    ? Math.max(0, totalEmpleados - totalActivos)
+    : Number(conteosEstado?.Inactivo ?? 0);
+  // Clic en un segmento = la misma pestaña; clic en el activo la quita (vuelve a «Todos»).
+  const alternarTab = (tab) => elegirEstadoTab(estadoTab === tab ? "Todos" : tab);
+  const segmentosResumen = [
+    { id: "activos", label: "Activos", n: totalActivos, color: "#16a34a", activo: estadoTab === "Activo", onClick: () => alternarTab("Activo") },
+    { id: "inactivos", label: "Inactivos", n: totalInactivos, color: "#94a3b8", activo: estadoTab === "Inactivo", onClick: () => alternarTab("Inactivo") },
+    { id: "nuevos", label: "Nuevos este mes", n: Number(estadisticas?.empleados_nuevos_mes ?? 0), color: "#2563eb", enBarra: false },
+  ];
+
+  const opcionesPestanas = (conteosEstado ? Object.keys(conteosEstado) : ["Activo", "Inactivo", "Todos"]).map((tab) => ({
+    id: tab,
+    texto: etiquetaTab(tab),
+    n: conteosEstado?.[tab] ?? 0,
+  }));
+
+  const sinEmpresa = !idEmpresa || idEmpresa === "all";
+
   return (
     <>
-      <div className="min-h-screen bg-[#F9FAFB] p-6">
-        {(
-          <>
-            <div className="mb-6">
-              <EncabezadoPagina
-                icono={Users}
-                titulo="Empleados"
-                subtitulo="Plantilla, altas y expedientes"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-              <StatCard
-                title="Total empleados"
-                value={data?.estadisticas?.total_empleados || 0}
-                icon={Users}
-              />
-              <StatCard
-                title="Activos"
-                value={data?.estadisticas?.empleados_activos || 0}
-                icon={UsersRound}
-              />
-              <StatCard
-                title="Nuevos este mes"
-                value={data?.estadisticas?.empleados_nuevos_mes || 0}
-                icon={UserPlus}
-              />
-              <StatCard
-                title="Departamentos"
-                value={data?.estadisticas?.total_departamentos || 0}
-                icon={Building2}
-                accent="violet"
-              />
-            </div>
-
-            {!demoCompartida && <div className="mb-4 flex justify-end gap-2">
+      <div className="space-y-5">
+        <EncabezadoPagina
+          icono={Users}
+          titulo="Empleados"
+          subtitulo="Plantilla, altas y expedientes"
+          acciones={
+            <div className="flex flex-wrap items-center gap-2">
+              {!demoCompartida && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setModalImportacionAbierto(true)}
+                  disabled={sinEmpresa}
+                  title={
+                    sinEmpresa
+                      ? "Selecciona una empresa específica para importar empleados"
+                      : "Importar empleados desde Excel"
+                  }
+                  className={BOTON_FILTRO}
+                >
+                  <Upload className="mr-1.5 h-4 w-4" />
+                  Importar empleados
+                </Button>
+              )}
+              {!demoCompartida && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={abrirModalSincronizacion}
+                  disabled={sincronizandoEmpleados || sinEmpresa}
+                  title={
+                    sinEmpresa
+                      ? "Selecciona una empresa específica para sincronizar"
+                      : "Sincronizar empleados activos con los relojes checadores"
+                  }
+                  className={BOTON_FILTRO}
+                >
+                  <RefreshCw
+                    className={`mr-1.5 h-4 w-4 ${sincronizandoEmpleados ? "animate-spin" : ""}`}
+                  />
+                  {sincronizandoEmpleados ? "Sincronizando..." : "Sincronizar con reloj"}
+                </Button>
+              )}
               <Button
                 type="button"
-                variant="outline"
-                onClick={() => setModalImportacionAbierto(true)}
-                disabled={!idEmpresa || idEmpresa === "all"}
-                title={
-                  idEmpresa === "all"
-                    ? "Selecciona una empresa específica para importar empleados"
-                    : "Importar empleados desde Excel"
-                }
-                className="h-9.5 rounded-md border-emerald-200 bg-white px-4 text-[13px] font-semibold text-emerald-700 shadow-sm hover:bg-emerald-50 hover:text-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
+                onClick={() => abrirFormulario(null)}
+                className="rounded-xl font-semibold"
               >
-                <Upload className="mr-2 h-4 w-4" />
-                Importar empleados
+                <Plus className="mr-1.5 h-4 w-4" />
+                Nuevo empleado
               </Button>
+            </div>
+          }
+        />
 
-              <Button
-                type="button"
-                variant="outline"
-                onClick={abrirModalSincronizacion}
-                disabled={
-                  sincronizandoEmpleados || !idEmpresa || idEmpresa === "all"
-                }
-                title={
-                  idEmpresa === "all"
-                    ? "Selecciona una empresa específica para sincronizar"
-                    : "Sincronizar empleados activos con los relojes checadores"
-                }
-                className="h-9.5 rounded-md border-blue-200 bg-white px-4 text-[13px] font-semibold text-blue-700 shadow-sm hover:bg-blue-50 hover:text-indigo-800 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <RefreshCw
-                  className={`mr-2 h-4 w-4 ${
-                    sincronizandoEmpleados ? "animate-spin" : ""
-                  }`}
-                />
+        <ResumenFranja
+          cifra={totalEmpleados}
+          etiqueta={<>Empleados<br />en plantilla</>}
+          segmentos={segmentosResumen}
+          cargando={!data}
+        >
+          {estadisticas?.total_departamentos != null && (
+            <span className="inline-flex items-center gap-1.5 px-1 text-xs font-semibold text-gray-600">
+              <Building2 className="h-3 w-3 text-gray-400" aria-hidden="true" />
+              Departamentos <b className="font-extrabold tabular-nums text-gray-900">{estadisticas.total_departamentos}</b>
+            </span>
+          )}
+        </ResumenFranja>
 
-                {sincronizandoEmpleados
-                  ? "Sincronizando..."
-                  : "Sincronizar con reloj"}
-              </Button>
-            </div>}
+        <div className={FILA_FILTROS}>
+          <Pestanas
+            etiqueta="Estado del empleado"
+            opciones={opcionesPestanas}
+            valor={estadoTab}
+            onElegir={elegirEstadoTab}
+          />
 
-            {/* Toolbar homologada: búsqueda, unidad, columnas y limpiar */}
-            <div className="mb-6 rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
-              <FiltrosGrid columnas={5}>
-                <CampoFiltro etiqueta="Buscar">
-                  <div className="relative">
-                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-                    <Input
-                      type="text"
-                      placeholder="Nombre del empleado..."
-                      className="h-[38px] rounded-md border-gray-200 pl-9 text-[13px]"
-                      value={filtroNombre}
-                      onChange={(e) => {
-                        setFiltroNombre(e.target.value);
-                        setPage(1);
-                      }}
-                    />
-                  </div>
-                </CampoFiltro>
+          <div className={BUSCADOR}>
+            <Search className={BUSCADOR_ICONO} />
+            <Input
+              type="text"
+              placeholder="Buscar empleado..."
+              className={BUSCADOR_CAMPO}
+              value={filtroNombre}
+              onChange={(e) => {
+                setFiltroNombre(e.target.value);
+                setPage(1);
+              }}
+            />
+          </div>
 
-                {esMultiEmpresa && (
-                  <CampoFiltro etiqueta="Unidad de negocio">
-                    <Select
-                      value={empresaActiva}
-                      onValueChange={setEmpresaActiva}
-                    >
-                      <SelectTrigger className="h-[38px] w-full rounded-md border-gray-200 text-[13px] font-medium">
-                        <SelectValue />
-                      </SelectTrigger>
-
-                      <SelectContent>
-                        <SelectItem value="all">Todas las empresas</SelectItem>
-
-                        {dataUser.empresas_detalle.map((empresa) => (
-                          <SelectItem
-                            key={String(empresa.id_empresa)}
-                            value={String(empresa.id_empresa)}
-                          >
-                            {empresa.nombre}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </CampoFiltro>
-                )}
-
-                <CampoFiltro etiqueta="Columnas">
-                  <div className="[&_button]:h-[38px] [&_button]:w-full [&_button]:rounded-md [&_button]:border-gray-200 [&_button]:text-[13px] [&_button]:font-medium">
-                    {Array.isArray(visibleColumns) ? (
-                      <ColumnasSelector
-                        ordenable
-                        columnas={columnasEmpleados}
-                        visibles={visibleColumns}
-                        onChange={setVisibleColumns}
-                        storageKey={LS_COLUMNAS_EMPLEADOS}
-                      />
-                    ) : null}
-                  </div>
-                </CampoFiltro>
-
-                <CampoFiltro>
-                  <Button
-                    variant="outline"
-                    onClick={limpiarFiltros}
-                    className="h-[38px] w-full rounded-md border-gray-200 text-[13px] font-semibold text-gray-700"
+          {esMultiEmpresa && (
+            <Select value={empresaActiva} onValueChange={setEmpresaActiva}>
+              <SelectTrigger className={SELECT_FILTRO} aria-label="Unidad de negocio">
+                <Building2 className="h-4 w-4 shrink-0 text-gray-500" />
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todas las empresas</SelectItem>
+                {dataUser.empresas_detalle.map((empresa) => (
+                  <SelectItem
+                    key={String(empresa.id_empresa)}
+                    value={String(empresa.id_empresa)}
                   >
-                    <RotateCcw className="mr-1.5 h-4 w-4" />
-                    Limpiar
-                  </Button>
-                </CampoFiltro>
-              </FiltrosGrid>
+                    {empresa.nombre}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
 
-              <div className="mt-3">
-                <VistasGuardadas
-                  hayFiltros={hayFiltrosParaVista}
-                  obtenerEstado={obtenerEstadoVista}
-                  onAplicar={aplicarEstadoVista}
-                  onLimpiar={limpiarFiltros}
-                  storageKey="empleados-vistas"
-                />
-              </div>
-            </div>
-            {ui}
+          <Button variant="ghost" onClick={limpiarFiltros} className={BOTON_LIMPIAR}>
+            <RotateCcw className="mr-1.5 h-4 w-4" />
+            Limpiar
+          </Button>
 
-            {/* Accesos Rápidos - Componente reutilizable (al final de la página) */}
-            <AccesosRapidos />
-          </>
-        )}
+          <div className="flex-1" />
+
+          {Array.isArray(visibleColumns) ? (
+            <ColumnasSelector
+              ordenable
+              columnas={columnasEmpleados}
+              visibles={visibleColumns}
+              onChange={setVisibleColumns}
+              storageKey={LS_COLUMNAS_EMPLEADOS}
+            />
+          ) : null}
+        </div>
+
+        <VistasGuardadas
+          hayFiltros={hayFiltrosParaVista}
+          obtenerEstado={obtenerEstadoVista}
+          onAplicar={aplicarEstadoVista}
+          onLimpiar={limpiarFiltros}
+          storageKey="empleados-vistas"
+        />
+
+        {ui}
+
+        {/* Accesos Rápidos - Componente reutilizable (al final de la página) */}
+        <AccesosRapidos />
       </div>
       <ModalCapacidadAgotada
         open={modalCapacidadAbierto}

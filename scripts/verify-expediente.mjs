@@ -1,12 +1,14 @@
 // Verificación en navegador del expediente por etapas y del tablero de cumplimiento (28/11/2026) con el backend simulado
 // en memoria, a 1440 y 390 px:
 //  1) /panel/expediente: porcentaje general, la persona más incompleta primero, filtro «Solo incompletos» y «Descargar
-//     Excel» (pide formato=xlsx y baja el archivo).
+//     Excel» (pide formato=xlsx y baja el archivo). (01/12/2026) El tablero sigue el estándar compacto de listas
+//     (docs/estandar-listas.md, como Asistencias): franja de indicadores, filtros en una fila, tabla de una línea por
+//     persona a 13 px con paginación arriba. Por eso al tablero se le revisa con `compacto` y no con `legible`.
 //  2) /panel/expediente/20: Ingreso y Durante la relación con sus pasos; Salida cerrada con «Empezar la salida»;
 //     «Marcar como hecho» (empresa, estado) y luego «Marcado a mano por…»; «No aplica» pide el motivo; subir se abre EN LA
 //     PÁGINA y se cierra con Esc; un documento en plazo no tiene «Depurar» y dice hasta cuándo se conserva; uno fuera de
 //     plazo se depura confirmando en la página ({ confirmar: true }); «Exportar expediente (ZIP)» baja el ZIP.
-//  En cada pantalla: letra ≥ 16 px (17 px a 390), títulos en 700, botones ≥ 48 px y el principal ≥ 56 px, texto secundario
+//  En el expediente de cada persona: letra ≥ 16 px (17 px a 390), títulos en 700, botones ≥ 48 px y el principal ≥ 56 px, texto secundario
 //  #4B5563, sin degradados, sin ventanas (role=dialog) y sin desborde horizontal.
 // Uso: NEXT_PUBLIC_RUTA_BACKEND=https://api.prueba.invalid/api npx next build && node scripts/verify-expediente.mjs
 import assert from "node:assert/strict";
@@ -153,6 +155,45 @@ async function legible(pagina, raiz, { ancho, nombre }) {
 }
 const alto = async (loc) => Math.round((await loc.boundingBox()).height);
 
+// Tablero al estándar compacto (docs/estandar-listas.md): datos de la tabla a 13 px y una línea por fila, nombre en
+// seminegrita, sin letra grande (≥ 17 px) fuera del encabezado y la cifra, sin radios grandes (rounded-3xl), sin degradados, sin
+// ventanas y sin desborde horizontal de la página (la tabla se desplaza dentro de su caja).
+async function compacto(pagina, raiz, { ancho, nombre }) {
+  const r = await pagina.evaluate((raiz) => {
+    const el = document.querySelector(raiz);
+    if (!el) return { falta: true };
+    const visibles = [...el.querySelectorAll("*")].filter((n) => n.getClientRects().length && getComputedStyle(n).visibility !== "hidden");
+    const filas = [...el.querySelectorAll("tbody tr[data-persona]")];
+    const nombres = filas.map((f) => f.querySelector("td a"));
+    return {
+      filas: filas.length,
+      letraFilas: [...new Set(filas.map((f) => getComputedStyle(f).fontSize))],
+      filasAltas: filas.map((f) => Math.round(f.getBoundingClientRect().height)).filter((h) => h > 56),
+      pesoNombre: [...new Set(nombres.map((a) => getComputedStyle(a.closest("td")).fontWeight))],
+      grandes: visibles.filter((n) => !n.closest("[data-encabezado-pagina], [data-resumen-franja]") && [...n.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim())
+        && parseFloat(getComputedStyle(n).fontSize) >= 17).map((n) => `${n.tagName}:${n.textContent.trim().slice(0, 30)}:${getComputedStyle(n).fontSize}`),
+      redondos: el.querySelectorAll("[class*='rounded-3xl']").length,
+      degradados: visibles.filter((n) => getComputedStyle(n).backgroundImage.includes("gradient")).length,
+      ventanas: document.querySelectorAll("[role=dialog], [role=alertdialog]").length,
+      franja: el.querySelectorAll("[data-resumen-franja]").length,
+      barra: el.querySelectorAll("[data-barra-tabla]").length,
+      ancho: document.documentElement.scrollWidth,
+    };
+  }, raiz);
+  assert.ok(!r.falta, `${nombre}: no apareció ${raiz}`);
+  assert.equal(r.franja, 1, `${nombre}: una franja de indicadores`);
+  assert.equal(r.barra, 1, `${nombre}: barra de la tabla con paginación arriba`);
+  assert.ok(r.filas > 0, `${nombre}: tabla con personas`);
+  assert.deepEqual(r.letraFilas, ["13px"], `${nombre}: datos a 13 px`);
+  assert.deepEqual(r.filasAltas, [], `${nombre}: una línea por persona`);
+  assert.deepEqual(r.pesoNombre, ["600"], `${nombre}: nombre en seminegrita`);
+  assert.deepEqual(r.grandes, [], `${nombre}: sin letra grande fuera del encabezado`);
+  assert.equal(r.redondos, 0, `${nombre}: sin radios grandes`);
+  assert.equal(r.degradados, 0, `${nombre}: sin degradados`);
+  assert.equal(r.ventanas, 0, `${nombre}: sin ventanas flotantes`);
+  assert.ok(r.ancho <= ancho, `${nombre}: sin desborde horizontal (${r.ancho} > ${ancho})`);
+}
+
 let exito = false;
 const browser = await chromium.launch();
 try {
@@ -173,21 +214,26 @@ try {
     await page.goto(base + "/panel/expediente", { waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { name: "Expediente y cumplimiento" }).waitFor({ timeout: 30000 });
     const tablero = page.locator("[data-pagina=expediente-tablero]");
-    await tablero.getByText("55 % general").waitFor();
-    const orden = await tablero.locator("[data-persona]").evaluateAll((n) => n.map((x) => x.dataset.persona));
+    await tablero.locator("[data-resumen-franja] [data-porcentaje-general]", { hasText: "55 %" }).waitFor();
+    const orden = await tablero.locator("tbody [data-persona]").evaluateAll((n) => n.map((x) => x.dataset.persona));
     assert.deepEqual(orden, ["22", "20"], "la más incompleta primero");
-    await tablero.getByText(/Falta: CURP, RFC/).first().waitFor();
-    assert.ok(await alto(page.getByRole("button", { name: "Descargar Excel" })) >= 56, "botón principal ≥ 56 px");
-    await legible(page, "[data-pagina=expediente-tablero]", { ancho, nombre: `tablero ${ancho}` });
+    assert.match(await tablero.locator("[data-persona='22'] [data-que-falta]").getAttribute("title"), /Falta: CURP, RFC/, "qué falta completo en el título");
+    assert.match(await tablero.locator("[data-persona='20'] [data-que-falta]").getAttribute("title"), /Vencido: Comprobante de aguinaldo/);
+    await tablero.locator("[data-barra-tabla] [data-rango]", { hasText: "1–2 de 2" }).waitFor();
+    // Descargas en el encabezado como botones de contorno de tamaño normal (no el botón grande de 56 px).
+    assert.ok(await alto(page.getByRole("button", { name: "Descargar Excel" })) <= (ancho <= 390 ? 48 : 40), "Descargar Excel de tamaño normal");
+    await compacto(page, "[data-pagina=expediente-tablero]", { ancho, nombre: `tablero ${ancho}` });
     await captura(page, `expediente-tablero${sufijo}`);
     await page.getByLabel("Solo incompletos").check();
-    await page.waitForFunction(() => true);
     await dormir(400);
     assert.ok(estado.consultas.some((q) => q.includes("incompletos=1")), "el filtro llega al servidor");
+    // «Con faltantes» de la franja es el mismo filtro: lo quita.
+    await tablero.locator("[data-resumen-franja]").getByRole("button", { name: /Con faltantes/ }).last().click();
+    assert.equal(await page.getByLabel("Solo incompletos").isChecked(), false, "«Con faltantes» alterna «Solo incompletos»");
     const [excel] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Descargar Excel" }).click()]);
     assert.match(excel.suggestedFilename(), /\.xlsx$/);
     assert.ok(estado.exportes.includes("cumplimiento:xlsx"));
-    await tablero.getByRole("link", { name: "Ana Demo Ejemplo" }).click();
+    await tablero.getByRole("link", { name: "Ana Demo Ejemplo", exact: true }).click();
     await page.waitForURL("**/panel/expediente/20?empresa=7");
 
     // 2) Expediente por etapas.
