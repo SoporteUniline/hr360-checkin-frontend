@@ -66,11 +66,11 @@ async function elegirSelect(page, etiqueta, opcion, movil) {
   if (movil) await op.tap(); else await op.click();
   await dormir(200);
 }
-const estilo = (loc) => loc.evaluate((el) => { const s = getComputedStyle(el); return { fondo: s.backgroundColor, alto: el.getBoundingClientRect().height, letra: s.fontSize, peso: s.fontWeight, familia: s.fontFamily }; });
+const estilo = (loc) => loc.evaluate((el) => { const s = getComputedStyle(el); return { fondo: s.backgroundColor, color: s.color, alto: el.getBoundingClientRect().height, letra: s.fontSize, peso: s.fontWeight, familia: s.fontFamily }; });
 const lineaDe = (loc) => loc.evaluate((el) => { const s = getComputedStyle(el); return { arriba: s.borderTopWidth, abajo: s.borderBottomWidth, colorAbajo: s.borderBottomColor, fondo: s.backgroundColor, radio: s.borderTopLeftRadius, sombra: s.boxShadow, alto: el.getBoundingClientRect().height }; });
-const ROJO_ICONO = "rgb(239, 68, 68)"; // text-red-500 de los íconos de acción (Acciones.jsx)
-const ETIQUETA_GRIS = "rgb(100, 116, 139)"; // slate-500
-const VALOR_GRIS = "rgb(30, 41, 59)"; // slate-800
+const ROJO_ICONO = "oklch(0.637 0.237 25.331)"; // text-red-500 de los íconos de acción (Acciones.jsx; Tailwind 4 en oklch)
+const ETIQUETA_GRIS = "oklch(0.554 0.046 257.417)"; // slate-500 (Tailwind 4 en oklch)
+const VALOR_GRIS = "oklch(0.279 0.041 260.031)"; // slate-800 (Tailwind 4 en oklch)
 const botonCaja = (loc) => loc.evaluate((el) => { const b = el.getBoundingClientRect(); return { ancho: Math.round(b.width), alto: Math.round(b.height), color: getComputedStyle(el).color }; });
 /** Campo del estándar de fichas: etiqueta y valor de 13 px (etiqueta slate-500, valor slate-800 o «Sin capturar»). */
 async function revisarCampo(loc, donde) {
@@ -387,13 +387,13 @@ try {
     const h1d = await estilo(enc.locator("h1"));
     assert.deepEqual([h1d.letra, /outfit/i.test(h1d.familia)], [movil ? "22px" : "28px", true], `detalle ${sufijo}: título Outfit de 28 / 22`);
     assert.equal(await enc.locator("[data-estado]").innerText(), "Activo", `detalle ${sufijo}: estado`);
-    assert.equal((await estilo(enc.locator("[data-estado]"))).fondo, "rgb(220, 252, 231)", `detalle ${sufijo}: Activo en verde`);
+    assert.equal((await estilo(enc.locator("[data-estado]"))).fondo, "oklch(0.962 0.044 156.743)" /* bg-green-100 de Tailwind 4 */, `detalle ${sufijo}: Activo en verde`);
     assert.ok(await enc.getByText("Almacenista", { exact: true }).isVisible(), `detalle ${sufijo}: subtítulo = puesto`);
     const editar = await estilo(enc.locator("[data-accion='editar']"));
     assert.deepEqual([Math.round(editar.alto), editar.fondo, editar.letra], [36, AZUL, "13px"], `detalle ${sufijo}: Editar azul de 36 px`);
     const baja = enc.locator("[data-accion='baja']");
     const eb = await estilo(baja);
-    assert.deepEqual([Math.round(eb.alto), eb.letra, eb.color], [36, "13px", "rgb(220, 38, 38)"], `detalle ${sufijo}: Dar de baja rojo de 36 px`);
+    assert.deepEqual([Math.round(eb.alto), eb.letra, eb.color], [36, "13px", "oklch(0.577 0.245 27.325)" /* text-red-600 de Tailwind 4 */], `detalle ${sufijo}: Dar de baja rojo de 36 px`);
     // Dar de baja abre su ventana (sin guardar al cancelar).
     await tocar(page, baja, movil);
     await page.getByRole("dialog", { name: /dar de baja a este empleado/ }).waitFor();
@@ -405,6 +405,9 @@ try {
     assert.deepEqual(await page.getByRole("menuitem").allInnerTexts(), ["Credencial y QR", "Cambiar contraseña"], `detalle ${sufijo}: menú «⋯»`);
     await page.getByRole("menuitem", { name: "Credencial y QR" }).click();
     await page.getByRole("dialog", { name: "Credencial y QR" }).waitFor();
+    // Esc cuando el «⋯» ya se cerró y la ventana terminó de abrir (sus animaciones), como lo haría una persona.
+    await page.getByRole("menu").waitFor({ state: "detached" });
+    await page.waitForFunction(() => document.getAnimations().length === 0, null, { timeout: 5000 });
     await page.keyboard.press("Escape");
     await page.getByRole("dialog").waitFor({ state: "detached" });
     assert.equal(await page.locator("[data-boton-credencial]").count(), 0, `detalle ${sufijo}: sin botón de credencial escondido`);

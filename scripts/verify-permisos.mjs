@@ -14,8 +14,9 @@
 //   · aprobar y rechazar desde la ficha (Editar es la principal azul) y un folio que no existe (404);
 //   · nuevo: UN solo empleado con lista desplegable con buscador (sin casillas), ?empleado= preseleccionado, errores en
 //     rojo con el foco al primero, por horas, y «Guardar y ver permiso» manda UN arreglo de una persona y lleva al detalle;
-//   · las reglas de diseño (scripts/lib/reglasDiseno.mjs) en formulario y detalle; la lista sigue el estándar de listas
-//     (13 px, etiquetas de 12) y ahí solo se revisa que no haya desborde.
+//   · las reglas de diseño (scripts/lib/reglasDiseno.mjs) en el formulario; la ficha sigue el estándar de fichas
+//     (revisarFicha: 13 px, secciones de 15, botones de 36) y la lista el de listas (13 px, etiquetas de 12; ahí solo se
+//     revisa que no haya desborde).
 // Uso (después de «NEXT_PUBLIC_RUTA_BACKEND=https://api.prueba.invalid/api npx next build»):
 //   CAPTURAS=/ruta PLAYWRIGHT_MODULE_PATH=/opt/node22/lib/node_modules/playwright node scripts/verify-permisos.mjs
 import assert from "node:assert/strict";
@@ -110,6 +111,29 @@ function manejar({ ruta, metodo, url, cuerpo, json }) {
 const estilo = (loc) => loc.evaluate((el) => { const s = getComputedStyle(el); return { fondo: s.backgroundColor, borde: s.borderTopColor, ancho: s.borderTopWidth, radio: s.borderTopLeftRadius, alto: el.getBoundingClientRect().height, letra: s.fontSize, peso: s.fontWeight, familia: s.fontFamily }; });
 const AZUL = "rgb(37, 99, 235)";
 const SUAVE = "rgb(245, 246, 251)";
+// (01/12/2026) La ficha sigue el estándar de fichas (docs/estandar-fichas.md), no las reglas de 16 px de los formularios:
+// etiqueta y valor de 13 px, títulos de sección de 15 px en 700, botones con texto del encabezado (Aprobar, Rechazar,
+// Editar) de 36 px y 13 px, sin degradados y sin desborde horizontal.
+async function revisarFicha(page, movil, donde) {
+  const r = await page.evaluate(() => {
+    const raiz = document.querySelector("[data-vista='detalle-permiso']");
+    const visible = (el) => { const b = el.getBoundingClientRect(); const s = getComputedStyle(el); return b.width > 0 && b.height > 0 && s.visibility !== "hidden" && s.display !== "none"; };
+    const px = (el) => parseFloat(getComputedStyle(el).fontSize);
+    const alto = (el) => Math.round(el.getBoundingClientRect().height);
+    const campos = [...raiz.querySelectorAll("dt, dd")].filter(visible).filter((el) => px(el) !== 13).map((el) => `${el.tagName} ${px(el)}px «${el.textContent.trim().slice(0, 30)}»`);
+    const secciones = [...raiz.querySelectorAll("h2")].filter(visible).filter((el) => px(el) !== 15 || Number(getComputedStyle(el).fontWeight) !== 700).map((el) => el.textContent.trim());
+    const encabezado = [...raiz.querySelectorAll("button, a")].filter(visible).filter((el) => /^(Aprobar|Rechazar|Editar)$/.test(el.textContent.trim()));
+    const textos = encabezado.filter((el) => alto(el) !== 36 || px(el) !== 13).map((el) => `${el.textContent.trim()} ${alto(el)}px ${px(el)}px`);
+    const degradados = [...raiz.querySelectorAll("*")].filter(visible).filter((el) => /gradient/.test(getComputedStyle(el).backgroundImage)).map((el) => el.tagName);
+    return { campos, secciones, textos, encabezado: encabezado.length, degradados, doc: document.documentElement.scrollWidth, ventana: window.innerWidth };
+  });
+  assert.deepEqual(r.campos, [], `${donde}: etiquetas y valores que no son de 13 px`);
+  assert.deepEqual(r.secciones, [], `${donde}: títulos de sección que no son de 15 px en 700`);
+  assert.ok(r.encabezado >= 1, `${donde}: botones del encabezado`);
+  assert.deepEqual(r.textos, [], `${donde}: botones del encabezado que no son de 36 px y 13 px`);
+  assert.deepEqual(r.degradados, [], `${donde}: fondos degradados`);
+  assert.ok(r.doc <= r.ventana + 1, `${donde}: desborde horizontal (${r.doc} > ${r.ventana}${movil ? ", celular" : ""})`);
+}
 async function esperar(cond, texto) {
   for (let i = 0; i < 100; i++) { if (cond()) return; await dormir(100); }
   throw new Error(`No llegó: ${texto}`);
@@ -272,7 +296,7 @@ try {
     assert.equal((await detalle.locator("[data-dias-destacado]").innerText()).trim(), "1", "días hábiles en la franja");
     assert.match(await page.locator("[data-goce-detalle]").innerText(), /Con goce/, "goce del permiso");
     await captura(page, `detalle-${sufijo}`);
-    await revisarDiseno(page, movil, `detalle ${sufijo}`, "[data-vista='detalle-permiso']");
+    await revisarFicha(page, movil, `detalle ${sufijo}`);
     // Aprobar desde la ficha (encabezado, igual en escritorio y celular). Editar es la principal (azul).
     assert.equal((await estilo(detalle.getByRole("link", { name: "Editar", exact: true }))).fondo, AZUL, "Editar es la principal (azul)");
     const aprobarDetalle = detalle.getByRole("button", { name: "Aprobar", exact: true });
