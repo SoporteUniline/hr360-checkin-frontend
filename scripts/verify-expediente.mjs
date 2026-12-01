@@ -3,13 +3,16 @@
 //  1) /panel/expediente: porcentaje general, la persona más incompleta primero, filtro «Solo incompletos» y «Descargar
 //     Excel» (pide formato=xlsx y baja el archivo). (01/12/2026) El tablero sigue el estándar compacto de listas
 //     (docs/estandar-listas.md, como Asistencias): franja de indicadores, filtros en una fila, tabla de una línea por
-//     persona a 13 px con paginación arriba. Por eso al tablero se le revisa con `compacto` y no con `legible`.
-//  2) /panel/expediente/20: Ingreso y Durante la relación con sus pasos; Salida cerrada con «Empezar la salida»;
-//     «Marcar como hecho» (empresa, estado) y luego «Marcado a mano por…»; «No aplica» pide el motivo; subir se abre EN LA
-//     PÁGINA y se cierra con Esc; un documento en plazo no tiene «Depurar» y dice hasta cuándo se conserva; uno fuera de
-//     plazo se depura confirmando en la página ({ confirmar: true }); «Exportar expediente (ZIP)» baja el ZIP.
-//  En el expediente de cada persona: letra ≥ 16 px (17 px a 390), títulos en 700, botones ≥ 48 px y el principal ≥ 56 px, texto secundario
-//  #4B5563, sin degradados, sin ventanas (role=dialog) y sin desborde horizontal.
+//     persona a 13 px con paginación arriba. Por eso al tablero se le revisa con `compacto`.
+//     (01/12/2026, estándar de acciones) La columna de acciones fija a la derecha lleva «Ver expediente de …» (enlace) y
+//     «Descargar ZIP de …» (baja el ZIP de esa persona).
+//  2) /panel/expediente/20: pestañas Ingreso, Durante la relación y Salida con sus pasos; Salida cerrada con «Empezar la
+//     salida»; «Marcar como hecho» (empresa, estado) y luego «Marcado a mano por…»; «No aplica» pide el motivo; subir se
+//     abre EN LA PÁGINA y se cierra con Esc; un documento en plazo no tiene «Depurar» y dice hasta cuándo se conserva; uno
+//     fuera de plazo se depura confirmando en la página ({ confirmar: true }); «Descargar ZIP» baja el ZIP.
+//  (01/12/2026) El expediente de cada persona sigue el estándar de fichas (docs/estandar-fichas.md): se le revisa con
+//  `fichaCompacta` (renglones de tabla, etiquetas y valores a 13 px, botones de ícono de 32 px, botones de texto y campos
+//  de 36 px, sin letra grande fuera del encabezado, sin radios grandes, sin degradados, sin ventanas, sin desborde).
 // Uso: NEXT_PUBLIC_RUTA_BACKEND=https://api.prueba.invalid/api npx next build && node scripts/verify-expediente.mjs
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -125,30 +128,42 @@ async function rutas(ctx, usuario) {
   });
 }
 
-// Letra, títulos, botones, color secundario, degradados, ventanas y desborde dentro de `raiz`.
-async function legible(pagina, raiz, { ancho, nombre }) {
-  const minLetra = ancho <= 390 ? 17 : 16;
-  const r = await pagina.evaluate(({ raiz, minLetra }) => {
+// Ficha al estándar compacto (docs/estandar-fichas.md) dentro de `raiz`: renglones de las tablas a 13 px, etiqueta y valor
+// de la franja de datos a 13 px, botones de ícono de las tablas de 32 px, botones de texto y campos de 32–36 px, sin letra
+// de 17 px o más fuera del encabezado (nombre e iniciales), sin radios grandes, sin degradados, sin ventanas y sin desborde
+// horizontal de la página (las tablas se desplazan dentro de su caja).
+async function fichaCompacta(pagina, raiz, { ancho, nombre }) {
+  const r = await pagina.evaluate((raiz) => {
     const el = document.querySelector(raiz);
     if (!el) return { falta: true };
-    const visibles = [...el.querySelectorAll("*")].filter((n) => n.getClientRects().length && getComputedStyle(n).visibility !== "hidden");
-    const textos = visibles.filter((n) => [...n.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim()) && !n.closest(".sr-only") && n.tagName !== "OPTION");
+    const ve = (n) => n.getClientRects().length && getComputedStyle(n).visibility !== "hidden";
+    const visibles = [...el.querySelectorAll("*")].filter(ve);
+    const renglones = [...el.querySelectorAll("table tbody tr")].filter((f) => ve(f) && !f.querySelector("td[colspan]"));
+    const fuera = (n) => !n.closest("dl, [role=tablist], [role=status], [role=alert]");
     return {
-      chicos: textos.filter((n) => parseFloat(getComputedStyle(n).fontSize) < minLetra - 0.01).map((n) => `${n.tagName}:${n.textContent.trim().slice(0, 30)}:${getComputedStyle(n).fontSize}`),
-      titulos: [...el.querySelectorAll("h1,h2,h3")].filter((h) => h.getClientRects().length).map((h) => getComputedStyle(h).fontWeight),
-      botones: [...el.querySelectorAll("button, a[class*='min-h'], input:not([type=checkbox]), select, summary")].filter((b) => b.getClientRects().length)
-        .map((b) => [b.textContent.trim().slice(0, 30) || b.id, Math.round(b.getBoundingClientRect().height)]).filter(([, h]) => h < 48),
-      secundario: [...el.querySelectorAll("[class*='text-[#4B5563]']")].filter((n) => n.getClientRects().length && String(n.className).split(/\s+/).includes("text-[#4B5563]")).map((n) => getComputedStyle(n).color).filter((c) => c !== "rgb(75, 85, 99)"),
+      renglones: renglones.length,
+      letraRenglones: [...new Set(renglones.map((f) => getComputedStyle(f).fontSize))],
+      letraCampos: [...new Set([...el.querySelectorAll("dl dt, dl dd")].filter(ve).map((n) => getComputedStyle(n).fontSize))],
+      iconos: [...el.querySelectorAll("table td button[aria-label], table td a[aria-label]")].filter(ve)
+        .map((b) => [b.getAttribute("aria-label"), Math.round(b.getBoundingClientRect().height)]).filter(([, h]) => h !== 32),
+      controles: [...el.querySelectorAll("button, input:not([type=checkbox]), select")].filter((b) => ve(b) && fuera(b))
+        .map((b) => [b.textContent.trim().slice(0, 30) || b.getAttribute("aria-label") || b.id, Math.round(b.getBoundingClientRect().height)]).filter(([, h]) => h < 32 || h > 36),
+      grandes: visibles.filter((n) => !n.closest("header") && [...n.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim())
+        && parseFloat(getComputedStyle(n).fontSize) >= 17).map((n) => `${n.tagName}:${n.textContent.trim().slice(0, 30)}:${getComputedStyle(n).fontSize}`),
+      redondos: el.querySelectorAll("[class*='rounded-3xl']").length,
       degradados: visibles.filter((n) => getComputedStyle(n).backgroundImage.includes("gradient")).length,
       ventanas: document.querySelectorAll("[role=dialog], [role=alertdialog]").length,
       ancho: document.documentElement.scrollWidth,
     };
-  }, { raiz, minLetra });
+  }, raiz);
   assert.ok(!r.falta, `${nombre}: no apareció ${raiz}`);
-  assert.deepEqual(r.chicos, [], `${nombre}: letra de ${minLetra} px o más`);
-  assert.ok(r.titulos.length && r.titulos.every((w) => w === "700"), `${nombre}: títulos en 700 (${r.titulos})`);
-  assert.deepEqual(r.botones, [], `${nombre}: botones y campos de 48 px o más`);
-  assert.deepEqual(r.secundario, [], `${nombre}: texto secundario #4B5563`);
+  assert.ok(r.renglones > 0, `${nombre}: tablas con renglones`);
+  assert.deepEqual(r.letraRenglones, ["13px"], `${nombre}: renglones a 13 px`);
+  assert.deepEqual(r.letraCampos, ["13px"], `${nombre}: etiqueta y valor a 13 px`);
+  assert.deepEqual(r.iconos, [], `${nombre}: botones de ícono de 32 px`);
+  assert.deepEqual(r.controles, [], `${nombre}: botones de texto y campos de 32–36 px`);
+  assert.deepEqual(r.grandes, [], `${nombre}: sin letra grande fuera del encabezado`);
+  assert.equal(r.redondos, 0, `${nombre}: sin radios grandes`);
   assert.equal(r.degradados, 0, `${nombre}: sin degradados`);
   assert.equal(r.ventanas, 0, `${nombre}: sin ventanas flotantes`);
   assert.ok(r.ancho <= ancho, `${nombre}: sin desborde horizontal (${r.ancho} > ${ancho})`);
@@ -233,21 +248,36 @@ try {
     const [excel] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Descargar Excel" }).click()]);
     assert.match(excel.suggestedFilename(), /\.xlsx$/);
     assert.ok(estado.exportes.includes("cumplimiento:xlsx"));
+    // Acciones de la fila (columna fija a la derecha): ver el expediente y bajar su ZIP.
+    const verAna = tablero.locator("[data-persona='20']").getByRole("link", { name: "Ver expediente de Ana Demo Ejemplo" });
+    assert.equal(await verAna.getAttribute("href"), "/panel/expediente/20?empresa=7", "«Ver» abre el expediente");
+    assert.equal(await alto(verAna), 32, "botón de ícono de 32 px");
+    const [zipFila] = await Promise.all([page.waitForEvent("download"), tablero.getByRole("button", { name: "Descargar ZIP de Ana Demo Ejemplo" }).click()]);
+    assert.equal(zipFila.suggestedFilename(), "Expediente-Emp-20-2026-11-28.zip");
+    assert.deepEqual(estado.exportes.filter((m) => m === "expediente"), ["expediente"], "el ZIP de la fila es el del expediente");
     await tablero.getByRole("link", { name: "Ana Demo Ejemplo", exact: true }).click();
     await page.waitForURL("**/panel/expediente/20?empresa=7");
 
     // 2) Expediente por etapas.
-    await page.getByRole("heading", { name: "Expediente de Ana Demo Ejemplo" }).waitFor({ timeout: 30000 });
+    await page.getByRole("heading", { level: 1, name: "Ana Demo Ejemplo" }).waitFor({ timeout: 30000 });
     const exp = page.locator("[data-pagina=expediente-persona]");
+    // Abre en la primera etapa con pendientes (Ingreso); las demás etapas son pestañas.
     await exp.locator("[data-etapa=ingreso]").waitFor();
+    await exp.getByRole("tab", { name: /^Durante la relación/ }).click();
     await exp.locator("[data-etapa=relacion]").getByText("Recibo de nómina 01/11/2026 al 15/11/2026").waitFor();
+    await exp.getByRole("tab", { name: /^Salida/ }).click();
     await exp.locator("[data-etapa=salida]").getByRole("button", { name: "Empezar la salida" }).waitFor();
-    assert.ok(await alto(page.getByRole("button", { name: "Exportar expediente (ZIP)" })) >= 56, "exportar ≥ 56 px");
+    await exp.getByRole("tab", { name: /^Ingreso/ }).click();
+    await exp.locator("[data-etapa=ingreso]").waitFor();
+    // Franja de datos y aviso de lo que falta.
+    await exp.locator("dl").getByText("6 de 10").waitFor();
+    await exp.locator("[role=status]").getByText(/CURP/).first().waitFor();
+    assert.equal(await alto(page.getByRole("button", { name: "Descargar ZIP", exact: true })), 36, "«Descargar ZIP» de 36 px (BotonTexto)");
     // En plazo: sin «Depurar» y con su plazo; fuera de plazo: «Depurar».
     const contrato = exp.locator("[data-documento='5']");
     await contrato.getByText(/Se conserva mientras dure la relación laboral/).waitFor();
     assert.equal(await contrato.getByRole("button", { name: "Depurar" }).count(), 0, "en plazo no se depura");
-    await legible(page, "[data-pagina=expediente-persona]", { ancho, nombre: `expediente ${ancho}` });
+    await fichaCompacta(page, "[data-pagina=expediente-persona]", { ancho, nombre: `expediente ${ancho}` });
     await captura(page, `expediente-persona${sufijo}`);
 
     // Subir se abre en la página y se cierra con Esc.
@@ -255,7 +285,7 @@ try {
     const form = exp.locator("[data-paso=curp] [data-form-archivo]");
     await form.waitFor();
     assert.equal(await page.locator("[role=dialog]").count(), 0, "no es una ventana");
-    await legible(page, "[data-pagina=expediente-persona]", { ancho, nombre: `subir ${ancho}` });
+    await fichaCompacta(page, "[data-pagina=expediente-persona]", { ancho, nombre: `subir ${ancho}` });
     await page.keyboard.press("Escape");
     await form.waitFor({ state: "detached" });
 
@@ -274,7 +304,6 @@ try {
 
     // Depurar (fuera de plazo) se confirma en la página.
     const diploma = exp.locator("[data-documento='6']");
-    if (!(await diploma.isVisible())) await exp.locator("[data-etapa=ingreso] details summary").click().catch(() => {});
     await diploma.getByRole("button", { name: "Depurar" }).click();
     await diploma.getByText("¿Borrar «Diploma de bachillerato» de forma definitiva?").waitFor();
     assert.equal(await page.locator("[role=dialog], [role=alertdialog]").count(), 0, "confirmación en la página");
@@ -284,16 +313,16 @@ try {
     assert.deepEqual(estado.borrados, [{ confirmar: true }], "manda la confirmación explícita");
 
     // Exportar el ZIP.
-    const [zip] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Exportar expediente (ZIP)" }).click()]);
+    const [zip] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Descargar ZIP", exact: true }).click()]);
     assert.equal(zip.suggestedFilename(), "Expediente-Emp-20-2026-11-28.zip");
-    assert.ok(estado.exportes.includes("expediente"));
+    assert.equal(estado.exportes.filter((m) => m === "expediente").length, 2, "baja el ZIP del expediente");
     assert.ok(await page.evaluate((w) => document.documentElement.scrollWidth <= w, ancho), `sin desborde ${ancho}`);
     await ctx.close();
   }
 
   assert.deepEqual(errores, []);
   exito = true;
-  console.log("OK expediente: tablero (general, más incompleto primero, filtro, Excel), expediente por etapas (pasos, marcar con quién y cuándo, no aplica con motivo, subir en la página con Esc, en plazo sin depurar, depurar confirmando en la página, ZIP) a 1440 y 390");
+  console.log("OK expediente: tablero (general, más incompleto primero, filtro, Excel, acciones Ver y ZIP por fila), ficha por etapas (pestañas, pasos, marcar con quién y cuándo, no aplica con motivo, subir en la página con Esc, en plazo sin depurar, depurar confirmando en la página, ZIP) a 1440 y 390");
 } finally {
   await browser.close();
   try { process.kill(-next.pid); } catch { next.kill(); }

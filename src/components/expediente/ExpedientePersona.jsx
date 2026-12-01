@@ -1,19 +1,29 @@
 "use client";
 
-// Expediente laboral por etapas de UNA persona (28/11/2026). Tres secciones —Ingreso, Durante la relación y Salida— con
+// Expediente laboral por etapas de UNA persona (28/11/2026). Tres etapas —Ingreso, Durante la relación y Salida— con
 // su lista de pasos de ley (hecho / falta / no aplica) y sus carpetas (documentos propios y lo que viene de otros
 // módulos). Exportar el expediente organizado o el paquete para juicio en ZIP. Es una página, no una ventana.
 // Backend: /checador/expediente/persona/:id (hr360-checkin-backend/docs/expediente-ley.md).
+// (01/12/2026) Estándar de fichas (docs/estandar-fichas.md): EncabezadoFicha (migas, iniciales, nombre, % completo y
+// «Descargar ZIP»; el paquete para juicio y lo demás en «⋯») → FranjaDatos (avance, de ley, faltan, vencidos…) →
+// AvisoFicha (faltantes y vencidos) → PestanasFicha (una por etapa y la bitácora) → SeccionFicha con tablas de 13 px y
+// AccionesFila. Mismas funciones, API y reglas que antes.
 import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import useSWR from "swr";
 import { useSnackbar } from "notistack";
+import { LogOut, Scale } from "lucide-react";
 import { documentosApi, expedienteApi } from "@/lib/expedienteApi";
-import { leerErrorBlob, mensajeError, nombreDescarga, ordenarCarpetas, pendientesEtapa, textoResumen, tonoPorcentaje, fechaMx } from "@/lib/expediente/presentacion.mjs";
+import { leerErrorBlob, mensajeError, nombreDescarga, pendientesEtapa, tonoPorcentaje, fechaMx } from "@/lib/expediente/presentacion.mjs";
 import { useEmpresaNomina } from "@/components/nomina/comun";
+import { BotonTexto } from "@/components/tabla/estandar/Acciones";
+import { AvisoFicha, EncabezadoFicha, FranjaDatos, PestanasFicha, SeccionFicha } from "@/components/ficha/estandar/Ficha";
+import {
+  DESPLAZA_TABLA, FILA, FILA_ENCABEZADO, SIN_DATOS, TARJETA_TABLA, TH, TH_ACCIONES, TH_NOMBRE, VACIO,
+} from "@/components/tabla/estandar/estilos";
 import PasoLey from "./PasoLey";
-import Carpeta from "./Carpeta";
-import { Aviso, Barra, BOTON_PRINCIPAL, BOTON_SECUNDARIO, CAMPO, Cargando, Encabezado, Etiqueta, Seccion, SECUNDARIO, TEXTO } from "./Piezas";
+import DocumentosEtapa from "./Carpeta";
+import { Aviso, Barra, BOTON_SECUNDARIO, CAMPO, Cargando, ETIQUETA_FORM, SECUNDARIO, TONO_ESTANDAR } from "./Piezas";
 
 const guardarBlob = (respuesta, porDefecto) => {
   const enlace = URL.createObjectURL(respuesta.data);
@@ -24,6 +34,12 @@ const guardarBlob = (respuesta, porDefecto) => {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(enlace), 60000);
+};
+
+const iniciales = (nombre = "") => nombre.split(/\s+/).filter(Boolean).slice(0, 2).map((s) => s[0]).join("").toUpperCase();
+const pendientesDe = (etapas) => {
+  const pasos = etapas.flatMap((e) => e.pasos ?? []);
+  return { faltan: pasos.filter((x) => x.estado === "falta"), vencidos: pasos.filter((x) => x.estado === "vencido") };
 };
 
 export default function ExpedientePersona({ id }) {
@@ -37,6 +53,7 @@ export default function ExpedientePersona({ id }) {
   const [exportando, setExportando] = useState(null);
   const [salida, setSalida] = useState(null); // null | "confirmar"
   const [motivoSalida, setMotivoSalida] = useState("");
+  const [pestanaElegida, setPestana] = useState(null);
 
   const clavesPorCarpeta = useMemo(() => {
     const mapa = {};
@@ -105,112 +122,164 @@ export default function ExpedientePersona({ id }) {
   if (isLoading || !data) return <Cargando texto="Cargando el expediente…" />;
   const p = data.persona;
   const r = data.resumen;
+  const tono = tonoPorcentaje(r.porcentaje);
   const subtitulo = [p.puesto, p.departamento, p.sucursal, `No. ${p.id_empleado}`, p.fecha_ingreso ? `Ingreso ${fechaMx(p.fecha_ingreso)}` : null,
     p.activo ? null : `Baja ${p.fecha_baja ? fechaMx(p.fecha_baja) : "sin fecha registrada"}`].filter(Boolean).join(" · ");
+  const puedeEditar = data.puede_editar && data.migracion !== false;
+  // La salida oculta se muestra como pestaña solo si se puede empezar desde aquí (como antes).
+  const puedeEmpezarSalida = data.puede_editar && p.activo && data.migracion;
+  const etapas = data.etapas.filter((e) => e.visible || (e.clave === "salida" && puedeEmpezarSalida));
+  const visibles = data.etapas.filter((e) => e.visible);
+  const { faltan, vencidos } = pendientesDe(visibles);
+  const primeraConPendientes = visibles.find((e) => pendientesEtapa(e))?.clave;
+  const pestanas = [
+    ...etapas.map((e) => ({ id: e.clave, texto: e.nombre, n: e.visible ? pendientesEtapa(e) : 0, aviso: e.visible && pendientesEtapa(e) > 0 })),
+    ...(data.puede_editar ? [{ id: "bitacora", texto: "Bitácora" }] : []),
+  ];
+  const pestana = pestanas.some((x) => x.id === pestanaElegida) ? pestanaElegida : (primeraConPendientes ?? pestanas[0]?.id);
+  const etapa = etapas.find((e) => e.clave === pestana);
+  const etapaActual = !p.activo ? "Salida (baja)" : visibles.some((e) => e.clave === "salida") ? "Salida" : "Durante la relación";
+  const nombres = (lista) => lista.map((x) => x.nombre).join(", ");
+
+  const menu = [
+    data.puede_exportar ? { accion: "descargar", Icono: Scale, etiqueta: exportando === "juicio" ? "Preparando…" : "Paquete para juicio (ZIP)", disabled: Boolean(exportando), onClick: () => exportar("juicio") } : null,
+    puedeEmpezarSalida && !data.etapas.find((e) => e.clave === "salida")?.visible
+      ? { accion: "salida", Icono: LogOut, etiqueta: "Empezar la salida", onClick: () => { setPestana("salida"); setSalida("confirmar"); } } : null,
+    data.puede_editar ? { accion: "historial", etiqueta: "Bitácora del expediente", onClick: () => setPestana("bitacora") } : null,
+  ].filter(Boolean);
 
   return (
-    <div data-pagina="expediente-persona" className={`mx-auto grid max-w-6xl gap-5 p-1 pb-10 text-[#111827] ${TEXTO}`}>
-      <Encabezado regreso="/panel/expediente" textoRegreso="Cumplimiento del expediente" titulo={`Expediente de ${p.nombre_completo}`} subtitulo={subtitulo} />
-
-      <Seccion id="cumplimiento" titulo="Lo que pide la ley" acciones={<Etiqueta tono={tonoPorcentaje(r.porcentaje)} data-porcentaje>{r.porcentaje} % completo</Etiqueta>}>
-        <Barra porcentaje={r.porcentaje} tono={tonoPorcentaje(r.porcentaje)} />
-        <p>{textoResumen(r)}{r.recomendados_faltan ? ` · ${r.recomendados_faltan} recomendados por completar` : ""}</p>
-        {(data.avisos ?? []).map((a) => <Aviso key={a.categoria} tono="rojo" titulo={`Categoría «${a.categoria}»`}>{a.aviso}</Aviso>)}
-        {!data.migracion && data.puede_editar ? (
-          <Aviso tono="ambar" titulo="Falta preparar la base de datos">Puedes ver el expediente, pero marcar pasos, reemplazar documentos y exportar estarán listos cuando soporte de ADAMIA termine la actualización.</Aviso>
+    <div data-pagina="expediente-persona" className="mx-auto max-w-7xl space-y-5 pb-10">
+      <EncabezadoFicha
+        volver={{ href: "/panel/expediente", texto: "Expediente y cumplimiento" }}
+        titulo={p.nombre_completo}
+        iniciales={iniciales(p.nombre_completo)}
+        estado={{ texto: `${r.porcentaje} % completo`, tono: TONO_ESTANDAR[tono] }}
+        subtitulo={subtitulo}
+        acciones={data.puede_exportar ? (
+          <BotonTexto accion="descargar" etiqueta="Descargar ZIP" variante="primario" disabled={Boolean(exportando)} onClick={() => exportar("expediente")}
+            title="Carpetas por etapa e índice en PDF con la huella de cada archivo; queda en la bitácora">
+            {exportando === "expediente" ? "Preparando el ZIP…" : "Descargar ZIP"}
+          </BotonTexto>
         ) : null}
-        {data.no_disponibles?.length ? <p className={SECUNDARIO}>Sin consultar en esta cuenta: {data.no_disponibles.join(", ")}.</p> : null}
-        {data.puede_exportar ? (
-          <div className="flex flex-wrap gap-3">
-            <button type="button" className={BOTON_PRINCIPAL} disabled={Boolean(exportando)} onClick={() => exportar("expediente")}>
-              {exportando === "expediente" ? "Preparando el ZIP…" : "Exportar expediente (ZIP)"}
-            </button>
-            <button type="button" className={BOTON_SECUNDARIO} disabled={Boolean(exportando)} onClick={() => exportar("juicio")}>
-              {exportando === "juicio" ? "Preparando…" : "Paquete para juicio"}
-            </button>
-          </div>
-        ) : null}
-        {data.puede_exportar ? <p className={SECUNDARIO}>El ZIP trae carpetas por etapa, un índice en PDF con la huella de cada archivo y queda en la bitácora. El paquete para juicio agrupa por lo que hay que probar (art. 784 LFT).</p> : null}
-        <nav aria-label="Ir a una etapa" className="flex flex-wrap gap-3">
-          {data.etapas.filter((e) => e.visible).map((e) => (
-            <a key={e.clave} href={`#${e.clave}`} className={`${BOTON_SECUNDARIO} no-underline`}>{e.nombre}{pendientesEtapa(e) ? ` · ${pendientesEtapa(e)} pendientes` : ""}</a>
-          ))}
-        </nav>
-      </Seccion>
+        menu={menu}
+      />
 
-      {data.etapas.map((etapa) => {
-        if (!etapa.visible) {
-          if (!data.puede_editar || !p.activo || !data.migracion) return null;
-          return (
-            <Seccion key={etapa.clave} id={etapa.clave} titulo="Salida" data-etapa={etapa.clave}>
-              <p className={SECUNDARIO}>La salida aparece cuando hay baja o cuando la empiezas aquí (renuncia anunciada, despido, fin de contrato).</p>
-              {salida === "confirmar" ? (
-                <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); cambiarSalida(true); }} onKeyDown={(e) => { if (e.key === "Escape") setSalida(null); }}>
-                  <label htmlFor="motivo-salida" className="font-bold">Motivo (opcional)</label>
-                  <input id="motivo-salida" className={CAMPO} value={motivoSalida} maxLength={300} onChange={(e) => setMotivoSalida(e.target.value)} placeholder="Por ejemplo: renuncia anunciada" />
-                  <div className="flex flex-wrap gap-3">
-                    <button type="submit" className={BOTON_SECUNDARIO}>Sí, empezar la salida</button>
-                    <button type="button" className={BOTON_SECUNDARIO} onClick={() => setSalida(null)}>Cancelar</button>
-                  </div>
-                </form>
-              ) : (
-                <button type="button" className={`${BOTON_SECUNDARIO} w-fit`} onClick={() => setSalida("confirmar")}>Empezar la salida</button>
-              )}
-            </Seccion>
-          );
-        }
-        const { llenas, vacias } = ordenarCarpetas(etapa.carpetas);
-        const pendientes = pendientesEtapa(etapa);
-        return (
-          <Seccion key={etapa.clave} id={etapa.clave} titulo={etapa.nombre} data-etapa={etapa.clave}
-            acciones={<Etiqueta tono={pendientes ? "rojo" : "verde"}>{pendientes ? `${pendientes} pendientes` : "Al corriente"}</Etiqueta>}>
-            {etapa.clave === "salida" && data.salida && p.activo ? (
-              <div className="flex flex-wrap items-center gap-3">
-                <p className={SECUNDARIO}>Salida iniciada por {data.salida.iniciada_por_nombre} el {fechaMx(data.salida.iniciada_en)}{data.salida.motivo ? `: ${data.salida.motivo}` : ""}.</p>
-                {data.puede_editar ? <button type="button" className={BOTON_SECUNDARIO} onClick={() => cambiarSalida(false)}>Cancelar la salida</button> : null}
-              </div>
-            ) : null}
-            <div className="grid gap-1">
-              <h3 className="text-[19px] font-bold sm:text-lg">{etapa.clave === "relacion" ? "Lo que se revisa durante la relación" : "Pasos"}</h3>
-              <ul className="grid" data-pasos={etapa.clave}>
-                {etapa.pasos.map((item) => (
-                  <PasoLey key={item.clave} item={item} puedeEditar={data.puede_editar && data.migracion !== false} onMarcar={marcar}
-                    onSubir={(it, datos) => subir(it.clave, datos)} />
-                ))}
-              </ul>
-            </div>
-            <div className="grid gap-3">
-              <h3 className="text-[19px] font-bold sm:text-lg">Carpetas</h3>
-              <div className="grid gap-3 lg:grid-cols-2">
-                {llenas.map((c) => <Carpeta key={c.clave} carpeta={c} puedeEditar={data.puede_editar} clavesSubir={clavesPorCarpeta[c.clave] ?? []} acciones={acciones} />)}
-              </div>
-              {vacias.length ? (
-                <details className="rounded-xl border border-slate-300 p-4">
-                  <summary className="flex min-h-12 cursor-pointer items-center font-bold">Carpetas vacías: {vacias.map((c) => c.nombre).join(", ")}</summary>
-                  <div className="mt-3 grid gap-3 lg:grid-cols-2">
-                    {vacias.map((c) => <Carpeta key={c.clave} carpeta={c} puedeEditar={data.puede_editar} clavesSubir={clavesPorCarpeta[c.clave] ?? []} acciones={acciones} />)}
-                  </div>
-                </details>
-              ) : null}
-            </div>
-          </Seccion>
-        );
-      })}
+      <FranjaDatos datos={[
+        { etiqueta: "Avance", valor: <span className="inline-flex items-center gap-2" data-porcentaje><Barra porcentaje={r.porcentaje} tono={tono} />{r.porcentaje} %</span>, destacado: true },
+        { etiqueta: "De ley", valor: r.total ? `${r.cumplidos} de ${r.total}` : "Nada aplica", destacado: true },
+        { etiqueta: "Faltan", valor: <span className={r.faltan ? "text-amber-700" : ""}>{r.faltan}</span>, destacado: true, onClick: r.faltan && primeraConPendientes ? () => setPestana(primeraConPendientes) : undefined },
+        { etiqueta: "Vencidos", valor: <span className={r.vencidos ? "text-red-700" : ""}>{r.vencidos}</span>, destacado: true },
+        { etiqueta: "Por vencer", valor: r.por_vencer, destacado: true },
+        { etiqueta: "Recomendados", valor: r.recomendados_faltan ? `${r.recomendados_faltan} por completar` : "Al corriente" },
+        { etiqueta: "Etapa", valor: etapaActual },
+      ]} />
 
-      {data.puede_editar ? (
-        <Seccion id="bitacora" titulo="Bitácora del expediente">
-          {data.bitacora.length ? (
-            <ul className="grid gap-2" data-bitacora>
-              {data.bitacora.map((b, i) => (
-                <li key={`${b.fecha}-${i}`} className="border-b border-slate-200 pb-2 last:border-b-0">
-                  <span className="font-bold">{b.fecha ? `${fechaMx(b.fecha)} ${String(b.fecha).slice(11, 16)}` : ""}</span> · {b.accion_texto ?? b.accion}
-                  {b.documento ? ` · ${b.documento}` : ""}{b.usuario ? <span className={SECUNDARIO}> · {b.usuario}</span> : null}
-                </li>
-              ))}
-            </ul>
-          ) : <p className={SECUNDARIO}>Sin movimientos todavía.</p>}
-        </Seccion>
+      {faltan.length || vencidos.length ? (
+        <AvisoFicha tono={vencidos.length ? "error" : "aviso"} accion={primeraConPendientes ? { texto: "Ver pendientes", onClick: () => setPestana(primeraConPendientes) } : null}>
+          {faltan.length ? <><b className="font-semibold">{faltan.length === 1 ? "Falta" : `Faltan ${faltan.length}`}:</b> {nombres(faltan)}</> : null}
+          {faltan.length && vencidos.length ? " · " : null}
+          {vencidos.length ? <><b className="font-semibold">{vencidos.length === 1 ? "Vencido" : `${vencidos.length} vencidos`}:</b> {nombres(vencidos)}</> : null}
+        </AvisoFicha>
       ) : null}
+      {(data.avisos ?? []).map((a) => <AvisoFicha key={a.categoria} tono="error"><b className="font-semibold">Categoría «{a.categoria}»:</b> {a.aviso}</AvisoFicha>)}
+      {!data.migracion && data.puede_editar ? (
+        <AvisoFicha><b className="font-semibold">Falta preparar la base de datos.</b> Puedes ver el expediente, pero marcar pasos, reemplazar documentos y exportar estarán listos cuando soporte de ADAMIA termine la actualización.</AvisoFicha>
+      ) : null}
+      {data.no_disponibles?.length ? <p className={`text-[13px] ${SECUNDARIO}`}>Sin consultar en esta cuenta: {data.no_disponibles.join(", ")}.</p> : null}
+
+      <PestanasFicha pestanas={pestanas} valor={pestana} onElegir={setPestana} etiqueta="Etapas del expediente" />
+
+      {etapa && !etapa.visible ? (
+        <div data-etapa={etapa.clave} role="tabpanel" className="space-y-5">
+          <SeccionFicha primera titulo="Salida">
+            <p className={`text-[13px] ${SECUNDARIO}`}>La salida aparece cuando hay baja o cuando la empiezas aquí (renuncia anunciada, despido, fin de contrato).</p>
+            {salida === "confirmar" ? (
+              <form className="mt-3 grid max-w-xl gap-2" onSubmit={(e) => { e.preventDefault(); cambiarSalida(true); }} onKeyDown={(e) => { if (e.key === "Escape") setSalida(null); }}>
+                <label htmlFor="motivo-salida" className={ETIQUETA_FORM}>Motivo (opcional)</label>
+                <input id="motivo-salida" className={CAMPO} value={motivoSalida} maxLength={300} autoFocus onChange={(e) => setMotivoSalida(e.target.value)} placeholder="Por ejemplo: renuncia anunciada" />
+                <div className="flex flex-wrap gap-2">
+                  <button type="submit" className={BOTON_SECUNDARIO}>Sí, empezar la salida</button>
+                  <button type="button" className={BOTON_SECUNDARIO} onClick={() => setSalida(null)}>Cancelar</button>
+                </div>
+              </form>
+            ) : (
+              <BotonTexto Icono={LogOut} etiqueta="Empezar la salida" className="mt-3" onClick={() => setSalida("confirmar")} />
+            )}
+          </SeccionFicha>
+        </div>
+      ) : null}
+
+      {etapa && etapa.visible ? (
+        <div data-etapa={etapa.clave} role="tabpanel" className="space-y-5">
+          {etapa.clave === "salida" && data.salida && p.activo ? (
+            <div className="flex flex-wrap items-center gap-3 text-[13px]">
+              <p className={SECUNDARIO}>Salida iniciada por {data.salida.iniciada_por_nombre} el {fechaMx(data.salida.iniciada_en)}{data.salida.motivo ? `: ${data.salida.motivo}` : ""}.</p>
+              {data.puede_editar ? <BotonTexto Icono={LogOut} etiqueta="Cancelar la salida" onClick={() => cambiarSalida(false)} /> : null}
+            </div>
+          ) : null}
+          <SeccionFicha primera titulo={etapa.clave === "relacion" ? "Lo que se revisa durante la relación" : "Pasos de ley"}>
+            <div className={TARJETA_TABLA}>
+              <div className={DESPLAZA_TABLA}>
+                <table className="w-full border-collapse" data-pasos={etapa.clave}>
+                  <thead>
+                    <tr className={FILA_ENCABEZADO}>
+                      <th className={TH_NOMBRE}>Requisito</th>
+                      <th className={TH}>Estado</th>
+                      <th className={TH}>Fundamento</th>
+                      <th className={TH}>Quién / cuándo</th>
+                      <th className={TH_ACCIONES}>Acciones</th>
+                    </tr>
+                  </thead>
+                  {etapa.pasos.map((item) => (
+                    <PasoLey key={item.clave} item={item} puedeEditar={puedeEditar} onMarcar={marcar} onSubir={(it, datos) => subir(it.clave, datos)} />
+                  ))}
+                  {etapa.pasos.length ? null : <tbody><tr><td colSpan={5} className={SIN_DATOS}>Nada que revisar en esta etapa.</td></tr></tbody>}
+                </table>
+              </div>
+            </div>
+          </SeccionFicha>
+          <SeccionFicha titulo="Documentos">
+            <DocumentosEtapa carpetas={etapa.carpetas} puedeEditar={data.puede_editar} clavesPorCarpeta={clavesPorCarpeta} acciones={acciones} />
+          </SeccionFicha>
+        </div>
+      ) : null}
+
+      {pestana === "bitacora" && data.puede_editar ? (
+        <div data-etapa="bitacora" role="tabpanel">
+          <SeccionFicha primera titulo="Bitácora del expediente">
+            <div className={TARJETA_TABLA}>
+              <div className={DESPLAZA_TABLA}>
+                <table className="w-full border-collapse">
+                  <thead>
+                    <tr className={FILA_ENCABEZADO}>
+                      <th className={TH}>Fecha</th>
+                      <th className={TH}>Movimiento</th>
+                      <th className={TH}>Documento</th>
+                      <th className={TH}>Quién</th>
+                    </tr>
+                  </thead>
+                  <tbody data-bitacora>
+                    {data.bitacora.length ? data.bitacora.map((b, i) => (
+                      <tr key={`${b.fecha}-${i}`} className={FILA}>
+                        <td>{b.fecha ? `${fechaMx(b.fecha)} ${String(b.fecha).slice(11, 16)}` : <span className={VACIO}>—</span>}</td>
+                        <td>{b.accion_texto ?? b.accion}</td>
+                        <td className="max-w-[320px] truncate" title={b.documento || undefined}>{b.documento || <span className={VACIO}>—</span>}</td>
+                        <td>{b.usuario || <span className={VACIO}>—</span>}</td>
+                      </tr>
+                    )) : <tr><td colSpan={4} className={SIN_DATOS}>Sin movimientos todavía.</td></tr>}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </SeccionFicha>
+        </div>
+      ) : null}
+
+      <p className={`text-[12px] ${SECUNDARIO}`}>
+        {data.puede_exportar ? "El ZIP trae carpetas por etapa, un índice en PDF con la huella de cada archivo y queda en la bitácora. El paquete para juicio (en «⋯») agrupa por lo que hay que probar (art. 784 LFT). " : ""}
+        Los plazos marcados «por confirmar» se revisan con tu abogado.
+      </p>
     </div>
   );
 }

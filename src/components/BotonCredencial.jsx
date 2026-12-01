@@ -13,8 +13,13 @@ import { nombreArchivoPdf } from "@/lib/nombreArchivo.mjs";
 
 const DPI_VISTA = 300;
 
-export default function BotonCredencial({ empleado, empresa, foto, hayCambios = false, className = "" }) {
-  const [abierto, setAbierto] = useState(false);
+// Controlado (01/12/2026, estándar de acciones): con `open` / `onOpenChange` no pinta su botón (lo abre p. ej. el menú
+// «⋯» de la ficha). Sin ellos, todo sigue igual.
+export default function BotonCredencial({ empleado, empresa, foto, hayCambios = false, className = "", open, onOpenChange }) {
+  const controlado = open !== undefined;
+  const [abiertoInterno, setAbiertoInterno] = useState(false);
+  const abierto = controlado ? Boolean(open) : abiertoInterno;
+  const setAbierto = (v) => (controlado ? onOpenChange?.(v) : setAbiertoInterno(v));
   const [vista, setVista] = useState(null); // { frente, vuelta } como data URL
   const [ocupado, setOcupado] = useState("");
   const { enqueueSnackbar } = useSnackbar();
@@ -66,6 +71,7 @@ export default function BotonCredencial({ empleado, empresa, foto, hayCambios = 
 
   return (
     <>
+{controlado ? null : (
       <Button
         type="button"
         variant="outline"
@@ -77,6 +83,7 @@ export default function BotonCredencial({ empleado, empresa, foto, hayCambios = 
         <QrCode className="size-[18px]" aria-hidden="true" />
         Credencial y QR
       </Button>
+      )}
 
       <Dialog open={abierto} onOpenChange={setAbierto}>
         <DialogContent className="max-h-[92dvh] overflow-y-auto p-4 sm:max-w-2xl sm:p-6 [&>button:last-child]:right-2 [&>button:last-child]:top-2 [&>button:last-child]:flex [&>button:last-child]:size-11 [&>button:last-child]:items-center [&>button:last-child]:justify-center">

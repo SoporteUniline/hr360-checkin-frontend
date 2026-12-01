@@ -1,12 +1,14 @@
 "use client";
 
-// Vista de detalle del permiso, SOLO LECTURA (28/11/2026, ESTILO ADAMIA, mockup «EstiloDetalle», como el detalle del
-// contrato). Antes era la ventana PermisoViewDialog (el ícono del ojo); las funciones son las mismas (datos, PDF e
-// imprimir) más las acciones que ya existían en la lista: Aprobar y Rechazar (si está Pendiente), Editar y Eliminar.
-//   Encabezado: la persona, su estado (etiqueta redonda), el tipo y las fechas; las acciones a la derecha (una sola
-//   azul: Aprobar si está pendiente; si no, Editar). En celular, barra fija abajo con «Más acciones».
-//   Tarjetas: Persona · Razón y goce · Cuándo (los días hábiles o las horas en grande) · Observaciones y seguimiento
-//   (quién lo cambió por última vez y cuándo, solicitado el…).
+// Ficha del permiso, ESTÁNDAR DE FICHAS ADAMIA (01/12/2026, docs/estandar-fichas.md; maqueta «Empleados homologado»).
+// Antes: tarjetas Persona · Razón y goce · Cuándo · Observaciones (28/11/2026). Las funciones son las mismas: datos,
+// PDF (descargar e imprimir), Aprobar y Rechazar (si está Pendiente), Editar y Eliminar.
+//   EncabezadoFicha: «← Permisos / Persona», iniciales, nombre, estado (etiqueta) y el tipo con folio y fechas.
+//     A la vista: Aprobar y Rechazar (solo Pendiente) y Editar (primario); en «⋯»: Descargar PDF, Imprimir y Eliminar.
+//   FranjaDatos: Tipo, Inicio/Día, Fin u Horario, Días totales, Días hábiles (o la duración por horas), Unidad y
+//     Departamento.
+//   Secciones planas (SeccionFicha + Campos/Campo, 13 px): Persona · Motivo y goce · Fechas y horario ·
+//     Observaciones y seguimiento (quién lo cambió por última vez y cuándo, solicitado el…).
 // Los datos salen de GET /solicitudes-permiso/:id (revisa la empresa y da el goce DEL PERMISO, INC-PERMISO-001 del
 // backend). Los días, de src/lib/permisosDias.js; el texto de las horas, de src/lib/asistencia/permisoHoras.mjs.
 import { useMemo, useState } from "react";
@@ -17,13 +19,11 @@ import { useSnackbar } from "notistack";
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 import timezone from "dayjs/plugin/timezone";
-import { CalendarDays, CircleUser, Download, Loader2, MessageSquareText, MoreHorizontal, Printer, StickyNote, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Loader2, Printer } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { BarraAccionesMovil, BotonAccion, EspacioBarraMovil } from "@/components/detalle";
-import SeccionDetalle, { DatoDetalle, DatoDestacado, ListaDetalle } from "@/components/detalle/SeccionDetalle";
-import { EncabezadoPagina, EtiquetaEstado } from "@/components/formulario";
+import { BotonTexto } from "@/components/tabla/estandar/Acciones";
+import { Campo, Campos, EncabezadoFicha, FranjaDatos, SeccionFicha } from "@/components/ficha/estandar/Ficha";
+import { etiqueta } from "@/components/tabla/estandar/estilos";
 import { NombreEmpleado } from "@/components/empleado/FichaEmpleado";
 import { fetcherWithToken } from "@/lib/fetcher";
 import { formatDateDMY, formatDateDMYTime } from "@/lib/formatDate";
@@ -48,6 +48,10 @@ const rango = (p) => {
   const fin = p.fecha_fin && String(p.fecha_fin).slice(0, 10) !== String(p.fecha_inicio).slice(0, 10) ? p.fecha_fin : null;
   return fin ? `Del ${formatDateDMY(p.fecha_inicio)} al ${formatDateDMY(fin)}` : `El ${formatDateDMY(p.fecha_inicio)}`;
 };
+
+// Unidad del permiso (los mismos campos que la columna Unidad de la tabla).
+const unidadDe = (p) => p?.unidad_negocio || p?.nombre_sucursal || p?.sucursal || p?.nombre_empresa || p?.empresa_nombre || "";
+const iniciales = (nombre) => String(nombre).split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join("").toUpperCase();
 
 export default function DetallePermiso({ id }) {
   const router = useRouter();
@@ -123,106 +127,109 @@ export default function DetallePermiso({ id }) {
   const goce = goceDe(p.goce ?? p.goce_sueldo);
   const saldo = saldoResp?.saldo && String(saldoResp.saldo.id_empleado ?? p.id_empleado) === String(p.id_empleado) ? saldoResp.saldo : null;
   const aqui = rutaDetallePermiso(p.id);
+  const unidad = unidadDe(p);
+  const departamento = p.departamento && p.departamento !== "—" ? p.departamento : null;
+  const horario = porHoras ? horarioPermiso(p) : "";
+  const horasNoTrabajadas = p.horas_no_trabajadas ? HORAS_TXT[p.horas_no_trabajadas] : p.tratamiento === "rebaja" ? "Se rebajan" : p.tratamiento === "repone" ? "Se reponen" : null;
+  const ultimoCambio = p.actualizado_por_nombre || p.fecha_actualizacion
+    ? [p.actualizado_por_nombre?.trim(), fechaHora(p.fecha_actualizacion)].filter(Boolean).join(" · ") : null;
+  const duracion = destacado.valor && destacado.valor !== "—"
+    ? <span data-dias-destacado>{destacado.valor}{destacado.sufijo ? ` ${destacado.sufijo}` : ""}</span> : null;
 
-  // Acciones que ya existían (lista y ventana): una sola principal azul.
-  const aprobar = pendiente ? { clave: "aprobar", texto: "Aprobar", tipo: "primaria", onClick: () => cambiarEstado("Aprobado"), cargando: cambiando === "Aprobado", deshabilitada: Boolean(cambiando) } : null;
-  const rechazar = pendiente ? { clave: "rechazar", texto: "Rechazar", tipo: "contorno", onClick: () => cambiarEstado("Rechazado"), cargando: cambiando === "Rechazado", deshabilitada: Boolean(cambiando) } : null;
-  const editar = { clave: "editar", texto: "Editar", tipo: pendiente ? "contorno" : "primaria", href: rutaEditarPermiso(p.id, { volver: aqui }) };
-  const descargar = { clave: "descargar-pdf", texto: pdf === "descargar" ? "Preparando…" : "Descargar PDF", tipo: "contorno", onClick: () => hacerPdf("descargar"), cargando: pdf === "descargar", deshabilitada: Boolean(pdf) };
-  const imprimir = { clave: "imprimir", texto: pdf === "imprimir" ? "Preparando…" : "Imprimir", tipo: "contorno", onClick: () => hacerPdf("imprimir"), cargando: pdf === "imprimir", deshabilitada: Boolean(pdf) };
-  const eliminar = { clave: "eliminar", texto: "Eliminar", tipo: "peligro", onClick: () => setBorrar(true) };
-  // En escritorio, a la vista: Editar, Rechazar y Aprobar; PDF, imprimir y eliminar en «Más» (el título no se aprieta).
-  const escritorio = [editar.tipo === "primaria" ? null : editar, rechazar, aprobar ?? editar].filter(Boolean);
-  const principal = aprobar ?? editar;
-
-  const linea = (
+  // A la vista: Aprobar y Rechazar (solo si está Pendiente) y Editar (primario). Lo demás en «⋯».
+  const acciones = (
     <>
-      Folio <b className="text-texto">{folio(p.id)}</b> · <span data-tipo-encabezado>{nombreTipo(p)}</span> · {rango(p)}
-      {porHoras ? <> · {horarioPermiso(p)}</> : null}
+      {pendiente ? (
+        <>
+          <BotonTexto accion="aprobar" onClick={() => cambiarEstado("Aprobado")} disabled={Boolean(cambiando)} data-accion="aprobar">
+            {cambiando === "Aprobado" ? "Aprobando…" : "Aprobar"}
+          </BotonTexto>
+          <BotonTexto accion="rechazar" onClick={() => cambiarEstado("Rechazado")} disabled={Boolean(cambiando)} data-accion="rechazar">
+            {cambiando === "Rechazado" ? "Rechazando…" : "Rechazar"}
+          </BotonTexto>
+        </>
+      ) : null}
+      <BotonTexto accion="editar" variante="primario" href={rutaEditarPermiso(p.id, { volver: aqui })} data-accion="editar" />
+      {pdf ? <span className="inline-flex items-center gap-1.5 text-[13px] text-slate-500" role="status"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Preparando PDF…</span> : null}
     </>
   );
+  const menu = [
+    { accion: "descargar", etiqueta: "Descargar PDF", onClick: () => hacerPdf("descargar"), disabled: Boolean(pdf) },
+    { accion: "imprimir", etiqueta: "Imprimir", Icono: Printer, onClick: () => hacerPdf("imprimir"), disabled: Boolean(pdf) },
+    { accion: "eliminar", onClick: () => setBorrar(true) },
+  ];
 
   return (
-    <div className="-m-5 flex min-h-[calc(100dvh-4rem)] flex-col gap-5 bg-white px-4 pb-6 pt-5 text-cuerpo text-texto lg:gap-[22px] lg:px-10 lg:pt-7" data-vista="detalle-permiso" data-estilo="adamia">
-      <EncabezadoPagina
+    <div className="space-y-5 text-slate-800" data-vista="detalle-permiso" data-estilo="ficha-estandar" data-estado-permiso={p.estado || ""}>
+      <EncabezadoFicha
         volver={{ href: volverA, texto: volverA === RUTA_PERMISOS ? "Permisos" : "Volver" }}
         titulo={nombre}
-        junto={<EtiquetaEstado tono={tonoEstado(p.estado)} data-estado-permiso={p.estado}>{p.estado || "—"}</EtiquetaEstado>}
-        descripcion={linea}
-        acciones={(
-          <div role="toolbar" aria-label="Acciones del permiso" className="hidden flex-wrap items-center gap-2.5 lg:flex lg:justify-end">
-            <DropdownMenu modal={false}>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" data-accion="mas" disabled={Boolean(pdf)}>
-                  {pdf ? <Loader2 className="animate-spin" aria-hidden="true" /> : <MoreHorizontal aria-hidden="true" />} {pdf ? "Preparando…" : "Más"}
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="min-w-52">
-                <DropdownMenuItem onSelect={() => hacerPdf("descargar")} className="min-h-11 text-[15px]" data-accion="descargar-pdf"><Download aria-hidden="true" /> Descargar PDF</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => hacerPdf("imprimir")} className="min-h-11 text-[15px]" data-accion="imprimir"><Printer aria-hidden="true" /> Imprimir</DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onSelect={() => setBorrar(true)} className="min-h-11 text-[15px] text-peligro-texto focus:text-peligro-texto" data-accion="eliminar"><Trash2 aria-hidden="true" /> Eliminar</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            {escritorio.map((a) => <BotonAccion key={a.clave} accion={a} />)}
-          </div>
-        )}
+        iniciales={iniciales(nombre)}
+        estado={{ tono: tonoEstado(p.estado), texto: p.estado || "—" }}
+        subtitulo={<><span data-tipo-encabezado>{nombreTipo(p)}</span> · Folio {folio(p.id)} · {rango(p)}{horario ? <> · {horario}</> : null}</>}
+        acciones={acciones}
+        menu={menu}
       />
 
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-        <SeccionDetalle titulo="Persona" subtitulo="A quién se le dio el permiso" icono={CircleUser} data-tarjeta="persona"
-          accion={<Link href={`/panel/empleados?id=${p.id_empleado}`} className="inline-flex min-h-boton items-center font-semibold text-brand no-underline hover:text-brand-hover">Ver ficha →</Link>}>
-          <ListaDetalle columnas={2}>
-            <DatoDetalle etiqueta="Nombre"><NombreEmpleado id={p.id_empleado}>{nombre}</NombreEmpleado></DatoDetalle>
-            <DatoDetalle etiqueta="Empresa" valor={empresa} />
-            <DatoDetalle etiqueta="Puesto" valor={p.puesto && p.puesto !== "—" ? p.puesto : null} />
-            <DatoDetalle etiqueta="Área" valor={p.departamento} />
-          </ListaDetalle>
-        </SeccionDetalle>
+      <FranjaDatos datos={[
+        { etiqueta: "Tipo", valor: nombreTipo(p) },
+        { etiqueta: porHoras ? "Día" : "Inicio", valor: p.fecha_inicio ? formatDateDMY(p.fecha_inicio) : null },
+        porHoras ? { etiqueta: "Horario", valor: horario || null } : { etiqueta: "Fin", valor: p.fecha_fin ? formatDateDMY(p.fecha_fin) : null },
+        porHoras ? null : { etiqueta: "Días totales", valor: String(dias.diasTotales), destacado: true },
+        { etiqueta: porHoras ? "Duración" : "Días hábiles", valor: porHoras ? duracion : <span data-dias-destacado>{dias.diasHabiles}</span>, destacado: true },
+        { etiqueta: "Unidad", valor: unidad || null },
+        { etiqueta: "Departamento", valor: departamento },
+      ]} />
 
-        <SeccionDetalle titulo="Razón y goce" subtitulo="Qué pasó y si se paga" icono={MessageSquareText} data-tarjeta="razon">
-          <ListaDetalle columnas={2}>
-            <DatoDetalle etiqueta="Qué pasó">
-              <span className="inline-flex items-center gap-2"><IconoTipo permiso={p} />{nombreTipo(p)}</span>
-            </DatoDetalle>
-            <DatoDetalle etiqueta="Motivo" valor={p.motivo_permiso} />
-            <DatoDetalle etiqueta="Goce del día" data-goce-detalle>
-              {goce ? <EtiquetaEstado tono={goce === "con" ? "exito" : "neutro"}>{goce === "con" ? "Con goce" : "Sin goce"}</EtiquetaEstado> : null}
-            </DatoDetalle>
-            {porHoras ? (
-              <DatoDetalle etiqueta="Horas no trabajadas"
-                valor={p.horas_no_trabajadas ? HORAS_TXT[p.horas_no_trabajadas] : p.tratamiento === "rebaja" ? "Se rebajan" : p.tratamiento === "repone" ? "Se reponen" : null} />
+      <div className="space-y-5" data-secciones-permiso>
+        <SeccionFicha titulo="Persona" primera
+          acciones={<Link href={`/panel/empleados?id=${p.id_empleado}`} className="text-[13px] font-semibold text-[#2563eb] hover:underline">Ver ficha →</Link>}>
+          <Campos columnas={4}>
+            <Campo etiqueta="Nombre"><NombreEmpleado id={p.id_empleado}>{nombre}</NombreEmpleado></Campo>
+            <Campo etiqueta="Empresa" valor={empresa} />
+            <Campo etiqueta="Puesto" valor={p.puesto && p.puesto !== "—" ? p.puesto : null} />
+            <Campo etiqueta="Departamento" valor={departamento} />
+          </Campos>
+        </SeccionFicha>
+
+        <SeccionFicha titulo="Motivo y goce">
+          <Campos columnas={4}>
+            <Campo etiqueta="Qué pasó">
+              <span className="inline-flex items-center gap-2"><IconoTipo permiso={p} className="h-4 w-4" />{nombreTipo(p)}</span>
+            </Campo>
+            <Campo etiqueta="Motivo" valor={p.motivo_permiso} />
+            <Campo etiqueta="Goce del día">
+              {goce ? <span className={etiqueta(goce === "con" ? "exito" : "neutro")} data-goce-detalle>{goce === "con" ? "Con goce" : "Sin goce"}</span> : null}
+            </Campo>
+            {porHoras ? <Campo etiqueta="Horas no trabajadas" valor={horasNoTrabajadas} /> : null}
+          </Campos>
+        </SeccionFicha>
+
+        <SeccionFicha titulo={porHoras ? "Fecha y horario" : "Fechas"}>
+          <Campos columnas={4}>
+            <Campo etiqueta={porHoras ? "Día" : "Inicio"} valor={p.fecha_inicio ? formatDateDMY(p.fecha_inicio) : null} />
+            {porHoras ? <Campo etiqueta="Horario" valor={horario || null} /> : <Campo etiqueta="Fin" valor={p.fecha_fin ? formatDateDMY(p.fecha_fin) : null} />}
+            {porHoras
+              ? <Campo etiqueta="Duración" valor={destacado.valor !== "—" ? [destacado.valor, destacado.sufijo].filter(Boolean).join(" ") : null} />
+              : <Campo etiqueta="Días hábiles" valor={[destacado.valor, destacado.sufijo, destacado.detalle].filter(Boolean).join(" ")} />}
+            {saldo?.dias_disponibles != null ? (
+              <Campo etiqueta="Saldo de vacaciones" tono={Number(saldo.dias_disponibles) < 0 ? "error" : null}>
+                <span data-saldo-vacaciones>Le quedan {saldo.dias_disponibles} días</span>
+              </Campo>
             ) : null}
-          </ListaDetalle>
-        </SeccionDetalle>
+          </Campos>
+        </SeccionFicha>
 
-        <SeccionDetalle titulo="Cuándo" subtitulo={porHoras ? "Unas horas de un día" : "Días que cubre"} icono={CalendarDays} data-tarjeta="cuando">
-          <DatoDestacado etiqueta={porHoras ? "Permiso por horas" : "Días hábiles"} valor={destacado.valor} sufijo={destacado.sufijo} data-dias-destacado
-            pastilla={saldo?.dias_disponibles != null ? { tono: Number(saldo.dias_disponibles) < 0 ? "error" : "info", texto: `Le quedan ${saldo.dias_disponibles} días de vacaciones` } : null} />
-          <ListaDetalle columnas={2}>
-            <DatoDetalle etiqueta={porHoras ? "Día" : "Inicio"} valor={p.fecha_inicio ? formatDateDMY(p.fecha_inicio) : null} />
-            {porHoras ? <DatoDetalle etiqueta="Horario" valor={horarioPermiso(p)} /> : <DatoDetalle etiqueta="Fin" valor={p.fecha_fin ? formatDateDMY(p.fecha_fin) : null} />}
-            {porHoras ? null : <DatoDetalle etiqueta="Días totales" valor={String(dias.diasTotales)} />}
-          </ListaDetalle>
-        </SeccionDetalle>
-
-        <SeccionDetalle titulo="Observaciones y seguimiento" subtitulo="Lo que se anotó y quién lo movió" icono={StickyNote} data-tarjeta="seguimiento">
-          <ListaDetalle columnas={2}>
-            <DatoDetalle etiqueta="Observaciones" className="@[22rem]:col-span-2" valor={p.motivo ? <span className="whitespace-pre-wrap">{p.motivo}</span> : null} />
-            {p.notas ? <DatoDetalle etiqueta="Nota interna" className="@[22rem]:col-span-2" valor={<span className="whitespace-pre-wrap">{p.notas}</span>} /> : null}
-            <DatoDetalle etiqueta="Solicitado el" valor={fechaHora(p.marca_tiempo)} />
-            <DatoDetalle etiqueta={p.estado === "Aprobado" ? "Último cambio (aprobado)" : p.estado === "Rechazado" ? "Último cambio (rechazado)" : "Último cambio"}
-              valor={p.actualizado_por_nombre || p.fecha_actualizacion ? [p.actualizado_por_nombre?.trim(), fechaHora(p.fecha_actualizacion)].filter(Boolean).join(" · ") : null} data-ultimo-cambio />
-          </ListaDetalle>
-        </SeccionDetalle>
+        <SeccionFicha titulo="Observaciones y seguimiento">
+          <Campos columnas={2}>
+            <Campo etiqueta="Observaciones" valor={p.motivo ? <span className="whitespace-pre-wrap">{p.motivo}</span> : null} />
+            {p.notas ? <Campo etiqueta="Nota interna" valor={<span className="whitespace-pre-wrap">{p.notas}</span>} /> : null}
+            <Campo etiqueta="Solicitado el" valor={fechaHora(p.marca_tiempo)} />
+            <Campo etiqueta={p.estado === "Aprobado" ? "Último cambio (aprobado)" : p.estado === "Rechazado" ? "Último cambio (rechazado)" : "Último cambio"}
+              valor={ultimoCambio ? <span data-ultimo-cambio>{ultimoCambio}</span> : null} />
+          </Campos>
+        </SeccionFicha>
       </div>
-      <EspacioBarraMovil />
-
-      <BarraAccionesMovil
-        primaria={principal}
-        secundaria={pendiente ? rechazar : descargar}
-        mas={[pendiente ? editar : null, pendiente ? descargar : null, imprimir, eliminar].filter(Boolean)}
-      />
 
       <PermisoDeleteDialog open={borrar} setOpen={setBorrar} deleteId={p.id}
         onDeleted={() => { refrescarListas(); router.push(volverA); }} />

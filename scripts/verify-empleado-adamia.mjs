@@ -13,9 +13,14 @@
 //     (scripts/fixtures/empleado-payload-antes.json, capturado con el código de antes) → detalle del nuevo;
 //   · edición: abre con los valores guardados, el PUT es IGUAL al de antes y lleva al detalle; al volver a editar, las
 //     otras pestañas conservan sus valores;
-//   · detalle: tarjetas de solo lectura, banda de avisos (RFC/CURP/NSS, sin rostro, contrato por vencer) y pestañas;
-//   · reglas de diseño (scripts/lib/reglasDiseno.mjs) en cada pestaña del alta, en la edición y en el detalle, sin desborde
-//     (en 390 las pestañas se desplazan a lo ancho dentro de su fila).
+//   · lista (01/12/2026, estándar de acciones): Editar, Cambiar contraseña y Dar de baja a la vista (íconos de 32 px, azul /
+//     rojo), columna fija a la derecha; sus ventanas no abren la ficha y el lápiz lleva a la edición;
+//   · ficha (01/12/2026, estándar de fichas; docs/estandar-fichas.md): encabezado («← Empleados / Nombre», Outfit 28/22,
+//     estado, puesto, Dar de baja y Editar de 36 px, «⋯» con Credencial y QR y Cambiar contraseña), franja de datos (2
+//     columnas en celular), avisos (RFC/CURP/NSS, sin rostro, contrato por vencer) con su enlace, pestañas con punto ámbar,
+//     secciones planas con Campo de 13 px (etiqueta slate-500, valor slate-800, «Sin capturar») y contactos en tabla;
+//   · reglas de diseño (scripts/lib/reglasDiseno.mjs) en cada pestaña del alta y en la edición; en la ficha, las del
+//     estándar (revisarEstandar); sin desborde (en 390 las pestañas se desplazan a lo ancho dentro de su fila).
 // Uso (después de «NEXT_PUBLIC_RUTA_BACKEND=https://api.prueba.invalid/api npx next build»):
 //   CAPTURAS=/ruta PLAYWRIGHT_MODULE_PATH=/opt/node22/lib/node_modules/playwright node scripts/verify-empleado-adamia.mjs
 import assert from "node:assert/strict";
@@ -61,8 +66,55 @@ async function elegirSelect(page, etiqueta, opcion, movil) {
   if (movil) await op.tap(); else await op.click();
   await dormir(200);
 }
-const estilo = (loc) => loc.evaluate((el) => { const s = getComputedStyle(el); return { fondo: s.backgroundColor, alto: el.getBoundingClientRect().height, letra: s.fontSize, peso: s.fontWeight, familia: s.fontFamily }; });
+const estilo = (loc) => loc.evaluate((el) => { const s = getComputedStyle(el); return { fondo: s.backgroundColor, color: s.color, alto: el.getBoundingClientRect().height, letra: s.fontSize, peso: s.fontWeight, familia: s.fontFamily }; });
 const lineaDe = (loc) => loc.evaluate((el) => { const s = getComputedStyle(el); return { arriba: s.borderTopWidth, abajo: s.borderBottomWidth, colorAbajo: s.borderBottomColor, fondo: s.backgroundColor, radio: s.borderTopLeftRadius, sombra: s.boxShadow, alto: el.getBoundingClientRect().height }; });
+const ROJO_ICONO = "oklch(0.637 0.237 25.331)"; // text-red-500 de los íconos de acción (Acciones.jsx; Tailwind 4 en oklch)
+const ETIQUETA_GRIS = "oklch(0.554 0.046 257.417)"; // slate-500 (Tailwind 4 en oklch)
+const VALOR_GRIS = "oklch(0.279 0.041 260.031)"; // slate-800 (Tailwind 4 en oklch)
+const botonCaja = (loc) => loc.evaluate((el) => { const b = el.getBoundingClientRect(); return { ancho: Math.round(b.width), alto: Math.round(b.height), color: getComputedStyle(el).color }; });
+/** Campo del estándar de fichas: etiqueta y valor de 13 px (etiqueta slate-500, valor slate-800 o «Sin capturar»). */
+async function revisarCampo(loc, donde) {
+  const [dt, dd] = await Promise.all([estilo(loc.locator("dt")), loc.locator("dd").evaluate((el) => ({ letra: getComputedStyle(el).fontSize, color: getComputedStyle(el).color }))]);
+  assert.deepEqual([dt.letra, dd.letra], ["13px", "13px"], `${donde}: etiqueta y valor de 13 px`);
+  assert.equal(await loc.locator("dt").evaluate((el) => getComputedStyle(el).color), ETIQUETA_GRIS, `${donde}: etiqueta slate-500`);
+  assert.equal(dd.color, VALOR_GRIS, `${donde}: valor slate-800`);
+}
+/**
+ * Reglas del estándar de fichas en la ficha (la página o un panel): todos los Campo en 13 px; títulos de sección de 15 px
+ * en 700; botones de ícono de 32 px; sin radios grandes (rounded-3xl, tarjetas dentro de tarjetas) ni números grandes.
+ */
+async function revisarEstandar(page, donde, raiz = "[data-vista='detalle-empleado']") {
+  const r = await page.evaluate((raiz) => {
+    const el = document.querySelector(raiz);
+    const visible = (e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && getComputedStyle(e).visibility !== "hidden"; };
+    const malos = [];
+    for (const dl of el.querySelectorAll("dl")) {
+      if (!visible(dl)) continue;
+      for (const x of dl.querySelectorAll(":scope > div > dt, :scope > div > dd, :scope > a > dt, :scope > a > dd, :scope > button > dt, :scope > button > dd")) {
+        if (getComputedStyle(x).fontSize !== "13px") malos.push(`campo ${getComputedStyle(x).fontSize} «${x.textContent.trim().slice(0, 30)}»`);
+      }
+    }
+    for (const h of el.querySelectorAll("section > div > h2")) {
+      const s = getComputedStyle(h);
+      if (visible(h) && (s.fontSize !== "15px" || s.fontWeight !== "700")) malos.push(`título de sección ${s.fontSize}/${s.fontWeight} «${h.textContent.trim()}»`);
+    }
+    for (const b of el.querySelectorAll("button[aria-label][title]")) {
+      if (!visible(b) || b.textContent.trim()) continue;
+      const c = b.getBoundingClientRect();
+      if (b.closest("td") && (Math.round(c.width) !== 32 || Math.round(c.height) !== 32)) malos.push(`ícono ${Math.round(c.width)}×${Math.round(c.height)} «${b.getAttribute("aria-label")}»`);
+    }
+    for (const e of el.querySelectorAll("*")) {
+      if (!visible(e)) continue;
+      const s = getComputedStyle(e);
+      const caja = e.getBoundingClientRect();
+      // Radios grandes de tarjeta (rounded-3xl = 24 px); los círculos y píldoras (rounded-full) no cuentan.
+      if (parseFloat(s.borderTopLeftRadius) >= 24 && parseFloat(s.borderTopLeftRadius) < Math.min(caja.width, caja.height) / 2) malos.push(`radio ${s.borderTopLeftRadius} ${e.tagName}.${String(e.className).slice(0, 40)}`);
+      if (e.closest("dl > div, dl > a, dl > button") && parseFloat(s.fontSize) > 13 && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) malos.push(`número grande ${s.fontSize} «${e.textContent.trim().slice(0, 30)}»`);
+    }
+    return malos;
+  }, raiz);
+  assert.deepEqual(r, [], `${donde}: estándar de fichas`);
+}
 const esperar = async (cond, ms = 15000) => { for (let t = 0; t < ms; t += 150) { if (cond()) return true; await dormir(150); } return false; };
 
 /** Sin desborde horizontal de la página (las pestañas se desplazan dentro de su fila). */
@@ -237,7 +289,9 @@ try {
     await page.waitForURL(/\/panel\/empleados\/99$/, { timeout: 30000 });
     await page.locator("[data-vista='detalle-empleado']").waitFor({ timeout: 30000 });
     assert.equal(await page.locator("[data-vista='detalle-empleado'] h1").innerText(), "Persona Tres Demo", `alta ${sufijo}: detalle del nuevo`);
-    assert.equal(await page.locator("[data-dato='puesto'] dd").innerText(), "Cajera");
+    assert.equal(await page.locator("[data-encabezado-empleado] p").first().innerText(), "Cajera", `alta ${sufijo}: puesto en el encabezado`);
+    await tocar(page, page.locator(`[data-pestanas-empleado] [data-pestana="organizacion"]`), movil);
+    assert.equal(await page.locator("#panel-emp-organizacion [data-dato='puesto'] dd").innerText(), "Cajera");
 
     // 7. Edición: abre con lo guardado; el PUT es igual al de antes y lleva al detalle.
     await page.goto(base + "/panel/empleados/15/editar", { waitUntil: "domcontentloaded" });
@@ -281,43 +335,151 @@ try {
     await tocar(page, page.locator("[data-barra-formulario]").getByRole("button", { name: "Cancelar" }), movil);
     await page.waitForURL(/\/panel\/empleados\/15$/, { timeout: 30000 });
 
-    // 8. Detalle de Persona Dos: avisos (fiscales, rostro, contrato por vencer), tarjetas y pestañas.
+    // 8. Lista: acciones de renglón a la vista (estándar de acciones: íconos de 32 px, azul / rojo / verde), columna de
+    //    acciones fija a la derecha; sus ventanas se abren sin llevar a la ficha. Luego el renglón → detalle de Persona Dos.
     await page.goto(base + "/panel/empleados", { waitUntil: "domcontentloaded" });
     const renglon = movil ? page.getByText("Persona Dos Demo").first() : page.getByRole("cell", { name: /Dos Demo/ }).first();
     await renglon.waitFor({ timeout: 60000 });
+    if (!movil) {
+      const fila = page.getByRole("row", { name: /Dos Demo/ }).first();
+      const accionesFila = fila.locator("td").last();
+      assert.equal(await accionesFila.evaluate((el) => [getComputedStyle(el).position, getComputedStyle(el).right].join(" ")), "sticky 0px", `lista ${sufijo}: acciones fijas a la derecha`);
+      assert.deepEqual(await accionesFila.locator("button").evaluateAll((els) => els.map((b) => b.getAttribute("aria-label"))), ["Editar", "Cambiar contraseña", "Dar de baja"], `lista ${sufijo}: acciones a la vista`);
+      for (const [nombre, color] of [["Editar", AZUL], ["Cambiar contraseña", AZUL], ["Dar de baja", ROJO_ICONO]]) {
+        const b = await botonCaja(accionesFila.getByRole("button", { name: nombre, exact: true }));
+        assert.deepEqual([b.ancho, b.alto, b.color], [32, 32, color], `lista ${sufijo}: «${nombre}» de 32 px en su color`);
+      }
+      assert.equal(await page.locator("table [aria-label='Más acciones']").count(), 0, `lista ${sufijo}: sin menú «⋯» (todo cabe a la vista)`);
+      // Cambiar contraseña y Dar de baja abren su ventana y NO abren la ficha.
+      await accionesFila.getByRole("button", { name: "Cambiar contraseña", exact: true }).click();
+      await page.getByRole("dialog", { name: "Cambiar contraseña" }).waitFor();
+      await page.getByRole("dialog").getByRole("button", { name: "Cancelar" }).click();
+      await page.getByRole("dialog").waitFor({ state: "detached" });
+      await accionesFila.getByRole("button", { name: "Dar de baja", exact: true }).click();
+      await page.getByRole("dialog", { name: /dar de baja a este empleado/ }).waitFor();
+      await page.getByRole("dialog").getByRole("button", { name: "Cancelar" }).click();
+      await page.getByRole("dialog").waitFor({ state: "detached" });
+      assert.equal(new URL(page.url()).pathname, "/panel/empleados", `lista ${sufijo}: las ventanas no abren la ficha`);
+      assert.equal(back.registro.puts.length, 1, `lista ${sufijo}: cancelar la baja no guarda nada`);
+      // El lápiz lleva a la edición.
+      await accionesFila.getByRole("button", { name: "Editar", exact: true }).click();
+      await page.waitForURL(/\/panel\/empleados\/16\/editar$/, { timeout: 30000 });
+      await page.goto(base + "/panel/empleados", { waitUntil: "domcontentloaded" });
+      await renglon.waitFor({ timeout: 60000 });
+    }
     await tocar(page, renglon, movil);
     await page.waitForURL(/\/panel\/empleados\/16$/, { timeout: 30000 });
+
+    // 9. Ficha (estándar de fichas): encabezado, franja, avisos, pestañas y secciones con Campo de 13 px.
     await page.locator("[data-avisos-empleado]").waitFor({ timeout: 30000 });
     await page.locator("[data-aviso='contrato']").waitFor({ timeout: 15000 });
     assert.deepEqual(await page.locator("[data-aviso]").evaluateAll((els) => els.map((e) => e.dataset.aviso)), ["fiscales", "rostro", "contrato"], `detalle ${sufijo}: avisos`);
     assert.match(await page.locator("[data-aviso='fiscales']").innerText(), /Faltan datos fiscales: RFC, CURP, NSS/);
     assert.match(await page.locator("[data-aviso='contrato']").innerText(), /El contrato vence en 20 días/);
     assert.equal(await page.locator("[data-aviso='fiscales'] a").getAttribute("href"), "/panel/empleados/16/editar?pestana=personal");
-    assert.deepEqual(await page.locator("[data-vista='detalle-empleado'] [data-tarjeta]").evaluateAll((els) => els.map((e) => e.dataset.tarjeta)), ["personales", "puesto", "jornada", "pago"], `detalle ${sufijo}: tarjetas`);
-    assert.equal(await page.locator("[data-tarjeta='pago'] [data-valor-destacado]").innerText().then((t) => t.startsWith("$6,000.00")), true, `detalle ${sufijo}: sueldo del contrato`);
-    const h1d = await estilo(page.locator("[data-vista='detalle-empleado'] h1"));
-    assert.deepEqual([h1d.letra, /outfit/i.test(h1d.familia)], [movil ? "28px" : "34px", true], `detalle ${sufijo}: título Outfit`);
+    assert.equal(await page.locator("[data-aviso='rostro'] a").getAttribute("href"), "/panel/empleados/16/editar?pestana=checador");
+    assert.equal(await page.locator("[data-aviso='contrato'] a").getAttribute("href"), "/panel/contratos/41");
+    // Encabezado: «← Empleados / Nombre», título Outfit 28 / 22, estado, puesto; Dar de baja y Editar (36 px) a la vista.
+    const enc = page.locator("[data-encabezado-empleado]");
+    assert.equal(await enc.locator("nav a").getAttribute("href"), "/panel/empleados", `detalle ${sufijo}: regresar a Empleados`);
+    assert.match(await enc.locator("nav").innerText(), /Empleados\s*\/\s*Persona Dos Demo/, `detalle ${sufijo}: migas`);
+    assert.equal(await enc.locator("h1").innerText(), "Persona Dos Demo");
+    const h1d = await estilo(enc.locator("h1"));
+    assert.deepEqual([h1d.letra, /outfit/i.test(h1d.familia)], [movil ? "22px" : "28px", true], `detalle ${sufijo}: título Outfit de 28 / 22`);
+    assert.equal(await enc.locator("[data-estado]").innerText(), "Activo", `detalle ${sufijo}: estado`);
+    assert.equal((await estilo(enc.locator("[data-estado]"))).fondo, "oklch(0.962 0.044 156.743)" /* bg-green-100 de Tailwind 4 */, `detalle ${sufijo}: Activo en verde`);
+    assert.ok(await enc.getByText("Almacenista", { exact: true }).isVisible(), `detalle ${sufijo}: subtítulo = puesto`);
+    const editar = await estilo(enc.locator("[data-accion='editar']"));
+    assert.deepEqual([Math.round(editar.alto), editar.fondo, editar.letra], [36, AZUL, "13px"], `detalle ${sufijo}: Editar azul de 36 px`);
+    const baja = enc.locator("[data-accion='baja']");
+    const eb = await estilo(baja);
+    assert.deepEqual([Math.round(eb.alto), eb.letra, eb.color], [36, "13px", "oklch(0.577 0.245 27.325)" /* text-red-600 de Tailwind 4 */], `detalle ${sufijo}: Dar de baja rojo de 36 px`);
+    // Dar de baja abre su ventana (sin guardar al cancelar).
+    await tocar(page, baja, movil);
+    await page.getByRole("dialog", { name: /dar de baja a este empleado/ }).waitFor();
+    await page.getByRole("dialog").getByRole("button", { name: "Cancelar" }).click();
+    await page.getByRole("dialog").waitFor({ state: "detached" });
+    // «⋯»: Credencial y QR, Cambiar contraseña; cada una abre su ventana.
+    const menuFicha = async () => { await tocar(page, enc.getByRole("button", { name: "Más acciones" }), movil); await page.getByRole("menu").waitFor(); };
+    await menuFicha();
+    assert.deepEqual(await page.getByRole("menuitem").allInnerTexts(), ["Credencial y QR", "Cambiar contraseña"], `detalle ${sufijo}: menú «⋯»`);
+    await page.getByRole("menuitem", { name: "Credencial y QR" }).click();
+    await page.getByRole("dialog", { name: "Credencial y QR" }).waitFor();
+    // Esc cuando el «⋯» ya se cerró y la ventana terminó de abrir (sus animaciones), como lo haría una persona.
+    await page.getByRole("menu").waitFor({ state: "detached" });
+    await page.waitForFunction(() => document.getAnimations().length === 0, null, { timeout: 5000 });
+    await page.keyboard.press("Escape");
+    await page.getByRole("dialog").waitFor({ state: "detached" });
+    assert.equal(await page.locator("[data-boton-credencial]").count(), 0, `detalle ${sufijo}: sin botón de credencial escondido`);
+    await menuFicha();
+    await page.getByRole("menuitem", { name: "Cambiar contraseña" }).click();
+    await page.getByRole("dialog", { name: "Cambiar contraseña" }).waitFor();
+    await page.getByRole("dialog").getByRole("button", { name: "Cancelar" }).click();
+    await page.getByRole("dialog").waitFor({ state: "detached" });
+    assert.equal(back.registro.puts.length, 1, `detalle ${sufijo}: las ventanas canceladas no guardan nada`);
+    // Franja de datos clave (2 columnas en celular).
+    const franja = page.locator("[data-franja-empleado]");
+    const dato = (d) => franja.locator(`[data-dato='${d}'] dd`).innerText();
+    assert.deepEqual([await dato("numero"), await dato("departamento"), await dato("unidad"), await dato("jefe")], ["5678", "Almacén", "Sucursal Centro", "Sin jefe directo"], `detalle ${sufijo}: franja`);
+    assert.ok((await dato("ingreso")).length > 0, `detalle ${sufijo}: franja · ingreso`);
+    await revisarCampo(franja.locator("[data-dato='numero']"), `detalle ${sufijo}: franja`);
+    if (movil) assert.equal(await franja.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length), 2, "390: franja en 2 columnas");
+    // Pestañas: punto ámbar donde faltan datos (Datos personales por RFC/CURP/NSS; Checador por el rostro).
+    const tabs = page.locator("[data-pestanas-empleado] [role=tab]");
+    assert.deepEqual(await tabs.allInnerTexts(), ["Datos personales", "Organización", "Jornada", "Nómina y pago", "Contactos de emergencia", "Checador y rostro", "Documentos"], `detalle ${sufijo}: pestañas`);
+    assert.deepEqual(await tabs.evaluateAll((els) => els.filter((b) => b.querySelector("[aria-label='con pendientes']")).map((b) => b.dataset.pestana)), ["personales", "checador"], `detalle ${sufijo}: punto ámbar`);
+    if (movil) {
+      const fila = await page.locator("[data-pestanas-empleado] [role=tablist]").evaluate((el) => ({ desplaza: el.scrollWidth > el.clientWidth, ancho: el.getBoundingClientRect().right }));
+      assert.ok(fila.desplaza, "390: las pestañas de la ficha se desplazan a lo ancho");
+      assert.ok(fila.ancho <= ancho + 1, "390: la fila de pestañas no se sale de la pantalla");
+    }
     await dormir(600);
     await captura(page, `${sufijo}-detalle`);
-    await revisarDiseno(page, movil, `detalle ${sufijo}`, "[data-vista='detalle-empleado']");
-    for (const p of ["checador", "bonos", "documentos", "contactos"]) {
+    await revisarEstandar(page, `detalle ${sufijo}`);
+    // Datos personales (abierta): «Sin capturar» en lo que falta y «✎ Editar» a su sección.
+    const personales = page.locator("#panel-emp-personales [data-seccion='personales']");
+    for (const d of ["curp", "rfc", "nss"]) assert.equal(await personales.locator(`[data-dato='${d}'] dd`).innerText(), "Sin capturar", `detalle ${sufijo}: ${d} sin capturar`);
+    assert.equal(await personales.locator("[data-dato='correo'] dd").innerText(), "dos@demo.mx");
+    await revisarCampo(personales.locator("[data-dato='correo']"), `detalle ${sufijo}: Campo`);
+    assert.equal(await personales.getByRole("link", { name: "Editar" }).getAttribute("href"), "/panel/empleados/16/editar?pestana=personal");
+    for (const p of ["organizacion", "jornada", "pago", "contactos", "checador", "documentos", "personales"]) {
       await tocar(page, page.locator(`[data-pestanas-empleado] [data-pestana="${p}"]`), movil);
       await page.locator(`#panel-emp-${p}:not([hidden])`).waitFor();
       await dormir(500);
       await sinDesborde(page, `detalle · ${p} ${sufijo}`);
+      if (p !== "documentos") await revisarEstandar(page, `detalle · ${p} ${sufijo}`, `#panel-emp-${p}`);
+      if (p === "organizacion") {
+        assert.equal(await page.locator("#panel-emp-organizacion [data-dato='puesto'] dd").innerText(), "Almacenista", `detalle ${sufijo}: puesto`);
+        assert.equal(await page.locator("#panel-emp-organizacion [data-seccion='organizacion']").getByRole("link", { name: "Editar" }).getAttribute("href"), "/panel/empleados/16/editar?pestana=trabajo");
+      }
+      if (p === "pago") {
+        // Sueldo del contrato en 13 px (semibold), no en número grande; «Ver contrato»; bonos en la misma pestaña.
+        const sueldo = page.locator("#panel-emp-pago [data-dato='sueldo']");
+        assert.ok((await sueldo.locator("dd").innerText()).startsWith("$6,000.00"), `detalle ${sufijo}: sueldo del contrato`);
+        await revisarCampo(sueldo, `detalle ${sufijo}: sueldo`);
+        assert.equal(await page.locator("#panel-emp-pago").getByRole("link", { name: /Ver contrato/ }).getAttribute("href"), "/panel/contratos/41");
+        assert.equal(await page.locator("#panel-emp-pago [data-seccion='bonos']").count(), 1, `detalle ${sufijo}: bonos y descuentos`);
+      }
       if (p === "checador") {
         // RH nunca ve el PIN: la sección de firma y PIN no muestra números de PIN.
         assert.equal(await page.locator("[data-firma-pin-rh]").count(), 1, `detalle ${sufijo}: firma y PIN`);
+        assert.equal(await page.locator("#panel-emp-checador [data-rostro-estado]").innerText(), "Sin rostro", `detalle ${sufijo}: sin rostro`);
         await captura(page, `${sufijo}-detalle-checador`);
       }
+      if (p === "contactos") {
+        // Contactos en tabla con las clases de las listas y AccionesFila (Editar, Eliminar de 32 px).
+        assert.equal(await page.locator("#panel-emp-contactos [data-contacto]").count(), 1, `detalle ${sufijo}: contactos`);
+        assert.equal(await page.locator("#panel-emp-contactos [data-contacto] td").first().innerText().then((t) => t.includes("Contacto Demo")), true);
+        for (const [nombre, color] of [["Editar", AZUL], ["Eliminar", ROJO_ICONO]]) {
+          const b = await botonCaja(page.locator("#panel-emp-contactos [data-contacto]").getByRole("button", { name: nombre, exact: true }));
+          assert.deepEqual([b.ancho, b.alto, b.color], [32, 32, color], `detalle ${sufijo}: contacto «${nombre}» de 32 px`);
+        }
+        assert.ok(await page.locator("#panel-emp-contactos [data-accion='agregar-contacto']").isVisible(), `detalle ${sufijo}: agregar contacto`);
+      }
     }
-    assert.equal(await page.locator("#panel-emp-contactos [data-contacto]").count(), 1, `detalle ${sufijo}: contactos`);
     // «Editar» lleva a la página de edición.
-    if (!movil) {
-      await page.locator("[data-vista='detalle-empleado'] [role=toolbar] [data-accion='editar']").click();
-      await page.waitForURL(/\/panel\/empleados\/16\/editar$/, { timeout: 30000 });
-    }
-
+    await tocar(page, enc.locator("[data-accion='editar']"), movil);
+    await page.waitForURL(/\/panel\/empleados\/16\/editar$/, { timeout: 30000 });
     assert.deepEqual(errores.filter((m) => !/ResizeObserver|hydrat/i.test(m)), [], `errores en la página (${sufijo})`);
     await ctx.close();
     console.log(`✔ ${sufijo}: alta por pestañas en página (errores, salto de pestaña, conserva valores, + Crear), POST y PUT iguales a los de antes, edición y detalle con avisos, estilo ADAMIA sin desborde`);

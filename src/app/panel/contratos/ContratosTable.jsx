@@ -3,20 +3,15 @@
 import React, { useEffect, useMemo } from "react";
 import dayjs from "dayjs";
 import Link from "next/link";
-import { FileSpreadsheet, MoreHorizontal } from "lucide-react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Copy, FileSpreadsheet, RefreshCw } from "lucide-react";
+import { AccionesFila } from "@/components/tabla/estandar/Acciones";
 import { Button } from "@/components/ui/button";
 import HeaderMultiFilter from "@/components/tabla/HeaderMultiFilter";
 import ActiveFilterChips from "@/components/tabla/ActiveFilterChips";
 import BarraTabla from "@/components/tabla/estandar/BarraTabla";
 import {
   BOTON_BARRA,
+  CELDA_ACCIONES,
   CELDA_NOMBRE,
   DESPLAZA_TABLA,
   FILA,
@@ -24,6 +19,7 @@ import {
   SIN_DATOS,
   TARJETA_TABLA,
   TH,
+  TH_ACCIONES,
   TH_NOMBRE,
   VACIO,
   etiqueta,
@@ -31,9 +27,10 @@ import {
 import { EstadoBadge } from "@/lib/estados";
 
 // (01/12/2026) Estándar de listas ADAMIA (docs/estandar-listas.md): una línea por registro, columnas propias para
-// Unidad/Empresa, Fin y Vigencia, menú «⋯» por fila y paginación arriba (BarraTabla).
+// Unidad/Empresa, Fin y Vigencia y paginación arriba (BarraTabla). Acciones por fila con el estándar
+// (docs/estandar-fichas.md): Ver, Editar y Eliminar a la vista; Cambiar estatus y Renovar (duplicar) en «⋯».
 
-// Registro de columnas para ColumnasSelector (storageKey "contratos-columnas-visibles"). El menú «⋯» siempre se ve.
+// Registro de columnas para ColumnasSelector (storageKey "contratos-columnas-visibles"). La columna de acciones siempre se ve.
 export const COLUMNAS_CONTRATOS = [
   { key: "folio", label: "Folio" },
   { key: "empleado", label: "Empleado" },
@@ -72,7 +69,8 @@ export function vigenciaDe(c) {
   return null;
 }
 
-function etiquetaVigencia(c) {
+// También la usa la ficha del contrato ([id]/DetalleContrato.jsx) en la franja de datos.
+export function etiquetaVigencia(c) {
   const tipo = c.tipo_contrato || c.tipoContrato;
   const d = tipo === "indefinido" || !c.fecha_fin ? null : diasRestantes(c.fecha_fin);
   if (d === null) return <span className={etiqueta("neutro")}>Sin fecha de término</span>;
@@ -283,7 +281,7 @@ export default function ContratosTable({
               {columnas.map((col) => (
                 <th key={col.key} className={col.key === primera ? TH_NOMBRE : TH}>{col.th}</th>
               ))}
-              <th className={`${TH} w-12`}><span className="sr-only">Acciones</span></th>
+              <th className={TH_ACCIONES}><span className="sr-only">Acciones</span></th>
             </tr>
           </thead>
           <tbody>
@@ -294,30 +292,20 @@ export default function ContratosTable({
                 : <Link href={href} className={className} data-abrir-contrato={marcaFolio ? c.id || c.id_contrato : undefined}>{texto}</Link>;
               return (
                 <tr key={`ctr-${c.id || c.folio}`} className={FILA}>
-                  {/* (27/11/2026) Folio y empleado abren la vista de detalle (/panel/contratos/[id]); el resto, en el menú. */}
+                  {/* (27/11/2026) Folio y empleado abren la vista de detalle (/panel/contratos/[id]); el resto, en las acciones. */}
                   {columnas.map((col) => (
                     <td key={col.key} className={col.key === primera ? CELDA_NOMBRE : undefined}>
                       {celda(col.key, c, abrir)}
                     </td>
                   ))}
-                  <td className="text-right">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <button type="button" className="grid h-8 w-8 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900" aria-label={`Más acciones del contrato ${c.folio || c.id}`}>
-                          <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
-                        </button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="min-w-52">
-                        {onView
-                          ? <DropdownMenuItem onSelect={() => onView(c)}>Ver contrato</DropdownMenuItem>
-                          : <DropdownMenuItem asChild><Link href={href}>Ver contrato</Link></DropdownMenuItem>}
-                        <DropdownMenuItem onSelect={() => onEdit?.(c)}>Editar datos</DropdownMenuItem>
-                        <DropdownMenuItem onSelect={() => onCambiarEstatus?.(c)}>Cambiar estatus</DropdownMenuItem>
-                        <DropdownMenuItem onSelect={() => onDuplicate?.(c)}>Renovar (duplicar)</DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem className="text-red-700" onSelect={() => onDelete?.(c)}>Eliminar</DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                  <td className={CELDA_ACCIONES}>
+                    <AccionesFila acciones={[
+                      onView ? { accion: "ver", etiqueta: "Ver contrato", onClick: () => onView(c) } : { accion: "ver", etiqueta: "Ver contrato", href },
+                      { accion: "editar", etiqueta: "Editar datos", onClick: () => onEdit?.(c) },
+                      { accion: "estatus", etiqueta: "Cambiar estatus", Icono: RefreshCw, onClick: () => onCambiarEstatus?.(c) },
+                      { accion: "renovar", etiqueta: "Renovar (duplicar)", Icono: Copy, onClick: () => onDuplicate?.(c) },
+                      { accion: "eliminar", onClick: () => onDelete?.(c) },
+                    ]} />
                   </td>
                 </tr>
               );

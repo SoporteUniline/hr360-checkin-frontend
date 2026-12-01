@@ -1,21 +1,20 @@
 "use client";
 
 // Tabla de solicitudes de permiso, ESTÁNDAR DE LISTAS ADAMIA (01/12/2026, docs/estandar-listas.md; referencia visual:
-// Asistencias). Una tarjeta (TARJETA_TABLA) con la barra arriba (`barra`: Exportar Excel, registros por página,
-// Columnas y la paginación) y la tabla debajo: UNA línea por permiso, 13 px. Columnas propias para lo que antes se
+// Asistencias; acciones de fila con AccionesFila, docs/estandar-fichas.md). Una tarjeta (TARJETA_TABLA) con la barra
+// arriba (`barra`: Exportar Excel, registros por página, Columnas y la paginación) y la tabla debajo: UNA línea por permiso, 13 px. Columnas propias para lo que antes se
 // apilaba: Unidad y Departamento (antes «Ventas · Uniline Centro» bajo el nombre), Inicio y Fin (antes «al 24/12/2026»),
 // Días totales y Días hábiles (src/lib/permisosDias.js, la misma cuenta de siempre). El horario del permiso por horas y
-// el motivo van tenues en la misma línea del Tipo (y completos en el `title`). Estado como etiqueta; acciones compactas:
-// Aprobar y Rechazar (32 px) solo si está Pendiente y «⋯» con Ver, Editar y Eliminar. Picar el renglón abre el detalle.
+// el motivo van tenues en la misma línea del Tipo (y completos en el `title`). Estado como etiqueta; acciones a la vista
+// (botones de ícono de 32 px): Aprobar y Rechazar solo si está Pendiente, luego Editar y Eliminar. Picar el renglón
+// abre el detalle (Ver).
 // En celular (< 768 px) cada permiso es una tarjeta con lo mismo.
 // Los filtros (franja de estados, buscador, fechas, tipo o motivo) los aplica page.jsx; aquí solo se dibuja lo que llega.
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Check, Eye, Inbox, MoreHorizontal, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Inbox, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { AccionesFila } from "@/components/tabla/estandar/Acciones";
 import LoadingTable from "@/components/LoadingTable";
 import { formatDateDMY } from "@/lib/formatDate";
 import { calcDiasTotalesYHabiles } from "@/lib/permisosDias";
@@ -51,34 +50,20 @@ const departamentoDe = (p) => (p?.departamento && p.departamento !== "—" ? p.d
 const nombreDe = (row) => String(row.empleado_nombre ?? "").trim() || `Empleado ${row.id_empleado}`;
 const Vacio = () => <span className={VACIO}>—</span>;
 
-function Acciones({ row, onAprobar, onRechazar, onVer, onEditar, onEliminar, ocupado }) {
-  const nombre = String(row.empleado_nombre ?? "").trim();
+// Acciones de la fila con el estándar de acciones (docs/estandar-fichas.md): botones de ícono de 32 px a la vista.
+// Pendiente: Aprobar · Rechazar · Editar · Eliminar; los demás: Editar · Eliminar. «Ver» es picar el renglón.
+// Aprobar y Rechazar quedan deshabilitados mientras se manda el cambio (ocupado).
+function Acciones({ row, onAprobar, onRechazar, onEditar, onEliminar, ocupado, className = "" }) {
+  const pendiente = row.estado === "Pendiente";
+  const acciones = [
+    pendiente ? { accion: "aprobar", onClick: () => onAprobar?.(row), disabled: ocupado, "data-accion-fila": "aprobar" } : null,
+    pendiente ? { accion: "rechazar", onClick: () => onRechazar?.(row), disabled: ocupado, "data-accion-fila": "rechazar" } : null,
+    onEditar ? { accion: "editar", onClick: () => onEditar(row), disabled: ocupado, "data-accion-fila": "editar" } : null,
+    onEliminar ? { accion: "eliminar", onClick: () => onEliminar(row), disabled: ocupado, "data-accion-fila": "eliminar" } : null,
+  ].filter(Boolean);
   return (
-    <div className="flex items-center justify-end gap-1" data-no-row-click>
-      {row.estado === "Pendiente" ? (
-        <>
-          <Button size="icon" variant="outline" title="Aprobar" aria-label={`Aprobar el permiso de ${nombre}`} data-accion-fila="aprobar"
-            disabled={ocupado} onClick={() => onAprobar?.(row)}
-            className="h-8 w-8 rounded-lg border-slate-200 text-green-700 shadow-none hover:border-green-300 hover:bg-green-50 hover:text-green-800"><Check className="h-4 w-4" aria-hidden="true" /></Button>
-          <Button size="icon" variant="outline" title="Rechazar" aria-label={`Rechazar el permiso de ${nombre}`} data-accion-fila="rechazar"
-            disabled={ocupado} onClick={() => onRechazar?.(row)}
-            className="h-8 w-8 rounded-lg border-slate-200 text-red-600 shadow-none hover:border-red-300 hover:bg-red-50 hover:text-red-700"><X className="h-4 w-4" aria-hidden="true" /></Button>
-        </>
-      ) : null}
-      <DropdownMenu modal={false}>
-        <DropdownMenuTrigger asChild>
-          <Button size="icon" variant="ghost" title="Más acciones" aria-label={`Más acciones del permiso de ${nombre}`} data-accion-fila="mas"
-            className="h-8 w-8 rounded-lg text-slate-500 hover:text-slate-900">
-            <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="min-w-40">
-          <DropdownMenuItem onSelect={() => onVer?.(row)} className="text-[13px]"><Eye aria-hidden="true" /> Ver</DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => onEditar?.(row)} className="text-[13px]"><Pencil aria-hidden="true" /> Editar</DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => onEliminar?.(row)} className="text-[13px] text-peligro-texto focus:text-peligro-texto"><Trash2 aria-hidden="true" /> Eliminar</DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+    <div className={`flex items-center justify-end ${className}`} data-no-row-click>
+      <AccionesFila acciones={acciones} max={4} />
     </div>
   );
 }
@@ -113,7 +98,7 @@ export default function PermisosTable({
   const router = useRouter();
   const filas = Array.isArray(items) ? items : [];
   const ver = onView ?? ((row) => router.push(rutaDetallePermiso(row.id)));
-  const props = { onAprobar, onRechazar, onVer: ver, onEditar: onEdit, onEliminar: onDelete };
+  const props = { onAprobar, onRechazar, onEditar: onEdit, onEliminar: onDelete };
   const dias = (row) => calcDiasTotalesYHabiles({ fechaInicio: row.fecha_inicio, fechaFin: row.fecha_fin, festivosSet, diasTrabajo: row.dias_trabajo });
   const visibles = COLUMNAS_PERMISOS.filter((c) => columnas.includes(c.key));
   // La primera columna visible queda fija a la izquierda (como Empleado en Asistencias).
@@ -201,7 +186,7 @@ export default function PermisosTable({
                   {row.fecha_inicio ? formatDateDMY(row.fecha_inicio) : "—"}{row.fecha_fin && row.fecha_fin !== row.fecha_inicio ? ` al ${formatDateDMY(row.fecha_fin)}` : ""}
                   {" · "}{diasHabiles} {diasHabiles === 1 ? "día hábil" : "días hábiles"} de {diasTotales}
                 </div>
-                <Acciones row={row} {...props} ocupado={ocupados.has(row.id)} />
+                <Acciones row={row} {...props} ocupado={ocupados.has(row.id)} className="-mr-1.5 pt-0.5" />
               </li>
             );
           })}
