@@ -94,6 +94,7 @@ test("catálogo de variables (copia del backend): grupos, etiquetas y accesos r�
   }
 });
 
+const HOMOLOGADOS_13PX = ["src/app/panel/contratos/[id]/DetalleContrato.jsx", "src/components/documentos/PlantillasContratoBase.jsx"];
 test("vistas de detalle: sin fondos degradados, títulos en 700 (nunca 800) y botones de 48 px", () => {
   const archivos = [
     ...readdirSync(path.join(RAIZ, "src/components/detalle")).map((f) => `src/components/detalle/${f}`),
@@ -106,7 +107,9 @@ test("vistas de detalle: sin fondos degradados, títulos en 700 (nunca 800) y bo
     const t = readFileSync(path.join(RAIZ, f), "utf8");
     assert.doesNotMatch(t, /gradient/i, `${f}: el dueño no quiere fondos degradados`);
     assert.doesNotMatch(t, /font-extrabold|font-black|fontWeight:\s*[89]00/, `${f}: títulos en 700`);
-    assert.doesNotMatch(t, /text-(xs|\[1[0-4]px\])/, `${f}: letra ≥ 15 px (cuerpo ≥ 16)`);
+    // (01/12/2026) La ficha del contrato y las plantillas base ya están homologadas al estándar de 13 px
+    // (docs/estandar-fichas.md, docs/homologacion.md): la regla de ≥ 15 px queda para los demás.
+    if (!HOMOLOGADOS_13PX.includes(f)) assert.doesNotMatch(t, /text-(xs|\[1[0-4]px\])/, `${f}: letra ≥ 15 px (cuerpo ≥ 16)`);
   }
   // (28/11/2026) 48 px con el token global del sistema de diseño (min-h-boton = --adamia-alto-boton).
   assert.match(readFileSync(path.join(RAIZ, "src/components/detalle/BarraAcciones.jsx"), "utf8"), /min-h-boton/);

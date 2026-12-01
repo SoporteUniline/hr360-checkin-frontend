@@ -34,6 +34,9 @@ const EXCLUIDAS = new Map([
   ["/panel/cotizaciones", "herramienta del administrador de ADAMIA, sin uso del cliente"],
   ["/panel/mensajes-sistema", "herramienta del administrador de ADAMIA, sin uso del cliente"],
   ["/panel/reclutamiento/entrevistas", "solo redirige a la agenda real de entrevistas (/panel/whatsapp?vista=entrevistas)"],
+  // (01/12/2026) Dos rutas viejas de catálogos que ya solo redirigen (sin pantalla propia); sus destinos tienen guía.
+  ["/panel/catalogos/empleados", "solo redirige a la lista de empleados (/panel/empleados)"],
+  ["/panel/catalogos/sucursales", "solo redirige al catálogo de Unidades de negocio (/panel/catalogos/unidades-de-negocio)"],
   ["/panel/catalogos/cuentas-bancarias", "página vacía sin entrada en el menú del cliente (las cuentas de cada empleado van en su ficha, pestaña Cuentas bancarias)"],
   // Las páginas públicas con liga (/encuesta/[token], /buzon/[clave], /vacante/[slug], /postular/[token]) no entran en la
   // cobertura (solo se revisan /panel y /empleado): se explican dentro de las guías y no llevan botón «?».

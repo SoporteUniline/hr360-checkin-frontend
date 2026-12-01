@@ -221,7 +221,7 @@ function Detalle({ d, onEditar, onCancelar }) {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h2 className="font-titulo text-[20px] font-extrabold leading-tight tracking-tight text-[#0b1437]">{turno.nombre}</h2>
+            <h2 className="font-titulo text-[20px] font-bold leading-tight tracking-tight text-[#0b1437]">{turno.nombre}</h2>
             <span className={etiqueta(TONO[fase.tono])} data-fase={turno.fase}>{turno.fase === "en_curso" ? "● " : ""}{fase.texto}</span>
           </div>
           <p className="mt-1 text-[13px] text-slate-700">

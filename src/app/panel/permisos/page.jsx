@@ -226,7 +226,7 @@ export default function PermisosPage() {
       >
         <button type="button" onClick={() => setEstado("")} aria-pressed={!estado} data-franja-todos
           className={`inline-flex items-center gap-1.5 rounded-md px-1 text-xs font-semibold transition-colors ${!estado ? "text-brand shadow-[0_1.5px_0_0_#2563eb]" : "text-gray-600 hover:text-gray-900"}`}>
-          Todos <b className="font-extrabold tabular-nums text-gray-900">{totalEstados}</b>
+          Todos <b className="font-bold tabular-nums text-gray-900">{totalEstados}</b>
         </button>
       </ResumenFranja>
 
