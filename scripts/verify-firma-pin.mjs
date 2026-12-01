@@ -75,6 +75,8 @@ async function rutas(ctx) {
     if (p === "/checador/mi-espacio/rostro" && req.method() === "GET") return ok({ ok: true, tiene_rostro: Boolean(estado.rostro), actualizado_en: estado.rostro ? "2026-11-22 18:05:00" : null, origen: estado.rostro ? "empleado" : null });
     if (p === "/checador/mi-espacio/rostro" && req.method() === "PUT") { estado.rostro = req.postDataJSON(); return ok({ ok: true }); }
     if (p === "/checador/firma-digital/publica/tok-1") return ok({ success: true, solicitud: { id: 1, nombre_documento: "Contrato Ana", nombre_firmante: "Ana Torres", documento_url: "https://docs.prueba.invalid/contrato.pdf" }, firma_con_pin: { disponible: Boolean(estado.firma && estado.pin), tiene_firma: Boolean(estado.firma), tiene_pin: Boolean(estado.pin), bloqueado_hasta: null } });
+    // El lector lee el PDF por el servidor (…/publica/:token/documento); documento_url solo es el enlace externo.
+    if (p === "/checador/firma-digital/publica/tok-1/documento") return route.fulfill({ status: 200, contentType: "application/pdf", headers: cors, body: pdfMinimo() });
     if (p === "/checador/firma-digital/publica/tok-1/firmar") {
       const cuerpo = req.postDataBuffer().toString("latin1");
       const campo = (n) => new RegExp(`name="${n}"\\r\\n\\r\\n([^\\r]*)`).exec(cuerpo)?.[1];
