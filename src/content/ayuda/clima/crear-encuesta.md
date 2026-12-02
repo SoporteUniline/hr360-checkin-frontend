@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/clima/encuestas, /panel/clima/encuestas/editor]
 palabras: [crear encuesta, plantilla, editor, preguntas, escala, enps, sí o no, vista previa, adamia ai, pulso mensual]
 orden: 10
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/clima/Encuestas.jsx, src/components/clima/Editor.jsx, src/components/clima/IaEncuesta.jsx, src/lib/clima/modelo.mjs]
 ---
 
@@ -20,7 +20,7 @@ RH y el dueño, desde el panel.
 
 ## Antes de empezar
 
-- Entra a **Clima y NOM-035 › Encuestas y plantillas**.
+- Entra a **Talento › Clima y NOM-035 › Encuestas**.
 - Para usar «Créala con Adamia AI» y la revisión de preguntas, Adamia AI debe estar activa en tu empresa. Si no lo está, verás el aviso «Adamia AI no está activa en tu empresa. El dueño la enciende desde el botón «Adamia AI»».
 
 ## Cómo empezar con una plantilla profesional

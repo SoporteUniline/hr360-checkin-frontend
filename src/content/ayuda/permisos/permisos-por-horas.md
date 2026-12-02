@@ -6,7 +6,7 @@ audiencia: [rh, dueno, jefe, empleado]
 pantallas: [/panel/permisos, /panel/permisos/nuevo]
 palabras: [permiso por horas, llega tarde, sale antes, sale y regresa, unas horas, reponer, rebajar, descontar, pagar, cuenta de horas, cita médica, tiempo por tiempo]
 orden: 30
-actualizado: 2026-11-28
+actualizado: 2026-12-02
 fuentes: [src/app/panel/permisos/CamposPermisoHoras.jsx, src/app/panel/permisos/formulario/FormularioPermiso.jsx, src/app/panel/permisos/formulario/usePermisoFormulario.js, src/lib/asistencia/permisoHoras.mjs, src/lib/asistencia/tiposGoce.mjs, src/components/Permission/PermissionDialog.jsx]
 ---
 
@@ -25,7 +25,7 @@ Un **permiso por horas** cubre una parte de un día: llegar más tarde, salir an
 
 ## Antes de empezar
 
-Entra a **Ausencias y permisos → Permisos**.
+Entra a **Ausencias › Permisos**.
 
 ## Los tres tipos
 

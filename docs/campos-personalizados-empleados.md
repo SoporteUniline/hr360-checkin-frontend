@@ -1,6 +1,6 @@
 # Campos personalizados de empleados
 
-En **Ajustes → Campos personalizados**, la empresa se obtiene de la sesión, sin un
+En **Configuración › Avisos y plantillas › Campos personalizados**, la empresa se obtiene de la sesión, sin un
 selector adicional. **Nuevo campo** y **Editar** abren el mismo modal.
 
 Tipos disponibles:

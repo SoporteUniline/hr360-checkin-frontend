@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/incidencias]
 palabras: [incidencias, centro de incidencias, prenómina, faltas, retardos, sin salida, sin entrada, horas extra, conflicto, vacaciones, quincena, revisar, motivo de la corrección]
 orden: 10
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/incidencias/page.jsx, src/lib/asistencia/horasExtra.mjs, src/components/asistencia/CampoMotivo.jsx, src/lib/asistencia/motivoCorreccion.mjs]
 ---
 
@@ -29,7 +29,7 @@ Recursos Humanos y el dueño.
 
 ## Antes de empezar
 
-- Entra a **Control de tiempo → Centro de incidencias**.
+- Entra a **Asistencia › Centro de incidencias**.
 - Si vas a corregir una entrada o una salida, ten a la mano el **motivo de la corrección**: es obligatorio.
 
 ## Cómo elegir el periodo

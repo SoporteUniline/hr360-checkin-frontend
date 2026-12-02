@@ -6,7 +6,7 @@ audiencia: [rh, dueno, empleado, jefe]
 pantallas: [/panel/clima]
 palabras: [plan de acción, acciones, responsable, fecha límite, adamia ai, sugerir acciones, convertir en tareas, mis acciones, seguimiento]
 orden: 60
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/clima/PlanAccion.jsx, src/components/clima/IaResultados.jsx, src/components/clima/MisAcciones.jsx, src/components/clima/RiesgoRotacion.jsx, src/lib/clima/modelo.mjs, src/lib/clima/sugerencias.mjs]
 ---
 
@@ -22,7 +22,7 @@ Una encuesta solo sirve si después cambia algo. El **Plan de acción** guarda q
 
 ## Antes de empezar
 
-- La encuesta de clima debe estar **cerrada**. El plan aparece en la columna derecha de **Clima y NOM-035 › Resultados**.
+- La encuesta de clima debe estar **cerrada**. El plan aparece en la columna derecha de **Talento › Clima y NOM-035 › Resultados**.
 - Para usar las sugerencias de Adamia AI, debe estar activa en tu empresa.
 
 ## Cómo agregar una acción

@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: []
 palabras: [inducción, onboarding, nuevo ingreso, preingreso, contratación, alta digital, primer día, bienvenida, liga]
 orden: 29
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/induccion/NuevosIngresos.jsx, src/components/induccion/DetalleIngreso.jsx, src/components/induccion/Preingreso.jsx, src/components/induccion/PlantillasInduccion.jsx, src/components/induccion/RutaBienvenida.jsx, src/lib/induccion/induccion.mjs]
 ---
 
@@ -24,7 +24,7 @@ Además, cada persona tiene un **checklist del primer día** (IMSS, usuario de s
 
 ## Antes de empezar
 
-- El módulo **Inducción digital** debe estar encendido para tu empresa (**Ajustes → Módulos**).
+- El módulo **Inducción digital** debe estar encendido para tu empresa (**Configuración › Cuenta › Módulos**).
 - Necesitas al menos una **plantilla de inducción**. Si no tienes, la pantalla Nuevos ingresos te muestra el botón `Configurar plantilla`.
 - Para que las tareas lleguen a cada responsable como tareas reales, conviene tener encendido el módulo **Tareas y checklists**.
 
@@ -41,7 +41,7 @@ Además, cada persona tiene un **checklist del primer día** (IMSS, usuario de s
 
 ## El tablero de Nuevos ingresos
 
-Lo encuentras en **Gestión de personal → Nuevos ingresos**.
+Lo encuentras en **Personas › Nuevos ingresos**.
 
 - Arriba, cuatro números: **En preingreso**, **Por revisar documentos**, **Entran esta semana** y **Tareas del primer día atrasadas**.
 - Cada fila muestra **Persona** (y si vino de Reclutamiento o fue alta manual), **Puesto**, **Ingresa**, **Avance** (datos, documentos, firma y rostro) y **Siguiente paso**.

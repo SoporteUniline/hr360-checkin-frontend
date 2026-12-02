@@ -6,7 +6,7 @@ audiencia: [rh, dueno, jefe, empleado]
 pantallas: [/panel/ayuda, /empleado/panel/ayuda]
 palabras: [ayuda, guías, manual, capacitación, ruta de capacitación, botón de ayuda, signo de interrogación, buscar, pdf, imprimir]
 orden: 50
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/ayuda/BotonAyuda.jsx, src/components/ayuda/PanelAyuda.jsx, src/components/ayuda/CentroAyudaApp.jsx, src/components/ayuda/PublicoCliente.jsx, src/lib/ayuda/pantallas.mjs, src/components/Sidebar/nav-main.jsx, src/app/empleado/panel/mi-espacio/page.jsx]
 ---
 ## Para qué sirve
@@ -34,7 +34,7 @@ Si la pantalla todavía no tiene una guía propia, el panel te muestra el buscad
 
 ## Cómo buscar una guía
 
-1. Abre **Ayuda**: en el panel está en el menú, en el grupo **Ayuda › Centro de ayuda**; en Mi espacio, en **Mi espacio › Ayuda**.
+1. Abre **Ayuda**: en el panel está en el menú, en **Ayuda › Centro de ayuda**; en Mi espacio, en **Mi espacio › Ayuda**.
 2. Escribe lo que quieres hacer, por ejemplo «confirmar de leído» o el nombre de un botón. No importan los acentos ni las mayúsculas.
 3. Toca una guía para abrirla.
 4. Con **Para mí** ves las guías de tu papel; con **Todas**, las de todos los papeles.

@@ -6,7 +6,7 @@ audiencia: [dueno]
 pantallas: [/panel/modulos]
 palabras: [módulos, modulos, encender, prender, apagar, activar módulo, contratar, plan, base de adamia, incluido siempre, no incluido]
 orden: 10
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/modulos/ModulosEmpresa.jsx, src/components/modulos/ModuloInactivo.jsx, src/lib/modulos/catalogo.mjs]
 ---
 
@@ -24,7 +24,7 @@ Solo puedes prender los módulos que **incluye tu plan** o que ADAMIA agregó a 
 
 ## Cómo leer la pantalla
 
-1. En el menú lateral, dentro de **Ajustes**, abre **Módulos**.
+1. En el menú lateral, abre **Configuración › Cuenta › Módulos**.
 2. Si tienes varias empresas, elige la empresa arriba a la derecha: cada empresa tiene sus propios módulos.
 
 ![Pantalla de módulos con interruptores](/ayuda/capturas/modulos/modulos-lista.webp "Tus módulos con su interruptor, la base de ADAMIA y los disponibles para contratar")

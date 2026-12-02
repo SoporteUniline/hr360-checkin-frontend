@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/empleados]
 palabras: [baja, despido, renuncia, inactivo, reactivar, finiquito, liquidación, salida, motivo de baja]
 orden: 30
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/empleados/EstadoEmpleadoDialog.jsx, src/app/panel/empleados/EmpleadosTable.jsx, src/components/BajaEmpleadoInfo.jsx]
 ---
 
@@ -27,7 +27,7 @@ Recursos Humanos y el dueño.
 
 ## Cómo dar de baja a un empleado
 
-1. Entra a **Gestión de personal → Empleados**.
+1. Entra a **Personas › Empleados**.
 2. Busca a la persona en la pestaña **Activos**.
 3. En **Acciones**, toca el bote rojo (**Dar de baja**).
 4. En la ventana **¿Deseas dar de baja a este empleado?** escribe el motivo.

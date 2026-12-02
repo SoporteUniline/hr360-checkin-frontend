@@ -23,7 +23,7 @@ Decisión D-10 (`diseno.md`), aprobada por el dueño el 27/11/2026. Reglas, tabl
 
 ## Revisión de la contadora (28/11/2026)
 Backend `docs/nomina-formal.md` §10–§11. En las pantallas:
-- **Nómina › Configuración:** tarjeta «Exenciones del ISR» con el selector **«Exenciones con: UMA (por omisión) / Salario
+- **Configuración › Nómina › Configuración de nómina:** tarjeta «Exenciones del ISR» con el selector **«Exenciones con: UMA (por omisión) / Salario
   mínimo»** y la explicación neutral de las dos posturas (`BASES_EXENCIONES`); se guarda sola con «Guardar exenciones».
   La tarjeta de tablas avisa qué tabla falta y desde qué día (`tablas.vencimientos`).
 - **Recibo (`DesgloseFiscal`) y PDF:** «Exenciones calculadas con: …», la clave SAT delante de cada concepto, «Día festivo
@@ -42,5 +42,5 @@ Backend `docs/nomina-formal.md` §10–§11. En las pantallas:
 
 ## ❓ Pendiente
 - Entrada en el menú lateral para `/dashboard/tablas-fiscales` (el menú lo está tocando otro agente; hoy se llega desde
-  Nómina › Configuración siendo admin, o por la dirección).
+  Configuración › Nómina › Configuración de nómina siendo admin, o por la dirección).
 - Captura rápida (R5) y timbrado (R6): ver el plan del backend.

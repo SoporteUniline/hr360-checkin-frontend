@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/registro-asistencia, /panel/monitor]
 palabras: [corregir checada, reloj del día, olvidó checar, agregar checada, cambiar hora, anular checada, duplicada, motivo de corrección, editar asistencia, sin salida, cargar horario normal]
 orden: 20
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/registro-asistencia/RelojDiaDialog.jsx, src/lib/asistencia/relojDia.mjs, src/app/panel/registro-asistencia/AsistenciaRow.jsx, src/app/panel/registro-asistencia/CeldaEditado.jsx, src/components/cambios/CambiosPendientes.jsx]
 ---
 
@@ -28,7 +28,7 @@ Recursos Humanos y el dueño, con permiso de edición de asistencias. Los emplea
 
 ## Antes de empezar
 
-- Abre **Control de tiempo → Asistencias** (o el **Monitor**) y busca a la persona y el día.
+- Abre **Asistencia › Asistencias** (o el **Monitor**) y busca a la persona y el día.
 - Ten a la mano el **motivo** de la corrección: es obligatorio cada vez que agregas, cambias o anulas una checada, y también al tocar **No fue comida**.
 
 ## Cómo abrir el reloj del día

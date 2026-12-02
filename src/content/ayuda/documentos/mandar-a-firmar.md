@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/gestion-documental/documentos]
 palabras: [firma electrónica, mandar a firmar, solicitar firma, enlace de firma, documentos emitidos, firmado, pdf firmado, evidencia, folio]
 orden: 40
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/gestion-documental/documentos/page.jsx, src/lib/firmaDigitalApi.js, src/components/firma/EvidenciaFirma.jsx]
 ---
 
@@ -14,7 +14,7 @@ fuentes: [src/app/panel/gestion-documental/documentos/page.jsx, src/lib/firmaDig
 
 Con la **firma electrónica** la persona firma el documento desde su celular, sin imprimir. ADAMIA guarda el PDF firmado con su **constancia y evidencia** (fecha, hora y, si firmó dibujando, una fotografía).
 
-Lo encuentras en **Gestión documental → Documentos emitidos**.
+Lo encuentras en **Documentos y activos › Documentos emitidos**.
 
 ![Documentos emitidos con sus estatus](/ayuda/capturas/documentos/documentos-emitidos.webp "Historial de todos los documentos emitidos")
 

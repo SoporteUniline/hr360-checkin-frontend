@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/reclutamiento/candidatos, /panel/reclutamiento/seleccion]
 palabras: [candidatos, expediente, etapas, selección, tablero, nuevo, en revisión, entrevista, oferta, descartar, notas, sugerencia del agente, descargar candidatos]
 orden: 40
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/reclutamiento/CandidatesView.jsx, src/components/reclutamiento/CandidatePanel.jsx, src/components/reclutamiento/SelectionBoard.jsx, src/components/reclutamiento/ProcesoWhatsapp.jsx, src/components/reclutamiento/RecruitmentModule.jsx, src/lib/reclutamiento/model.js, src/lib/reclutamiento/adaptador.mjs]
 ---
 
@@ -20,7 +20,7 @@ RH y el dueño. Todo tu equipo ve los mismos candidatos, notas e historial.
 
 ## Antes de empezar
 
-Entra a **Reclutamiento y selección › Candidatos** o **› Selección**.
+Entra a **Talento › Reclutamiento › Candidatos** o **› Selección**.
 
 Las etapas son:
 

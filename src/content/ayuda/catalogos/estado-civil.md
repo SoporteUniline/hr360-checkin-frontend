@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/catalogos/estado-civil]
 palabras: [estado civil, soltero, casado, unión libre, catálogo, datos personales]
 orden: 40
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/catalogos/estado-civil/page.jsx, src/app/panel/catalogos/estado-civil/EstadoCivilTable.jsx, src/app/panel/catalogos/estado-civil/EstadoCivilFormDialog.jsx, src/app/panel/catalogos/estado-civil/EstadoCivilDeleteDialog.jsx]
 ---
 
@@ -14,7 +14,7 @@ fuentes: [src/app/panel/catalogos/estado-civil/page.jsx, src/app/panel/catalogos
 
 El catálogo de **estado civil** tiene las opciones que aparecen en la pestaña **Personal** de la ficha (Soltera, Casado, Unión libre…). Puedes ajustarlas a la forma en que tu empresa las registra.
 
-Lo encuentras en el menú **Gestión de personal → Estado civil**.
+Lo encuentras en el menú **Configuración › Catálogos › Estado civil**.
 
 ![Catálogo de estados civiles](/ayuda/capturas/catalogos/estado-civil.webp "Lista de estados civiles")
 
@@ -64,5 +64,5 @@ No dentro de la misma empresa. Verás «Ya existe un estado civil con este nombr
 
 ## Relacionado
 
-- [Catálogos base: las listas que usa tu empresa](/ayuda/catalogos)
+- [Catálogos: las listas que usa tu empresa](/ayuda/catalogos)
 - [Cómo dar de alta a un empleado](/ayuda/empleados/dar-de-alta)

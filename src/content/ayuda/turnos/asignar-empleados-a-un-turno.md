@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/turnos]
 palabras: [asignar turno, asignar empleados, cambiar turno, horario del empleado, quitar turno]
 orden: 20
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/turnos/AsignarEmpleadosDialog.jsx, src/app/panel/turnos/page.jsx]
 ---
 
@@ -21,7 +21,7 @@ Recursos Humanos y el dueño.
 ## Antes de empezar
 
 - El turno debe existir. Ver [Cómo crear o editar un turno](/ayuda/turnos/crear-un-turno).
-- Entra a **Gestión de personal → Turnos**.
+- Entra a **Personas › Turnos**.
 
 ## Cómo asignar empleados
 

@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/registro-de-entradas-y-salidas]
 palabras: [entradas y salidas, checadas, movimientos, reloj, registros hoy, jornadas completas, pendientes, entrada corregida, salida corregida, exportar, motivo de la corrección]
 orden: 110
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/asistencia/CampoMotivo.jsx, src/lib/asistencia/motivoCorreccion.mjs, src/app/panel/registro-de-entradas-y-salidas/page.jsx, src/app/panel/registro-de-entradas-y-salidas/EntradasSalidasTable.jsx, src/app/panel/registro-de-entradas-y-salidas/EntradasSalidasRow.jsx, src/app/panel/registro-de-entradas-y-salidas/EntradasDetalleSheet.jsx, src/app/panel/registro-de-entradas-y-salidas/EntradasSalidasDataContainer.jsx, src/hooks/useEntradaSalida.js, src/components/Clock/LocalClockRows.jsx]
 ---
 
@@ -22,7 +22,7 @@ Recursos Humanos y el dueño.
 
 ## Antes de empezar
 
-Entra a **Control de tiempo → Entradas y salidas**.
+Entra a **Asistencia › Entradas y salidas**.
 
 ## Cómo leer la pantalla
 

@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/dashboard]
 palabras: [panel, menú, inicio, resumen, buscar, atajo, campana, avisos, reloj checador, adamia ai, mi cuenta, cerrar sesión, contraer menú]
 orden: 20
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/Sidebar/app-sidebar.jsx, src/components/Sidebar/nav-main.jsx, src/components/Sidebar/nav-user.jsx, src/components/Sidebar/site-header.jsx, src/components/CommandPalette.jsx, src/lib/inicioPanel.mjs, src/app/panel/dashboard/DashboardRH.jsx]
 ---
 ## Para qué sirve
@@ -25,17 +25,17 @@ Entra con tu correo y contraseña. Si no sabes cómo, lee [Cómo entrar a ADAMIA
 
 ![Panel de Recursos Humanos con el menú a la izquierda y el muro al centro](/ayuda/capturas/primeros-pasos/panel-general.webp "El panel: menú a la izquierda, encabezado arriba y la pantalla al centro")
 
-- **A la izquierda, el menú.** Arriba están **Muro** y **Resumen**; abajo, un grupo por módulo: Control de tiempo, Gestión de personal, Nómina, Ausencias y permisos, Comunicados, Ayuda, Ajustes y los demás que tenga tu empresa.
+- **A la izquierda, el menú.** Arriba, **Inicio** con **Muro** y **Resumen**; abajo, los grupos: Asistencia, Personas, Ausencias, Nómina, Talento, Comunicación y tareas, Documentos y activos, Configuración y Ayuda (solo ves los que tenga tu empresa). Dentro de algunos grupos, un subtítulo separa cada módulo (por ejemplo, **Configuración › Catálogos**).
 - **Arriba, el encabezado** con el buscador y tus herramientas.
 - **Al centro, la pantalla** en la que estás trabajando.
 - **Abajo a la izquierda, tu nombre.** Ahí están **Mi cuenta**, **Seguridad y Face ID** y **Cerrar sesión**.
 
 ## Cómo usar el menú
 
-1. Haz clic en el nombre de un grupo (por ejemplo, **Control de tiempo**) para abrirlo o cerrarlo.
+1. Haz clic en el nombre de un grupo (por ejemplo, **Asistencia**) para abrirlo o cerrarlo. Al entrar a una pantalla queda abierto solo su grupo (e **Inicio**).
 2. Haz clic en una opción para ir a esa pantalla. La opción donde estás se marca en azul.
-3. Para encontrar algo rápido, escribe en **Buscar en el menú...**.
-4. Con **Contraer todo** o **Expandir todo** cierras o abres todos los grupos a la vez. ADAMIA recuerda cómo los dejaste.
+3. Para encontrar algo rápido, escribe en **Buscar en el menú...**: encuentra las opciones aunque su grupo esté cerrado.
+4. Con **Contraer todo** o **Expandir todo** cierras o abres todos los grupos a la vez.
 5. Para ganar espacio, contrae el menú con el botón de arriba (o con Ctrl+B). Quedan solo los íconos; al pasar el mouse sobre uno ves sus opciones.
 
 ## Cómo usar el encabezado
@@ -61,7 +61,7 @@ Un usuario con acceso no ve **Mi cuenta**: los datos de la cuenta los maneja el 
 
 ### ¿Por qué no veo un módulo en el menú?
 
-Puede ser por dos razones: tu empresa no lo tiene encendido (el dueño lo enciende en **Ajustes › Módulos**) o tu acceso no tiene permiso para verlo. Pídeselo al dueño de la cuenta.
+Puede ser por dos razones: tu empresa no lo tiene encendido (el dueño lo enciende en **Configuración › Cuenta › Módulos**) o tu acceso no tiene permiso para verlo. Pídeselo al dueño de la cuenta.
 
 ### ¿Cuál es la primera pantalla al entrar?
 

@@ -6,7 +6,7 @@ audiencia: [rh, dueno, jefe, empleado]
 pantallas: []
 palabras: [clima laboral, encuesta, nom-035, nom035, enps, riesgo psicosocial, anónima, plan de acción]
 orden: 40
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/clima/ModuloClima.jsx, src/components/Sidebar/nav-main.jsx, src/app/empleado/panel/mi-espacio/page.jsx, src/lib/clima/pendientes.mjs]
 ---
 
@@ -31,7 +31,7 @@ fuentes: [src/components/clima/ModuloClima.jsx, src/components/Sidebar/nav-main.
 
 ## Antes de empezar
 
-- Clima y NOM-035 está en todas las empresas: no depende de un módulo que se contrate aparte. En el menú del panel lo encuentras en el grupo **CLIMA Y NOM-035**, con tres entradas: **Resultados**, **Encuestas y plantillas** y **NOM-035**.
+- Clima y NOM-035 está en todas las empresas: no depende de un módulo que se contrate aparte. En el menú del panel lo encuentras en **Talento**, bajo el subtítulo **Clima y NOM-035**, con cuatro entradas: **Resultados**, **Encuestas**, **Analítica** y **NOM-035**.
 - Para que los resultados se puedan ver por área o por jefe, tus empleados deben tener **área** y **jefe inmediato** en su ficha.
 - Para mandar encuestas por WhatsApp, ADAMIA debe tener configurado el número de notificaciones. Si no lo está, la encuesta se manda por correo.
 - Las funciones con Adamia AI (crear, revisar preguntas, agrupar comentarios y sugerir acciones) solo funcionan si Adamia AI está activa en tu empresa.
@@ -40,12 +40,12 @@ fuentes: [src/components/clima/ModuloClima.jsx, src/components/Sidebar/nav-main.
 
 | Sección | Dónde está | Para qué |
 |---|---|---|
-| Resultados | Clima y NOM-035 › Resultados | Tablero de la última encuesta cerrada, plan de acción y riesgo de rotación. |
-| Encuestas y plantillas | Clima y NOM-035 › Encuestas y plantillas | Plantillas, tus encuestas, su avance y las encuestas de ciclo de vida. |
-| Analítica | Clima y NOM-035 › Analítica | Cortes por antigüedad, puesto y sucursal, mapa de calor y qué mueve el compromiso. |
-| NOM-035 | Clima y NOM-035 › NOM-035 | Resultados oficiales, Guía I confidencial, expediente para inspección y buzón confidencial. |
+| Resultados | Talento › Clima y NOM-035 › Resultados | Tablero de la última encuesta cerrada, plan de acción y riesgo de rotación. |
+| Encuestas y plantillas | Talento › Clima y NOM-035 › Encuestas | Plantillas, tus encuestas, su avance y las encuestas de ciclo de vida. |
+| Analítica | Talento › Clima y NOM-035 › Analítica | Cortes por antigüedad, puesto y sucursal, mapa de calor y qué mueve el compromiso. |
+| NOM-035 | Talento › Clima y NOM-035 › NOM-035 | Resultados oficiales, Guía I confidencial, expediente para inspección y buzón confidencial. |
 
-Cada sección tiene su entrada en el menú lateral, dentro de **Clima y NOM-035**. Si tienes varias empresas, arriba a la derecha está el selector de empresa: todo lo que ves es de la empresa elegida.
+Cada sección tiene su entrada en el menú lateral, en **Talento › Clima y NOM-035**. Si tienes varias empresas, arriba a la derecha está el selector de empresa: todo lo que ves es de la empresa elegida.
 
 ## El camino completo, en orden
 

@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/reclutamiento]
 palabras: [dashboard de reclutamiento, resumen, indicadores, postulaciones, candidatos por revisar, contrataciones, etapas, qué sigue hoy, próxima entrevista, últimos movimientos]
 orden: 5
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/reclutamiento/page.jsx, src/components/reclutamiento/RecruitmentDashboard.jsx, src/app/panel/reclutamiento/entrevistas/page.jsx]
 ---
 
@@ -18,7 +18,7 @@ El **Dashboard de reclutamiento** es la primera pantalla del módulo: «Lo que e
 
 ## Quién la usa
 
-RH y el dueño, desde el panel, en **Reclutamiento y selección › Dashboard**.
+RH y el dueño, desde el panel, en **Talento › Reclutamiento › Dashboard**.
 
 ## Antes de empezar
 

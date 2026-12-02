@@ -1,12 +1,12 @@
 ---
-titulo: Catálogos base — las listas que usa tu empresa
+titulo: Catálogos — las listas que usa tu empresa
 resumen: Qué son los catálogos de departamentos, puestos, unidades de negocio, estado civil y campos personalizados, y en qué orden conviene llenarlos.
 modulo: catalogos
 audiencia: [rh, dueno]
 pantallas: []
 palabras: [catálogos, catalogo, listas, departamentos, puestos, sucursales, unidades de negocio, estado civil, campos personalizados, configuración inicial]
 orden: 26
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/catalogos/page.jsx, src/components/Sidebar/nav-main.jsx]
 ---
 
@@ -26,13 +26,13 @@ Si manejas varias empresas, cada catálogo pertenece a una empresa: al crear una
 
 | Catálogo | Dónde está en el menú | Para qué |
 | --- | --- | --- |
-| [Unidades de negocio (sucursales)](/ayuda/catalogos/unidades-de-negocio) | Catálogos base → Unidades de negocio | Dónde trabaja la persona; trae los datos del patrón para los documentos. |
-| [Departamentos](/ayuda/catalogos/departamentos) | Gestión de personal → Departamentos | Áreas de trabajo (Ventas, Operación, Sistemas…). |
-| [Puestos](/ayuda/catalogos/puestos) | Gestión de personal → Puestos | El puesto de cada persona. |
-| [Estado civil](/ayuda/catalogos/estado-civil) | Gestión de personal → Estado civil | Opciones del dato personal. |
-| [Campos personalizados](/ayuda/campos-personalizados/crear-campos-personalizados) | Ajustes → Campos personalizados | Datos extra que tu empresa necesita en la ficha. |
+| [Unidades de negocio (sucursales)](/ayuda/catalogos/unidades-de-negocio) | Configuración › Catálogos › Unidades de negocio | Dónde trabaja la persona; trae los datos del patrón para los documentos. |
+| [Departamentos](/ayuda/catalogos/departamentos) | Configuración › Catálogos › Departamentos | Áreas de trabajo (Ventas, Operación, Sistemas…). |
+| [Puestos](/ayuda/catalogos/puestos) | Configuración › Catálogos › Puestos | El puesto de cada persona. |
+| [Estado civil](/ayuda/catalogos/estado-civil) | Configuración › Catálogos › Estado civil | Opciones del dato personal. |
+| [Campos personalizados](/ayuda/campos-personalizados/crear-campos-personalizados) | Configuración › Avisos y plantillas › Campos personalizados | Datos extra que tu empresa necesita en la ficha. |
 
-En **Catálogos base** también están [Áreas de Check](/ayuda/catalogos/areas-de-check) (dónde se puede checar con GPS) y [Tipos de registro](/ayuda/asistencias/tipos-de-registro), que pertenecen al control de asistencia.
+En **Configuración › Catálogos** también están [Áreas de Check](/ayuda/catalogos/areas-de-check) (dónde se puede checar con GPS) y [Tipos de registro](/ayuda/asistencias/tipos-de-registro), que pertenecen al control de asistencia.
 
 ## Cómo darlos de alta, en orden
 

@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/nuevos-ingresos]
 palabras: [invitar, nuevo ingreso, liga, whatsapp, invitación, reenviar, contratado, primer día, preingreso]
 orden: 20
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/induccion/NuevosIngresos.jsx, src/components/induccion/DialogoInvitar.jsx, src/components/induccion/DetalleIngreso.jsx, src/lib/induccion/induccion.mjs]
 ---
 
@@ -26,7 +26,7 @@ Recursos Humanos y el dueño.
 
 ## Cómo invitar a un nuevo ingreso
 
-1. Entra a **Gestión de personal → Nuevos ingresos**.
+1. Entra a **Personas › Nuevos ingresos**.
 2. Si manejas varias empresas, elige la empresa.
 3. Toca `Invitar a un nuevo ingreso`.
 4. Llena:

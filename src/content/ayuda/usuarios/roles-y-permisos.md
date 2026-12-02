@@ -6,7 +6,7 @@ audiencia: [dueno, rh]
 pantallas: [/panel/usuarios-con-acceso]
 palabras: [roles, permisos, plantillas, administrador, recursos humanos, reclutador, solo lectura, personalizado, sin acceso, ver, ver y editar, no tienes acceso, solo del dueño]
 orden: 20
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/lib/permisos/permisos.mjs, src/components/permisos/EditorPermisos.jsx, src/components/permisos/GuardaPermiso.jsx]
 ---
 
@@ -20,7 +20,7 @@ El dueño de la cuenta, que es quien asigna los permisos. También le sirve a cu
 
 ## Antes de empezar
 
-Los permisos se asignan en **Ajustes → Usuarios con acceso**. Ve [Cómo dar acceso al panel a otra persona](/ayuda/usuarios/dar-acceso-a-tu-equipo).
+Los permisos se asignan en **Configuración › Cuenta › Usuarios con acceso**. Ve [Cómo dar acceso al panel a otra persona](/ayuda/usuarios/dar-acceso-a-tu-equipo).
 
 ## Los tres niveles
 
@@ -34,7 +34,7 @@ Los permisos se asignan en **Ajustes → Usuarios con acceso**. Ve [Cómo dar ac
 
 ## Cómo elegir los permisos de una persona
 
-1. Entra a **Ajustes → Usuarios con acceso** y presiona el lápiz (**Editar**) de la persona, o **Nuevo acceso** si aún no lo tiene.
+1. Entra a **Configuración › Cuenta › Usuarios con acceso** y presiona el lápiz (**Editar**) de la persona, o **Nuevo acceso** si aún no lo tiene.
 2. En **Rol** elige la plantilla que más se parece a su trabajo (ve la tabla de [plantillas de rol](#las-plantillas-de-rol)).
 3. En **Permisos por módulo** ajusta cada módulo a **Sin acceso**, **Ver** o **Ver y editar**. Con **Todo: Sin acceso**, **Todo: Ver** y **Todo: Ver y editar** cambias todos de un jalón.
 4. En **Empresas** elige **Todas las empresas** o **Solo algunas**.
@@ -62,10 +62,10 @@ Si eliges una plantilla y después cambias un módulo, el rol pasa a **Personali
 
 Estas secciones no dependen de los permisos: **solo las usa la cuenta principal**.
 
-- Ajustes → **Usuarios con acceso**
-- Ajustes → **Módulos**
-- Ajustes → **Mi suscripción**
-- Ajustes → **Integraciones**
+- Configuración › Cuenta › **Usuarios con acceso**
+- Configuración › Cuenta › **Módulos**
+- Configuración › Cuenta › **Mi suscripción**
+- Configuración › Cuenta › **Integraciones**
 - **Autorizar** una nómina y cancelar una nómina autorizada
 - Cancelar un préstamo vigente con saldo
 
@@ -95,7 +95,7 @@ Menos de un minuto. La persona no necesita volver a entrar; su menú se actualiz
 
 ## Qué pasa si…
 
-- **…una persona dice que no ve un módulo.** Revisa su permiso en ese módulo y, también, que el módulo esté encendido en **Ajustes → Módulos**.
+- **…una persona dice que no ve un módulo.** Revisa su permiso en ese módulo y, también, que el módulo esté encendido en **Configuración › Cuenta › Módulos**.
 - **…ve el módulo pero no los botones para guardar.** Tiene permiso **Ver**. Cámbialo a **Ver y editar**.
 - **…su acceso fue eliminado mientras trabajaba.** Sus siguientes acciones se rechazan y tendrá que salir.
 

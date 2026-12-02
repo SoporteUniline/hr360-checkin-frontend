@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/evaluaciones/configuracion, /panel/evaluaciones/configuracion/niveles, /panel/evaluaciones/configuracion/acceso]
 palabras: [configuración evaluaciones, valores iniciales, confidencialidad, anónimas, niveles jerárquicos, acceso al módulo, dirección, whatsapp, avisos, aviso de privacidad]
 orden: 90
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/evaluaciones/SettingsView.jsx, src/components/evaluaciones/InsightViews.jsx, src/lib/evaluaciones/vistas.mjs]
 ---
 
@@ -20,7 +20,7 @@ RH y el dueño.
 
 ## Antes de empezar
 
-Entra a **Evaluación de desempeño › Configuración**. Tiene tres secciones: **Valores iniciales**, **Niveles** y **Acceso al módulo**.
+Entra a **Configuración › Talento › Config. de evaluaciones**. Tiene tres secciones: **Valores iniciales**, **Niveles** y **Acceso al módulo**.
 
 ## Cómo definir los valores iniciales
 

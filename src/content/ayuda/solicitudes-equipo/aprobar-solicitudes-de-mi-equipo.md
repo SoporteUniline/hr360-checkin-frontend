@@ -6,7 +6,7 @@ audiencia: [jefe, rh, dueno]
 pantallas: [/panel/solicitudes-equipo, /empleado/panel/solicitudes-equipo]
 palabras: [solicitudes de mi equipo, jefe, aprobar, rechazar, autorizar vacaciones, autorizar permisos, por autorizar, historial, calendario del equipo, saldo de vacaciones, regreso previsto]
 orden: 10
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/solicitudes-equipo/page.jsx, src/app/empleado/panel/solicitudes-equipo/page.jsx, src/components/solicitudes-equipo/TeamRequests.jsx, src/components/solicitudes-equipo/RequestDetail.jsx, src/components/solicitudes-equipo/TeamCalendar.jsx, src/lib/solicitudes-equipo/server.js]
 ---
 
@@ -22,7 +22,7 @@ Si eres la persona que **autoriza las vacaciones o los permisos** de otros, aqu�
 ## Quién la usa
 
 - **Jefes** (desde su app, en **Mi espacio → Solicitudes de mi equipo**).
-- **Recursos Humanos y el dueño** que también autorizan a un equipo (desde el panel, en **Ausencias y permisos → Solicitudes de mi equipo**).
+- **Recursos Humanos y el dueño** que también autorizan a un equipo (desde el panel, en **Ausencias › Solicitudes de mi equipo**).
 
 ## Antes de empezar
 

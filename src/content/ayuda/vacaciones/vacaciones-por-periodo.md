@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/vacaciones/por-periodo]
 palabras: [vacaciones por periodo, periodo vacacional, año de antigüedad, días de vacaciones, activa, usada, vencida, nuevo periodo, fecha de ingreso]
 orden: 30
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/vacaciones/por-periodo/page.jsx, src/lib/calculos/calculosLft.mjs]
 ---
 
@@ -22,7 +22,7 @@ Recursos Humanos y el dueño.
 
 ## Antes de empezar
 
-- Entra a **Ausencias y permisos → Vacaciones → Vacaciones por periodo**.
+- Entra a **Ausencias › Vacaciones › Por periodo**.
 - La persona necesita su **fecha de ingreso** en su ficha.
 
 ![Vacaciones por periodo con los filtros y la lista de periodos por empleado](/ayuda/capturas/vacaciones/vacaciones-por-periodo.webp "Cada periodo con su empleado, fechas, año, días y estado")

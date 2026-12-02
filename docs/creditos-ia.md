@@ -10,7 +10,7 @@ Ejemplo: costo $1 USD, tipo de cambio $20 → **$40 MXN + IVA**. Una pregunta t�
 
 ## Pantallas
 
-- **Dueño y RH — `/panel/creditos-ia`** (Ajustes → «Créditos de Adamia AI», `src/components/ia/CreditosIA.jsx`):
+- **Dueño y RH — `/panel/creditos-ia`** (Configuración › Cuenta › «Créditos de Adamia AI», `src/components/ia/CreditosIA.jsx`):
   saldo en pesos, aviso de saldo bajo (menos del 20 % de la última recarga) o sin créditos, paquetes con IVA y botón
   «Recargar» (abre Stripe Checkout; el saldo se acredita cuando Stripe confirma el pago), consumo del mes por función e
   historial con «Ver anteriores». Nunca muestra costo, margen ni USD. Al volver de Stripe (`?compra=ok&folio=`) espera la

@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/empleados]
 palabras: [contraseña, password, acceso, app, mi espacio, olvidó su contraseña, generar contraseña, entrar]
 orden: 50
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/empleados/CambiarContrasenaEmpleado.jsx, src/app/panel/empleados/tabs/TabLaborales.jsx, src/app/panel/empleados/EmpleadosTable.jsx]
 ---
 
@@ -25,7 +25,7 @@ Recursos Humanos y el dueño, con permiso sobre ese empleado.
 
 ## Cómo cambiar la contraseña
 
-1. Entra a **Gestión de personal → Empleados**.
+1. Entra a **Personas › Empleados**.
 2. En la fila de la persona, toca la **llave** de **Acciones** (o, dentro de su ficha, pestaña **Checador y acceso**, el botón `Cambiar contraseña`).
 3. Escribe la nueva contraseña y repítela. O toca `Generar una segura` para que ADAMIA cree una de 10 caracteres sin letras que se confunden.
 4. Toca `Cambiar contraseña`.

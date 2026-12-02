@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/festivos]
 palabras: [días festivos, festivo, feriado, días hábiles, descanso obligatorio, calendario, artículo 74, día festivo trabajado]
 orden: 10
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/festivos/page.jsx, src/app/panel/festivos/FestivosTable.jsx, src/app/panel/festivos/FestivoFormDialog.jsx, src/app/panel/festivos/FestivoDeleteDialog.jsx]
 ---
 
@@ -24,7 +24,7 @@ Recursos Humanos y el dueño.
 
 ## Antes de empezar
 
-Entra a **Ausencias y permisos → Días festivos**. Si manejas varias unidades de negocio, puedes filtrar con **Unidad de negocio**.
+Entra a **Ausencias › Días festivos**. Si manejas varias unidades de negocio, puedes filtrar con **Unidad de negocio**.
 
 ![Catálogo de días festivos con fecha, descripción y unidad de negocio](/ayuda/capturas/festivos/dias-festivos.webp "La lista de festivos de tu empresa")
 

@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/checklists]
 palabras: [checklist, nuevo checklist, preguntas, calificación, porcentaje, apertura, cierre, limpieza, inocuidad, peso, no aplica, foto, firma, diario, semanal]
 orden: 30
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/tareas/Checklists.jsx, src/lib/tareas/preguntas.mjs, src/lib/tareas/api.mjs]
 ---
 
@@ -14,7 +14,7 @@ fuentes: [src/components/tareas/Checklists.jsx, src/lib/tareas/preguntas.mjs, sr
 
 Un **checklist** es una lista de preguntas que alguien contesta cada vez que le toca (cada día que trabaja, ciertos días de la semana o una sola vez). Cada respuesta vale un porcentaje y el envío **se califica solo**.
 
-Lo encuentras en **Checklists → Checklists**. En cada tarjeta ves cómo va hoy, por ejemplo «Hoy: 0 de 2 enviados», o «Hoy no toca».
+Lo encuentras en **Comunicación y tareas › Checklists › Checklists**. En cada tarjeta ves cómo va hoy, por ejemplo «Hoy: 0 de 2 enviados», o «Hoy no toca».
 
 ![Lista de checklists](/ayuda/capturas/tareas/checklists.webp "Lo que se repite cada día o semana")
 

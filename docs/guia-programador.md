@@ -72,7 +72,7 @@ Lo que se sumó después y también se sigue: las reglas puras en `src/lib/<modu
 | Actas administrativas | `app/panel/actas-administrativas/` (alta y edición en página, por pasos: `formulario/`, `nueva/`, `[id]/editar/`) | `hooks/useAdministrativeMinutes.js`, `lib/actasEstatus.mjs`, `lib/actas/` |
 | Activos y uniformes | `app/panel/activos/`, `components/activos/` | `lib/activos/` |
 | Catálogos (puestos, departamentos…) | `app/panel/catalogos/` | — |
-| Menú lateral | `components/Sidebar/nav-main.jsx` | — |
+| Menú lateral (grupos, subtítulos y qué entrada va en cada uno; menú ordenado del 02/12/2026) | `components/Sidebar/nav-main.jsx` | — |
 
 ## 4. Cómo correr, probar y verificar
 

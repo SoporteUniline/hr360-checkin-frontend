@@ -6,7 +6,7 @@ audiencia: [dueno, rh]
 pantallas: [/panel/creditos-ia]
 palabras: [créditos, creditos, adamia ai, inteligencia artificial, saldo, recargar, recarga, paquetes, iva, consumo, movimientos, crédito de bienvenida, cortesía, sin créditos, saldo bajo, gratis por ahora]
 orden: 10
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/ia/CreditosIA.jsx, src/lib/ia/creditos.mjs, src/components/ia/AvisoSinCreditos.jsx, src/app/panel/creditos-ia/page.jsx]
 ---
 
@@ -20,7 +20,7 @@ El dueño y Recursos Humanos. Cualquier usuario del panel puede entrar y recarga
 
 ## Antes de empezar
 
-Entra por **Ajustes → Créditos de Adamia AI**. Para recargar necesitas el navegador: en la app de ADAMIA verás «Las recargas se hacen desde el navegador en adamia.com.mx, con la misma cuenta.».
+Entra por **Configuración › Cuenta › Créditos de Adamia AI**. Para recargar necesitas el navegador: en la app de ADAMIA verás «Las recargas se hacen desde el navegador en adamia.com.mx, con la misma cuenta.».
 
 ## Cómo leer tu saldo
 

@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/monitor]
 palabras: [línea del día, monitor, gráfica, jornada, comida, hora extra, sin checar salida, regla de horas]
 orden: 20
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/monitor/LineaDia.jsx, src/app/panel/monitor/VistaMonitor.jsx, src/app/panel/monitor/comunes.jsx, src/lib/asistencia/vistasMonitor.mjs]
 ---
 
@@ -20,7 +20,7 @@ Recursos Humanos y el dueño.
 
 ## Antes de empezar
 
-Abre **Control de tiempo → Monitor**. Si nunca la has usado, primero lee [Cómo ver quién está trabajando ahora con el Monitor](/ayuda/monitor/usar-el-monitor).
+Abre **Asistencia › Monitor**. Si nunca la has usado, primero lee [Cómo ver quién está trabajando ahora con el Monitor](/ayuda/monitor/usar-el-monitor).
 
 ## Cómo abrir la Línea del día
 

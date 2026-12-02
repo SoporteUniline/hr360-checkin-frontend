@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/registro-asistencia]
 palabras: [masivo, varios, selección, marcar como, cargar horario normal, falla del reloj, evento, corregir varios, acciones masivas]
 orden: 70
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/asistencia/CampoMotivo.jsx, src/lib/asistencia/motivoCorreccion.mjs, src/app/panel/registro-asistencia/AccionesMasivas.jsx, src/app/panel/registro-asistencia/AsistenciaRow.jsx, src/lib/asistencia/relojDia.mjs]
 ---
 
@@ -25,7 +25,7 @@ Recursos Humanos y el dueño, con permiso de edición de asistencias.
 
 ## Antes de empezar
 
-- Abre **Control de tiempo → Asistencias**, elige el día o el periodo y filtra a las personas que quieras.
+- Abre **Asistencia › Asistencias**, elige el día o el periodo y filtra a las personas que quieras.
 - Ten listo el **motivo**: es obligatorio (de 5 a 500 letras) y es uno solo para todas las filas elegidas.
 
 ## Cómo elegir las filas

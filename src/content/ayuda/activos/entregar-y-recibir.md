@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/activos]
 palabras: [entregar, entrega, resguardo, acuse, devolución, recibir, préstamo, asignación, paquete por puesto, cambio de talla, tallas, revertir entrega]
 orden: 20
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/activos/Deliveries.jsx, src/components/activos/Employees.jsx, src/components/activos/Receipt.jsx]
 ---
 
@@ -25,7 +25,7 @@ Recursos Humanos, el dueño y los usuarios del panel con acceso al módulo.
 
 ## Cómo encontrar a la persona
 
-1. Entra a **Activos y uniformes → Personas**.
+1. Entra a **Documentos y activos › Activos y uniformes › Personas**.
 2. Busca por nombre o puesto y toca `Abrir`.
 3. Verás lo que tiene a su cargo (**Activos asignados** y **Uniformes entregados**), sus tallas y su **Historial de entregas y devoluciones**.
 

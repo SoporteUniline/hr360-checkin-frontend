@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/clima/nom035/expediente]
 palabras: [expediente nom-035, inspección stps, política de prevención, evidencias, difusión, programa de intervención, centro de trabajo, lista de verificación, acuse de leído]
 orden: 90
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/clima/Nom035Expediente.jsx, src/components/clima/PoliticaAcuse.jsx, src/lib/clima/inspeccion.mjs]
 ---
 
@@ -20,7 +20,7 @@ RH y el dueño, desde el panel.
 
 ## Antes de empezar
 
-- Entra a **Clima y NOM-035 › NOM-035 › Expediente para inspección**.
+- Entra a **Talento › Clima y NOM-035 › NOM-035 › Expediente para inspección**.
 - Te conviene haber aplicado la NOM-035 al menos una vez ([cómo aplicarla](/ayuda/clima/nom-035)).
 - Para separar por centro de trabajo, tus empleados deben tener sucursal en su ficha.
 

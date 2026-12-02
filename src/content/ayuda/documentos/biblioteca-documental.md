@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/gestion-documental/biblioteca]
 palabras: [biblioteca, documentos de la empresa, reglamento, manual, políticas, versiones, historial de versiones, categorías, formatos por puesto, descripción de puesto]
 orden: 10
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/gestion-documental/biblioteca/page.jsx, src/components/biblioteca/UploadDocumentModal.jsx, src/components/biblioteca/DocumentsList.jsx, src/components/biblioteca/DocumentFilters.jsx, src/components/biblioteca/NewVersionModal.jsx, src/components/biblioteca/VersionsHistoryModal.jsx, src/components/biblioteca/EditDocumentModal.jsx, src/components/biblioteca/DeleteDocumentModal.jsx, src/components/biblioteca/FormatosPuestoPanel.jsx]
 ---
 
@@ -16,7 +16,7 @@ La **Biblioteca documental** guarda los documentos generales de la empresa (no l
 
 También tiene **Formatos por puesto**: descripciones y perfiles de puesto que puedes adaptar a tu empresa.
 
-Lo encuentras en **Gestión documental → Biblioteca documental**.
+Lo encuentras en **Documentos y activos › Biblioteca documental**.
 
 ![Biblioteca documental con documentos y categorías](/ayuda/capturas/documentos/biblioteca.webp "Documentos cargados")
 

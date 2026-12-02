@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/whatsapp]
 palabras: [agente de whatsapp, asistente virtual, configurar agente, horario, fuera de horario, respuestas frecuentes, pasar a una persona, aviso de privacidad, entrevista por whatsapp, calificación, lumo]
 orden: 60
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/whatsapp/ConfigurarAgente.jsx, src/components/whatsapp/BandejaWhatsapp.jsx, src/components/whatsapp/PanelCandidato.jsx, src/lib/whatsapp/entrevista.mjs, src/lib/whatsapp/paquete.mjs, src/lib/whatsapp/reglas.mjs]
 ---
 
@@ -22,7 +22,7 @@ RH y el dueño configuran y supervisan. Los candidatos platican con el agente.
 
 - ADAMIA debe activar WhatsApp para tu empresa. Si no lo está, en **Conversaciones (WhatsApp)** verás «WhatsApp aún no está activo para tu empresa».
 - Cada vacante necesita su **entrevista** (las preguntas de filtro). Ver [Entrevista y requisitos](/ayuda/reclutamiento/entrevista-y-requisitos).
-- Entra a **Reclutamiento y selección › Conversaciones (WhatsApp)**.
+- Entra a **Talento › Reclutamiento › Conversaciones (WhatsApp)**.
 
 ## Qué hace el agente, en orden
 

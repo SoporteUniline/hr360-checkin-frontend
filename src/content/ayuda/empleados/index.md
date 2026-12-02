@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: []
 palabras: [empleados, plantilla, personal, lista, buscar, filtrar, columnas, descargar, excel, vistas guardadas, activos, inactivos]
 orden: 25
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/empleados/page.jsx, src/app/panel/empleados/EmpleadosTable.jsx, src/app/panel/empleados/MobileEmpleadosView.jsx, src/components/tabla/ColumnasSelector.jsx, src/components/tabla/VistasGuardadas.jsx]
 ---
 
@@ -14,19 +14,19 @@ fuentes: [src/app/panel/empleados/page.jsx, src/app/panel/empleados/EmpleadosTab
 
 **Empleados** es la lista de toda tu gente. Desde aquí ves cuántas personas tienes, buscas a alguien en segundos, abres su ficha y haces los movimientos de personal: alta, cambios, baja y reactivación.
 
-Lo encuentras en el menú **Gestión de personal → Empleados**.
+Lo encuentras en el menú **Personas › Empleados**.
 
 ![Pantalla Empleados con tarjetas de resumen, filtros y la lista de empleados](/ayuda/capturas/empleados/lista-empleados.webp "La lista de empleados en computadora")
 
 ## Quién la usa
 
 - **Recursos Humanos** y **el dueño** de la empresa.
-- Los usuarios con acceso al panel que tengan permiso sobre empleados (se configura en **Ajustes → Usuarios con acceso**).
+- Los usuarios con acceso al panel que tengan permiso sobre empleados (se configura en **Configuración › Cuenta › Usuarios con acceso**).
 
 ## Antes de empezar
 
 - Si tu cuenta maneja **varias empresas**, elige una empresa específica en el filtro **Unidad de negocio** antes de crear, importar o sincronizar. Con **Todas las empresas** esos botones quedan desactivados.
-- Ten listos tus catálogos (puestos, departamentos y unidades de negocio). Si te falta alguno, también lo puedes crear al momento desde la ficha. Revisa [Catálogos base](/ayuda/catalogos).
+- Ten listos tus catálogos (puestos, departamentos y unidades de negocio). Si te falta alguno, también lo puedes crear al momento desde la ficha. Revisa [Catálogos](/ayuda/catalogos).
 
 ## Qué ves en la pantalla
 

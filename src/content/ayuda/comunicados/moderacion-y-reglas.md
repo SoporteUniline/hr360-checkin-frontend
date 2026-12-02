@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/comunicados/moderacion]
 palabras: [moderar, moderación, reportes, reportado, retenido, palabras bloqueadas, ocultar, suspender, quitar comentarios, reglas del muro, quién publica, aprobar, rechazar, por aprobar]
 orden: 40
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/comunicados/moderacion/page.jsx, src/components/comunicados/Moderacion.jsx, src/components/comunicados/PanelComunicados.jsx, src/components/comunicados/Seguimiento.jsx, src/lib/comunicados/comunicados.mjs]
 ---
 ## Para qué sirve
@@ -19,7 +19,7 @@ Recursos Humanos y el dueño de la cuenta. Con acceso de solo **ver** en Comunic
 
 ## Antes de empezar
 
-Entra a **Comunicados › Moderar el muro** desde el menú lateral.
+Entra a **Comunicación y tareas › Comunicados › Moderar el muro** desde el menú lateral.
 
 ![Moderar el muro: comentarios por revisar a la izquierda y las reglas del muro a la derecha](/ayuda/capturas/comunicados/moderacion.webp "Moderar el muro")
 
@@ -64,7 +64,7 @@ Fotos: hasta 10 por publicación. Videos: solo de YouTube, para no llenar tu alm
 
 ## Cómo aprobar o rechazar publicaciones de empleados
 
-1. En **Comunicados › Administrar** verás «1 publicación de un empleado espera tu aprobación.» Haz clic en **Revisar** (o en el filtro **Por aprobar**).
+1. En **Comunicación y tareas › Comunicados › Administrar** verás «1 publicación de un empleado espera tu aprobación.» Haz clic en **Revisar** (o en el filtro **Por aprobar**).
 2. Lee la publicación. Haz clic en **Aprobar y publicar** para que salga en el muro de toda la empresa.
 3. Para no publicarla, haz clic en **Rechazar**, escribe el **Motivo** y haz clic en **Rechazar**. Se le avisa a quien la escribió y lo ve en «Mis publicaciones».
 
