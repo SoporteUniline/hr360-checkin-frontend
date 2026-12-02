@@ -79,7 +79,7 @@ Debajo del tablero está **Riesgo de rotación por grupo**. Para cada área o je
 
 > **Consejo:** Es una señal para conversar, no una predicción. Nunca se calcula por persona.
 
-![Tarjeta Riesgo de rotación por grupo con el índice y sus factores](/ayuda/capturas/clima/riesgo-rotacion.webp "Riesgo de rotación por grupo")
+![Riesgo de rotación por grupo: tabla con el índice y sus factores](/ayuda/capturas/clima/riesgo-rotacion.webp "Riesgo de rotación por grupo")
 
 ## Cómo usar Analítica
 
