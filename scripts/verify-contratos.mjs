@@ -513,6 +513,9 @@ try {
     // «Más acciones» es un menú, no una ventana: se cierra al tocar (o hacer clic) afuera.
     await encabezado(page).getByRole("button", { name: "Más acciones" }).click();
     await page.getByRole("menu").waitFor();
+    // (02/12/2026) En CI el clic llegaba mientras el menú aún se animaba al abrir y Radix lo ignoraba: se espera a que
+    // termine de abrir (data-state=open y sin animación) antes de tocar afuera. La comprobación es la misma.
+    await page.waitForFunction(() => { const m = document.querySelector('[role="menu"][data-state="open"]'); return m && m.getAnimations().every((a) => a.playState !== "running"); }, null, { timeout: 5000 });
     if (movil) await page.touchscreen.tap(6, 6); else await page.mouse.click(6, 6);
     await page.getByRole("menu").waitFor({ state: "detached", timeout: 5000 });
     E.contrato.puesto = "Cajera";
