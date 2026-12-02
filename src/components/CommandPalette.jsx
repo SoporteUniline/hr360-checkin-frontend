@@ -48,6 +48,7 @@ import {
   MessageCircle,
   Activity,
   MessageSquareText,
+  Fingerprint,
 } from "lucide-react";
 
 // ─── Nav items estáticos (espejo del sidebar) ────────────────────────────────
@@ -380,6 +381,13 @@ const ALL_NAV_ITEMS = [
     rol: "Recruiter",
     section: "Ajustes",
     icon: Plug,
+  },
+  {
+    title: "Relojes checadores (ZKTeco, Hikvision)",
+    url: "/panel/integraciones/relojes",
+    rol: "Recruiter",
+    section: "Ajustes",
+    icon: Fingerprint,
   },
   {
     title: "Mi suscripción",

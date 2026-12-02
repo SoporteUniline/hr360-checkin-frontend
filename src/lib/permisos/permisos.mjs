@@ -75,6 +75,9 @@ const RUTAS_PROPIAS = [
   ["/panel/mis-encuestas", LIBRE], ["/panel/ayuda", LIBRE], // (27/11/2026) Centro de ayuda: para cualquiera con sesión
   ["/panel/usuarios-con-acceso", DUENO], ["/panel/mi-suscripcion", DUENO], ["/panel/modulos", DUENO],
   ["/panel/cotizaciones", DUENO], ["/panel/mensajes-sistema", DUENO], ["/panel/integraciones", DUENO],
+  // (01/12/2026) Relojes checadores (ZKTeco y Hikvision) dentro de Integraciones: no son solo del dueño; RH con Asistencias
+  // (igual que el servidor: /checador/dispositivos y /hikvision/dispositivos son del área «asistencias»).
+  ["/panel/integraciones/relojes", "asistencias"],
   ["/panel/monitor", "asistencias"], ["/panel/registro-asistencia", "asistencias"], ["/panel/horas-extra", "asistencias"],
   ["/panel/registro-de-entradas-y-salidas", "asistencias"], ["/seleccionar-reloj", "asistencias"], ["/panel/incidencias", "asistencias"],
   ["/panel/reporte-horas", "asistencias"], ["/panel/reportes-personalizados", "asistencias"], ["/panel/turnos", "asistencias"],
