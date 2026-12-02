@@ -1,5 +1,8 @@
 // Verificación en navegador de permisos por horas (R1): etiqueta en Asistencias, «Repone» en horas extra
 // cuando el empleado debe horas, alta de un permiso por horas y la cuenta de horas en la ficha.
+// (02/12/2026, maqueta «¿A qué sales?» · Lo que ve RH) «Sale y regresa» con lo real: Motivo de Asistencias («Permiso
+// 10:00–11:00 a.m. · salió 11:15 a.m. a 12:20 p.m. (1 h 05 min)» y «+5 min más de lo pedido» / «Dentro de lo pedido») y la
+// ficha del permiso (Pidió / Salió / Fuera / A su cuenta de horas y la línea del día).
 // Backend simulado, nada sale a internet. Uso: npm run build && node scripts/verify-permisos-horas.mjs
 import assert from "node:assert/strict";
 import { createHmac, randomUUID } from "node:crypto";
@@ -38,7 +41,23 @@ const registros = [
   { ...base_reg, id: 2, id_empleado: 300, nombre: "Juan", fecha: "2026-11-18", entrada: "2026-11-18 08:00:00", salida: "2026-11-18 19:00:00" },
   // Pedro no debe horas: solo Sí / No.
   { ...base_reg, id: 3, id_empleado: 301, nombre: "Pedro", fecha: "2026-11-18", entrada: "2026-11-18 08:00:00", salida: "2026-11-18 19:00:00" },
+  // (02/12/2026) Carlos: «Sale y regresa» 10–11; salió «con mi permiso» 11:15 a 12:20 → 5 min más de lo pedido.
+  { ...base_reg, id: 4, id_empleado: 302, nombre: "Carlos", fecha: "2026-11-19", entrada: "2026-11-19 08:00:00", salida: "2026-11-19 17:00:00",
+    permiso_horas: { id: 31, tipo_horas: "sale_regresa", tratamiento: "repone", hora_inicio: "10:00", hora_fin: "11:00", minutos: 65, estado: "calculado",
+      minutos_pedidos: 60, minutos_reales: 65, excedente: 5, salida_real: "11:15", regreso_real: "12:20",
+      huecos: [{ salida: "11:15", regreso: "12:20", minutos: 65, parte: "medio", con_permiso: true }] } },
+  // Ana: «Sale y regresa» 12–2; salió 12:05 a 1:40 → dentro de lo pedido.
+  { ...base_reg, id: 5, id_empleado: 303, nombre: "Ana", fecha: "2026-11-19", entrada: "2026-11-19 08:00:00", salida: "2026-11-19 17:00:00",
+    permiso_horas: { id: 32, tipo_horas: "sale_regresa", tratamiento: "repone", hora_inicio: "12:00", hora_fin: "14:00", minutos: 95, estado: "calculado",
+      minutos_pedidos: 120, minutos_reales: 95, excedente: 0, salida_real: "12:05", regreso_real: "13:40",
+      huecos: [{ salida: "12:05", regreso: "13:40", minutos: 95, parte: "medio" }] } },
 ];
+// Ficha del permiso de Carlos (GET /solicitudes-permiso/31 con tiempo_real).
+const permisoCarlos = { id: 31, id_empresa: 10, id_empleado: 302, empleado_nombre: "Carlos Prueba", estado: "Aprobado", modalidad: "horas",
+  tipo_horas: "sale_regresa", hora_inicio: "10:00:00", hora_fin: "11:00:00", tratamiento: "repone", fecha_inicio: "2026-11-19", fecha_fin: "2026-11-19",
+  tipo_permiso_nombre: "Permiso personal", motivo_permiso: "Trámite en el banco", goce_sueldo: 1, departamento: "Operación", puesto: "Operador",
+  tiempo_real: { ...registros[3].permiso_horas, horario: { entrada: "08:00", salida: "17:00", salida_comida: "14:00", regreso_comida: "15:00" },
+    comida: { salida: "14:00", regreso: "15:00", origen: "reloj" } } };
 let cuenta = {
   debe: 180, total_cargos: 180, total_repuesto: 0, total_cerrado: 0,
   cargos: [{ id_solicitud: 5, fecha: "2026-11-17", tipo_horas: "llega_tarde", hora_inicio: null, hora_fin: "11:00", minutos: 180, estado: "calculado" }],
@@ -98,6 +117,7 @@ try {
     }
     if (p.endsWith("/checador/empleados/activos")) return json({ data: [{ id_empleado: 300, nombre: "Juan", apellido_paterno: "Prueba" }, { id_empleado: 301, nombre: "Pedro", apellido_paterno: "Prueba" }] });
     if (p.endsWith("/checador/solicitudes-permiso") && req.method() === "POST") { posts.push(JSON.parse(req.postData() || "{}")); return json({ message: "Solicitud creada", id: 99 }); }
+    if (p.endsWith("/checador/solicitudes-permiso/31")) return json(permisoCarlos);
     if (p.endsWith("/checador/solicitudes-permiso")) return json({ data: [], total: 0, estadisticas: { total: 0, pendientes: 0, aprobados: 0, rechazados: 0, cancelados: 0 } });
     if (p.includes("eventos-checada")) return route.abort();
     return json({});
@@ -114,6 +134,45 @@ try {
   // autoriza?» y dobles/triples/tiempo por tiempo lo decide la ley por semana (ver verify-reloj-dia.mjs).
   assert.equal(await page.getByRole("button", { name: "Repone", exact: true }).count(), 0, "sin «Repone» en la tabla");
   if (process.env.CAPTURAS) await page.screenshot({ path: process.env.CAPTURAS + "/permiso-horas-asistencias.png" });
+  // (02/12/2026) «Sale y regresa» con lo real en Motivo y su etiqueta (ámbar si pasó de lo pedido, verde si no).
+  const espacio = (t) => t.replace(/\s+/g, " ").trim();
+  const filaCarlos = page.locator("tr", { hasText: "Carlos" }).filter({ has: page.locator("[data-permiso-real]") });
+  await filaCarlos.waitFor({ timeout: 15000 });
+  assert.equal(espacio(await filaCarlos.locator("[data-permiso-real-texto]").innerText()), "Permiso 10:00–11:00 a.m. · salió 11:15 a.m. a 12:20 p.m. (1 h 05 min)");
+  const pastillaCarlos = filaCarlos.locator("[data-permiso-real-etiqueta]");
+  assert.deepEqual([await pastillaCarlos.innerText(), await pastillaCarlos.getAttribute("data-permiso-real-etiqueta")], ["+5 min más de lo pedido", "ambar"]);
+  const filaAna = page.locator("tr", { hasText: "Ana" }).filter({ has: page.locator("[data-permiso-real]") });
+  assert.equal(espacio(await filaAna.locator("[data-permiso-real-texto]").innerText()), "Permiso 12:00–2:00 p.m. · salió 12:05 p.m. a 1:40 p.m. (1 h 35 min)");
+  assert.deepEqual([await filaAna.locator("[data-permiso-real-etiqueta]").innerText(), await filaAna.locator("[data-permiso-real-etiqueta]").getAttribute("data-permiso-real-etiqueta")],
+    ["Dentro de lo pedido", "verde"]);
+  // Va en la columna Motivo (Estado queda limpio).
+  assert.equal(await filaCarlos.locator("[data-columna-motivo] [data-permiso-real]").count(), 1, "en Motivo");
+  await filaCarlos.locator("[data-permiso-real]").scrollIntoViewIfNeeded();
+  if (process.env.CAPTURAS) await page.screenshot({ path: process.env.CAPTURAS + "/permiso-sale-regresa-asistencias.png" });
+
+  // Ficha del permiso: franja Pidió / Salió / Fuera / A su cuenta de horas y la línea del día.
+  await page.goto(base + "/panel/permisos/31", { waitUntil: "domcontentloaded" });
+  const franja = page.locator("[data-franja-tiempo-real]");
+  await franja.waitFor({ timeout: 30000 });
+  const datoDe = async (d) => espacio(await franja.locator(`[data-dato=${d}]`).innerText());
+  assert.equal(await datoDe("pidio"), "Pidió 10:00 a 11:00 a.m. (1 h)");
+  assert.equal(await datoDe("salio"), "Salió 11:15 a.m. a 12:20 p.m.");
+  assert.equal(await datoDe("fuera"), "Fuera 1 h 05 min · +5 min");
+  assert.equal(await datoDe("a-su-cuenta"), "A su cuenta de horas 1 h 05 min");
+  const linea = page.locator("[data-linea-dia-permiso]");
+  assert.deepEqual(await linea.locator("[data-segmento]").evaluateAll((l) => l.map((e) => [e.dataset.segmento, e.textContent])),
+    [["comida", "Comida"], ["pedido", "Pidió 10:00–11:00"], ["real", "Fuera 1 h 05 min"]]);
+  const real = await linea.locator("[data-segmento=real]").evaluate((e) => getComputedStyle(e).backgroundColor);
+  assert.match(real, /rgb\(124, 58, 237\)|oklch\(0\.541 0\.281 293\.009\)/, `lleno en violeta (${real})`);
+  assert.equal(await linea.locator("[data-segmento=pedido]").evaluate((e) => getComputedStyle(e).borderTopStyle), "dashed", "lo pedido punteado");
+  await page.getByRole("heading", { name: "Su día" }).waitFor();
+  if (process.env.CAPTURAS) await page.screenshot({ path: process.env.CAPTURAS + "/permiso-sale-regresa-detalle.png", fullPage: true });
+  // Celular: la franja en 2 columnas y la línea sin desborde.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await dormir(400);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "390: sin desborde horizontal");
+  if (process.env.CAPTURAS) await page.screenshot({ path: process.env.CAPTURAS + "/permiso-sale-regresa-detalle-390.png", fullPage: true });
+  await page.setViewportSize({ width: 1600, height: 1000 });
 
   // 2) Permisos › Nuevo permiso › Por horas.
   await page.goto(base + "/panel/permisos", { waitUntil: "domcontentloaded" });
@@ -190,6 +249,7 @@ try {
 
   assert.deepEqual(errores, []);
   exito = true;
+  console.log("OK permisos por horas · «Sale y regresa» con lo real en Motivo y en la ficha (Pidió / Salió / Fuera / A su cuenta y la línea del día)");
   console.log("OK permisos por horas · etiqueta en Asistencias (sin «Repone»: la extra se decide en el reloj) · alta por horas (sale y regresa, se repone) · cuenta en la ficha (condonar con nota; rebajar dice en qué nómina se descuenta y ya no se deshace si está autorizada)");
 } finally {
   await browser.close();

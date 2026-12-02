@@ -287,6 +287,26 @@ test("quitarComida: el tramo deja de ser comida y el PUT pide quitar la marca", 
   assert.equal(errorDe({ ...sin[0], motivo: "otro: casa" }, sin), "Escribe el motivo (al menos 5 letras).");
 });
 
+// (02/12/2026, «¿A qué sales?») «No fue permiso»: la salida se marcó «Salgo con mi permiso» por error.
+test("quitarPermiso: la franja violeta se quita, el PUT manda quitar_permiso y pide motivo", async () => {
+  const { quitarPermiso, pausaPermisoTras, pausaComidaTras } = await import("../src/lib/asistencia/relojDia.mjs");
+  const F = "2026-12-02";
+  const base = (id, e, s, o = {}) => ({ id, entrada: e, salida: s, entrada_reloj: e, salida_reloj: s, concepto: "jornada", origen: "reloj", ...o });
+  const regs = desdeApi([base(1, `${F} 09:00:00`, `${F} 11:15:00`, { tipo_cierre: "permiso" }), base(2, `${F} 12:20:00`, `${F} 18:00:00`)], { fecha: F });
+  const p = pausaPermisoTras(ordenar(regs), 0);
+  assert.deepEqual([p.desde, p.hasta, p.minutos], [aMin("11:15"), aMin("12:20"), 65]);
+  assert.equal(pausaComidaTras(ordenar(regs), 0), null, "un permiso no es comida");
+  assert.equal(pausaPermisoTras(ordenar(regs), 1), null);
+  const sin = quitarPermiso(regs, regs[0].k);
+  assert.equal(pausaPermisoTras(ordenar(sin), 0), null, "después: ya no");
+  assert.equal(cuerpoPut(sin, { fecha: F }).registros[0].quitar_permiso, true);
+  assert.equal("quitar_permiso" in cuerpoPut(regs, { fecha: F }).registros[0], false, "sin tocar no se manda");
+  assert.equal(errorDe(sin[0], sin), "Para quitar el permiso elige el motivo.");
+  assert.equal(errorDe(regs[0], regs), "");
+  const conMotivo = sin.map((x) => ({ ...x, motivo: "captura" }));
+  assert.equal(errorDe(conMotivo[0], conMotivo), "");
+});
+
 // (25/11/2026, aprobado por el dueño) La hora extra va fuera de la jornada programada (LFT art. 66). Espejo del servidor.
 const DENTRO = "La hora extra va antes de su entrada (9:00 a.m.) o después de su salida (4:00 p.m.). Dentro de la jornada usa «Jornada»";
 const extraN = (ini, fin, o = {}) => ({ ...nuevoRenglon(aMin(ini), fin == null ? null : aMin(fin), "extra", "olvido"), ...conAutoriza("16"), ...o });

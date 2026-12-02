@@ -4,10 +4,10 @@ resumen: Usa «Salir a comer» o el interruptor «Voy a comer» para que tu comi
 modulo: reloj-checador
 audiencia: [empleado, rh]
 pantallas: [/empleado/reloj-checador]
-palabras: [comida, salir a comer, voy a comer, comer, regreso de comida, ya registraste tu comida, sales a comer]
+palabras: [comida, salir a comer, voy a comer, comer, regreso de comida, ya registraste tu comida, sales a comer, a qué sales, salgo con mi permiso, sale y regresa]
 orden: 40
-actualizado: 2026-11-27
-fuentes: [src/components/Clock/VoyAComer.jsx, src/components/RelojChecador.jsx, src/lib/reloj/voyAComer.mjs, src/lib/reloj/confirmacion.mjs, src/components/empleado/ComidaEnCurso.jsx]
+actualizado: 2026-12-02
+fuentes: [src/components/Clock/VoyAComer.jsx, src/components/Clock/AQueSales.jsx, src/lib/reloj/aQueSales.mjs, src/components/RelojChecador.jsx, src/lib/reloj/voyAComer.mjs, src/lib/reloj/confirmacion.mjs, src/components/empleado/ComidaEnCurso.jsx]
 ---
 
 ## Para qué sirve
@@ -29,6 +29,18 @@ En tu **primera salida del día** el reloj siempre pregunta **«¿Sales a comer?
 1. Checa como siempre (rostro, código o QR).
 2. Elige **Salir a comer** (tu jornada sigue abierta) o **Registrar salida** (si de verdad te vas).
 3. La confirmación te dice a qué hora debes regresar, por ejemplo «Regresa a las 2:00 p.m.».
+
+## Si ese día tienes un permiso «Sale y regresa»
+
+Si tienes un permiso **Sale y regresa** aprobado para hoy, al checar tu salida a media jornada el reloj no pregunta «¿Sales a comer?» sino **«¿A qué sales?»**:
+
+1. Checa como siempre (rostro, código o QR).
+2. Elige **Salgo con mi permiso** (viene sugerida, con las horas y el motivo de tu permiso), **Voy a comer** o **Ya me voy**.
+3. Si no eliges, a los 10 segundos se guarda como **Salgo con mi permiso**.
+
+Al regresar checa tu entrada: verás «Bienvenido de tu permiso» con la hora en que saliste, la de regreso y cuánto estuviste fuera. Todo lo que estuviste fuera cuenta en tu permiso, aunque pase de lo que pediste.
+
+![Reloj de la empresa preguntando «¿A qué sales?»](/ayuda/capturas/permisos/reloj-a-que-sales.webp "Con un permiso «Sale y regresa» aprobado hoy, el reloj pregunta a qué sales")
 
 ## Cómo salir a comer con el interruptor «Voy a comer»
 
@@ -68,6 +80,7 @@ Tu jefe y Recursos Humanos lo ven en el Monitor como «se pasó». El tiempo de 
 
 - **…no hay internet:** el interruptor queda desactivado y no puedes checar hasta que vuelva la conexión.
 - **…elegiste «Salir a comer» por error:** avisa a Recursos Humanos; pueden marcarlo como «No fue comida».
+- **…elegiste «Salgo con mi permiso» por error:** avisa a Recursos Humanos; pueden marcarlo como «No fue permiso».
 
 ## Relacionado
 
