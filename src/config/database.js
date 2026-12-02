@@ -11,6 +11,13 @@ if (!global._mysqlPool) {
       waitForConnections: true,
       connectionLimit: 10,
       queueLimit: 0,
+      // (02/12/2026) Conexiones vivas: sin esto, una conexión inactiva que el servidor o la red cerraron podía dejar
+      // colgada la siguiente consulta (p. ej. «Validando suscripción…» del reloj) hasta que el sistema la daba por muerta.
+      enableKeepAlive: true,
+      keepAliveInitialDelay: 10000,
+      connectTimeout: 8000,
+      maxIdle: 5,
+      idleTimeout: 60000,
     })
     .promise();
 }

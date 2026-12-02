@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { validadaHoy, guardarValidada, olvidarValidada } from "@/lib/reloj/suscripcionDia.mjs";
+import { validadaHoy, validadaReciente, guardarValidada, olvidarValidada } from "@/lib/reloj/suscripcionDia.mjs";
 import useSWR from "swr";
 import { fetcher } from "@/lib/fetcher";
 import { demoCompartida } from "@/lib/demo-compartida.mjs";
@@ -561,28 +561,45 @@ export default function RelojChecador({
         setSubscriptionLoading(false);
         return;
       }
-      // Una vez al día: si hoy ya se validó en este dispositivo, entra directo sin preguntar al servidor.
-      if (validadaHoy(`empresa:${idEmpresa}`)) {
+      // (02/12/2026) La validación no hace esperar: si este aparato la validó ACTIVA hoy, entra directo; si fue en los
+      // últimos 7 días, abre de inmediato y revalida en segundo plano (si resultó inactiva, se bloquea entonces).
+      // Solo sin validación reciente se espera al servidor, y nunca más de 8 s (antes no tenía límite).
+      const clave = `empresa:${idEmpresa}`;
+      const consultar = async () => {
+        const control = new AbortController();
+        const limite = setTimeout(() => control.abort(), 8000);
+        try {
+          const response = await fetch(`/api/empresas/check-subscription/${idEmpresa}`, { cache: "no-store", signal: control.signal });
+          const data = await response.json();
+          return Boolean(data.hasActivePlan);
+        } finally {
+          clearTimeout(limite);
+        }
+      };
+      if (validadaHoy(clave)) {
         setSubscriptionActive(true);
         setSubscriptionLoading(false);
+        return;
+      }
+      if (validadaReciente(clave)) {
+        setSubscriptionActive(true);
+        setSubscriptionLoading(false);
+        consultar().then((activa) => {
+          if (activa) { guardarValidada(clave); return; }
+          olvidarValidada(clave);
+          setSubscriptionActive(false);
+        }).catch(() => {}); // Sin red o lento: sigue abierto con la validación reciente.
         return;
       }
 
       try {
         setSubscriptionLoading(true);
         globalThis.__adamiaDiag?.marca("suscripcion_inicio");
-
-        const response = await fetch(
-          `/api/empresas/check-subscription/${idEmpresa}`,
-          { cache: "no-store" },
-        );
-
-        const data = await response.json();
-
-        setSubscriptionActive(Boolean(data.hasActivePlan));
-        if (data.hasActivePlan) guardarValidada(`empresa:${idEmpresa}`);
-        else olvidarValidada(`empresa:${idEmpresa}`);
-        globalThis.__adamiaDiag?.marca("suscripcion_fin", { activa: Boolean(data.hasActivePlan) });
+        const activa = await consultar();
+        setSubscriptionActive(activa);
+        if (activa) guardarValidada(clave);
+        else olvidarValidada(clave);
+        globalThis.__adamiaDiag?.marca("suscripcion_fin", { activa });
       } catch (error) {
         console.error("Error validando suscripción:", error);
         globalThis.__adamiaDiag?.marca("suscripcion_fin", { error: true });
