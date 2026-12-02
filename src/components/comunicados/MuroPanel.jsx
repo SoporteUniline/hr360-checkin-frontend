@@ -10,9 +10,17 @@
 // (01/12/2026, homologación; docs/homologacion.md) Encabezado estándar (EncabezadoPagina con el selector de empresa a la
 // derecha), letra de 13 px en la caja, el seguimiento y el menú ⋯ (botón de 32 px, como MenuAcciones), y el error de
 // «Me gusta» en AvisoFicha. El muro (portada, columna de ~680 px y la tarjeta compartida con Mi espacio) no cambia.
+// (02/12/2026, maqueta «Muro» aprobada por el dueño) Rediseño: la portada va a todo lo ancho de la hoja blanca, pegada
+// arriba, con el logo y el nombre de la empresa encima (PortadaMuro; el logo es el de la empresa, GET /empresas/:id
+// url_imagen, como en los formatos de puesto; sin logo, sus iniciales) y es el título de la página. Debajo, dos columnas
+// cuando la hoja mide 900 px o más (consulta de contenedor): el muro a la izquierda y la columna lateral de 320 px a la
+// derecha (LateralMuro: te falta confirmar, próximos eventos, fijadas, esta semana); en teléfono la columna va debajo.
+// La caja «¿Qué quieres comunicar?» lleva atajos (Fotos, Evento, Pedir confirmación) que abren Redactar (todavía no
+// recibe una sección elegida). El selector de empresa queda arriba de las columnas solo si hay varias.
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Archive, ImagePlus, MoreHorizontal, Pin, PinOff } from "lucide-react";
+import useSWR from "swr";
+import { Archive, CalendarDays, CheckCheck, ImagePlus, Images, MoreHorizontal, Pin, PinOff } from "lucide-react";
 import axios from "@/lib/axios";
 import { useAuth } from "@/context/AuthContext";
 import { SelectorEmpresa } from "@/components/nomina/comun";
@@ -20,25 +28,43 @@ import { Ventana } from "@/components/avisos/Ventana";
 import AvisoEncuestas from "@/components/clima/AvisoEncuestas";
 import { RUTA_PANEL as RUTA_MIS_ENCUESTAS } from "@/lib/clima/pendientes.mjs";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { EncabezadoPagina } from "@/components/formulario";
 import { AvisoFicha } from "@/components/ficha/estandar/Ficha";
 import { BOTON_ICONO, TONO_ICONO } from "@/components/tabla/estandar/Acciones";
 import { API, LIMITES, RUTA_NUEVO, avanceSeguimiento, errorDe, fuenteMuro, rutaSeguimiento } from "@/lib/comunicados/comunicados.mjs";
-import { ListaMuro, Portada } from "./Muro";
+import { ListaMuro, PortadaMuro } from "./Muro";
+import LateralMuro from "./LateralMuro";
 import TarjetaMuro, { useHilos } from "./TarjetaMuro";
 import EditorPortada from "./EditorPortada";
 import useFeedMuro from "./useFeedMuro";
-import { AvisoError, Avatar, Mensaje, botonPrimario, botonSecundario, useEmpresa, usePuedeEditar, useZona } from "./comun";
+import { AvisoError, Avatar, Mensaje, botonPrimario, botonSecundario, get, useEmpresa, usePuedeEditar, useZona } from "./comun";
 
-/** «¿Qué quieres comunicar?» como la caja de Facebook: abre Redactar. */
+const ATAJOS = [
+  { clave: "fotos", texto: "Fotos", Icono: Images },
+  { clave: "evento", texto: "Evento", Icono: CalendarDays },
+  { clave: "confirmacion", texto: "Pedir confirmación", Icono: CheckCheck },
+];
+
+/** «¿Qué quieres comunicar?» como la caja de Facebook, con atajos: todo abre Redactar. */
 function CajaComunicar({ nombre }) {
   return (
-    <section aria-label="Publicar en el muro" className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4" data-caja-comunicar>
-      <Avatar nombre={nombre} grande />
-      <Link href={RUTA_NUEVO} data-accion="comunicar"
-        className="flex h-10 min-w-0 flex-1 items-center rounded-full bg-slate-100 px-4 text-[13px] text-slate-600 hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
-        <span className="truncate">¿Qué quieres comunicar{nombre ? `, ${String(nombre).split(/\s+/)[0]}` : ""}?</span>
-      </Link>
+    <section aria-label="Publicar en el muro" className="grid gap-2.5 rounded-[14px] border border-slate-200 bg-white p-3 sm:p-4" data-caja-comunicar>
+      <div className="flex items-center gap-3">
+        <Avatar nombre={nombre} grande />
+        <Link href={RUTA_NUEVO} data-accion="comunicar"
+          className="flex h-10 min-w-0 flex-1 items-center rounded-full bg-slate-100 px-4 text-[13px] text-slate-600 hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+          <span className="truncate">¿Qué quieres comunicar{nombre ? `, ${String(nombre).split(/\s+/)[0]}` : ""}?</span>
+        </Link>
+      </div>
+      <ul className="m-0 flex list-none flex-wrap gap-2 p-0 sm:pl-14" aria-label="Atajos para publicar">
+        {ATAJOS.map(({ clave, texto, Icono }) => (
+          <li key={clave}>
+            <Link href={RUTA_NUEVO} data-atajo={clave}
+              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+              <Icono className="size-4 text-[#2563EB]" aria-hidden="true" />{texto}
+            </Link>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -107,6 +133,13 @@ export default function MuroPanel() {
   const editar = usePuedeEditar();
   const { dataUser } = useAuth();
   const yo = dataUser?.nombre || dataUser?.correo || "Recursos Humanos";
+  // Nombre y logo de la empresa (el mismo GET /empresas/:id de los formatos de puesto); sin respuesta, la sesión.
+  const datosEmpresa = useSWR(empresa.idEmpresa ? `/empresas/${empresa.idEmpresa}` : null, get, { revalidateOnFocus: false, shouldRetryOnError: false });
+  const detalle = dataUser?.empresas_detalle?.find((e) => Number(e.id_empresa) === Number(empresa.idEmpresa));
+  const marca = {
+    nombre: datosEmpresa.data?.nombre_empresa || detalle?.nombre_empresa || detalle?.nombre || dataUser?.empresa?.nombre_empresa || null,
+    logo: datosEmpresa.data?.url_imagen || detalle?.url_imagen || null,
+  };
   const fuente = useMemo(() => (empresa.listo ? fuenteMuro("panel", empresa.idEmpresa) : null), [empresa.listo, empresa.idEmpresa]);
   const feed = useFeedMuro(fuente);
   const { megusta, primera, mutate } = feed;
@@ -141,23 +174,29 @@ export default function MuroPanel() {
 
   const botonPortada = editar ? (
     <button type="button" onClick={() => setCambiarPortada(true)} data-cambiar-portada
-      className="absolute bottom-3 right-3 inline-flex h-9 items-center gap-1.5 rounded-xl bg-white/95 px-3.5 text-[13px] font-semibold text-slate-900 shadow-md hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
-      <ImagePlus className="size-4" aria-hidden="true" />{primera?.portada?.url ? "Cambiar portada" : "Agregar portada"}
+      aria-label={primera?.portada?.url ? "Cambiar portada" : "Agregar portada"}
+      className="absolute bottom-4 right-4 inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-white px-3 text-[13px] font-semibold text-slate-900 shadow-md hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900 sm:bottom-5">
+      <ImagePlus className="size-4" aria-hidden="true" /><span className="max-sm:sr-only">{primera?.portada?.url ? "Cambiar portada" : "Agregar portada"}</span>
     </button>
   ) : null;
 
   return (
-    <div className="w-full space-y-5" data-pantalla="muro-panel" data-estilo="adamia">
-      <EncabezadoPagina titulo="Muro" acciones={<SelectorEmpresa {...empresa} />} />
-      <div className="mx-auto grid w-full max-w-[680px] grid-cols-[minmax(0,1fr)] gap-4" data-columna-muro>
-        {/* Como era la primera pantalla (antes el Monitor): RH o dueño que también son empleados ven sus encuestas por contestar. */}
-        <AvisoEncuestas base={RUTA_MIS_ENCUESTAS} />
-        {primera ? <Portada portada={primera.portada} acciones={botonPortada} /> : null}
-        {editar ? <CajaComunicar nombre={yo} /> : null}
-        <Mensaje mensaje={mensaje} />
-        <AvisoError error={feed.error} porDefecto="No pudimos cargar el muro." reintentar={mutate} />
-        {megusta.error ? <div role="alert"><AvisoFicha tono="error">{megusta.error}</AvisoFicha></div> : null}
-        <ListaMuro feed={feed} tarjeta={tarjeta} vacio={editar ? "Aún no hay publicaciones. Escribe la primera en «¿Qué quieres comunicar?»." : "Aún no hay publicaciones."} />
+    <div className="w-full @container" data-pantalla="muro-panel" data-estilo="adamia">
+      <PortadaMuro portada={primera?.portada ?? null} empresa={marca} acciones={primera ? botonPortada : null} />
+      {empresa.empresas.length > 1 ? <div className="mb-4 flex justify-end" data-selector-empresa-muro><SelectorEmpresa {...empresa} /></div> : null}
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 @min-[900px]:grid-cols-[minmax(0,1fr)_320px]" data-columnas-muro>
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-4" data-columna-muro>
+          {/* Como era la primera pantalla (antes el Monitor): RH o dueño que también son empleados ven sus encuestas por contestar. */}
+          <AvisoEncuestas base={RUTA_MIS_ENCUESTAS} />
+          {editar ? <CajaComunicar nombre={yo} /> : null}
+          <Mensaje mensaje={mensaje} />
+          <AvisoError error={feed.error} porDefecto="No pudimos cargar el muro." reintentar={mutate} />
+          {megusta.error ? <div role="alert"><AvisoFicha tono="error">{megusta.error}</AvisoFicha></div> : null}
+          <ListaMuro feed={feed} tarjeta={tarjeta} vacio={editar ? "Aún no hay publicaciones. Escribe la primera en «¿Qué quieres comunicar?»." : "Aún no hay publicaciones."} />
+        </div>
+        <div className="min-w-0 @min-[900px]:sticky @min-[900px]:top-4">
+          <LateralMuro feed={feed} tz={tz} />
+        </div>
       </div>
       <Ventana abierta={cambiarPortada} onOpenChange={setCambiarPortada} titulo="Portada del muro" descripcion="La foto fija arriba del muro de todos. JPG, PNG o WebP hasta 8 MB." className="sm:max-w-lg">
         <div className="overflow-y-auto px-4 pb-5 pt-3 sm:px-6">

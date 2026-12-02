@@ -25,7 +25,7 @@ Para avisar algo a tu gente una sola vez y que le llegue por varios caminos: el 
 
 ## Cómo publicar un comunicado
 
-1. En el menú, entra a **Muro** (es la primera opción) y haz clic en **¿Qué quieres comunicar…?**. También puedes ir a **Comunicación y tareas › Comunicados › Administrar** y hacer clic en **Nuevo comunicado**.
+1. En el menú, entra a **Muro** (es la primera opción) y haz clic en **¿Qué quieres comunicar…?** (o en uno de sus atajos: **Fotos**, **Evento** o **Pedir confirmación**; todos abren el mismo formulario). También puedes ir a **Comunicación y tareas › Comunicados › Administrar** y hacer clic en **Nuevo comunicado**.
 2. En **Contenido** elige el **Tipo** (Aviso general, Evento o actividad, Auditoría, Política o reglamento…), escribe el **Título** (hasta 150 caracteres) y el **Mensaje** (hasta 5,000). Si es un evento, pon la **Fecha del evento (opcional)**.
 3. En **Fotos, documento y video** agrega lo que necesites: **Fotos (hasta 10)**, un **PDF** o un enlace en **Video de YouTube (opcional)**. Con **Permitir me gusta** y **Permitir comentarios** decides si la gente puede reaccionar.
 4. En **Nivel de importancia** elige **Normal** o **Requiere confirmación de leído**. Lo segundo se explica en [Confirmación de lectura y seguimiento](/ayuda/comunicados/confirmacion-y-seguimiento).

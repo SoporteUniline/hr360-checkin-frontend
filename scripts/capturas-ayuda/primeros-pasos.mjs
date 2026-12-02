@@ -45,7 +45,7 @@ try {
     await page.locator('[data-sidebar="content"]').getByRole("button", { name: "Ayuda", exact: true }).waitFor({ timeout: 30000 }); // (02/12/2026) grupo cerrado: solo su título
     await guardar(page, M, "panel-general");
     await guardar(page, M, "encabezado-panel", { objetivo: page.locator("header").first() });
-    await guardar(page, M, "selector-empresa", { objetivo: page.locator("[data-pantalla='muro-panel'] > header").first(), margen: 8 });
+    await guardar(page, M, "selector-empresa", { objetivo: page.locator("[data-selector-empresa-muro]"), margen: 16 });
     await page.locator('[data-sidebar="footer"] [data-sidebar="menu-button"]').click();
     await page.getByRole("menuitem", { name: "Cerrar sesión" }).waitFor();
     await guardar(page, M, "menu-usuario", { objetivo: page.getByRole("menu") , margen: 12 });
