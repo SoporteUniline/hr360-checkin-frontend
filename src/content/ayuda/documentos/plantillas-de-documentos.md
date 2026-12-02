@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/gestion-documental/plantillas, /panel/gestion-documental/plantillas/editor, /panel/gestion-documental/plantillas/adamia/lectura-politicas]
 palabras: [plantillas, formatos, variables, plantilla de contrato, contrato base, sueldo con letra, carta de trabajo, constancia laboral, confidencialidad, responsiva, acuse de políticas, editor, asistente ia, plantillas adamia]
 orden: 20
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/gestion-documental/plantillas/page.jsx, src/app/panel/gestion-documental/plantillas/editor/page.jsx, src/components/documentos/EditorContrato.jsx, src/components/documentos/PlantillasContratoBase.jsx, src/lib/contratos/variablesContrato.mjs, src/components/documentos/CatalogoAdamia.jsx, src/app/panel/gestion-documental/plantillas/adamia/lectura-politicas/page.jsx]
 ---
 
@@ -14,7 +14,7 @@ fuentes: [src/app/panel/gestion-documental/plantillas/page.jsx, src/app/panel/ge
 
 Una **plantilla** es un documento modelo (carta de trabajo, contrato, constancia, responsiva…) con **variables** que se llenan solas con los datos de cada persona. Así generas documentos en segundos y sin errores de dedo.
 
-Lo encuentras en **Gestión documental → Plantillas**. Tiene dos pestañas: **Plantillas ADAMIA** y **Mis plantillas**.
+Lo encuentras en **Documentos y activos › Plantillas de documentos**. Tiene dos pestañas: **Plantillas ADAMIA** y **Mis plantillas**.
 
 ## Quién la usa
 

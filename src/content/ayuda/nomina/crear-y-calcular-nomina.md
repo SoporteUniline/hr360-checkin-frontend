@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/nomina, /panel/nomina/nominas]
 palabras: [nueva nómina, crear nómina, calcular nómina, periodo, semanal, quincenal, catorcenal, mensual, periodicidad, borrador]
 orden: 10
-actualizado: 2026-11-29
+actualizado: 2026-12-02
 fuentes: [src/app/panel/nomina/nominas/page.jsx, src/components/nomina/ModuloNomina.jsx, src/components/nomina/comun.jsx, src/lib/nomina/nomina.mjs]
 ---
 
@@ -20,14 +20,14 @@ Recursos Humanos y el dueño de la cuenta. Un usuario con acceso necesita permis
 
 ## Antes de empezar
 
-- El módulo Nómina debe estar encendido (**Ajustes → Módulos**).
+- El módulo Nómina debe estar encendido (**Configuración › Cuenta › Módulos**).
 - Revisa que cada persona tenga en su ficha, pestaña **Datos de nómina**, su periodo de pago, su sueldo y su medio de pago.
 - Revisa la asistencia del periodo: las horas extra solo se pagan si están **autorizadas** en Asistencias.
 
 ## Cómo entrar a Nómina
 
 1. En el menú lateral abre **Nómina**: entras al **Resumen** (cuánto cuesta la nómina, a dónde se va el dinero y qué revisar antes de autorizar).
-2. En el menú lateral, el grupo **Nómina** tiene las secciones del módulo: **Resumen**, **Nóminas**, **Bonos y descuentos**, **Préstamos**, **Configuración**, **Timbrado** y **Mis timbres**. Para crear una nómina elige **Nóminas**.
+2. En el menú lateral, el grupo **Nómina** tiene las secciones del módulo: **Resumen**, **Nóminas**, **Bonos y descuentos**, **Préstamos**, **Finiquitos y liquidaciones** y **Aguinaldos** (la configuración, el timbrado y tus timbres están en **Configuración › Nómina**). Para crear una nómina elige **Nóminas**.
 3. Si manejas varias empresas, aparece el selector **Empresa** junto al botón principal. Todo lo que ves y creas es de la empresa elegida.
 
 ![Pantalla de Nóminas con totales y lista de periodos](/ayuda/capturas/nomina/nominas-lista.webp "Nóminas: totales arriba y un renglón por periodo")

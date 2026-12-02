@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/empleados]
 palabras: [alta, nuevo empleado, registrar, contratar, ingreso, ficha, obligatorio, curp, rfc, nss, sueldo, horario]
 orden: 10
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/empleados/page.jsx, src/app/panel/empleados/FormularioEmpleado.jsx, src/schemas/schemaEmpleado.jsx, src/app/panel/empleados/tabs/TabPersonales.jsx, src/app/panel/empleados/tabs/TabLaborales.jsx, src/app/panel/empleados/tabs/TabJornada.jsx, src/app/panel/empleados/tabs/TabNomina.jsx, src/app/panel/empleados/tabs/TabCuentasBancarias.jsx, src/app/panel/empleados/tabs/TabContactosEmergencia.jsx]
 ---
 
@@ -28,7 +28,7 @@ Recursos Humanos y el dueño de la empresa.
 
 ## Cómo registrar a la persona
 
-1. Entra a **Gestión de personal → Empleados**.
+1. Entra a **Personas › Empleados**.
 2. Toca `Nuevo empleado`. Se abre la ficha en blanco con el cursor en **Nombre(s)**.
 3. Llena las pestañas en orden. Abajo te explicamos cada una.
 4. Toca `Registrar` (arriba a la derecha; en el celular, el botón azul de abajo dice `Registrar empleado`).
@@ -105,7 +105,7 @@ Si tiene **Código de empleado** y tu empresa tiene relojes activos, se manda a 
 
 - [La ficha del empleado y sus 5 pestañas](/ayuda/empleados/ficha-del-empleado)
 - [Cómo importar empleados desde Excel](/ayuda/empleados/importar-empleados)
-- [Catálogos base: departamentos, puestos y unidades de negocio](/ayuda/catalogos)
+- [Catálogos: departamentos, puestos y unidades de negocio](/ayuda/catalogos)
 - [Inducción digital](/ayuda/induccion)
 - [Cómo asignar empleados a un turno](/ayuda/turnos/asignar-empleados-a-un-turno)
 - [Cómo elegir la forma de checar de cada empleado](/ayuda/reloj-checador/como-checa-cada-empleado)

@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/turnos-extra]
 palabras: [turno extra, tiempo extra, doble turno, horas extra, programar, plantilla, avisos de ley, 12 horas, menor de edad, triples, voluntario]
 orden: 10
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/turnos-extra/page.jsx, src/app/panel/turnos-extra/TurnoExtraDialog.jsx, src/lib/asistencia/turnosExtra.mjs]
 ---
 
@@ -27,7 +27,7 @@ Recursos Humanos y el dueño.
 
 ## Antes de empezar
 
-Entra a **Control de tiempo → Turnos extra**.
+Entra a **Asistencia › Turnos extra**.
 
 ## Cómo programar un turno extra
 

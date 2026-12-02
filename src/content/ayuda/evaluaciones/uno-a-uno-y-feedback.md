@@ -6,7 +6,7 @@ audiencia: [jefe, empleado, rh, dueno]
 pantallas: [/empleado/panel/evaluaciones/uno-a-uno, /empleado/panel/evaluaciones/reconocimientos, /panel/evaluaciones/reconocimientos, /empleado/panel/evaluaciones/equipo]
 palabras: [uno a uno, 1:1, reunión, acuerdos, feedback, retroalimentación, reconocimiento, pedir feedback, mi equipo, notas privadas]
 orden: 80
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/evaluaciones/talento/UnoAUnoView.jsx, src/components/evaluaciones/talento/FeedbackView.jsx, src/components/evaluaciones/talento/EquipoTalento.jsx, src/lib/evaluaciones/talento.mjs]
 ---
 
@@ -24,7 +24,7 @@ La evaluación anual no basta: el desempeño se construye en conversaciones frec
 
 ## Antes de empezar
 
-En la app del empleado entra a **Mi espacio › Mis evaluaciones** y elige **1:1** o **Feedback**. RH entra desde el panel a **Evaluación de desempeño › Feedback**.
+En la app del empleado entra a **Mi espacio › Mis evaluaciones** y elige **1:1** o **Feedback**. RH entra desde el panel a **Talento › Evaluación de desempeño › Feedback**.
 
 ## Cómo agendar un 1:1 (jefe)
 

@@ -57,7 +57,7 @@ También quedan fuera facturación, Stripe, Adamia AI, analítica externa, almac
 
 La demo debe reproducir la experiencia que tendrá el visitante al contratar Adamia. Conserva la interfaz, los nombres originales de los módulos y la estructura y jerarquía del menú lateral. Reutiliza los accesos, pantallas, componentes, formularios y flujos originales siempre que exista un equivalente. Mantén las adaptaciones de aislamiento principalmente en las capas internas e identifica claramente las operaciones externas simuladas.
 
-En Control de tiempo, RH y Dueño abren el reloj aislado desde la opción original «Reloj Checador». La checada por código usa datos ficticios de la misma visita.
+En Asistencia, RH y Dueño abren el reloj aislado desde la opción «Reloj Checador» (fuera de la demo esa opción no está en el menú: el reloj es el botón «Reloj checador» de la barra de arriba, que la demo no muestra). La checada por código usa datos ficticios de la misma visita.
 
 ## Lightsail
 

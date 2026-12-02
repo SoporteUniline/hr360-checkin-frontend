@@ -88,9 +88,9 @@ try {
   // Desde el 29/11/2026 el renglón lleva al detalle (/panel/empleados/:id): la llave tampoco debe navegar.
   assert.equal(new URL(page.url()).pathname, "/panel/empleados", "no lleva al detalle del renglón");
   // Menú: títulos de módulo en texto normal (no MAYÚSCULAS) y el de la página actual resaltado.
-  const titulo = page.getByRole("button", { name: "Gestión de personal" });
+  const titulo = page.getByRole("button", { name: "Personas", exact: true });
   await titulo.waitFor();
-  assert.match(await titulo.getAttribute("class"), /text-\[#2563EB\]/, "el módulo de Empleados aparece activo");
+  assert.match(await titulo.getAttribute("class"), /text-\[#2563EB\]/, "el grupo Personas (Empleados) aparece activo");
   assert.deepEqual(errores, []);
   exito = true;
   console.log("OK: cambiar contraseña desde Empleados (reglas, generar, solo manda la contraseña, no abre la ficha) y títulos del menú");

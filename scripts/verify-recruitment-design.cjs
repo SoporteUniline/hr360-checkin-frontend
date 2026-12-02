@@ -122,7 +122,8 @@ async function main() {
     .waitFor({ timeout: 60000 });
   await noOverflow();
   await page.getByRole("heading", { name: "Dashboard de reclutamiento", exact: true }).waitFor();
-  await page.getByText("RECLUTAMIENTO Y SELECCIÓN", { exact: true }).waitFor();
+  // (02/12/2026, menú ordenado) Reclutamiento es un subtítulo del grupo «Talento».
+  await page.locator('[data-sidebar="content"] [data-menu-subtitulo]', { hasText: /^Reclutamiento$/ }).first().waitFor();
   await screenshot("dashboard-desktop");
   await page.setViewportSize({ width: 390, height: 844 });
   await noOverflow();

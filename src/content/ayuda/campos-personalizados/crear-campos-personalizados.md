@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/campos-personalizados]
 palabras: [campos personalizados, campo extra, dato adicional, cuadrilla, talla, columna, campo nuevo, ficha del empleado, selección, texto, número, opciones, pestaña, filtro, desactivar campo, eliminar campo]
 orden: 10
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/campos-personalizados/page.jsx, src/lib/camposPersonalizados.mjs, src/components/EliminarCampoDialog.jsx, src/components/OpcionesCampoEditor.jsx, src/components/OrdenCamposEditor.jsx, src/components/CamposEmpleado.jsx]
 ---
 
@@ -20,7 +20,7 @@ Recursos Humanos y el dueño de la cuenta. Un usuario con acceso necesita permis
 
 ## Antes de empezar
 
-Entra por **Ajustes → Campos personalizados**. Los campos son de la empresa de tu sesión (su nombre aparece arriba de la lista).
+Entra por **Configuración › Avisos y plantillas › Campos personalizados**. Los campos son de la empresa de tu sesión (su nombre aparece arriba de la lista).
 
 ![Lista de campos personalizados](/ayuda/capturas/campos-personalizados/campos-lista.webp "Cada campo con su tipo, opciones, ubicación y estado")
 
@@ -54,7 +54,7 @@ Piensa bien el **tipo**: después de crear el campo **no se puede cambiar** (as�
 
 Los campos personalizados empiezan **ocultos** en la tabla de empleados. Para verlos:
 
-1. Entra a **Gestión de personal → Empleados** (o presiona **Ver empleados** arriba de la lista de campos).
+1. Entra a **Personas › Empleados** (o presiona **Ver empleados** arriba de la lista de campos).
 2. Toca **Columnas** y marca el campo.
 
 ## Cómo editar un campo
@@ -106,5 +106,5 @@ Sí, si encendiste **Permitir filtrar por este campo**. El filtro muestra los va
 
 - [La ficha del empleado](/ayuda/empleados/ficha-del-empleado)
 - [Empleados: tu plantilla en una sola pantalla](/ayuda/empleados)
-- [Catálogos base](/ayuda/catalogos)
+- [Catálogos](/ayuda/catalogos)
 - [Roles y permisos por módulo](/ayuda/usuarios/roles-y-permisos)

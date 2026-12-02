@@ -6,7 +6,7 @@ audiencia: [rh, dueno, jefe]
 pantallas: [/panel/tareas]
 palabras: [tarea, nueva tarea, asignar, tablero, responsable, fecha límite, prioridad, pasos, foto de evidencia, aprobar, regresar, vencidas, mi equipo hoy]
 orden: 10
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/tareas/Tablero.jsx, src/components/tareas/DialogTarea.jsx, src/components/tareas/store.jsx, src/lib/tareas/reglas.mjs]
 ---
 
@@ -14,7 +14,7 @@ fuentes: [src/components/tareas/Tablero.jsx, src/components/tareas/DialogTarea.j
 
 El **Tablero** muestra las tareas de tu equipo en cuatro columnas: **Por hacer**, **En proceso**, **En revisión** y **Hecho**. Ves quién tiene qué, qué está vencido y cómo va cada una.
 
-Lo encuentras en **Tareas → Tablero**.
+Lo encuentras en **Comunicación y tareas › Tareas › Tablero**.
 
 ![Tablero de tareas con sus cuatro columnas y Mi equipo hoy](/ayuda/capturas/tareas/tablero.webp "Las tareas de tu equipo: quién tiene qué y cómo va")
 

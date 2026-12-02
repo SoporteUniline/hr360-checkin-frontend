@@ -155,7 +155,11 @@ try {
     p.on("pageerror", (e) => erroresRh.push(`${p.url()}: ${e.message} ${(e.stack ?? "").split("\n").slice(1, 3).join(" ")}`));
     await p.goto(base + "/panel/muro", { waitUntil: "domcontentloaded" });
     await p.locator("[data-pantalla='muro-panel']").waitFor({ timeout: 60000 });
-    if (!movil) assert.equal(await p.locator('[data-sidebar="content"]').getByRole("button", { name: "Centro de ayuda", exact: true }).count(), 1, "«Ayuda › Centro de ayuda» en el menú");
+    // (02/12/2026, menú ordenado) El grupo Ayuda está cerrado fuera de su pantalla: se abre para ver «Centro de ayuda».
+    if (!movil) {
+      await p.locator('[data-sidebar="content"]').getByRole("button", { name: "Ayuda", exact: true }).click();
+      assert.equal(await p.locator('[data-sidebar="content"]').getByRole("button", { name: "Centro de ayuda", exact: true }).count(), 1, "«Ayuda › Centro de ayuda» en el menú");
+    }
     await p.locator("[data-boton-ayuda]").click();
     await p.locator("[data-panel-ayuda] [data-guia-abierta='comunicados/publicar-comunicado']").waitFor({ timeout: 30000 });
     await p.locator("[data-panel-ayuda] .ay-md img").first().waitFor();

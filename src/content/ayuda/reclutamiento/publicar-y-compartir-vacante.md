@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/reclutamiento/vacantes]
 palabras: [publicar vacante, página pública, enlace de la vacante, enlace de whatsapp, bolsa de trabajo, pausar vacante, cerrar vacante, duplicar vacante, vencida]
 orden: 20
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/reclutamiento/VacanciesView.jsx, src/components/reclutamiento/VacancyDetail.jsx, src/components/reclutamiento/PublicationPanel.jsx, src/components/reclutamiento/RecruitmentModule.jsx, src/components/whatsapp/EnlacesVacantes.jsx, src/components/whatsapp/EnlaceWhatsappVacante.jsx, src/lib/reclutamiento/model.js]
 ---
 
@@ -20,7 +20,7 @@ RH y el dueño.
 
 ## Antes de empezar
 
-Entra a **Reclutamiento y selección › Vacantes**. Usa las pestañas **Publicadas**, **Borradores**, **Pausadas**, **Cerradas** y **Vencidas**, el buscador y el filtro de modalidad. Cada fila muestra estado, sucursal, modalidad, lugares, candidatos y fecha de cierre.
+Entra a **Talento › Reclutamiento › Vacantes**. Usa las pestañas **Publicadas**, **Borradores**, **Pausadas**, **Cerradas** y **Vencidas**, el buscador y el filtro de modalidad. Cada fila muestra estado, sucursal, modalidad, lugares, candidatos y fecha de cierre.
 
 ![Lista de vacantes con sus estados](/ayuda/capturas/reclutamiento/vacantes.webp "Vacantes")
 

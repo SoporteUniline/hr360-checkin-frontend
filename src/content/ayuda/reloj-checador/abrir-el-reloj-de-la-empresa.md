@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/seleccionar-reloj]
 palabras: [reloj checador, kiosco, tableta, instalar reloj, entrada, pantalla siempre encendida, mantener encendido, sonido, empresa, suscripción]
 orden: 10
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/seleccionar-reloj/page.jsx, src/components/Clock/PantallaKiosco.jsx, src/components/Clock/BotonRelojChecador.jsx, src/components/RelojChecador.jsx, src/components/Clock/IndicadorConexion.jsx, src/components/Clock/UltimosRegistros.jsx]
 ---
 
@@ -27,7 +27,7 @@ Recursos Humanos o el dueño lo abren e instalan. Los empleados solo checan en �
 ## Cómo abrir el reloj
 
 1. En el aparato que quedará en la entrada, entra al panel de ADAMIA con tu usuario.
-2. Toca el botón **Reloj checador** (arriba, junto a Adamia AI) o el menú **Control de tiempo → Reloj Checador**.
+2. Toca el botón **Reloj checador** (arriba, junto a Adamia AI).
 3. Si tienes una sola empresa, el reloj se abre directo. Si tienes varias, elige la empresa en «Selecciona una Empresa para el Reloj» y toca **Entrar al Reloj**.
 4. Permite el uso de la **cámara** cuando el navegador lo pregunte.
 

@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/reportes-personalizados]
 palabras: [reportes personalizados, reporte a la medida, columnas, filtros, agrupar, PDF, Excel, plantilla de reporte, asistencia, reloj checador, GPS]
 orden: 10
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/reportes-personalizados/page.jsx, src/app/panel/reportes-personalizados/components/ReporteDialog.jsx, src/app/panel/reportes-personalizados/components/ReporteCard.jsx, src/app/panel/reportes-personalizados/components/ReporteResultados.jsx, src/hooks/useReportePersonalizado.js]
 ---
 
@@ -20,7 +20,7 @@ Recursos Humanos y el dueño.
 
 ## Antes de empezar
 
-Entra a **Control de tiempo → Reportes personalizados**.
+Entra a **Asistencia › Reportes personalizados**.
 
 ![Reportes personalizados con dos reportes guardados y el botón Nuevo reporte](/ayuda/capturas/reportes-personalizados/reportes-personalizados.webp "Cada reporte guardado aparece como tarjeta y como pestaña")
 

@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/clima/encuestas]
 palabras: [participación, recordar, cerrar encuesta, quién falta, ciclo de vida, encuesta de salida, ingreso 30 días, ingreso 90 días]
 orden: 30
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/clima/Encuestas.jsx, src/components/clima/CicloVida.jsx, src/lib/clima/inspeccion.mjs, src/lib/clima/modelo.mjs]
 ---
 
@@ -20,7 +20,7 @@ RH y el dueño, desde el panel.
 
 ## Antes de empezar
 
-Entra a **Clima y NOM-035 › Encuestas y plantillas** y baja a la sección **Tus encuestas**. Cada renglón muestra el nombre, el tipo (Clima, Pulso mensual o NOM-035), las fechas, cuántos contestaron de cuántos invitados (con su porcentaje) y su estado.
+Entra a **Talento › Clima y NOM-035 › Encuestas** y baja a la sección **Tus encuestas**. Cada renglón muestra el nombre, el tipo (Clima, Pulso mensual o NOM-035), las fechas, cuántos contestaron de cuántos invitados (con su porcentaje) y su estado.
 
 ![Lista Tus encuestas con una encuesta abierta y sus botones Participación, Recordar y Cerrar](/ayuda/capturas/clima/tus-encuestas.webp "Tus encuestas: avance, estado y acciones")
 

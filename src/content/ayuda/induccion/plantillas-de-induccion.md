@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/plantillas-induccion]
 palabras: [plantilla de inducción, documentos que pides, formatos a firmar, ruta de bienvenida, tareas, responsables, roles, puesto, sucursal, sugerida]
 orden: 10
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/induccion/PlantillasInduccion.jsx, src/components/induccion/EditorPlantilla.jsx, src/lib/induccion/induccion.mjs]
 ---
 
@@ -20,7 +20,7 @@ La **plantilla de inducción** dice qué le pides a cada persona que entra y qu�
 
 Tú decides todo. ADAMIA trae una **plantilla sugerida** para empezar.
 
-Lo encuentras en **Ajustes → Plantillas de inducción**.
+Lo encuentras en **Configuración › Avisos y plantillas › Plantillas de inducción**.
 
 ![Lista de plantillas de inducción y roles](/ayuda/capturas/induccion/plantillas-de-induccion.webp "Tus plantillas y los roles que atienden tareas")
 

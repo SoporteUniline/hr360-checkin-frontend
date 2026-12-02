@@ -254,11 +254,15 @@ try {
   assert(await evaluate("!!document.querySelector('#offline-pages a[href=\"/panel/empleados\"]')"));
   await evaluate("document.querySelector('#offline-pages a[href=\"/panel/empleados\"]').click()");
   await until(() => evaluate("location.pathname==='/panel/empleados' && document.body.textContent.includes('Ana Fixture')"), 'uncached route has a working way back to the panel');
-  await until(() => evaluate("Array.from(document.querySelectorAll('[data-sidebar=menu-button]')).some(button=>button.textContent.trim()==='Entradas y salidas')"), 'NavMain ready offline');
+  // (02/12/2026, menú ordenado) Solo está abierto el grupo de la pantalla actual: se abre «Asistencia».
+  await until(() => evaluate("Array.from(document.querySelectorAll('[data-sidebar=content] button[aria-expanded]')).some(button=>button.textContent.trim()==='Asistencia')"), 'NavMain ready offline');
+  await evaluate("Array.from(document.querySelectorAll('[data-sidebar=content] button[aria-expanded]')).find(button=>button.textContent.trim()==='Asistencia').click()");
+  await until(() => evaluate("Array.from(document.querySelectorAll('[data-sidebar=menu-button]')).some(button=>button.textContent.trim()==='Entradas y salidas')"), 'Asistencia group open offline');
   await evaluate("Array.from(document.querySelectorAll('[data-sidebar=menu-button]')).find(button=>button.textContent.trim()==='Entradas y salidas').click()");
   await until(() => evaluate("location.pathname==='/panel/registro-de-entradas-y-salidas' && document.body.textContent.includes('Entradas y salidas')"), 'NavMain opens a downloaded screen offline');
-  await evaluate("Array.from(document.querySelectorAll('[data-sidebar=menu-button]')).find(button=>button.textContent.trim()==='Reloj Checador').click()");
-  await until(() => evaluate("location.pathname==='/fixture-company' && document.body.textContent.includes('Registrar Entrada / Salida')"), 'NavMain clock uses the prepared company link offline');
+  // El reloj de la empresa es el botón «Reloj checador» de la barra de arriba (ya no está en el menú lateral).
+  await evaluate("document.querySelector('header a[aria-label=\"Reloj checador\"]').click()");
+  await until(() => evaluate("location.pathname==='/fixture-company' && document.body.textContent.includes('Registrar Entrada / Salida')"), 'header clock button uses the prepared company link offline');
   await go('/fixture-company', 'Registrar Entrada / Salida');
   await until(() => evaluate("document.body.textContent.includes('Reconocimiento local listo')"), 'clock ready offline after background preparation from another screen');
   assert(!await evaluate("Array.from(document.querySelectorAll('button')).some(button=>button.textContent.includes('Actualizar rostros'))"));

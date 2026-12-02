@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/catalogos/tipos-registro]
 palabras: [tipos de registro, motivos, catálogo, goce de sueldo, con goce, sin goce, horas no trabajadas, se cambia al aplicar, días de ley, incapacidad, vacaciones, inasistencia, permiso]
 orden: 100
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/catalogos/tipos-registro/page.jsx, src/app/panel/catalogos/tipos-registro/TiposRegistroTable.jsx, src/app/panel/catalogos/tipos-registro/TipoRegistroFormDialog.jsx, src/app/panel/catalogos/tipos-registro/MotivosPermiso.jsx, src/lib/asistencia/tiposGoce.mjs, src/lib/asistencia/quePasoMotivo.mjs]
 ---
 
@@ -27,7 +27,7 @@ Recursos Humanos y el dueño. Normalmente se configura una vez al empezar y se a
 
 ## Antes de empezar
 
-Entra al menú **Catálogos base → Tipos de registro**.
+Entra al menú **Configuración › Catálogos › Tipos de registro**.
 
 ## Cómo leer los tipos de registro
 

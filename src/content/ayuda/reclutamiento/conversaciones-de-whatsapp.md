@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/whatsapp]
 palabras: [bandeja de whatsapp, chats, conversaciones, requiere atención, tomar control, devolver a la ia, ficha del candidato, aprobar para agendar, nota de voz, archivo, ventana de 24 horas, plantilla de seguimiento]
 orden: 80
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/whatsapp/BandejaWhatsapp.jsx, src/components/whatsapp/ListaConversaciones.jsx, src/components/whatsapp/FranjaAtencion.jsx, src/components/whatsapp/HiloConversacion.jsx, src/components/whatsapp/ComposerChat.jsx, src/components/whatsapp/PanelCandidato.jsx, src/components/whatsapp/ProcesoChat.jsx, src/components/whatsapp/CitaChat.jsx, src/lib/whatsapp/entrevista.mjs, src/lib/whatsapp/reglas.mjs]
 ---
 
@@ -20,7 +20,7 @@ RH y el dueño. Dentro de la empresa, todos ven todas las conversaciones.
 
 ## Antes de empezar
 
-- Entra a **Reclutamiento y selección › Conversaciones (WhatsApp)**.
+- Entra a **Talento › Reclutamiento › Conversaciones (WhatsApp)**.
 - Si tu empresa no tiene WhatsApp activo verás «WhatsApp aún no está activo para tu empresa». Mientras tanto puedes usar **Enlaces de vacantes** para compartir las páginas de tus vacantes.
 
 ![Bandeja de WhatsApp con la lista de chats y una conversación abierta](/ayuda/capturas/reclutamiento/bandeja.webp "Conversaciones de WhatsApp")

@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/vacaciones/registro]
 palabras: [registro de vacaciones, días de vacaciones, consulta, asistencias, solo lectura, quién estuvo de vacaciones]
 orden: 50
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/vacaciones/registro/page.jsx, src/app/panel/registro-asistencia/AsistenciaTable.jsx]
 ---
 
@@ -22,7 +22,7 @@ Recursos Humanos y el dueño.
 
 ## Antes de empezar
 
-Entra a **Ausencias y permisos → Vacaciones → Registro de vacaciones**.
+Entra a **Ausencias › Vacaciones › Registro**.
 
 ![Registro de vacaciones con los filtros y la tabla de días de vacaciones](/ayuda/capturas/vacaciones/registro-de-vacaciones.webp "Solo se muestran los días marcados como Vacaciones")
 

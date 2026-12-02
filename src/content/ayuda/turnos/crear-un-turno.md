@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/turnos]
 palabras: [turno, horario, horario semanal, entrada, salida, comida, días de trabajo, matutino, vespertino, nocturno, límite legal, editar turno, eliminar turno]
 orden: 10
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/turnos/page.jsx, src/app/panel/turnos/TurnoDialog.jsx, src/components/asistencia/AvisoLimiteLegal.jsx, src/lib/asistencia/limiteLegal.mjs]
 ---
 
@@ -26,7 +26,7 @@ Recursos Humanos y el dueño.
 
 ## Antes de empezar
 
-Entra a **Gestión de personal → Turnos**. Si tienes varias empresas, primero elige la empresa.
+Entra a **Personas › Turnos**. Si tienes varias empresas, primero elige la empresa.
 
 ![Lista de turnos con su nombre, descripción, días configurados y estado](/ayuda/capturas/turnos/turnos-lista.webp "Cada turno muestra cuántos días tiene configurados y si está activo")
 

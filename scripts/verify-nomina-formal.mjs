@@ -199,7 +199,7 @@ try {
     await page.goto(base + "/panel/nomina/configuracion", { waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { name: "Manejar nómina formal" }).waitFor({ timeout: 20000 });
     // (01/12/2026) Sin pestañas: «Configuración» (grupo Nómina) es la entrada activa del menú lateral.
-    if (ancho >= 1024) assert.equal((await page.locator('[data-sidebar="menu-button"][aria-current="page"]').innerText()).trim(), "Configuración", "entrada Configuración activa");
+    if (ancho >= 1024) assert.equal((await page.locator('[data-sidebar="menu-button"][aria-current="page"]').innerText()).trim(), "Configuración de nómina", "entrada Configuración › Nómina › Configuración de nómina activa");
     const raiz = page.locator("[data-pagina=configuracion-nomina]");
     if (ancho === 1440) {
       await raiz.getByText("Apagada", { exact: true }).waitFor();

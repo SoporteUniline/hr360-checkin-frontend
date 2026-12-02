@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/vacaciones/planeacion]
 palabras: [planeación de vacaciones, calendario, vacaciones del año, quién sale, cobertura, solicitadas, aprobadas, rechazadas, mes, tabla]
 orden: 40
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/vacaciones/planeacion/page.jsx]
 ---
 
@@ -20,7 +20,7 @@ Recursos Humanos y el dueño. Los jefes ven el calendario de su equipo en [Solic
 
 ## Antes de empezar
 
-Entra a **Ausencias y permisos → Vacaciones → Planeación de vacaciones**.
+Entra a **Ausencias › Vacaciones › Planeación**.
 
 ## Cómo leer la pantalla
 

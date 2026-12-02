@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/plantillas-felicitacion]
 palabras: [plantillas de felicitación, felicitar, cumpleaños, aniversario, correo de felicitación, whatsapp, plantilla de whatsapp, aprobada por meta, número de notificaciones, variables, diseño, enviarme una prueba]
 orden: 20
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/avisos/PlantillasFelicitacion.jsx, src/app/panel/plantillas-felicitacion/page.jsx, src/lib/permisos/permisos.mjs]
 ---
 
@@ -20,7 +20,7 @@ Recursos Humanos y el dueño de la cuenta. Un usuario con acceso necesita permis
 
 ## Antes de empezar
 
-- Entra por **Ajustes → Plantillas de felicitación**.
+- Entra por **Configuración › Avisos y plantillas › Plantillas de felicitación**.
 - Para que el correo salga solo, la regla **Felicitar cumpleaños** o **Felicitar aniversario** debe estar encendida en [Reglas de aviso](/ayuda/avisos/reglas-de-aviso).
 - La persona necesita **correo de notificaciones** en su ficha para recibir el correo, y teléfono para WhatsApp.
 

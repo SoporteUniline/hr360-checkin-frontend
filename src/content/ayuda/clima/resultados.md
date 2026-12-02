@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/clima, /panel/clima/analitica]
 palabras: [resultados clima, tablero, favorable, enps, participación, informe pdf, analítica, mapa de calor, riesgo de rotación, evolución, comentarios]
 orden: 50
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/clima/Tablero.jsx, src/components/clima/Analitica.jsx, src/components/clima/RiesgoRotacion.jsx, src/components/clima/PulsoDiarioTarjeta.jsx, src/components/clima/IaResultados.jsx, src/lib/clima/modelo.mjs]
 ---
 
@@ -20,7 +20,7 @@ RH y el dueño, desde el panel.
 
 ## Antes de empezar
 
-- Entra a **Clima y NOM-035 › Resultados**.
+- Entra a **Talento › Clima y NOM-035 › Resultados**.
 - Necesitas al menos una encuesta de clima **cerrada**. Mientras no la haya verás «Aún no hay resultados de clima» y el botón **Nueva encuesta**.
 - Los resultados se muestran desde 1 respuesta. Lee [Qué es anónimo y qué no](/ayuda/clima/anonimato) antes de compartirlos.
 
@@ -83,7 +83,7 @@ Debajo del tablero está **Riesgo de rotación por grupo**. Para cada área o je
 
 ## Cómo usar la pestaña Analítica
 
-1. Entra a **Clima y NOM-035 › Analítica**.
+1. Entra a **Talento › Clima y NOM-035 › Analítica**.
 2. Elige la **Medición**.
 3. Elige el corte: **Área** (o **Jefe directo**), **Antigüedad**, **Puesto** o **Sucursal**. Se muestra un corte a la vez.
 4. Revisa el **Mapa de calor**: verde 75 % o más, amarillo 60 a 74 %, rojo menos de 60 %.

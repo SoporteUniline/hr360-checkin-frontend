@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/reglas-aviso]
 palabras: [reglas de aviso, avisos, notificaciones, correo automático, reporte, cumpleaños, aniversario, contratos por vencer, inasistencias, llegadas tarde, felicitar, duplicar regla, destinatarios]
 orden: 10
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/reglas-aviso/page.jsx, src/components/avisos/PlantillasFelicitacion.jsx, src/lib/permisos/permisos.mjs]
 ---
 
@@ -20,7 +20,7 @@ Recursos Humanos y el dueño de la cuenta. Un usuario con acceso necesita permis
 
 ## Antes de empezar
 
-- Entra por **Ajustes → Reglas de aviso**.
+- Entra por **Configuración › Avisos y plantillas › Reglas de aviso**.
 - Los reportes se mandan por correo a las personas que elijas como destinatarias. Revisa que tengan correo (o correo de notificaciones) en su ficha.
 - Los correos salen alrededor de las **9:05 a. m.** en la zona horaria de la empresa, el día que toca.
 

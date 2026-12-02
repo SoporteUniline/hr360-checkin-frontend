@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/muro, /panel/comunicados/moderacion]
 palabras: [portada, foto de portada, banner, fijar, fijada, desfijar, archivar, muro, menú de la publicación]
 orden: 60
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/muro/page.jsx, src/components/comunicados/MuroPanel.jsx, src/components/comunicados/EditorPortada.jsx, src/components/comunicados/Moderacion.jsx, src/components/comunicados/Seguimiento.jsx, src/lib/comunicados/comunicados.mjs]
 ---
 ## Para qué sirve
@@ -32,7 +32,7 @@ Recursos Humanos y el dueño de la cuenta, con permiso de editar en Comunicados.
 4. Si quieres, escribe un **Título (opcional)** y un **Enlace (opcional, https)**. El título se ve sobre la foto; el enlace se abre al tocarla.
 5. Haz clic en **Guardar portada**. Verás «Portada guardada: ya se ve arriba del muro.»
 
-![Ventana «Portada del muro» con la imagen, el título y el enlace](/ayuda/capturas/comunicados/cambiar-portada.webp "La portada también se cambia desde Comunicados › Moderar el muro")
+![Ventana «Portada del muro» con la imagen, el título y el enlace](/ayuda/capturas/comunicados/cambiar-portada.webp "La portada también se cambia desde Comunicación y tareas › Comunicados › Moderar el muro")
 
 Para quitarla, en la misma ventana haz clic en **Quitar portada** y confirma con **Quitar**. Puedes subir otra cuando quieras.
 
@@ -53,7 +53,7 @@ También puedes fijar desde el seguimiento del comunicado con **Fijar en el muro
 1. En el menú **⋯** de la publicación, haz clic en **Archivar**.
 2. Confirma con **Archivar**. Verás «Publicación archivada: ya no se ve en el muro.»
 
-El seguimiento y la constancia se conservan en **Comunicados › Administrar**.
+El seguimiento y la constancia se conservan en **Comunicación y tareas › Comunicados › Administrar**.
 
 ## Preguntas frecuentes
 

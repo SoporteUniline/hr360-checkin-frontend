@@ -6,7 +6,7 @@ audiencia: [dueno]
 pantallas: [/panel/usuarios-con-acceso]
 palabras: [usuarios con acceso, nuevo acceso, dar acceso, usuario, contraseña, rol, permisos, desactivar usuario, eliminar acceso, empresas]
 orden: 10
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/usuarios-con-acceso/page.jsx, src/components/permisos/EditorPermisos.jsx, src/lib/permisos/permisos.mjs]
 ---
 
@@ -25,7 +25,7 @@ Si otras personas te ayudan con Recursos Humanos, no compartas tu contraseña: d
 
 ## Cómo crear un acceso
 
-1. En el menú lateral, dentro de **Ajustes**, abre **Usuarios con acceso**.
+1. En el menú lateral, abre **Configuración › Cuenta › Usuarios con acceso**.
 2. Presiona **Nuevo acceso**.
 3. Escribe **Nombre**, **Correo** y **Contraseña** (mínimo 6 caracteres).
 4. En **Rol** elige una plantilla: **Administrador**, **Recursos Humanos**, **Reclutador**, **Solo lectura** o **Personalizado**. La plantilla llena los permisos.

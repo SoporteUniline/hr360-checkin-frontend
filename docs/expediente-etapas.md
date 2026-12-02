@@ -9,7 +9,7 @@ Backend y reglas: `hr360-checkin-backend/docs/expediente-ley.md` (plazos de guar
 | Expediente por etapas (persona) | `/panel/expediente/[id]?empresa=` | `src/components/expediente/ExpedientePersona.jsx` (+ `PasoLey`, `Carpeta`, `FormArchivo`, `Piezas`) |
 | Enlace desde la ficha y Panel empleado | pestaña Documentos | `PanelEmpleadoDocumentos.jsx` («Ver expediente por etapas») |
 
-- Menú: Gestión de personal → «Expediente y cumplimiento» (área «empleados» en `src/lib/permisos/permisos.mjs`; base, sin módulo).
+- Menú: Personas › «Expediente y cumplimiento» (área «empleados» en `src/lib/permisos/permisos.mjs`; base, sin módulo).
 - Lógica de presentación pura: `src/lib/expediente/presentacion.mjs` (pruebas `scripts/test-expediente.mjs`).
 - Todo en la página (subir, reemplazar, «no aplica», depurar, empezar la salida): sin ventanas; Esc o Cancelar cierran.
 - Reglas del dueño: letra 16 px (17 px en celular), títulos 700, secundario #4B5563, botones ≥ 48 px y principal ≥ 56 px,

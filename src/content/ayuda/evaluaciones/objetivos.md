@@ -6,7 +6,7 @@ audiencia: [empleado, jefe, rh, dueno]
 pantallas: [/panel/evaluaciones/objetivos, /empleado/panel/evaluaciones/objetivos]
 palabras: [objetivos, metas, okr, avance mensual, aprobar objetivos, peso, métrica, cumplimiento, objetivos de área]
 orden: 70
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/evaluaciones/talento/ObjetivosView.jsx, src/lib/evaluaciones/talento.mjs]
 ---
 
@@ -25,7 +25,7 @@ Los objetivos dicen qué tiene que lograr cada persona en un periodo y cómo se 
 
 ## Antes de empezar
 
-- Entra a **Objetivos**: en la app, **Mi espacio › Mis evaluaciones › Objetivos**; en el panel, **Evaluación de desempeño › Objetivos**.
+- Entra a **Objetivos**: en la app, **Mi espacio › Mis evaluaciones › Objetivos**; en el panel, **Talento › Evaluación de desempeño › Objetivos**.
 - Elige el **Periodo**: el año, un semestre o un trimestre.
 - Si ves a varias personas (por ser jefe o RH), elige a la **Persona**.
 

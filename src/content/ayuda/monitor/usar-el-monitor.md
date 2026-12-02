@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/monitor]
 palabras: [monitor, en vivo, hoy, quién llegó, faltas, retardos, no ha llegado, en comida, hora extra, tiempo real, tablero]
 orden: 10
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/monitor/page.jsx, src/app/panel/monitor/VistaMonitor.jsx, src/app/panel/monitor/TablaHoy.jsx, src/app/panel/monitor/comunes.jsx, src/lib/asistencia/tablero.mjs, src/lib/asistencia/vistasMonitor.mjs, src/components/Clock/BotonRelojChecador.jsx]
 ---
 
@@ -29,7 +29,7 @@ Recursos Humanos y el dueño de la empresa. Los jefes que entran desde su celula
 
 - Tus empleados necesitan un **horario** (turno) para que el sistema sepa a qué hora debían llegar y salir. Si alguien no tiene horario, el Monitor dirá «Sin horario hoy». Revisa [Cómo crear un turno](/ayuda/turnos/crear-un-turno).
 - Las personas deben checar en el reloj (de la empresa o desde su celular). Ver [Cómo checar en el reloj de la empresa](/ayuda/reloj-checador/checar-en-el-reloj).
-- Lo encuentras en el menú **Control de tiempo → Monitor**.
+- Lo encuentras en el menú **Asistencia › Monitor**.
 
 ## Cómo leer el Monitor
 

@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/catalogos/departamentos]
 palabras: [departamentos, áreas, catálogo, organizar, ventas, operación]
 orden: 10
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/catalogos/departamentos/page.jsx, src/app/panel/catalogos/departamentos/DepartamentosTable.jsx, src/app/panel/catalogos/departamentos/DepartamentoFormDialog.jsx, src/app/panel/catalogos/departamentos/DepartamentoDeleteDialog.jsx]
 ---
 
@@ -14,7 +14,7 @@ fuentes: [src/app/panel/catalogos/departamentos/page.jsx, src/app/panel/catalogo
 
 Los **departamentos** ayudan a organizar a tus empleados por áreas funcionales (Ventas, Operación, Sistemas, Recursos Humanos…). Se usan en la ficha, en los filtros de Empleados y en reportes, checklists e inducción.
 
-Lo encuentras en el menú **Gestión de personal → Departamentos**.
+Lo encuentras en el menú **Configuración › Catálogos › Departamentos**.
 
 ![Catálogo de departamentos](/ayuda/capturas/catalogos/departamentos.webp "Lista de departamentos")
 
@@ -64,5 +64,5 @@ No dentro de la misma empresa. Verás «Ya existe un departamento con este nombr
 
 ## Relacionado
 
-- [Catálogos base: las listas que usa tu empresa](/ayuda/catalogos)
+- [Catálogos: las listas que usa tu empresa](/ayuda/catalogos)
 - [Cómo dar de alta a un empleado](/ayuda/empleados/dar-de-alta)

@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/expediente, /panel/expediente/[id]]
 palabras: [expediente, cumplimiento, ley, guarda, conservar, art. 804, ingreso, salida, baja, finiquito, zip, exportar, juicio, depurar, archivar, reemplazar, versión]
 orden: 76
-actualizado: 2026-11-28
+actualizado: 2026-12-02
 fuentes: [src/app/panel/expediente/page.jsx, src/app/panel/expediente/[id]/page.jsx, src/components/expediente/ExpedientePersona.jsx, src/components/expediente/TableroCumplimiento.jsx, src/components/expediente/PasoLey.jsx, src/components/expediente/Carpeta.jsx, src/lib/expediente/presentacion.mjs]
 ---
 
@@ -30,7 +30,7 @@ Recursos Humanos y el dueño. La persona no exporta su expediente: si te pide un
 
 ## Dónde está
 
-- **Gestión de personal** → **Expediente y cumplimiento**: el porcentaje de toda la empresa y quién está más incompleto.
+- **Personas › Expediente y cumplimiento**: el porcentaje de toda la empresa y quién está más incompleto.
 - Toca el nombre de una persona para abrir su expediente.
 - También desde la ficha: **Empleados** → la persona → pestaña **Documentos** → **Ver expediente por etapas**.
 

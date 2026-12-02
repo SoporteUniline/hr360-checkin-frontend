@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/empleados]
 palabras: [sincronizar, reloj, checador, dispositivo, nip, código, huella, usuarios del reloj]
 orden: 45
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/empleados/page.jsx, src/app/panel/empleados/EmpleadosTable.jsx]
 ---
 
@@ -26,7 +26,7 @@ Recursos Humanos y el dueño.
 
 ## Cómo sincronizar los empleados
 
-1. Entra a **Gestión de personal → Empleados**.
+1. Entra a **Personas › Empleados**.
 2. Toca `Sincronizar con reloj`.
 3. Lee la ventana **Sincronizar empleados con el reloj** y toca `Sincronizar empleados`.
 4. Revisa el resultado **Sincronización solicitada**: Encontrados, Procesados, Comandos creados y Sin NIP. Toca `Listo`.

@@ -4,7 +4,7 @@ Versión 1.0, revisión de contenido: 7 de octubre de 2026.
 
 ## Uso y disponibilidad
 
-Gestión documental → Plantillas → Plantillas ADAMIA. El catálogo incluye estas 20 bases y el acuse de políticas existente (21 en total). La búsqueda ignora acentos y consulta el catálogo completo; los filtros agrupan por tema.
+Documentos y activos › Plantillas de documentos › Plantillas ADAMIA. El catálogo incluye estas 20 bases y el acuse de políticas existente (21 en total). La búsqueda ignora acentos y consulta el catálogo completo; los filtros agrupan por tema.
 
 1. Seleccionar formato y empresa autorizada.
 2. Elegir al empleado. La búsqueda por nombre se realiza en el servidor con paginación, usando los parámetros existentes de empleados.

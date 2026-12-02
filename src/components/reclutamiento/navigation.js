@@ -71,6 +71,8 @@ export const RECRUITMENT_NAV = [
     description: "Sucursales y modalidades organizadas para crear vacantes más rápido.",
     href: `${RECRUITMENT_BASE}/catalogos`,
     icon: Layers,
+    // (02/12/2026, menú ordenado) En el menú lateral vive en Configuración › Talento con este nombre.
+    enConfiguracion: "Catálogos de reclutamiento",
   },
 ];
 // `consulta`: la búsqueda actual sin «?» (p. ej. «vista=entrevistas»). Una entrada con consulta solo se activa con ella;

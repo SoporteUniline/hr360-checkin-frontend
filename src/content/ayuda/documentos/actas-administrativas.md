@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/actas-administrativas, /panel/actas-administrativas/nueva, /panel/actas-administrativas/[id]/editar]
 palabras: [acta administrativa, falta, incidente, sanción, amonestación, suspensión, rescisión, descargo, testigos, reincidencia, borrador, falta injustificada]
 orden: 70
-actualizado: 2026-11-28
+actualizado: 2026-12-02
 fuentes: [src/app/panel/actas-administrativas/page.jsx, src/app/panel/actas-administrativas/formulario/FormularioActa.jsx, src/app/panel/actas-administrativas/formulario/useFormularioActa.js, src/components/NewTipoActaModal.jsx, src/components/AdministrativeMinutesTable.jsx, src/components/AdministrativeDetailsModal.jsx, src/lib/actasEstatus.mjs]
 ---
 
@@ -14,7 +14,7 @@ fuentes: [src/app/panel/actas-administrativas/page.jsx, src/app/panel/actas-admi
 
 Las **actas administrativas** documentan una falta o un incidente de una persona (faltas injustificadas, retardos, faltantes, conductas): qué pasó, cuándo, quién lo vio, qué sanción se aplica y qué dijo la persona.
 
-Lo encuentras en **Gestión de personal → Actas administrativas**.
+Lo encuentras en **Personas › Actas administrativas**.
 
 ![Pantalla de actas administrativas](/ayuda/capturas/documentos/actas-administrativas.webp "Registro y seguimiento de actas por empleado")
 

@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/comunicados/automaticos]
 palabras: [automáticos, cumpleaños, aniversario, festivos, días festivos, bienvenida, nuevo ingreso, felicitación, plantillas, hora]
 orden: 50
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/comunicados/automaticos/page.jsx, src/components/comunicados/Automaticos.jsx, src/components/comunicados/Muro.jsx, src/lib/comunicados/comunicados.mjs]
 ---
 ## Para qué sirve
@@ -19,7 +19,7 @@ Recursos Humanos y el dueño de la cuenta.
 
 ## Antes de empezar
 
-- Entra a **Comunicados › Automáticos**.
+- Entra a **Comunicación y tareas › Comunicados › Automáticos**.
 - Los textos de cumpleaños y aniversario salen de las **Plantillas de felicitación** (Ajustes). Si quieres cambiarlos, haz clic en **Editar plantillas de felicitación**.
 - Los festivos salen de los **Días festivos** de tu empresa.
 

@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/registro-asistencia]
 palabras: [asistencias, historial, registro de asistencia, exportar, excel, pdf, matriz, filtros, rango de fechas, agrupar, columnas, vistas guardadas, presentes, ausencias, tardanzas]
 orden: 10
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/registro-asistencia/page.jsx, src/app/panel/registro-asistencia/ResumenAsistencia.jsx, src/app/panel/registro-asistencia/AsistenciaTable.jsx, src/app/panel/registro-asistencia/AsistenciaRow.jsx, src/app/panel/registro-asistencia/AsistenciaMatriz.jsx, src/app/panel/registro-asistencia/AsistenciaDataContainer.jsx, src/app/panel/registro-asistencia/MobileAsistenciaView.jsx, src/components/filtros/RangoFechasModal.jsx, src/components/tabla/VistasGuardadas.jsx, src/components/tabla/ColumnasSelector.jsx]
 ---
 
@@ -25,7 +25,7 @@ Recursos Humanos y el dueño. Los empleados ven solo lo suyo en [Mis asistencias
 
 ## Antes de empezar
 
-- Entra a **Control de tiempo → Asistencias**.
+- Entra a **Asistencia › Asistencias**.
 - Para corregir necesitas permiso de edición de asistencias. Si tu usuario solo puede ver, los botones de corrección no aparecen.
 
 ## Cómo está organizada la pantalla

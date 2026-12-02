@@ -1,5 +1,5 @@
-// Verificación en navegador del menú: Nómina, Tareas y Checklists son módulos propios; Finiquitos y Aguinaldos
-// están en Nómina; las direcciones viejas /panel/tareas?vista=… llevan a la vista nueva. Backend simulado.
+// Verificación en navegador del menú (ordenado el 02/12/2026): grupos con subtítulos, solo abierto el de la pantalla;
+// Finiquitos y Aguinaldos están en Nómina; las direcciones viejas /panel/tareas?vista=… llevan a la vista nueva. Backend simulado.
 // Uso: NEXT_PUBLIC_RUTA_BACKEND=https://api.prueba.invalid/api npm run build && node scripts/verify-menu-modulos.mjs
 import assert from "node:assert/strict";
 import { createHmac, randomUUID } from "node:crypto";
@@ -61,21 +61,53 @@ try {
   await page.goto(base + "/panel/tareas?vista=proyectos", { waitUntil: "domcontentloaded" });
   await page.waitForURL("**/panel/tareas/proyectos", { timeout: 30000 });
 
-  // Menú: tres grupos propios; Finiquitos y Aguinaldos solo una vez (en Nómina).
-  for (const g of ["Nómina", "Tareas", "Checklists"]) await boton(g).first().waitFor();
-  await boton("Tareas").first().scrollIntoViewIfNeeded();
+  // (02/12/2026, menú ordenado) Tareas y Checklists son subtítulos de «Comunicación y tareas»; solo está abierto el grupo
+  // de la pantalla actual (e Inicio).
+  const subtitulo = (t) => menu.locator("[data-menu-subtitulo]", { hasText: new RegExp(`^${t}$`) });
+  for (const g of ["Nómina", "Comunicación y tareas", "Configuración"]) await boton(g).first().waitFor();
   await boton("Proyectos").waitFor();
+  await boton("Proyectos").scrollIntoViewIfNeeded();
   assert.match(await boton("Proyectos").getAttribute("class"), /text-\[#1d4ed8\]/, "Proyectos resaltado");
-  assert.match(await boton("Tareas").first().getAttribute("class"), /text-\[#2563EB\]/, "grupo Tareas activo");
+  assert.match(await boton("Comunicación y tareas").first().getAttribute("class"), /text-\[#2563EB\]/, "grupo Comunicación y tareas activo");
+  assert.equal(await subtitulo("Tareas").count(), 1, "subtítulo Tareas");
+  assert.equal(await subtitulo("Checklists").count(), 1, "subtítulo Checklists");
+  assert.equal(await boton("Nómina").first().getAttribute("aria-expanded"), "false", "los demás grupos, cerrados");
+  assert.equal(await boton("Aguinaldos").count(), 0, "Nómina cerrado: no se ven sus entradas");
   await page.goto(base + "/panel/aguinaldos", { waitUntil: "domcontentloaded" });
   await boton("Aguinaldos").waitFor({ timeout: 30000 });
   assert.equal(await boton("Aguinaldos").count(), 1);
   assert.equal(await boton("Finiquitos y liquidaciones").count(), 1);
   assert.match(await boton("Nómina").first().getAttribute("class"), /text-\[#2563EB\]/, "Aguinaldos está en el grupo Nómina");
+  assert.equal(await boton("Timbrado").count(), 0, "Timbrado ya no está en Nómina");
   await captura(page, "menu-nomina");
+  // Configuración › Nómina: la configuración de nómina se resalta en su nuevo lugar (y no el Resumen de Nómina).
+  await page.goto(base + "/panel/nomina/configuracion", { waitUntil: "domcontentloaded" });
+  await boton("Configuración de nómina").waitFor({ timeout: 30000 });
+  assert.match(await boton("Configuración de nómina").getAttribute("class"), /text-\[#1d4ed8\]/, "Configuración de nómina resaltada");
+  assert.match(await boton("Configuración").first().getAttribute("class"), /text-\[#2563EB\]/, "grupo Configuración activo");
+  assert.equal(await boton("Nómina").first().getAttribute("aria-expanded"), "false", "Nómina no se abre en /panel/nomina/configuracion");
+  for (const t of ["Catálogos", "Checador", "Nómina", "Avisos y plantillas", "Talento", "Cuenta"]) assert.equal(await subtitulo(t).count(), 1, `subtítulo ${t}`);
+  // Buscar en el menú encuentra entradas de grupos cerrados.
+  await menu.getByPlaceholder("Buscar en el menú...").fill("aguinal");
+  await boton("Aguinaldos").waitFor();
+  await menu.getByPlaceholder("Buscar en el menú...").fill("");
+  // Contraer todo / Expandir todo.
+  await menu.getByRole("button", { name: "Expandir todo" }).click();
+  await boton("Aguinaldos").waitFor();
+  await menu.getByRole("button", { name: "Contraer todo" }).click();
+  assert.equal(await boton("Configuración de nómina").count(), 0, "Contraer todo cierra los grupos");
+  // Vacaciones abre directo el panel y tiene sus cuatro vistas.
+  await page.goto(base + "/panel/aguinaldos", { waitUntil: "domcontentloaded" });
+  await boton("Ausencias").first().click();
+  await boton("Vacaciones").click();
+  await page.waitForURL("**/panel/vacaciones", { timeout: 30000 });
+  for (const t of ["Planeación", "Por ley", "Por periodo", "Registro"]) await boton(t).waitFor();
+  // Reloj Checador y Perfil ya no están en el menú de RH (botón de arriba y menú de usuario).
+  assert.equal(await boton("Reloj Checador").count(), 0);
+  assert.equal(await boton("Perfil").count(), 0);
   assert.deepEqual(errores, []);
   exito = true;
-  console.log("OK: menú con Nómina, Tareas y Checklists como módulos; Finiquitos y Aguinaldos en Nómina; direcciones viejas redirigen");
+  console.log("OK: menú ordenado (grupo de la pantalla abierto, subtítulos, Configuración › Nómina, buscador, Contraer todo, Vacaciones); Finiquitos y Aguinaldos en Nómina; direcciones viejas redirigen");
 } finally {
   await browser.close();
   next.kill();

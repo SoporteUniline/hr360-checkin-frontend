@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/catalogos/puestos]
 palabras: [puestos, cargos, catálogo, posiciones, roles]
 orden: 20
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/catalogos/puestos/page.jsx, src/app/panel/catalogos/puestos/PositionsTable.jsx, src/app/panel/catalogos/puestos/PositionFormDialog.jsx, src/app/panel/catalogos/puestos/PositionDeleteDialog.jsx]
 ---
 
@@ -14,7 +14,7 @@ fuentes: [src/app/panel/catalogos/puestos/page.jsx, src/app/panel/catalogos/pues
 
 Los **puestos** definen las responsabilidades y roles dentro de tu organización. Son obligatorios en la ficha de cada empleado y se usan para asignar checklists, plantillas de inducción, paquetes de uniformes y formatos por puesto.
 
-Lo encuentras en el menú **Gestión de personal → Puestos**.
+Lo encuentras en el menú **Configuración › Catálogos › Puestos**.
 
 ![Catálogo de puestos](/ayuda/capturas/catalogos/puestos.webp "Lista de puestos")
 
@@ -65,5 +65,5 @@ No dentro de la misma empresa. Verás «Ya existe un puesto con este nombre.».
 
 ## Relacionado
 
-- [Catálogos base: las listas que usa tu empresa](/ayuda/catalogos)
+- [Catálogos: las listas que usa tu empresa](/ayuda/catalogos)
 - [Cómo dar de alta a un empleado](/ayuda/empleados/dar-de-alta)

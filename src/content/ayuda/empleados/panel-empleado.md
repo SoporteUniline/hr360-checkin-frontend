@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/panel-empleado]
 palabras: [panel empleado, expediente 360, historial, directorio, consulta, resumen del empleado]
 orden: 70
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/panel-empleado/page.jsx, src/app/panel/panel-empleado/components/PanelEmpleadoGeneral.jsx, src/app/panel/panel-empleado/components/PanelEmpleadoDocumentos.jsx]
 ---
 
@@ -14,7 +14,7 @@ fuentes: [src/app/panel/panel-empleado/page.jsx, src/app/panel/panel-empleado/co
 
 **Panel empleado** es para **consultar**. Eliges a una persona del directorio y ves su historia completa sin brincar entre módulos. Es ideal para revisar un caso antes de una plática, una baja o una auditoría.
 
-Lo encuentras en **Gestión de personal → Panel empleado**.
+Lo encuentras en **Personas › Panel empleado**.
 
 ![Panel de empleado con el directorio a la izquierda y el expediente de Ana Torres](/ayuda/capturas/empleados/panel-empleado.webp "Directorio y expediente 360°")
 
@@ -60,7 +60,7 @@ Los datos personales y laborales se editan en la ficha (botón `Editar`). En la 
 
 ### ¿Por qué no veo la pestaña Vacaciones o Finiquitos?
 
-Porque tu empresa no tiene encendido ese módulo. Se prende en **Ajustes → Módulos**.
+Porque tu empresa no tiene encendido ese módulo. Se prende en **Configuración › Cuenta › Módulos**.
 
 ### ¿Por qué un dato dice N/A?
 

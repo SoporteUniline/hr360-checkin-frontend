@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/empleados]
 palabras: [importar, excel, xlsx, carga masiva, plantilla, zip, fotos, alta masiva, migrar]
 orden: 40
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/empleados/ImportarEmpleadosDialog.jsx, src/app/panel/empleados/page.jsx]
 ---
 
@@ -26,7 +26,7 @@ Recursos Humanos y el dueño.
 
 ## Cómo importar el Excel
 
-1. Entra a **Gestión de personal → Empleados** y toca `Importar empleados`.
+1. Entra a **Personas › Empleados** y toca `Importar empleados`.
 2. En **1. Descargar plantilla**, toca `Descargar`.
 3. Abre el Excel y llena una fila por persona. Respeta los encabezados.
 4. En **2. Archivo Excel**, toca **Seleccionar plantilla completada** y elige tu archivo `.xlsx`.

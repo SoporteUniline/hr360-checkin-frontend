@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/registro-asistencia]
 palabras: [qué pasó, motivo, motivo de la corrección, falta, inasistencia, injustificada, justificada, incapacidad, folio imss, vacaciones, descanso, goce de sueldo, acta administrativa, sin checar]
 orden: 30
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/asistencia/CampoMotivo.jsx, src/lib/asistencia/motivoCorreccion.mjs, src/app/panel/registro-asistencia/CeldaEstadoDia.jsx, src/components/asistencia/QuePasoMotivo.jsx, src/lib/asistencia/quePasoMotivo.mjs, src/lib/asistencia/tiposGoce.mjs, src/app/panel/registro-asistencia/RelojDiaDialog.jsx]
 ---
 
@@ -25,7 +25,7 @@ Recursos Humanos y el dueño, con permiso de edición de asistencias.
 
 ## Antes de empezar
 
-- Abre **Control de tiempo → Asistencias** y elige el día.
+- Abre **Asistencia › Asistencias** y elige el día.
 - Las columnas **Estado** y **Motivo** deben estar visibles (botón **Columnas**). Si ocultas Motivo, todo queda en la columna Estado.
 - Esto solo se puede hacer en días **sin checadas**. Si la persona checó, el día se corrige en su reloj; ver [Cómo corregir la checada de un día](/ayuda/asistencias/corregir-checada-del-dia).
 

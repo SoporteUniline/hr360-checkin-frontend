@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/muro, /panel/comunicados, /panel/comunicados/nuevo, /panel/comunicados/[id]/editar]
 palabras: [comunicado, aviso, publicar, nuevo comunicado, redactar, programar, borrador, audiencia, sucursal, área, puesto, correo, push, aviso emergente, muro]
 orden: 20
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/muro/page.jsx, src/app/panel/comunicados/nuevo/page.jsx, src/app/panel/comunicados/[id]/editar/page.jsx, src/components/comunicados/MuroPanel.jsx, src/components/comunicados/Redactar.jsx, src/components/comunicados/SelectorAudiencia.jsx, src/lib/comunicados/comunicados.mjs]
 ---
 ## Para qué sirve
@@ -20,12 +20,12 @@ Para avisar algo a tu gente una sola vez y que le llegue por varios caminos: el 
 
 ## Antes de empezar
 
-- La empresa debe tener encendido el módulo **Centro de comunicados** (Ajustes › Módulos).
+- La empresa debe tener encendido el módulo **Centro de comunicados** (Configuración › Cuenta › Módulos).
 - Si manejas varias empresas, elige arriba la **Empresa** a la que va el comunicado. Lee [Cómo trabajar con varias empresas](/ayuda/primeros-pasos/cambiar-de-empresa).
 
 ## Cómo publicar un comunicado
 
-1. En el menú, entra a **Muro** (es la primera opción) y haz clic en **¿Qué quieres comunicar…?**. También puedes ir a **Comunicados › Administrar** y hacer clic en **Nuevo comunicado**.
+1. En el menú, entra a **Muro** (es la primera opción) y haz clic en **¿Qué quieres comunicar…?**. También puedes ir a **Comunicación y tareas › Comunicados › Administrar** y hacer clic en **Nuevo comunicado**.
 2. En **Contenido** elige el **Tipo** (Aviso general, Evento o actividad, Auditoría, Política o reglamento…), escribe el **Título** (hasta 150 caracteres) y el **Mensaje** (hasta 5,000). Si es un evento, pon la **Fecha del evento (opcional)**.
 3. En **Fotos, documento y video** agrega lo que necesites: **Fotos (hasta 10)**, un **PDF** o un enlace en **Video de YouTube (opcional)**. Con **Permitir me gusta** y **Permitir comentarios** decides si la gente puede reaccionar.
 4. En **Nivel de importancia** elige **Normal** o **Requiere confirmación de leído**. Lo segundo se explica en [Confirmación de lectura y seguimiento](/ayuda/comunicados/confirmacion-y-seguimiento).
@@ -51,7 +51,7 @@ Para avisar algo a tu gente una sola vez y que le llegue por varios caminos: el 
 
 1. Escribe al menos el **Título**.
 2. Haz clic en **Guardar borrador**. Nadie lo ve todavía.
-3. Para terminarlo, ve a **Comunicados › Administrar**, filtra **Borradores**, abre el comunicado y haz clic en **Editar**.
+3. Para terminarlo, ve a **Comunicación y tareas › Comunicados › Administrar**, filtra **Borradores**, abre el comunicado y haz clic en **Editar**.
 
 Para dejar de programar un comunicado, ábrelo, haz clic en **Editar** y luego en **Guardar borrador**: así ya no se publica solo.
 
