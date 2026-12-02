@@ -59,7 +59,7 @@ export default function EditorPortada({ portada, empresa, alGuardar, marco = tru
   const src = vista ?? portada?.url ?? null;
   return (
     <section aria-labelledby={marco ? "portada-muro" : undefined} aria-label={marco ? undefined : "Portada del muro"} className={marco ? `${tarjeta} grid gap-3 p-4` : "grid gap-3"} data-portada-editor>
-      {marco ? <h2 id="portada-muro" className="text-[15px] font-extrabold text-slate-900">Portada del muro</h2> : null}
+      {marco ? <h2 id="portada-muro" className="text-[15px] font-bold text-slate-900">Portada del muro</h2> : null}
       <p className="text-[13px] text-slate-600">La foto fija arriba del muro de todos, como la portada de una página. Cualquier foto: se ajusta sola para que cargue rápido.</p>
       <div className="relative aspect-[3/1] overflow-hidden rounded-xl bg-slate-100">
         {/* eslint-disable-next-line @next/next/no-img-element -- vista previa local o URL firmada */}

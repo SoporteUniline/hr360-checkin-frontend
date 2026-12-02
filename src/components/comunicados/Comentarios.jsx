@@ -154,7 +154,7 @@ export default function Comentarios({ id, permite = true, tz, alCambiarTotal, fu
 
   return (
     <section id={incrustado ? undefined : "comentarios"} aria-labelledby={titulo} className={incrustado ? "grid gap-3" : "grid gap-4 rounded-2xl border border-slate-200 bg-white p-4"} data-comentarios={id}>
-      <h2 id={titulo} className={incrustado ? "sr-only" : "text-[17px] font-extrabold text-slate-900"}>Comentarios</h2>
+      <h2 id={titulo} className={incrustado ? "sr-only" : "text-[17px] font-bold text-slate-900"}>Comentarios</h2>
       {mensaje ? <p role="status" className="rounded-xl bg-blue-50 p-3 text-[13px] text-blue-900">{mensaje}</p> : null}
       {megusta.error ? <p role="alert" className="text-[13px] text-red-700">{megusta.error}</p> : null}
       {error ? <p role="alert" className="text-sm text-red-800">{errorDe(error, "No se pudieron cargar los comentarios.")}</p> : null}

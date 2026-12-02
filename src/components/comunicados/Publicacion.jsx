@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import * as D from "@radix-ui/react-dialog";
-import { CalendarDays, ChevronLeft, ChevronRight, FileText, MessageCircle, Pin, Play, ThumbsUp, X } from "lucide-react";
+import { CalendarDays, CheckCheck, ChevronLeft, ChevronRight, FileText, MessageCircle, Pin, Play, ThumbsUp, X } from "lucide-react";
 import {
   fechaEvento, fotosDe, haceCuanto, lineaAutor, mosaico, pdfDe, porConfirmar, rutaPost, textoComentarios, textoReacciones, urlEmbed, urlMiniatura,
 } from "@/lib/comunicados/comunicados.mjs";
@@ -50,20 +50,22 @@ export function Visor({ fotos, inicio, alCerrar }) {
   );
 }
 
+/** Galería (02/12/2026, maqueta «Muro» aprobada): una foto a todo lo ancho; dos o más, dos lado a lado (4:3) y «+N» en la
+ *  segunda cuando hay más. Cada foto abre el visor (que muestra todas). */
 export function Mosaico({ fotos, alAbrir }) {
   const { visibles, resto, clase } = mosaico(fotos.length);
   if (!visibles) return null;
-  const rejilla = { uno: "grid-cols-1", dos: "grid-cols-2", tres: "grid-cols-2 grid-rows-2", cuatro: "grid-cols-2 grid-rows-2" }[clase];
+  const una = clase === "uno";
   return (
-    <div className={`grid gap-1 overflow-hidden rounded-xl ${rejilla} ${clase === "uno" ? "" : "aspect-[4/3]"}`} data-mosaico={fotos.length}>
+    <div className={`grid gap-1.5 overflow-hidden rounded-xl ${una ? "grid-cols-1" : "grid-cols-2"}`} data-mosaico={fotos.length} data-galeria={clase}>
       {fotos.slice(0, visibles).map((f, i) => {
         const ultima = i === visibles - 1 && resto > 0;
         return (
           <button key={f.id ?? i} type="button" onClick={() => alAbrir(i)} aria-label={ultima ? `Ver ${resto} fotos más` : `Ver foto ${i + 1} de ${fotos.length}`}
-            className={`relative min-h-11 overflow-hidden bg-slate-100 ${clase === "tres" && i === 0 ? "row-span-2" : ""} ${clase === "uno" ? "max-h-[420px]" : ""}`}>
+            className={`relative block min-h-11 w-full overflow-hidden bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand ${una ? "aspect-[16/9] sm:aspect-[16/6]" : "aspect-[4/3]"}`}>
             {/* eslint-disable-next-line @next/next/no-img-element -- URL firmada de S3 */}
-            <img src={f.url} alt="" loading="lazy" className={`size-full object-cover ${clase === "uno" ? "max-h-[420px]" : ""}`} />
-            {ultima ? <span className="absolute inset-0 grid place-items-center bg-black/45 text-2xl font-extrabold text-white" aria-hidden="true">+{resto}</span> : null}
+            <img src={f.url} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
+            {ultima ? <span className="absolute inset-0 grid place-items-center bg-slate-900/50 font-titulo text-[26px] font-bold text-white" aria-hidden="true" data-mas-fotos>+{resto}</span> : null}
           </button>
         );
       })}
@@ -114,6 +116,8 @@ export function TarjetaPdf({ pdf }) {
  * - alComentar(it, { abrir, enfocar }): los comentarios van en la tarjeta (Mi espacio y panel, TarjetaMuro.jsx). Cerrados
  *   se ven los últimos (it.comentarios_recientes) y «Escribe un comentario…»; abiertos, el hilo (comentarios).
  * - menu: acciones de la tarjeta (⋯); extra: lo que va antes de los conteos (p. ej. el seguimiento de RH).
+ * - alConfirmar(it): (02/12/2026) Mi espacio: botón verde «Confirmar de leído» junto a «Me gusta» y «Comentar» cuando la
+ *   publicación pide confirmación y falta (abre la casilla «Leí el comunicado…» en una ventana; Muro.jsx).
  */
 
 /** Un comentario reciente debajo de la publicación (solo lectura; «Me gusta» y responder, en el hilo abierto). */
@@ -134,7 +138,7 @@ function ComentarioBreve({ c, tz }) {
 }
 export default function Publicacion({
   it, tz, completo = false, alMeGusta, ocupado = false, rutaDetalle = rutaPost, participa = true,
-  menu = null, extra = null, alComentar = null, comentariosAbiertos = false, comentarios = null, yo = null,
+  menu = null, extra = null, alComentar = null, comentariosAbiertos = false, comentarios = null, yo = null, alConfirmar = null,
 }) {
   const [visor, setVisor] = useState(null);
   const [desplegado, setDesplegado] = useState(false);
@@ -154,23 +158,26 @@ export default function Publicacion({
   const conComentar = it.permite_comentarios !== false && (participa || Boolean(verComentarios));
   const recientes = Array.isArray(it.comentarios_recientes) ? it.comentarios_recientes : [];
   const faltan = Math.max(0, (Number(it.comentarios) || 0) - recientes.length);
+  const conConfirmar = pendiente && !completo && Boolean(alConfirmar);
   const vistaPrevia = verComentarios && !comentariosAbiertos && (recientes.length || (participa && it.permite_comentarios !== false));
   return (
-    <article className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm" data-post={it.id} aria-labelledby={`post-${it.id}-titulo`}>
+    // rounded-[14px] (no rounded-2xl): dentro de la hoja blanca del panel (globals.css, .hoja-panel) las cajas rounded-2xl se
+    // aplanan; la maqueta «Muro» aprobada deja cada publicación en su caja. id: la columna lateral del panel lleva aquí.
+    <article id={`publicacion-${it.id}`} className="grid scroll-mt-24 gap-3 rounded-[14px] border border-slate-200 bg-white p-4 shadow-sm" data-post={it.id} aria-labelledby={`post-${it.id}-titulo`}>
+      {it.fijado ? <span className="-mb-1 inline-flex w-fit items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 text-[13px] font-semibold text-blue-800" data-fijada><Pin className="size-3.5" aria-hidden="true" />Fijada</span> : null}
       <header className="flex items-start gap-3">
         <Avatar nombre={autor} grande />
         <div className="min-w-0 flex-1">
           <p className="text-[15px] font-bold leading-tight text-slate-900">{autor}{it.autor?.rol && it.autor.rol !== autor ? <span className="font-normal text-slate-600"> · {it.autor.rol}</span> : null}</p>
           <p className="text-[13px] text-slate-600">{lineaAutor(it, { tz })}</p>
         </div>
-        {it.fijado ? <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[13px] font-semibold text-blue-800"><Pin className="size-3.5" aria-hidden="true" />Fijada</span> : null}
         {menu}
       </header>
       {pendiente ? <p className="w-fit rounded-full bg-amber-100 px-2.5 py-0.5 text-[13px] font-bold text-amber-900">Requiere tu confirmación</p> : null}
       {it.titulo ? (
-        completo ? <h1 id={`post-${it.id}-titulo`} className="break-words text-xl font-extrabold leading-tight text-slate-900">{it.titulo}</h1>
-          : enLinea ? <h2 id={`post-${it.id}-titulo`} className="break-words text-[17px] font-extrabold leading-snug text-slate-900">{it.titulo}</h2>
-            : <h2 id={`post-${it.id}-titulo`} className="break-words text-[17px] font-extrabold leading-snug text-slate-900"><Link href={rutaDetalle(it.id)} className="inline-flex min-h-11 items-center hover:underline">{it.titulo}</Link></h2>
+        completo ? <h1 id={`post-${it.id}-titulo`} className="break-words text-xl font-bold leading-tight text-slate-900">{it.titulo}</h1>
+          : enLinea ? <h2 id={`post-${it.id}-titulo`} className="break-words text-[17px] font-bold leading-snug text-slate-900">{it.titulo}</h2>
+            : <h2 id={`post-${it.id}-titulo`} className="break-words text-[17px] font-bold leading-snug text-slate-900"><Link href={rutaDetalle(it.id)} className="inline-flex min-h-11 items-center hover:underline">{it.titulo}</Link></h2>
       ) : <span id={`post-${it.id}-titulo`} className="sr-only">Publicación de {autor}</span>}
       {it.fecha_evento ? <p className="flex items-center gap-2 text-sm font-semibold text-slate-700"><CalendarDays className="size-4 text-[#2563EB]" aria-hidden="true" />{fechaEvento(it.fecha_evento, { tz })}</p> : null}
       {it.cuerpo ? <TextoPlano className={`text-[15px] leading-relaxed text-slate-800 ${largo ? "line-clamp-5" : ""}`}>{it.cuerpo}</TextoPlano> : null}
@@ -180,7 +187,7 @@ export default function Publicacion({
       <Mosaico fotos={fotos} alAbrir={setVisor} />
       {it.youtube_id ? <VideoYoutube id={it.youtube_id} /> : null}
       <TarjetaPdf pdf={pdf} />
-      {pendiente && !completo ? <Link href={rutaDetalle(it.id)} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#2563EB] px-4 text-[15px] font-bold text-white">Leer y confirmar</Link> : null}
+      {pendiente && !completo && !alConfirmar ? <Link href={rutaDetalle(it.id)} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#2563EB] px-4 text-[15px] font-bold text-white">Leer y confirmar</Link> : null}
       {extra}
       {reacciones || conteoComentarios ? (
         <p className="flex items-center justify-between gap-3 text-[13px] text-slate-600" data-conteos>
@@ -190,8 +197,8 @@ export default function Publicacion({
               : <Link href={`${rutaDetalle(it.id)}#comentarios`} className="-my-3 inline-flex min-h-11 items-center hover:underline">{conteoComentarios}</Link>) : null}
         </p>
       ) : null}
-      {conMeGusta || conComentar ? (
-        <div className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-2" data-barra-acciones>
+      {conMeGusta || conComentar || conConfirmar ? (
+        <div className={`grid gap-2 border-t border-slate-100 pt-2 ${conConfirmar ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2"}`} data-barra-acciones>
           {conMeGusta ? (
             <button type="button" aria-pressed={Boolean(it.me_gusta)} disabled={ocupado} onClick={() => alMeGusta?.(it)} data-me-gusta={it.me_gusta ? "si" : "no"}
               className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl text-[15px] font-semibold hover:bg-slate-50 ${it.me_gusta ? "text-[#2563EB]" : "text-slate-700"}`}>
@@ -204,6 +211,12 @@ export default function Publicacion({
               : verComentarios
                 ? <button {...verComentarios} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl text-[15px] font-semibold text-slate-700 hover:bg-slate-50" data-comentar><MessageCircle className="size-5" aria-hidden="true" />{participa ? "Comentar" : "Ver comentarios"}</button>
                 : <Link href={`${rutaDetalle(it.id)}#comentarios`} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl text-[15px] font-semibold text-slate-700 hover:bg-slate-50"><MessageCircle className="size-5" aria-hidden="true" />Comentar</Link>
+          ) : conConfirmar ? <span /> : null}
+          {conConfirmar ? (
+            <button type="button" onClick={() => alConfirmar(it)} data-confirmar-tarjeta={it.id}
+              className="col-span-2 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#16a34a] sm:col-span-1 px-2 text-[15px] font-semibold text-white hover:bg-[#15803d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16a34a] focus-visible:ring-offset-2">
+              <CheckCheck className="size-5 shrink-0" aria-hidden="true" />Confirmar de leído
+            </button>
           ) : null}
         </div>
       ) : null}

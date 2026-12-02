@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: []
 palabras: [cambiar de empresa, varias empresas, multiempresa, selector de empresa, todas las empresas, razón social, sucursal]
 orden: 40
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/nomina/comun.jsx, src/components/comunicados/MuroPanel.jsx, src/components/ia/AdamiaAI.jsx, src/app/panel/empleados/page.jsx]
 ---
 ## Para qué sirve
@@ -27,7 +27,7 @@ En ADAMIA **no hay un cambio de empresa general**. Cada pantalla que trabaja con
 2. Abre la lista y elige la empresa.
 3. La pantalla se actualiza con los datos de esa empresa. Lo que publiques o guardes va a la empresa elegida.
 
-![Selector «Empresa» arriba del muro del panel](/ayuda/capturas/primeros-pasos/selector-empresa.webp "El selector «Empresa» solo aparece si tu cuenta tiene dos o más")
+![Selector «Empresa» debajo de la portada del muro del panel](/ayuda/capturas/primeros-pasos/selector-empresa.webp "El selector «Empresa» solo aparece si tu cuenta tiene dos o más")
 
 Lo encuentras, por ejemplo, en **Muro**, en **Comunicados**, en **Nómina** y en **Adamia AI**.
 
