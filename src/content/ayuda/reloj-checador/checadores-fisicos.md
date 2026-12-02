@@ -3,11 +3,11 @@ titulo: Checadores físicos (ZKTeco y Hikvision)
 resumen: Conecta tú mismo tu reloj ZKTeco o Hikvision desde Ajustes › Relojes checadores; el asistente te dice qué escribir en el reloj y lo pruebas con una checada.
 modulo: reloj-checador
 audiencia: [dueno, rh]
-pantallas: [/panel/integraciones/relojes, /panel/integraciones/relojes/nuevo]
-palabras: [checador físico, reloj checador, ZKTeco, Hikvision, reloj de huella, biométrico, dispositivo, número de serie, ADMS, HTTP Listening, PIN, código, asistencia automática, probar reloj]
+pantallas: [/panel/integraciones/relojes, /panel/integraciones/relojes/nuevo, /panel/integraciones/relojes/[id]]
+palabras: [checador físico, reloj checador, ZKTeco, Hikvision, reloj de huella, biométrico, dispositivo, número de serie, ADMS, HTTP Listening, PIN, código, asistencia automática, probar reloj, recibe checadas, quién está en el reloj, enviar empleados]
 orden: 80
 actualizado: 2026-12-02
-fuentes: [src/components/relojes/RelojesEmpresa.jsx, src/components/relojes/AsistenteReloj.jsx, src/lib/relojes/relojes.mjs, src/app/panel/empleados/tabs/TabLaborales.jsx]
+fuentes: [src/components/relojes/RelojesEmpresa.jsx, src/components/relojes/AsistenteReloj.jsx, src/components/relojes/DetalleReloj.jsx, src/lib/relojes/relojes.mjs, src/app/panel/empleados/tabs/TabLaborales.jsx]
 ---
 
 ## Para qué sirve
@@ -34,7 +34,7 @@ El dueño o Recursos Humanos con permiso de **Asistencias**. Si tienes varias em
 4. **Configurar el reloj:** el asistente te muestra en qué menú entrar y los valores exactos que debes escribir, cada uno con su botón para **copiar**.
    - **ZKTeco:** en el menú **Comunicación › Servidor en la nube (ADMS)** escribe la **dirección del servidor**. El **puerto** te lo indica soporte de ADAMIA.
    - **Hikvision:** en su página web, en **HTTP Listening**, escribe protocolo, servidor, puerto y la URL que te muestra el asistente. Da clic en **Generar usuario y contraseña** y escríbelos también. Después activa **Notify Surveillance Center** en la vinculación de los eventos de acceso; sin eso el reloj no manda las checadas.
-5. **Dar de alta a las personas:** en el reloj, el número de usuario de cada persona debe ser **igual a su código** en ADAMIA.
+5. **Dar de alta a las personas:** en el reloj, el número de usuario de cada persona debe ser **igual a su código** en ADAMIA. En un **ZKTeco** puedes dar clic en **Enviar empleados al reloj**: ADAMIA manda a todos tus relojes ZKTeco activos a las personas activas con código y Asistencia Automática apagada; el reloj las toma en 1 a 2 minutos. El rostro o la huella se registran después en el reloj. A un **Hikvision** ADAMIA no le puede mandar personas: se dan de alta en el reloj.
 6. **Probar:** haz una checada en el reloj y quédate en la pantalla. ADAMIA revisa cada 5 segundos, hasta 3 minutos, y te avisa «Llegó la checada de las 10:32». Si no llega, te muestra qué revisar. Puedes saltar la prueba y terminar.
 
 > **Importante:** la contraseña del reloj Hikvision solo se muestra **una vez**. Si la pierdes, usa **Generar credenciales** en la lista y escribe las nuevas en el reloj: las anteriores dejan de funcionar.
@@ -49,13 +49,30 @@ En **Ajustes › Relojes checadores** ves cada reloj con su nombre, número de s
 - **Nunca ha llegado una checada:** el reloj todavía no se comunica; revisa su configuración y pruébalo.
 - **Código de empleado no encontrado:** el número de usuario del reloj no coincide con el código de una persona activa.
 
-Desde cada renglón puedes **editar el nombre**, **configurar y probar** otra vez, **generar credenciales** (Hikvision), apagarlo con el interruptor **Activo** o **eliminarlo**.
+Da clic en el **nombre** del reloj (o en **Ver detalle**) para abrir su detalle. Desde cada renglón también puedes **editar el nombre**, **configurar y probar** otra vez, **generar credenciales** (Hikvision), apagarlo con el interruptor **Activo** o **eliminarlo**.
+
+## Ver si tu reloj recibe checadas y quién está
+
+Abre el reloj desde la lista (clic en su nombre). Arriba ves su estado:
+
+- **Recibiendo checadas:** llegó al menos una checada en las últimas 24 horas.
+- **Sin checadas recientes:** ya ha mandado checadas, pero ninguna en las últimas 24 horas. Revisa que esté prendido y con internet.
+- **Nunca ha mandado:** todavía no llega nada; usa **Configurar y probar**.
+
+Debajo están el **último evento**, las **checadas de hoy** y de los **últimos 7 días**, y cuántas personas hay. En las pestañas:
+
+- **Checadas recibidas:** las últimas 30 que mandó el reloj, con la hora, el código, la persona y si se registró. Se actualiza sola cada 15 segundos mientras la tienes abierta, así que puedes checar en el reloj y ver cómo llega.
+- **Personas:** las personas activas con código de empleado y su **última checada en ese reloj** (últimos 90 días). Filtra por **Nunca han checado aquí** para ver a quién falta registrar.
+  - En un **ZKTeco** también ves su **estado en el reloj**: **Enviado ✓** (el reloj confirmó que la recibió), **Pendiente** (en camino), **Error** (el reloj no la confirmó; vuelve a sincronizar) o **No enviado**. Con **Sincronizar empleados** las mandas otra vez a todos tus relojes ZKTeco activos.
+  - En un **Hikvision** ADAMIA no puede leer la lista de personas del reloj: solo sabe quién ha checado en él.
+
+> **Importante:** el rostro y la huella viven en cada reloj; ADAMIA no los manda. «Enviado ✓» quiere decir que el reloj ya tiene a la persona, pero ella todavía tiene que registrar ahí su rostro o huella.
 
 ## Preguntas frecuentes
 
 ### ¿ADAMIA manda a las personas al reloj?
 
-En los relojes **ZKTeco activos**, sí: ADAMIA manda a las personas que das de alta, reactivas o a las que les cambias el código o el nombre (si tienen código y Asistencia Automática apagada). Para mandar a las que ya tenías, usa **Sincronizar con reloj** en Empleados. Las huellas o el rostro se registran en el propio reloj. En los relojes **Hikvision** das de alta a cada persona en el reloj o en su página web.
+En los relojes **ZKTeco activos**, sí: ADAMIA manda a las personas que das de alta, reactivas o a las que les cambias el código o el nombre (si tienen código y Asistencia Automática apagada). Para mandar a las que ya tenías, usa **Sincronizar empleados** en el detalle del reloj (o **Sincronizar con reloj** en Empleados). Las huellas o el rostro se registran en el propio reloj. En los relojes **Hikvision** das de alta a cada persona en el reloj o en su página web.
 
 ### ¿Tengo que hacer algo en la ficha del empleado?
 

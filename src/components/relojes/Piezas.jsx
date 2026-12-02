@@ -3,12 +3,16 @@
 // que muestra UNA vez el usuario y la contraseña de un reloj Hikvision. Reglas y textos: src/lib/relojes/relojes.mjs.
 import { useState } from "react";
 import { enqueueSnackbar } from "notistack";
+import axios from "@/lib/axios";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Check, Copy } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { BotonTexto, BOTON_ICONO, TONO_ICONO } from "@/components/tabla/estandar/Acciones";
 import { etiqueta } from "@/components/tabla/estandar/estilos";
 import { AvisoFicha } from "@/components/ficha/estandar/Ficha";
-import { destinoServidor, fechaHoraDe, resultadoUltimo, valoresConfiguracion } from "@/lib/relojes/relojes.mjs";
+import { CONFIRMAR_SINCRONIZAR, destinoServidor, fechaHoraDe, resultadoUltimo, resumenSincronizacion, valoresConfiguracion } from "@/lib/relojes/relojes.mjs";
 
 export async function copiarTexto(texto) {
   try {
@@ -95,4 +99,47 @@ export function VentanaCredenciales({ datos, alCerrar }) {
       </DialogContent>
     </Dialog>
   );
+}
+
+/**
+ * (02/12/2026) «Enviar empleados al reloj» (ZKTeco): POST /checador/empleados/sincronizar-empresa/:idEmpresa, con
+ * confirmación. El servidor encola el alta (DATA UPDATE USERINFO) de las personas activas con código y sin Asistencia
+ * Automática en TODOS los ZKTeco activos de la empresa. Lo usan el detalle del reloj y el paso 4 del asistente.
+ * Devuelve { pedir(idEmpresa), enviando, resultado: { texto, datos } | null, ventana }.
+ */
+export function useEnviarEmpleados(alTerminar) {
+  const [empresa, setEmpresa] = useState(null);
+  const [enviando, setEnviando] = useState(false);
+  const [resultado, setResultado] = useState(null);
+  const enviar = async () => {
+    const id = empresa;
+    setEmpresa(null);
+    setEnviando(true);
+    try {
+      const { data } = await axios.post(`/checador/empleados/sincronizar-empresa/${id}`, {});
+      const texto = resumenSincronizacion(data?.resultado);
+      setResultado({ texto, datos: data?.resultado ?? null });
+      enqueueSnackbar(texto, { variant: "success" });
+      await alTerminar?.(data?.resultado);
+    } catch (e) {
+      enqueueSnackbar(e?.response?.data?.error || e?.response?.data?.mensaje || "No se pudieron enviar los empleados al reloj.", { variant: "error" });
+    } finally {
+      setEnviando(false);
+    }
+  };
+  const ventana = (
+    <AlertDialog open={Boolean(empresa)} onOpenChange={(a) => { if (!a) setEmpresa(null); }}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>¿Enviar los empleados a los relojes?</AlertDialogTitle>
+          <AlertDialogDescription data-confirmar-envio>{CONFIRMAR_SINCRONIZAR}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+          <AlertDialogAction onClick={enviar}>Enviar empleados</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+  return { pedir: (idEmpresa) => setEmpresa(idEmpresa), enviando, resultado, ventana };
 }

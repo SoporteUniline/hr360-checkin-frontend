@@ -14,7 +14,8 @@ function AsistenteAdmin() {
   if (!data) return <p role="status" className="m-0 text-[13px] text-slate-700">Cargando empresas…</p>;
   return (
     <AsistenteReloj empresas={empresas} empresaInicial={params.get("empresa")} claveReloj={params.get("reloj")}
-      volver={{ href: "/dashboard/checadores", texto: "Checadores" }} hrefEmpleados={null} />
+      volver={{ href: "/dashboard/checadores", texto: "Checadores" }} hrefEmpleados={null}
+      hrefDetalle={(r) => `/dashboard/checadores/${r.marca}/${r.id}?pestana=personas`} />
   );
 }
 

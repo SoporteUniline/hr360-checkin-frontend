@@ -6,6 +6,7 @@
 // (/panel/integraciones/relojes/nuevo, AsistenteReloj.jsx). Quien tiene varias empresas elige la empresa arriba; el
 // servidor solo deja ver y cambiar los relojes de las empresas de la sesión. Reglas y textos: src/lib/relojes/relojes.mjs.
 import { useState } from "react";
+import Link from "next/link";
 import { useSnackbar } from "notistack";
 import { BookOpen, KeyRound, Plus, Wrench } from "lucide-react";
 import axios from "@/lib/axios";
@@ -34,9 +35,11 @@ export const GUIA_RELOJES = "/ayuda/reloj-checador/checadores-fisicos";
  *   relojes      lista de unirRelojes.
  *   conEmpresa   muestra la columna Empresa (Admin).
  *   hrefProbar   (reloj) => URL del asistente en «Configurar el reloj».
+ *   hrefDetalle  (reloj) => URL del detalle (checadas recibidas y personas); el nombre y «Ver detalle» lo abren.
  *   alCambiar    { activo(reloj), editar(reloj), credenciales(reloj), eliminar(reloj) }.
  */
-const accionesDe = (r, hrefProbar, alCambiar) => [
+const accionesDe = (r, hrefProbar, alCambiar, hrefDetalle) => [
+  { accion: "ver", etiqueta: "Ver detalle", href: hrefDetalle?.(r), oculto: !hrefDetalle },
   { accion: "editar", etiqueta: "Editar nombre", onClick: () => alCambiar.editar(r) },
   { accion: "probar", etiqueta: "Configurar y probar", Icono: Wrench, href: hrefProbar(r) },
   { accion: "credenciales", etiqueta: "Generar credenciales", Icono: KeyRound, onClick: () => alCambiar.credenciales(r), oculto: r.marca !== "hikvision" },
@@ -44,7 +47,7 @@ const accionesDe = (r, hrefProbar, alCambiar) => [
 ];
 
 // Celular (< 1024 px): un renglón por reloj con todo a la vista (el aviso no depende de pasar el cursor).
-function ListaMovil({ relojes, conEmpresa, hrefProbar, alCambiar }) {
+function ListaMovil({ relojes, conEmpresa, hrefProbar, alCambiar, hrefDetalle }) {
   return (
     <ul className="m-0 list-none divide-y divide-slate-100 border-y border-slate-100 p-0 lg:hidden" aria-label="Relojes checadores">
       {relojes.map((r) => {
@@ -52,13 +55,15 @@ function ListaMovil({ relojes, conEmpresa, hrefProbar, alCambiar }) {
         return (
           <li key={r.clave} data-reloj-tarjeta={r.clave} className="flex flex-col gap-1.5 py-3 text-[13px] text-slate-700">
             <div className="flex items-center justify-between gap-3">
-              <span className="min-w-0 truncate font-semibold text-slate-800">{r.nombre ?? "Sin nombre"}</span>
+              {hrefDetalle
+                ? <Link href={hrefDetalle(r)} className="min-w-0 truncate font-semibold text-[#2563eb] hover:underline">{r.nombre ?? "Sin nombre"}</Link>
+                : <span className="min-w-0 truncate font-semibold text-slate-800">{r.nombre ?? "Sin nombre"}</span>}
               <Switch checked={r.activo} onCheckedChange={() => alCambiar.activo(r)} aria-label={`Activo: ${r.nombre ?? r.serie}`} />
             </div>
             <span>{MARCAS[r.marca].nombre} · <span className="font-mono">{r.serie}</span>{conEmpresa ? ` · ${r.empresa}` : ""}</span>
             <UltimoEvento reloj={r} />
             {aviso.ayuda && ["aviso", "error"].includes(aviso.tono) ? <span className="text-slate-600">{aviso.ayuda}</span> : null}
-            <AccionesFila max={4} className="-ml-1.5" acciones={accionesDe(r, hrefProbar, alCambiar).map((a) => ({ ...a, "data-tamano": "icon" }))} />
+            <AccionesFila max={5} className="-ml-1.5" acciones={accionesDe(r, hrefProbar, alCambiar, hrefDetalle).map((a) => ({ ...a, "data-tamano": "icon" }))} />
           </li>
         );
       })}
@@ -66,11 +71,11 @@ function ListaMovil({ relojes, conEmpresa, hrefProbar, alCambiar }) {
   );
 }
 
-export function TablaRelojes({ relojes, conEmpresa = false, hrefProbar, alCambiar }) {
+export function TablaRelojes({ relojes, conEmpresa = false, hrefProbar, alCambiar, hrefDetalle = null }) {
   const columnas = ["Nombre", "Número de serie", "Marca", ...(conEmpresa ? ["Empresa"] : []), "Último evento", "Activo"];
   return (
     <>
-    <ListaMovil relojes={relojes} conEmpresa={conEmpresa} hrefProbar={hrefProbar} alCambiar={alCambiar} />
+    <ListaMovil relojes={relojes} conEmpresa={conEmpresa} hrefProbar={hrefProbar} alCambiar={alCambiar} hrefDetalle={hrefDetalle} />
     <div className={`${TARJETA_TABLA} hidden lg:block`}>
       <div className={DESPLAZA_TABLA}>
         <table className="w-full border-collapse" style={{ minWidth: conEmpresa ? 980 : 860 }} aria-label="Relojes checadores">
@@ -85,7 +90,11 @@ export function TablaRelojes({ relojes, conEmpresa = false, hrefProbar, alCambia
               const aviso = resultadoUltimo(r);
               return (
                 <tr key={r.clave} className={FILA} data-reloj={r.clave}>
-                  <td className={CELDA_NOMBRE}>{r.nombre ?? <span className={SECUNDARIO}>Sin nombre</span>}</td>
+                  <td className={CELDA_NOMBRE}>
+                    {hrefDetalle
+                      ? <Link href={hrefDetalle(r)} className="text-[#2563eb] hover:underline" data-abrir-detalle>{r.nombre ?? "Sin nombre"}</Link>
+                      : r.nombre ?? <span className={SECUNDARIO}>Sin nombre</span>}
+                  </td>
                   <td className="font-mono">{r.serie}</td>
                   <td>{MARCAS[r.marca].nombre}</td>
                   {conEmpresa ? <td>{r.empresa}</td> : null}
@@ -94,7 +103,7 @@ export function TablaRelojes({ relojes, conEmpresa = false, hrefProbar, alCambia
                     <Switch checked={r.activo} onCheckedChange={() => alCambiar.activo(r)} aria-label={`Activo: ${r.nombre ?? r.serie}`} />
                   </td>
                   <td className={CELDA_ACCIONES}>
-                    <AccionesFila max={4} acciones={accionesDe(r, hrefProbar, alCambiar)} />
+                    <AccionesFila max={5} acciones={accionesDe(r, hrefProbar, alCambiar, hrefDetalle)} />
                   </td>
                 </tr>
               );
@@ -252,7 +261,7 @@ export default function RelojesEmpresa() {
             <b>Todavía no tienes relojes.</b> Agrega el primero con «Agregar reloj»: el asistente te dice qué escribir en el reloj y lo pruebas con una checada.
           </div>
         ) : relojes.length ? (
-          <TablaRelojes relojes={relojes} alCambiar={alCambiar}
+          <TablaRelojes relojes={relojes} alCambiar={alCambiar} hrefDetalle={(r) => `${RUTA_RELOJES}/${r.clave}`}
             hrefProbar={(r) => `${RUTA_RELOJES}/nuevo?empresa=${r.idEmpresa}&reloj=${r.clave}`} />
         ) : null}
 

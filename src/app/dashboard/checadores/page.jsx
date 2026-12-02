@@ -40,6 +40,7 @@ import {
   KeyRound,
   Copy,
   Wand2,
+  Eye,
 } from "lucide-react";
 import {
   Select,
@@ -586,6 +587,12 @@ export default function CheckadoresPage() {
 
                       <TableCell className="text-center">
                         <div className="flex items-center justify-center gap-1">
+                          {/* (02/12/2026) Detalle: checadas recibidas y personas en el reloj (src/components/relojes/DetalleReloj.jsx). */}
+                          <Button asChild variant="ghost" size="icon" className="text-blue-600 hover:bg-blue-50 hover:text-blue-700">
+                            <Link href={`/dashboard/checadores/zkteco/${item.id}`} title="Ver detalle" aria-label="Ver detalle" data-accion="ver">
+                              <Eye className="h-4 w-4" />
+                            </Link>
+                          </Button>
                           <Button
                             variant="ghost"
                             size="icon"
@@ -774,6 +781,11 @@ export default function CheckadoresPage() {
 
                       <TableCell>
                         <div className="flex items-center justify-center gap-1">
+                          <Button asChild variant="ghost" size="icon" className="text-blue-600 hover:bg-blue-50 hover:text-blue-700">
+                            <Link href={`/dashboard/checadores/hikvision/${device.id}`} title="Ver detalle" aria-label="Ver detalle" data-accion="ver">
+                              <Eye className="h-4 w-4" />
+                            </Link>
+                          </Button>
                           <Button
                             variant="ghost"
                             size="icon"

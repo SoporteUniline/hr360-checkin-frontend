@@ -10,6 +10,13 @@
 //   5. Permisos: un acceso con Asistencias entra (no es «solo del dueño»); uno sin Asistencias ve «No tienes acceso».
 //   6. Admin de ADAMIA: Dashboard › Checadores sigue funcionando y «Agregar con asistente» abre el asistente con todas las
 //      empresas.
+//   7. (02/12/2026) Detalle del reloj, las dos marcas: se abre desde el nombre (o «Ver detalle») de la lista; estado
+//      «Recibiendo checadas» / «Nunca ha mandado», franja (último evento, hoy, 7 días, personas), «Checadas recibidas» que
+//      se actualiza sola (llega una nueva sin tocar nada), «Personas» con filtros y su estado en el reloj (ZKTeco) o el
+//      aviso de que ADAMIA no lee la lista (Hikvision), y «Sincronizar empleados» (ZKTeco) con confirmación. El Admin lo
+//      abre desde Dashboard › Checadores.
+//   8. (02/12/2026) Paso 4 del asistente ZKTeco: «Enviar empleados al reloj» con confirmación, resultado y enlace a
+//      «Personas»; en Hikvision no hay botón (no se inventa un envío).
 // Uso: NEXT_PUBLIC_RUTA_BACKEND=https://api.prueba.invalid/api npx next build
 //      CAPTURAS=/ruta/capturas PLAYWRIGHT_MODULE_PATH=… node scripts/verify-relojes.mjs
 import { createHmac, randomUUID } from "node:crypto";
@@ -51,6 +58,8 @@ const CRED = { username: "hik_21_9f3a2b1c", password: "4e8d1a0c7b2f9e63" };
 function estadoInicial() {
   return {
     pedidos: [],
+    envios: [],
+    detalle: detalles(),
     zk: [
       { id: 5, sn: "AYK8261700627", id_empresa: 7, nombre: "Entrada principal", activo: 1, ultimo_evento: "2026-12-01 08:58:12", ultimo_resultado: "ok" },
       { id: 6, sn: "CQZ7232560118", id_empresa: 7, nombre: "Bodega", activo: 1, ultimo_evento: null, ultimo_resultado: null },
@@ -62,6 +71,50 @@ function estadoInicial() {
     ],
   };
 }
+// Hora local de México de hace `min` minutos («AAAA-MM-DD HH:MM:SS», como la manda el servidor).
+const haceMin = (min) => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" })
+    .formatToParts(new Date(Date.now() - min * 60000)).map((x) => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}:${p.second}`;
+};
+const PERSONAS_ZK = [
+  { id_empleado: 15, nombre: "Ana López Ruiz", codigo: "101", estado_reloj: "enviado", detalle_reloj: null, ultima_checada: null, checadas: 4 },
+  { id_empleado: 16, nombre: "Beto Ramírez", codigo: "102", estado_reloj: "pendiente", detalle_reloj: null, ultima_checada: null, checadas: 0 },
+  { id_empleado: 17, nombre: "Carla Díaz Mora", codigo: "103", estado_reloj: "error", detalle_reloj: "Comando sin confirmación después de 3 intentos", ultima_checada: null, checadas: 0 },
+  { id_empleado: 18, nombre: "Dora Paz", codigo: "104", estado_reloj: "no_enviado", detalle_reloj: null, ultima_checada: null, checadas: 0 },
+];
+function detalles() {
+  const zkPersonas = PERSONAS_ZK.map((x) => ({ ...x, ultima_checada: x.id_empleado === 15 ? haceMin(12) : null }));
+  return {
+    zk5: {
+      reloj: { id: 5, marca: "zkteco", serie: "AYK8261700627", nombre: "Entrada principal", id_empresa: 7, nombre_empresa: "Panadería La Espiga", activo: true },
+      conexion: { ultimo_evento: haceMin(12), ultimo_resultado: "ok", ultimo_detalle: "Entrada registrada (ZKTeco)", hoy: 6, ultimos_7_dias: 41 },
+      eventos: [
+        { id: 902, hora: haceMin(12), codigo: "101", id_empleado: 15, empleado: "Ana López Ruiz", resultado: "ok", detalle: "Entrada registrada (ZKTeco)" },
+        { id: 901, hora: haceMin(40), codigo: "88", id_empleado: null, empleado: null, resultado: "empleado_no_encontrado", detalle: null },
+      ],
+      personas: { dias: 90, total: 4, en_reloj: 1, con_checadas: 1, lista: zkPersonas },
+      limite_eventos: 30,
+    },
+    zk6: {
+      reloj: { id: 6, marca: "zkteco", serie: "CQZ7232560118", nombre: "Bodega", id_empresa: 7, nombre_empresa: "Panadería La Espiga", activo: true },
+      conexion: { ultimo_evento: null, ultimo_resultado: null, ultimo_detalle: null, hoy: 0, ultimos_7_dias: 0 },
+      eventos: [], personas: { dias: 90, total: 4, en_reloj: 0, con_checadas: 0, lista: PERSONAS_ZK.map((x) => ({ ...x, estado_reloj: "no_enviado", detalle_reloj: null })) }, limite_eventos: 30,
+    },
+    hik3: {
+      reloj: { id: 3, marca: "hikvision", serie: "FV1234567", nombre: "Puerta de empleados", id_empresa: 7, nombre_empresa: "Panadería La Espiga", activo: true, tiene_credenciales: true },
+      conexion: { ultimo_evento: haceMin(5), ultimo_procesado: 1, ultimo_detalle: "Entrada registrada (Hikvision)", hoy: 3, ultimos_7_dias: 20 },
+      eventos: [
+        { id: 77, hora: haceMin(5), codigo: "102", id_empleado: 16, empleado: "Beto Ramírez", procesado: 1, detalle: "Entrada registrada (Hikvision)" },
+        { id: 76, hora: haceMin(30), codigo: "88", id_empleado: null, empleado: "Visita", procesado: 2, detalle: "Empleado no encontrado en empresa 7 con NIP 88" },
+      ],
+      personas: { dias: 90, total: 4, en_reloj: null, con_checadas: 1, lista: PERSONAS_ZK.map((x) => ({ ...x, estado_reloj: "no_aplica", detalle_reloj: null, ultima_checada: x.id_empleado === 16 ? haceMin(5) : null })) },
+      limite_eventos: 30,
+    },
+  };
+}
+const RESULTADO_ENVIO = { sincronizado: true, idEmpresa: 7, checadores: 2, empleadosEncontrados: 5, empleadosSinNip: 1, asistenciaAutomatica: 0, empleadosProcesados: 4, empleadosConComandos: 4, comandosCreados: 8, comandosOmitidos: 0, errores: [] };
+
 let S = estadoInicial();
 let usuario = DUENA;
 let permisosAcceso = null;
@@ -79,6 +132,13 @@ async function instalarMocks(ctx) {
     const p = url.pathname.replace(/^\/api/, "");
     if (p === "/users/verify/token") return json(permisosAcceso ? { user: usuario, permisos: permisosAcceso } : { user: usuario });
     if (p.startsWith("/empresas")) return json({ data: Object.entries(EMPRESAS).map(([id, n]) => ({ id_empresa: Number(id), nombre_empresa: n })) });
+    let m0;
+    if ((m0 = p.match(/^\/checador\/empleados\/sincronizar-empresa\/(\d+)$/)) && req.method() === "POST") {
+      S.envios.push(Number(m0[1]));
+      // Tras enviar, las que no estaban quedan en cola.
+      for (const x of S.detalle.zk5.personas.lista) if (x.estado_reloj !== "enviado") Object.assign(x, { estado_reloj: "pendiente", detalle_reloj: null });
+      return json({ ok: true, mensaje: "Sincronización masiva encolada correctamente", resultado: RESULTADO_ENVIO });
+    }
     const zk = p.startsWith("/checador/dispositivos");
     const hik = p.startsWith("/hikvision/dispositivos");
     if (!zk && !hik) return json({});
@@ -93,6 +153,15 @@ async function instalarMocks(ctx) {
     const propias = usuario.tipo_usuario === "Admin" ? null : usuario.empresas;
     let m;
     if (metodo === "GET" && ruta === "/detectados") return json({ checadores: [] });
+    if ((m = ruta.match(/^\/(\d+)\/detalle$/)) && metodo === "GET") {
+      const fila = lista.find((f) => f.id === Number(m[1]));
+      if (!fila) return json({ error: "Checador no encontrado" }, 404);
+      if (propias && !propias.includes(fila.id_empresa)) return json({ error: "No tienes permiso sobre este registro." }, 403);
+      const d = S.detalle[`${zk ? "zk" : "hik"}${fila.id}`];
+      if (d) return json(d);
+      // Reloj sin datos (recién agregado): nunca ha mandado nada.
+      return json({ ...S.detalle.zk6, reloj: { id: fila.id, marca: zk ? "zkteco" : "hikvision", serie: zk ? fila.sn : fila.device_serial, nombre: fila.nombre, id_empresa: fila.id_empresa, nombre_empresa: EMPRESAS[fila.id_empresa], activo: Boolean(fila.activo) } });
+    }
     if (metodo === "GET" && ruta === "") {
       const empresa = Number(url.searchParams.get("empresa")) || null;
       if (empresa && propias && !propias.includes(empresa)) return json({ error: "No tienes permiso sobre este registro." }, 403);
@@ -245,6 +314,20 @@ async function recorrido(browser, { ancho, alto, sufijo }) {
   await page.locator("[data-accion=continuar]").click();
   await page.locator("[data-paso-asistente=personas]").waitFor();
   assert.match(await page.locator("[data-personas=zkteco]").innerText(), /Sincronizar con reloj/);
+  // (02/12/2026) «Enviar empleados al reloj»: confirma (a todos los ZKTeco activos, solo con código…) y muestra el resultado.
+  await page.getByRole("button", { name: "Enviar empleados al reloj" }).click();
+  const confirmarEnvio = page.getByRole("alertdialog");
+  await confirmarEnvio.waitFor();
+  assert.match(await confirmarEnvio.innerText(), /TODOS los relojes ZKTeco activos[\s\S]*código de empleado[\s\S]*Asistencia Automática apagada[\s\S]*1 a 2 minutos[\s\S]*rostro y la huella no se envían/);
+  await dormir(400);
+  await captura(page, `08a-asistente-confirmar-envio-${sufijo}`);
+  assert.equal(S.envios.length, 0, "sin confirmar no se manda nada");
+  await confirmarEnvio.getByRole("button", { name: "Enviar empleados" }).click();
+  await page.locator("[data-resultado-envio]").waitFor();
+  assert.deepEqual(S.envios, [7], "POST /checador/empleados/sincronizar-empresa/7");
+  assert.match(await page.locator("[data-resultado-envio]").innerText(), /4 personas enviadas a 2 relojes\.[\s\S]*1 sin código de empleado[\s\S]*1 a 2 minutos/);
+  assert.equal(await page.locator("[data-ver-personas]").getAttribute("href"), "/panel/integraciones/relojes/zkteco-20?pestana=personas");
+  await dormir(400);
   await captura(page, `08-asistente-personas-${sufijo}`);
   await page.locator("[data-accion=continuar]").click();
   await page.locator("[data-paso-asistente=probar]").waitFor();
@@ -278,6 +361,8 @@ async function recorrido(browser, { ancho, alto, sufijo }) {
   await captura(page, `11-asistente-hikvision-credenciales-${sufijo}`, true);
   await page.locator("[data-accion=continuar]").click();
   await page.locator("[data-personas=hikvision]").waitFor();
+  assert.equal(await page.getByRole("button", { name: "Enviar empleados al reloj" }).count(), 0, "a Hikvision no se le mandan personas");
+  await captura(page, `11b-asistente-personas-hikvision-${sufijo}`);
   await page.locator("[data-accion=continuar]").click();
   await simularChecada(page, "hikvision", 21, { ultimo_evento: "2026-12-02T16:45:00.000Z", eventos: 1, ultimo_procesado: 2, ultimo_detalle: "Empleado no encontrado en empresa 7 con NIP 31" });
   assert.match(await page.locator("[data-llego]").innerText(), /Llegó la checada de las 10:45[\s\S]*no se registró: Código de empleado no encontrado/);
@@ -296,6 +381,9 @@ async function recorrido(browser, { ancho, alto, sufijo }) {
   await page.locator("[data-accion=saltar]").click();
   await fila("zkteco-5").waitFor({ timeout: 30000 });
 
+  // ——— 7. Detalle del reloj ———
+  await revisarDetalle(page, { movil, sufijo, fila });
+
   // ——— 6. Permisos de un acceso ———
   usuario = { ...DUENA, esAcceso: true, nombre: "RH Espiga", empresas: [7], empresas_detalle: [DUENA.empresas_detalle[0]] };
   permisosAcceso = { plantilla: "personalizado", modulos: { asistencias: "editar", empleados: "ver" }, empresas: [7] };
@@ -311,6 +399,112 @@ async function recorrido(browser, { ancho, alto, sufijo }) {
 
   assert.deepEqual(errores, [], `errores de la página: ${errores.join(" | ")}`);
   await ctx.close();
+}
+
+// Detalle (las dos marcas). Escritorio: tabla; celular: renglones.
+async function revisarDetalle(page, { movil, sufijo, fila }) {
+  const renglones = (sel = "") => page.locator(movil ? `[data-seccion] [data-renglon]${sel}` : `[data-seccion] tr[data-fila]${sel}`);
+  const vista = page.locator("[data-vista=detalle-reloj]");
+  S.detalle = detalles(); // el paso 4 del asistente ya envió empleados: se empieza de nuevo
+  await page.goto(base + "/panel/integraciones/relojes", { waitUntil: "domcontentloaded" });
+  await fila("zkteco-5").waitFor({ timeout: 30000 });
+  // El nombre abre el detalle.
+  await fila("zkteco-5").getByRole("link", { name: "Entrada principal" }).click();
+  await page.waitForURL(/\/panel\/integraciones\/relojes\/zkteco-5$/, { timeout: 30000 });
+  await vista.waitFor({ timeout: 30000 });
+  await renglones().first().waitFor({ timeout: 15000 });
+  assert.match(await vista.locator("header").innerText(), /Entrada principal[\s\S]*Recibiendo checadas[\s\S]*ZKTeco · Número de serie AYK8261700627/);
+  assert.equal(await vista.locator("[data-estado=recibiendo]").count(), 1);
+  const franja = await vista.locator("[data-franja]").innerText();
+  assert.match(franja, /Último evento[\s\S]*Checadas hoy\s*6[\s\S]*Últimos 7 días\s*41[\s\S]*Personas en el reloj\s*1 de 4 con código/);
+  assert.match(await vista.innerText(), /La última checada llegó pero no se registró|Checadas recibidas/);
+  assert.equal(await renglones().count(), 2);
+  assert.match(await renglones().nth(0).innerText(), /101[\s\S]*Ana López Ruiz|Ana López Ruiz[\s\S]*101/);
+  assert.match(await renglones().nth(0).innerText(), /Registrada/);
+  assert.match(await renglones().nth(1).innerText(), /Sin coincidencia[\s\S]*Código de empleado no encontrado|Código de empleado no encontrado[\s\S]*Sin coincidencia/);
+  assert.equal(await page.getByRole("button", { name: "Generar credenciales" }).count(), 0, "ZKTeco no tiene credenciales");
+  await revisarDiseno(page, movil, `detalle zkteco ${sufijo}`, "[data-vista=detalle-reloj]", { estandar: true });
+  await captura(page, `16-detalle-zkteco-checadas-${sufijo}`, true);
+  // Se actualiza sola: llega una checada nueva sin tocar nada.
+  const pedidosAntes = pedidos({ marca: "zkteco", ruta: "/5/detalle" }).length;
+  S.detalle.zk5.eventos.unshift({ id: 903, hora: haceMin(0), codigo: "104", id_empleado: 18, empleado: "Dora Paz", resultado: "ok", detalle: "Salida registrada (ZKTeco)" });
+  S.detalle.zk5.conexion.hoy = 7;
+  await renglones("[data-" + (movil ? "renglon" : "fila") + "='903']").waitFor({ timeout: 25000 });
+  assert.ok(pedidos({ marca: "zkteco", ruta: "/5/detalle" }).length > pedidosAntes, "volvió a pedir el detalle");
+  assert.match(await vista.locator("[data-dato=hoy]").innerText(), /7/);
+
+  // Personas: estado en el reloj y filtros.
+  await page.locator("[data-pestana=personas]").click();
+  await vista.locator("[data-seccion=personas]").waitFor();
+  assert.match(await vista.locator("[data-seccion=personas]").innerText(), /rostro y la huella viven en cada reloj/);
+  assert.equal(await renglones().count(), 4);
+  const textoPersonas = await vista.locator("[data-seccion=personas]").innerText();
+  assert.match(textoPersonas, /Enviado ✓[\s\S]*Pendiente[\s\S]*Error[\s\S]*No enviado/);
+  assert.match(textoPersonas, /Nunca \(en 90 días\)/);
+  await page.locator("[data-filtro=sin_checar]").click();
+  assert.equal(await renglones().count(), 3, "nunca han checado aquí");
+  await page.locator("[data-filtro=con_error]").click();
+  assert.equal(await renglones().count(), 1);
+  assert.match(await renglones().first().innerText(), /Carla Díaz Mora[\s\S]*sin confirmación/);
+  await revisarDiseno(page, movil, `detalle personas ${sufijo}`, "[data-vista=detalle-reloj]", { estandar: true });
+  await dormir(400); // que termine la transición del filtro elegido
+  await captura(page, `17-detalle-zkteco-personas-${sufijo}`, true);
+  await page.locator("[data-filtro=todas]").click();
+
+  // Sincronizar empleados (con confirmación) → resultado y estado actualizado.
+  await page.getByRole("button", { name: "Sincronizar empleados" }).click();
+  const confirmar = page.getByRole("alertdialog");
+  await confirmar.waitFor();
+  assert.match(await confirmar.innerText(), /TODOS los relojes ZKTeco activos de la empresa \(no solo a este\)/);
+  const enviosAntes = S.envios.length;
+  await confirmar.getByRole("button", { name: "Enviar empleados" }).click();
+  await vista.locator("[data-resultado-envio]").waitFor();
+  assert.equal(S.envios.length, enviosAntes + 1);
+  assert.equal(S.envios.at(-1), 7);
+  await page.waitForFunction(() => !/No enviado/.test(document.querySelector("[data-seccion=personas]")?.innerText ?? "No enviado"), null, { timeout: 10000 });
+  assert.match(await vista.locator("[data-resultado-envio]").innerText(), /4 personas enviadas a 2 relojes/);
+  await dormir(400);
+  await captura(page, `18-detalle-zkteco-sincronizado-${sufijo}`, true);
+
+  // ?pestana=personas abre directo esa pestaña (enlace del asistente).
+  await page.goto(base + "/panel/integraciones/relojes/zkteco-20?pestana=personas", { waitUntil: "domcontentloaded" });
+  await vista.locator("[data-seccion=personas]").waitFor({ timeout: 30000 });
+  assert.equal(await vista.locator("[data-estado=nunca]").count(), 1, "nunca ha mandado");
+  assert.match(await vista.innerText(), /nunca ha mandado una checada a ADAMIA/);
+  await captura(page, `19-detalle-nunca-${sufijo}`);
+
+  // Hikvision: desde «Ver detalle».
+  await page.goto(base + "/panel/integraciones/relojes", { waitUntil: "domcontentloaded" });
+  await fila("hikvision-3").waitFor({ timeout: 30000 });
+  await fila("hikvision-3").getByRole("link", { name: "Ver detalle" }).click();
+  await page.waitForURL(/\/relojes\/hikvision-3$/, { timeout: 30000 });
+  await renglones().first().waitFor({ timeout: 30000 });
+  assert.match(await vista.locator("header").innerText(), /Puerta de empleados[\s\S]*Recibiendo checadas[\s\S]*Hikvision · Número de serie FV1234567/);
+  assert.match(await vista.locator("[data-franja]").innerText(), /Han checado aquí \(90 días\)\s*1 de 4 con código/);
+  assert.equal(await page.getByRole("button", { name: "Sincronizar empleados" }).count(), 0, "a Hikvision no se le mandan personas");
+  assert.match(await renglones().nth(0).innerText(), /Beto Ramírez[\s\S]*Registrada|Registrada[\s\S]*Beto Ramírez/);
+  assert.match(await renglones().nth(1).innerText(), /Visita/);
+  await revisarDiseno(page, movil, `detalle hikvision ${sufijo}`, "[data-vista=detalle-reloj]", { estandar: true });
+  await captura(page, `20-detalle-hikvision-checadas-${sufijo}`, true);
+  await page.locator("[data-pestana=personas]").click();
+  await vista.locator("[data-seccion=personas]").waitFor();
+  assert.match(await vista.locator("[data-seccion=personas]").innerText(), /ADAMIA no puede leer la lista de personas de un reloj Hikvision/);
+  assert.equal(await page.locator("[data-filtro=con_error]").count(), 0, "en Hikvision no hay «Con error»");
+  await page.locator("[data-filtro=sin_checar]").click();
+  assert.equal(await renglones().count(), 3);
+  await dormir(400); // que termine la transición del filtro elegido
+  await captura(page, `21-detalle-hikvision-personas-${sufijo}`, true);
+  // Credenciales desde el menú «⋯».
+  await page.getByRole("button", { name: "Más acciones" }).click();
+  await page.getByRole("menuitem", { name: "Generar credenciales" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Generar credenciales" }).click();
+  await page.locator("[data-credenciales]").waitFor();
+  await page.getByRole("button", { name: "Ya las escribí" }).click();
+
+  // Un reloj de otra empresa no se ve.
+  await page.goto(base + "/panel/integraciones/relojes/zkteco-9", { waitUntil: "domcontentloaded" });
+  await page.getByText("No tienes permiso sobre este registro.").waitFor({ timeout: 30000 });
+  assert.equal(await page.getByText("RUIZ00000009").count(), 0);
 }
 
 async function recorridoAdmin(browser, { ancho, alto, sufijo }) {
@@ -332,6 +526,19 @@ async function recorridoAdmin(browser, { ancho, alto, sufijo }) {
   const opciones = await page.locator("#reloj-empresa").innerText().catch(() => "");
   assert.ok(/Taller Ruiz|Panadería La Espiga/.test(opciones) || (await page.locator("[data-campo=reloj-empresa]").count()) === 1, "el Admin elige entre todas las empresas");
   await captura(page, `15-admin-asistente-${sufijo}`);
+  // (02/12/2026) Detalle desde Dashboard › Checadores (mismo componente), de cualquier empresa.
+  await page.goto(base + "/dashboard/checadores", { waitUntil: "domcontentloaded" });
+  await page.getByText("AYK8261700627").waitFor({ timeout: 30000 });
+  await page.getByRole("row").filter({ hasText: "AYK8261700627" }).getByRole("link", { name: "Ver detalle" }).click();
+  await page.waitForURL(/\/dashboard\/checadores\/zkteco\/5$/, { timeout: 30000 });
+  const vista = page.locator("[data-vista=detalle-reloj]");
+  await vista.locator("[data-seccion=checadas]").waitFor({ timeout: 30000 });
+  assert.match(await vista.locator("header").innerText(), /Entrada principal[\s\S]*Panadería La Espiga/);
+  assert.equal(await vista.getByRole("link", { name: "Configurar y probar" }).first().getAttribute("href"), "/dashboard/checadores/nuevo?empresa=7&reloj=zkteco-5");
+  await captura(page, `22-admin-detalle-zkteco-${sufijo}`, true);
+  await page.goto(base + "/dashboard/checadores/hikvision/3?pestana=personas", { waitUntil: "domcontentloaded" });
+  await vista.locator("[data-seccion=personas]").waitFor({ timeout: 30000 });
+  await captura(page, `23-admin-detalle-hikvision-${sufijo}`, true);
   assert.deepEqual(errores, [], `errores de la página: ${errores.join(" | ")}`);
   await ctx.close();
 }
