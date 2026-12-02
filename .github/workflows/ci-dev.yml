@@ -151,7 +151,7 @@ jobs:
         run: node --test scripts/test-plantillas-whatsapp.mjs
 
       - name: Integraciones — llaves de API por empresa (panel del dueño) y documentación /desarrolladores
-        run: node --test scripts/test-integraciones.mjs
+        run: node --test scripts/test-integraciones.mjs scripts/test-relojes.mjs
 
       - name: Inducción digital — plantillas, tablero, liga del celular y ruta de bienvenida (reglas de presentación)
         run: node --test scripts/test-induccion.mjs
@@ -223,6 +223,16 @@ jobs:
           set -euo pipefail
           mkdir -p capturas-permisos
           CAPTURAS=capturas-permisos node scripts/verify-permisos.mjs
+
+      # (01/12/2026) Ajustes › Relojes checadores con el backend simulado (1440 y 390): lista de la empresa con su último
+      # evento, acciones, asistente ZKTeco y Hikvision (credenciales una vez), prueba con checada, permisos y el Admin.
+      - name: Relojes checadores — autoservicio ZKTeco y Hikvision (Playwright)
+        env:
+          NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
+        run: |
+          set -euo pipefail
+          mkdir -p capturas-relojes
+          CAPTURAS=capturas-relojes node scripts/verify-relojes.mjs
 
       # (27/11/2026) Página de inicio con la compilación anterior (backend inexistente, dominio de producción: la prueba
       # de robots «no indexar» se omite con aviso): portada, mosaico, secciones nuevas (WhatsApp hasta el último mensaje,

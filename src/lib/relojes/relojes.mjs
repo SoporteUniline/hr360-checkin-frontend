@@ -1,0 +1,232 @@
+// Relojes checadores de la empresa (01/12/2026): reglas y textos sin red ni React. Las usan la pantalla de la empresa
+// (Ajustes › Relojes checadores, /panel/integraciones/relojes), el asistente «Agregar reloj» y Dashboard › Checadores.
+// Pruebas: node --test scripts/test-relojes.mjs.
+//
+// Backend (hr360-checkin-backend):
+//   ZKTeco    /checador/dispositivos       (tabla checadores; las checadas llegan por ADMS a /iclock con su número de serie;
+//                                           último evento y resultado salen de adms_log)
+//   Hikvision /hikvision/dispositivos      (tabla hikvision_checadores; las checadas llegan por «HTTP Listening» a
+//                                           /hikvision/events con usuario y contraseña del reloj; último evento y su
+//                                           resultado salen de hikcentral_eventos)
+// Los dos validan la empresa contra la sesión (el Admin de ADAMIA, cualquiera).
+
+export const MARCAS = {
+  zkteco: {
+    clave: "zkteco",
+    nombre: "ZKTeco",
+    api: "/checador/dispositivos",
+    pista: "Trae el logo ZKTeco al frente o en la etiqueta de atrás (por ejemplo SpeedFace, MB, iFace o K40). Su menú tiene «Comunicación» y «Servidor en la nube» (ADMS).",
+    dondeSerie: "En el reloj: Menú › Información del sistema › Información del dispositivo («Número de serie» o «Serial Number»). También viene en la etiqueta de atrás (S/N).",
+  },
+  hikvision: {
+    clave: "hikvision",
+    nombre: "Hikvision",
+    api: "/hikvision/dispositivos",
+    pista: "Trae el logo HIKVISION y su modelo suele empezar con «DS-K» (terminales de rostro, huella o tarjeta). Se configura desde su página web (abriendo la IP del reloj en el navegador).",
+    dondeSerie: "En la etiqueta de atrás o en la caja (S/N), o en la página web del reloj › Información del dispositivo («Serial No.»).",
+  },
+};
+
+/** Número de serie como lo guarda el servidor: sin espacios a los lados y en mayúsculas. */
+export const normalizarSerie = (serie) => String(serie ?? "").trim().toUpperCase();
+
+/** Error del número de serie o null. Letras, números y guiones, de 5 a 64 caracteres. */
+export function errorSerie(serie) {
+  const s = normalizarSerie(serie);
+  if (!s) return "Escribe el número de serie del reloj.";
+  if (s.length < 5 || s.length > 64) return "El número de serie debe tener de 5 a 64 caracteres.";
+  if (!/^[A-Z0-9][A-Z0-9_-]*$/.test(s)) return "Solo letras, números y guiones (sin espacios).";
+  return null;
+}
+
+/** Error del nombre o null (opcional, hasta 80 caracteres). */
+export function errorNombre(nombre) {
+  return String(nombre ?? "").trim().length > 80 ? "Usa un nombre de hasta 80 caracteres." : null;
+}
+
+/**
+ * A dónde manda sus checadas el reloj, sacado de NEXT_PUBLIC_RUTA_BACKEND (p. ej. https://adamia.com.mx/api):
+ *   servidor     el nombre del servidor (sin https:// ni ruta): lo escriben los dos relojes.
+ *   protocolo    HTTPS o HTTP, y su puerto (el de la URL o 443 / 80): Hikvision (HTTP Listening).
+ *   urlEventos   ruta de los eventos Hikvision (/api/hikvision/events).
+ * ZKTeco (ADMS) entra por /iclock, fuera de /api; su puerto no está documentado en el repositorio: lo da soporte.
+ */
+export function destinoServidor(rutaBackend) {
+  try {
+    const u = new URL(rutaBackend || "https://adamia.com.mx/api");
+    const https = u.protocol === "https:";
+    return {
+      servidor: u.hostname,
+      protocolo: https ? "HTTPS" : "HTTP",
+      puerto: u.port || (https ? "443" : "80"),
+      urlEventos: `${u.pathname.replace(/\/$/, "")}/hikvision/events`,
+    };
+  } catch {
+    return { servidor: "adamia.com.mx", protocolo: "HTTPS", puerto: "443", urlEventos: "/api/hikvision/events" };
+  }
+}
+
+/**
+ * Valores que se escriben en el reloj, en orden, cada uno con su botón «Copiar» (copiable: false = solo se lee).
+ * credenciales: { username, password } recién generadas (Hikvision; la contraseña solo se ve una vez).
+ */
+export function valoresConfiguracion(marca, destino, credenciales = null) {
+  if (marca === "zkteco") {
+    return [
+      { clave: "servidor", etiqueta: "Dirección del servidor", valor: destino.servidor, copiable: true },
+      { clave: "puerto", etiqueta: "Puerto del servidor", valor: "El que te indique soporte de ADAMIA", copiable: false },
+      { clave: "dominio", etiqueta: "Usar nombre de dominio", valor: /^\d{1,3}(\.\d{1,3}){3}$/.test(destino.servidor) ? "No (es una dirección IP)" : "Sí (activado)", copiable: false },
+      { clave: "proxy", etiqueta: "Servidor proxy", valor: "No (apagado)", copiable: false },
+    ];
+  }
+  return [
+    { clave: "protocolo", etiqueta: "Protocolo", valor: destino.protocolo, copiable: true },
+    { clave: "servidor", etiqueta: "Servidor (IP o dominio)", valor: destino.servidor, copiable: true },
+    { clave: "puerto", etiqueta: "Puerto", valor: destino.puerto, copiable: true },
+    { clave: "url", etiqueta: "URL", valor: destino.urlEventos, copiable: true },
+    { clave: "usuario", etiqueta: "Usuario", valor: credenciales?.username ?? null, copiable: true },
+    { clave: "contrasena", etiqueta: "Contraseña", valor: credenciales?.password ?? null, copiable: true },
+  ];
+}
+
+/** Ruta del menú del reloj (genérica: el firmware puede cambiar nombres). */
+export const MENU_CONFIGURAR = {
+  zkteco: [
+    "En el reloj entra a Menú › Comunicación (Comm.) › Servidor en la nube (Cloud Server Setting o ADMS).",
+    "Escribe la dirección y el puerto de abajo, guarda y reinicia el reloj si te lo pide.",
+    "Revisa que el reloj tenga internet (cable o Wi-Fi) en Menú › Comunicación › Red.",
+  ],
+  hikvision: [
+    "Abre la página web del reloj (su IP en el navegador) y entra con el usuario administrador del reloj.",
+    "Ve a Configuración › Red › Configuración avanzada › HTTP Listening (en algunos firmware: Red › Acceso de dispositivos › HTTP Listening).",
+    "Escribe los valores de abajo y guarda.",
+    "En Configuración › Evento › Vinculación (Linkage) de los eventos de control de acceso, activa «Notify Surveillance Center» (Notificar al centro de vigilancia). Sin eso el reloj no manda las checadas.",
+  ],
+};
+
+/** Qué hacer con las personas (paso 4). Solo dice lo que hace el servidor. */
+export const PERSONAS = {
+  comun: "En el reloj, el «número de usuario» (ID o No. de empleado) de cada persona debe ser IGUAL a su «Código de empleado» en ADAMIA. Si no coincide, la checada llega pero no se registra.",
+  zkteco: "ADAMIA manda solo a tus relojes ZKTeco activos a las personas que das de alta, reactivas o a las que les cambias el código o el nombre (si tienen código y Asistencia Automática apagada). Para mandar a las que ya tenías, usa «Sincronizar con reloj» en Empleados. Las huellas o el rostro se registran en el reloj.",
+  hikvision: "En los relojes Hikvision das de alta a cada persona en el propio reloj (o en su página web) con su código como número de empleado, y registras ahí su rostro, huella o tarjeta.",
+};
+
+/** Causas comunes cuando la checada de prueba no llega (paso 5). */
+export const CAUSAS_SIN_CHECADA = {
+  zkteco: [
+    "El reloj no tiene internet: revisa el cable o el Wi-Fi y que la hora del reloj sea la correcta.",
+    "La dirección o el puerto del servidor no son los de arriba (revisa sin espacios).",
+    "El número de serie registrado no es el del reloj (Menú › Información del sistema).",
+    "El reloj está apagado aquí (interruptor «Activo»).",
+    "Algunos relojes mandan las checadas cada pocos minutos: espera un poco y vuelve a intentar.",
+  ],
+  hikvision: [
+    "El reloj no tiene internet o su red bloquea la salida a internet.",
+    "Servidor, puerto, protocolo o URL no son los de arriba.",
+    "El usuario o la contraseña no son los que generaste (si los perdiste, genera unos nuevos y vuelve a escribirlos).",
+    "Falta activar «Notify Surveillance Center» en la vinculación de los eventos de acceso.",
+    "El reloj está apagado aquí (interruptor «Activo»).",
+  ],
+};
+
+// Fecha de un valor del servidor: «AAAA-MM-DD HH:MM[:SS]» sin zona se toma como hora local (así la manda el reloj);
+// con zona (ISO con Z), se pasa a la hora del navegador.
+function aFecha(valor) {
+  if (!valor) return null;
+  const s = String(valor);
+  const local = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?$/.exec(s);
+  const d = local
+    ? new Date(Number(local[1]), Number(local[2]) - 1, Number(local[3]), Number(local[4]), Number(local[5]), Number(local[6] ?? 0))
+    : new Date(s);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+/** Hora «10:32» (o null). */
+export function horaDe(valor) {
+  const d = aFecha(valor);
+  return d ? d.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) : null;
+}
+
+/** «01 dic 2026, 10:32» (o null). */
+export function fechaHoraDe(valor) {
+  const d = aFecha(valor);
+  if (!d) return null;
+  const fecha = d.toLocaleDateString("es-MX", { day: "2-digit", month: "short", year: "numeric" }).replace(/\./g, "");
+  return `${fecha}, ${horaDe(valor)}`;
+}
+
+/**
+ * Cómo le fue a la última checada de un reloj: { tono: exito | aviso | error | info | neutro, texto, ayuda? }.
+ * ZKTeco: adms_log.resultado (ok | empleado_no_encontrado | error). Hikvision: hikcentral_eventos.procesado (0 pendiente,
+ * 1 registrado, 2 no registrado) y su detalle.
+ */
+export function resultadoUltimo(reloj) {
+  if (!reloj?.ultimo_evento) {
+    return { tono: "aviso", texto: "Nunca ha llegado una checada", ayuda: "Revisa la configuración del reloj y haz una checada de prueba." };
+  }
+  const noEncontrado = { tono: "error", texto: "Código de empleado no encontrado", ayuda: "El número de usuario del reloj no coincide con el «Código de empleado» de una persona activa en ADAMIA." };
+  if (reloj.marca === "zkteco") {
+    const r = String(reloj.ultimo_resultado ?? "").toLowerCase();
+    if (r === "ok") return { tono: "exito", texto: "Registrada" };
+    if (r === "empleado_no_encontrado") return noEncontrado;
+    if (r === "error") return { tono: "error", texto: "No se registró", ayuda: "Revisa en la ficha de la persona que «Asistencia Automática» esté apagada." };
+    return { tono: "neutro", texto: "Recibida" };
+  }
+  const p = reloj.ultimo_procesado == null ? null : Number(reloj.ultimo_procesado);
+  const detalle = String(reloj.ultimo_detalle ?? "");
+  if (p === 1) return { tono: "exito", texto: "Registrada" };
+  if (p === 0 || p === null) return { tono: "info", texto: "Recibida, en proceso" };
+  if (/^Empleado no encontrado/i.test(detalle)) return noEncontrado;
+  if (/asistencia_automatica|asistencia autom/i.test(detalle)) return { tono: "error", texto: "Asistencia Automática encendida", ayuda: "Apágala en la ficha de la persona para tomar sus checadas del reloj." };
+  if (/usar_reloj_checador/i.test(detalle)) return { tono: "error", texto: "La persona no usa reloj checador", ayuda: "Revisa con soporte de ADAMIA la forma de checar de la persona." };
+  if (/^Empleado con estado/i.test(detalle)) return { tono: "error", texto: "La persona no está activa" };
+  if (/^Duplicado/i.test(detalle)) return { tono: "neutro", texto: "Checada repetida (se ignoró)" };
+  if (/^(Evento ignorado|Tipo de autenticaci)/i.test(detalle)) return { tono: "neutro", texto: "Evento del reloj sin checada", ayuda: "El reloj mandó un evento que no es una checada válida (por ejemplo, una persona no reconocida)." };
+  return { tono: "error", texto: "No se registró" };
+}
+
+/** Un renglón de la lista, igual para las dos marcas. */
+export function normalizarReloj(fila, marca) {
+  const serie = marca === "zkteco" ? fila.sn : fila.device_serial;
+  return {
+    clave: `${marca}-${fila.id}`,
+    marca,
+    id: fila.id,
+    serie: serie ?? "",
+    nombre: (fila.nombre ?? "").trim() || null,
+    idEmpresa: Number(fila.id_empresa),
+    empresa: fila.nombre_empresa ?? "",
+    activo: Boolean(Number(fila.activo)),
+    ultimo_evento: fila.ultimo_evento ?? null,
+    ultimo_resultado: fila.ultimo_resultado ?? null,
+    ultimo_procesado: fila.ultimo_procesado ?? null,
+    ultimo_detalle: fila.ultimo_detalle ?? null,
+    eventos: fila.eventos == null ? null : Number(fila.eventos),
+  };
+}
+
+/** Las dos listas del servidor en una, ordenada por nombre (o serie). */
+export function unirRelojes(zkteco = [], hikvision = []) {
+  const todos = [...zkteco.map((f) => normalizarReloj(f, "zkteco")), ...hikvision.map((f) => normalizarReloj(f, "hikvision"))];
+  return todos.sort((a, b) => (a.nombre ?? a.serie).localeCompare(b.nombre ?? b.serie, "es") || a.clave.localeCompare(b.clave));
+}
+
+/** ¿Llegó algo nuevo de este reloj desde la foto `antes`? (cambió la fecha del último evento o subió el conteo) */
+export function huboChecadaNueva(antes, ahora) {
+  if (!ahora?.ultimo_evento) return false;
+  if (!antes) return true;
+  if (String(ahora.ultimo_evento) !== String(antes.ultimo_evento ?? "")) return true;
+  return antes.eventos != null && ahora.eventos != null && ahora.eventos > antes.eventos;
+}
+
+// Prueba de checada: cada 5 s, hasta 3 min.
+export const PRUEBA = { cadaMs: 5000, maximoMs: 180000 };
+
+/** Pasos del asistente «Agregar reloj». */
+export const PASOS = [
+  { clave: "marca", texto: "Marca" },
+  { clave: "datos", texto: "Número de serie" },
+  { clave: "configurar", texto: "Configurar el reloj" },
+  { clave: "personas", texto: "Dar de alta a las personas" },
+  { clave: "probar", texto: "Probar" },
+];

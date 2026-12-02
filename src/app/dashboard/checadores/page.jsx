@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import useSWR from "swr";
 import { fetcherWithToken } from "@/lib/fetcher";
 import axiosInstance from "@/lib/axios";
@@ -38,6 +39,7 @@ import {
   CircleAlert,
   KeyRound,
   Copy,
+  Wand2,
 } from "lucide-react";
 import {
   Select,
@@ -451,6 +453,15 @@ export default function CheckadoresPage() {
         </div>
 
         <div className="flex flex-col gap-3 sm:flex-row">
+          {/* (01/12/2026) El mismo asistente que usa la empresa en Ajustes › Relojes checadores: registra, dice qué
+              escribir en el reloj y prueba con una checada (src/components/relojes/AsistenteReloj.jsx). */}
+          <Button asChild variant="outline" className="gap-2">
+            <Link href={filtroEmpresa !== "all" ? `/dashboard/checadores/nuevo?empresa=${filtroEmpresa}` : "/dashboard/checadores/nuevo"}>
+              <Wand2 className="h-4 w-4" />
+              Agregar con asistente
+            </Link>
+          </Button>
+
           <Select value={filtroEmpresa} onValueChange={setFiltroEmpresa}>
             <SelectTrigger className="w-full sm:w-56">
               <SelectValue placeholder="Filtrar por empresa" />

@@ -78,6 +78,7 @@ import {
   Sparkles,
   ShieldAlert,
   CircleHelp,
+  Fingerprint,
 } from "lucide-react";
 import {
   ChevronDown,
@@ -714,6 +715,15 @@ const menuGroups = [
         url: "/panel/integraciones",
         rol: "Recruiter",
         icon: Plug,
+      },
+      // (01/12/2026) Relojes físicos ZKTeco y Hikvision de la empresa: alta con asistente y prueba (vista propia, sin
+      // pestañas dentro de Integraciones). Dueño o RH con Asistencias.
+      {
+        title: "Relojes checadores",
+        url: "/panel/integraciones/relojes",
+        matchPrefix: true,
+        rol: "Recruiter",
+        icon: Fingerprint,
       },
       {
         title: "Mi suscripción",

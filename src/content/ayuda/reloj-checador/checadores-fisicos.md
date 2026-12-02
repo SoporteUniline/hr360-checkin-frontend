@@ -1,40 +1,61 @@
 ---
 titulo: Checadores físicos (ZKTeco y Hikvision)
-resumen: Puedes usar un checador físico compatible en lugar de (o además de) una tableta; sus checadas llegan a ADAMIA y se ven en Asistencias y en Entradas y salidas.
+resumen: Conecta tú mismo tu reloj ZKTeco o Hikvision desde Ajustes › Relojes checadores; el asistente te dice qué escribir en el reloj y lo pruebas con una checada.
 modulo: reloj-checador
 audiencia: [dueno, rh]
-pantallas: []
-palabras: [checador físico, ZKTeco, Hikvision, reloj de huella, biométrico, dispositivo, número de serie, PIN, código, asistencia automática]
+pantallas: [/panel/integraciones/relojes, /panel/integraciones/relojes/nuevo]
+palabras: [checador físico, reloj checador, ZKTeco, Hikvision, reloj de huella, biométrico, dispositivo, número de serie, ADMS, HTTP Listening, PIN, código, asistencia automática, probar reloj]
 orden: 80
-actualizado: 2026-11-27
-fuentes: [src/app/panel/empleados/tabs/TabLaborales.jsx, src/app/panel/registro-de-entradas-y-salidas/page.jsx]
+actualizado: 2026-12-02
+fuentes: [src/components/relojes/RelojesEmpresa.jsx, src/components/relojes/AsistenteReloj.jsx, src/lib/relojes/relojes.mjs, src/app/panel/empleados/tabs/TabLaborales.jsx]
 ---
 
 ## Para qué sirve
 
 Si prefieres un **checador físico** (de huella, rostro o tarjeta) en la entrada, ADAMIA puede recibir sus checadas. Las checadas del equipo llegan al sistema igual que las del reloj en tableta: aparecen en **Asistencias**, **Entradas y salidas** y el **Monitor**.
 
-ADAMIA es compatible con equipos **ZKTeco** y **Hikvision** que se conectan por internet.
+ADAMIA es compatible con relojes **ZKTeco** y **Hikvision** conectados a internet, y **tú mismo** los das de alta y los pruebas en **Ajustes › Relojes checadores** (también llegas desde **Ajustes › Integraciones**).
 
 ## Quién la usa
 
-El dueño o Recursos Humanos, junto con el equipo de ADAMIA para darlo de alta.
+El dueño o Recursos Humanos con permiso de **Asistencias**. Si tienes varias empresas, eliges la empresa arriba y solo ves los relojes de tus empresas.
 
 ## Antes de empezar
 
-- Ten a la mano el **número de serie (SN)** del equipo; viene en una etiqueta del aparato o en su menú.
-- El equipo debe tener **conexión a internet**.
+- Ten a la mano el **número de serie (SN)** del reloj; viene en una etiqueta del aparato, en la caja o en su menú.
+- El reloj debe tener **conexión a internet** (cable o Wi-Fi).
+- Ten acceso al menú del reloj (ZKTeco) o a su página web con el usuario administrador del reloj (Hikvision).
 
-## Cómo conectar un checador físico
+## Cómo agregar un reloj
 
-1. Pide al equipo de soporte de ADAMIA que registre tu checador con su **número de serie** y lo asigne a tu empresa. Puedes darle un nombre (por ejemplo «Entrada principal»).
-2. Configura el equipo para enviar sus registros a ADAMIA, con las indicaciones que te dé soporte.
-3. En el checador, da de alta a cada empleado usando como número de usuario (PIN) el **mismo código** que tiene en ADAMIA.
-4. Haz una checada de prueba y revisa que aparezca en **Entradas y salidas**.
+1. Entra a **Ajustes › Relojes checadores** y da clic en **Agregar reloj**.
+2. **Marca:** elige ZKTeco o Hikvision. El asistente te da una pista para reconocerlo.
+3. **Número de serie:** escríbelo como aparece en el reloj y ponle un nombre, por ejemplo «Entrada principal». Al dar **Registrar reloj** queda dado de alta en tu empresa.
+4. **Configurar el reloj:** el asistente te muestra en qué menú entrar y los valores exactos que debes escribir, cada uno con su botón para **copiar**.
+   - **ZKTeco:** en el menú **Comunicación › Servidor en la nube (ADMS)** escribe la **dirección del servidor**. El **puerto** te lo indica soporte de ADAMIA.
+   - **Hikvision:** en su página web, en **HTTP Listening**, escribe protocolo, servidor, puerto y la URL que te muestra el asistente. Da clic en **Generar usuario y contraseña** y escríbelos también. Después activa **Notify Surveillance Center** en la vinculación de los eventos de acceso; sin eso el reloj no manda las checadas.
+5. **Dar de alta a las personas:** en el reloj, el número de usuario de cada persona debe ser **igual a su código** en ADAMIA.
+6. **Probar:** haz una checada en el reloj y quédate en la pantalla. ADAMIA revisa cada 5 segundos, hasta 3 minutos, y te avisa «Llegó la checada de las 10:32». Si no llega, te muestra qué revisar. Puedes saltar la prueba y terminar.
 
-> **Importante:** el checador identifica a cada persona por su **código**. Si el número de usuario del equipo no coincide con el código del empleado en ADAMIA, esa checada no se registra.
+> **Importante:** la contraseña del reloj Hikvision solo se muestra **una vez**. Si la pierdes, usa **Generar credenciales** en la lista y escribe las nuevas en el reloj: las anteriores dejan de funcionar.
+
+> **Consejo:** los nombres del menú pueden cambiar un poco según el modelo y la versión del reloj.
+
+## La lista de relojes
+
+En **Ajustes › Relojes checadores** ves cada reloj con su nombre, número de serie, marca y **Último evento**:
+
+- **Registrada:** la última checada entró bien.
+- **Nunca ha llegado una checada:** el reloj todavía no se comunica; revisa su configuración y pruébalo.
+- **Código de empleado no encontrado:** el número de usuario del reloj no coincide con el código de una persona activa.
+
+Desde cada renglón puedes **editar el nombre**, **configurar y probar** otra vez, **generar credenciales** (Hikvision), apagarlo con el interruptor **Activo** o **eliminarlo**.
 
 ## Preguntas frecuentes
+
+### ¿ADAMIA manda a las personas al reloj?
+
+En los relojes **ZKTeco activos**, sí: ADAMIA manda a las personas que das de alta, reactivas o a las que les cambias el código o el nombre (si tienen código y Asistencia Automática apagada). Para mandar a las que ya tenías, usa **Sincronizar con reloj** en Empleados. Las huellas o el rostro se registran en el propio reloj. En los relojes **Hikvision** das de alta a cada persona en el reloj o en su página web.
 
 ### ¿Tengo que hacer algo en la ficha del empleado?
 
@@ -54,7 +75,9 @@ El sistema ignora la checada repetida para no duplicar el registro.
 
 ## Qué pasa si…
 
-- **…el equipo se desasigna de tu empresa:** deja de procesar checadas hasta que se vuelva a asignar.
+- **…el número de serie ya está registrado:** el asistente te avisa. Si el reloj es tuyo y no aparece en tu lista, avísale a soporte de ADAMIA.
+- **…apagas el reloj con el interruptor Activo:** ADAMIA deja de tomar sus checadas hasta que lo vuelvas a encender.
+- **…eliminas el reloj:** sus checadas dejan de llegar; las que ya llegaron no se borran.
 - **…el empleado no existe o tiene otro código:** la checada no se registra; revisa el código en su ficha.
 - **…el equipo pierde internet:** no podrá enviar sus checadas a ADAMIA mientras no tenga conexión.
 
