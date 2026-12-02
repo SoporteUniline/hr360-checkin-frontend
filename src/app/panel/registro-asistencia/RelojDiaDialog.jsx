@@ -11,7 +11,7 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import useSWR from "swr";
 import { useSnackbar } from "notistack";
-import { Lock, Plus, RotateCcw, Scissors, UtensilsCrossed, X } from "lucide-react";
+import { ArrowLeftRight, Lock, Plus, RotateCcw, Scissors, UtensilsCrossed, X } from "lucide-react";
 import axios from "@/lib/axios";
 import { cn } from "@/lib/utils";
 import { fetcherWithToken } from "@/lib/fetcher";
@@ -19,7 +19,7 @@ import { useEmpresaTimezone } from "@/context/AuthContext";
 import { useGuardiaSalida } from "@/components/cambios/CambiosPendientes";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
-  CONCEPTOS, TOLERANCIA_MIN, aHHMM, aMin, agregarComida, pausaComidaTras, quitarComida, agregarRegistro, autorizaValor, claseEstado, conAutoriza,
+  CONCEPTOS, TOLERANCIA_MIN, aHHMM, aMin, agregarComida, pausaComidaTras, pausaPermisoTras, quitarComida, quitarPermiso, agregarRegistro, autorizaValor, claseEstado, conAutoriza,
   cuerpoPut, desdeApi, diaFila, durTexto, editado, errores as validar, erroresPorRenglon, estadoFila, etiquetaQuitar,
   fechaTxt, hora12Txt, horarioMin, horarioNormal, minDeCampo, ordenar, origenTexto, puedeComida, quitarORestaurar,
   resumen, resumenServidor, separarExtra, separarExtraAntes, vivos, esMotivoOtro, textoMotivoOtro, motivoOtro, MAX_TEXTO_OTRO, extraTodoEnJornada,
@@ -88,7 +88,7 @@ function opcionesCorreccion(motivos, actual) {
 // La autorización de la extra y el error del renglón van justo debajo de la fila.
 function Renglon({ r, n, error, motivos, autorizadores, nocturno, horario, h, onCambio, onQuitar }) {
   const ed = editado(r);
-  const pideMotivo = ed || (r.anulado && !r.anuladoAntes) || Boolean(r.quitarComida);
+  const pideMotivo = ed || (r.anulado && !r.anuladoAntes) || Boolean(r.quitarComida) || Boolean(r.quitarPermiso);
   const otro = esMotivoOtro(r.motivo);
   const valorMotivo = otro ? "otro" : r.motivo;
   const extra = r.concepto === "extra" && !r.anulado;
@@ -409,6 +409,7 @@ export default function RelojDiaDialog({ registro, onCerrar, onGuardado }) {
                     </div>
                     {orden.map((r, i) => {
                       const pausa = pausaComidaTras(orden, i);
+                      const pausaPermiso = pausaPermisoTras(orden, i);
                       return (
                         <Fragment key={r.k}>
                           <Renglon r={r} n={i + 1} error={errs[r.k] || servidor.renglones[r.k]} motivos={data?.motivos ?? {}}
@@ -429,6 +430,24 @@ export default function RelojDiaDialog({ registro, onCerrar, onGuardado }) {
                                 <button type="button" onClick={() => cambiar((p) => quitarComida(p, r.k))}
                                   className="ml-auto h-6 rounded-md px-2 text-[12.5px] font-semibold text-amber-900 underline underline-offset-2 hover:bg-amber-100 max-sm:h-11">
                                   No fue comida
+                                </button>
+                              ) : null}
+                            </div>
+                          ) : null}
+                          {pausaPermiso ? (
+                            // (02/12/2026) Salida marcada «Salgo con mi permiso» en el reloj: fila delgada violeta entre los dos tramos.
+                            <div data-permiso-reloj className={cn("flex flex-wrap items-center gap-x-2 gap-y-0.5 border-t border-violet-200 bg-violet-50 px-2 py-1 text-[13px] text-violet-950 max-sm:rounded-xl max-sm:border max-sm:px-3 max-sm:py-2", SANGRIA)}>
+                              <ArrowLeftRight className="h-3.5 w-3.5 shrink-0 text-violet-600" aria-hidden />
+                              <span className="font-semibold">Permiso</span>
+                              <span className="tabular-nums">
+                                {hora12Txt(aHHMM(pausaPermiso.desde))} → {pausaPermiso.hasta != null ? hora12Txt(aHHMM(pausaPermiso.hasta)) : "aún no regresa"}
+                                {pausaPermiso.minutos != null ? ` · ${durTexto(pausaPermiso.minutos) === "—" ? "0 min" : durTexto(pausaPermiso.minutos)}` : ""}
+                              </span>
+                              <span className="text-[12px] text-violet-800/80">marcada «Salgo con mi permiso» en el reloj</span>
+                              {!soloLectura ? (
+                                <button type="button" onClick={() => cambiar((p) => quitarPermiso(p, r.k))}
+                                  className="ml-auto h-6 rounded-md px-2 text-[12.5px] font-semibold text-violet-900 underline underline-offset-2 hover:bg-violet-100 max-sm:h-11">
+                                  No fue permiso
                                 </button>
                               ) : null}
                             </div>

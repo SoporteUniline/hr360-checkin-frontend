@@ -84,4 +84,4 @@ Tu empresa no tiene Inducción digital encendida o no tiene una plantilla de ind
 - [Reclutamiento: visión general](/ayuda/reclutamiento)
 - [Cómo invitar a un nuevo ingreso](/ayuda/induccion/invitar-nuevo-ingreso)
 - [Cómo revisar documentos y dar de alta a un nuevo ingreso](/ayuda/induccion/revisar-y-dar-de-alta)
-- [La ficha del empleado — sus 5 pestañas y cómo editarla](/ayuda/empleados/ficha-del-empleado)
+- [La ficha del empleado — cómo verla y cómo editarla](/ayuda/empleados/ficha-del-empleado)

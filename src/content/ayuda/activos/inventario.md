@@ -44,13 +44,13 @@ Necesitas al menos una **ubicación** (almacén) y tus **categorías**. Si no ti
 
 ## Cómo registrar los movimientos de un artículo
 
-1. En el inventario toca `Ver` en el artículo.
-2. En la **Ficha del artículo** tienes:
-   - `Entrada`: suma existencias (compras o devoluciones del proveedor).
-   - `Enviar a revisión`: lo saca de disponibilidad mientras se revisa o repara.
-   - `Baja / ajuste`: resta existencias (pérdida, daño, conteo).
-   - `Trasladar`: mueve existencias de una ubicación a otra.
-   - `Entregar`: te lleva a hacer una entrega de ese artículo.
+1. En el inventario toca el ojo (**Ver**) del artículo.
+2. En la **Ficha del artículo** tienes arriba `Editar` y `Entregar` (te lleva a hacer una entrega de ese artículo), y en el menú **⋯** (Más acciones):
+   - **Entrada**: suma existencias (compras o devoluciones del proveedor).
+   - **Enviar a revisión**: lo saca de disponibilidad mientras se revisa o repara.
+   - **Baja / ajuste**: resta existencias (pérdida, daño, conteo).
+   - **Trasladar**: mueve existencias de una ubicación a otra.
+   - **Archivar** (o **Reactivar**).
 3. Llena la ventana del movimiento (ubicación de origen y destino, cantidad, motivo) y toca `Confirmar movimiento`.
 
 Abajo verás **Asignaciones actuales** (quién lo tiene), **Existencias por ubicación** e **Historial del artículo**.
@@ -67,7 +67,7 @@ Abajo verás **Asignaciones actuales** (quién lo tiene), **Existencias por ubic
 
 ### ¿Cómo dejo de usar un artículo sin borrar su historial?
 
-Ábrelo y usa **Archivar artículo**. Puedes reactivarlo después.
+Ábrelo y elige **⋯ → Archivar**. Puedes reactivarlo después con **⋯ → Reactivar**.
 
 ### ¿Por qué no puedo entregar un artículo?
 

@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/aguinaldos]
 palabras: [aguinaldo, aguinaldos, 15 días, proporcional, completo, fecha de corte, 31 de diciembre, año fiscal, días no trabajados, bisiesto, pdf aguinaldo, pagado, ISR]
 orden: 80
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/aguinaldos/page.jsx, src/app/panel/aguinaldos/AguinaldoViewDialog.jsx, src/app/panel/aguinaldos/CambiarEstadoDialog.jsx, src/lib/aguinaldosApi.js, src/lib/calculos/calculosLft.mjs]
 ---
 
@@ -28,7 +28,7 @@ Recursos Humanos y el dueño de la cuenta (o un usuario con acceso con permiso e
 
 ## Cómo calcular el aguinaldo
 
-1. Presiona **Nuevo Cálculo** (o la pestaña **Calculadora**).
+1. Presiona **Nuevo cálculo** (o la pestaña **Calculadora**).
 2. En **Unidad de negocio** elige una unidad. Se cargan las personas activas de la empresa a la que pertenece esa unidad.
 3. Revisa la **Fecha de corte** (obligatoria): es la fecha hasta la que se calcula y viene en el **31 de diciembre** del año. Para el aguinaldo anual déjala así; con una fecha anterior se paga proporcional a los días trabajados hasta esa fecha. El **Año fiscal** se llena solo con el año de esa fecha.
 4. Opcional: escribe **Observaciones**, por ejemplo «Aguinaldo 2026 - Pago anticipado diciembre».

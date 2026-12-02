@@ -30,9 +30,9 @@ Lo encuentras en el menú **Personas › Empleados**.
 
 ## Qué ves en la pantalla
 
-### Tarjetas de resumen
+### Resumen
 
-Arriba hay cuatro números: **Total empleados**, **Activos**, **Nuevos este mes** y **Departamentos**.
+Arriba, en una franja, ves cuántos **Empleados en plantilla** hay, con **Activos**, **Inactivos**, **Nuevos este mes** y **Departamentos**.
 
 ### Botones principales
 
@@ -40,15 +40,15 @@ Arriba hay cuatro números: **Total empleados**, **Activos**, **Nuevos este mes*
 | --- | --- |
 | `Importar empleados` | Da de alta a muchas personas con una plantilla de Excel. Ve [Cómo importar empleados desde Excel](/ayuda/empleados/importar-empleados). |
 | `Sincronizar con reloj` | Manda a los relojes checadores a las personas activas con código. Ve [Cómo sincronizar empleados con el reloj](/ayuda/empleados/sincronizar-con-reloj). |
-| `Descargar` | Baja un Excel con la lista que estás viendo (nombre, código, puesto, unidad, departamento, correo, teléfono, ingreso y estado). |
-| `Nuevo empleado` | Abre la ficha en blanco para registrar a alguien. Ve [Cómo dar de alta a un empleado](/ayuda/empleados/dar-de-alta). |
+| `Exportar Excel` (arriba de la tabla) | Baja un Excel con la lista que estás viendo (nombre, código, puesto, unidad, departamento, correo, teléfono, ingreso y estado). |
+| `Nuevo empleado` | Abre la página **Empleado nuevo** para registrar a alguien. Ve [Cómo dar de alta a un empleado](/ayuda/empleados/dar-de-alta). |
 
 ### La lista
 
 - Las pestañas **Activos**, **Inactivos** y **Todos** te muestran cuántas personas hay en cada grupo.
 - Cada fila tiene nombre y código, puesto, unidad de negocio, departamento, contacto, fecha de ingreso, estado y la columna **Sincronización** (cómo va con los relojes).
-- En **Acciones** tienes tres botones: el lápiz (**Editar**), la llave (**Cambiar contraseña**) y el bote (**Dar de baja**). En una persona inactiva el último botón cambia a **Reactivar**.
-- Hacer clic en cualquier parte de la fila también abre la ficha, ya lista para editar.
+- Al final de cada fila tienes tres íconos: el lápiz (**Editar**, abre la edición de la ficha), la llave (**Cambiar contraseña**) y la persona con una ✕ en rojo (**Dar de baja**). En una persona inactiva el último cambia a la persona con una ✓ en verde (**Reactivar**).
+- Hacer clic en cualquier parte de la fila abre la ficha de la persona (solo lectura); desde ahí tocas `Editar` para cambiarla.
 
 ## Cómo buscar y filtrar
 
@@ -81,7 +81,7 @@ Porque tienes seleccionada **Todas las empresas**. Elige una empresa específica
 
 ### ¿Qué significa «Sin NIP» en la columna Sincronización?
 
-Que la persona no tiene **Código de empleado**. Sin código no se puede mandar al reloj checador. Asígnaselo en su ficha, pestaña **Checador y acceso**.
+Que la persona no tiene **Código de empleado**. Sin código no se puede mandar al reloj checador. Asígnaselo en su ficha: `Editar` → pestaña **Checador y acceso**.
 
 ### ¿El Excel que descargo incluye a los inactivos?
 
@@ -100,6 +100,6 @@ Sí. En muchas pantallas (Monitor, Asistencias, Nómina, Permisos, Vacaciones, e
 ## Relacionado
 
 - [Cómo dar de alta a un empleado](/ayuda/empleados/dar-de-alta)
-- [La ficha del empleado y sus 5 pestañas](/ayuda/empleados/ficha-del-empleado)
+- [La ficha del empleado: cómo verla y editarla](/ayuda/empleados/ficha-del-empleado)
 - [Cómo dar de baja o reactivar a un empleado](/ayuda/empleados/baja-y-reactivacion)
 - [Panel de empleado: expediente 360°](/ayuda/empleados/panel-empleado)

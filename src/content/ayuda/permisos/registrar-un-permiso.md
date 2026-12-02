@@ -32,7 +32,7 @@ Recursos Humanos y el dueño. Los empleados piden sus permisos desde su app ([C�
 - **Tarjetas:** Todos, Pendientes, Aprobados y Rechazados, con cuántos hay. **Toca una para filtrar** la lista (la elegida lleva borde azul).
 - **Filtros:** una sola barra con el buscador (persona, área, unidad o empresa), el **Rango de fechas** (al entrar, **Todo el historial**), **Tipo o motivo** y **Limpiar**.
 - **Vistas:** **Tabla** o **Calendario** (a la derecha de los filtros). Arriba, **Exportar** (a Excel, con lo que se ve) y **Nuevo permiso**.
-- **Tabla:** el empleado con su área y unidad debajo, el tipo con su ícono (los permisos por horas dicen, por ejemplo, «Llega tarde · hasta 11:00 a.m.»), las fechas, **Días totales**, **Días hábiles** (sin domingos ni festivos), el estado (Pendiente en ámbar, Aprobado en verde, Rechazado en rojo) y las acciones: **✓ Aprobar** y **✕ Rechazar** en los pendientes, y **⋯** con Ver, Editar y Eliminar.
+- **Tabla:** una línea por permiso con el **Empleado**, su **Unidad** y **Departamento**, el **Tipo de permiso** con su ícono (los permisos por horas dicen, por ejemplo, «Llega tarde · hasta 11:00 a.m.»), **Inicio**, **Fin**, **Días totales**, **Días hábiles** (sin domingos ni festivos), el **Estado** (Pendiente en ámbar, Aprobado en verde, Rechazado en rojo) y los íconos de acción a la vista: **✓ Aprobar** y **✕ Rechazar** en los pendientes, **Editar** (lápiz) y **Eliminar** (bote rojo).
 - **Toca un renglón** para abrir el detalle del permiso.
 
 ## Cómo registrar un permiso por días
@@ -55,12 +55,12 @@ Elige **Por horas** en Duración, o un tipo de parte del día (Entrada tarde, Sa
 
 ## Cómo ver o imprimir un permiso
 
-1. Toca el renglón del permiso (o **⋯ → Ver**).
-2. Se abre su página: arriba la persona, su estado, el folio, el tipo y las fechas; abajo las tarjetas **Persona**, **Razón y goce**, **Cuándo** (los días hábiles o las horas en grande) y **Observaciones y seguimiento** (cuándo se pidió y quién lo cambió por última vez).
-3. Toca **Más → Descargar PDF** o **Más → Imprimir** (en el celular, **Más acciones**): sale el formato «Solicitud de permiso» (o «Solicitud de vacaciones») con espacios para la firma del trabajador y del representante de la empresa.
-4. Desde ahí también puedes **Aprobar**, **Rechazar** (si está pendiente), **Editar** o **Eliminar**.
+1. Toca el renglón del permiso.
+2. Se abre su página: arriba la persona, su estado y la línea con el tipo, el folio y las fechas; debajo una franja con el tipo, las fechas (o el horario), los días totales y hábiles, la unidad y el departamento; y abajo las secciones **Persona**, **Motivo y goce**, **Fechas** (o **Fecha y horario**, si es por horas) y **Observaciones y seguimiento** (cuándo se pidió y quién lo cambió por última vez).
+3. Abre el menú **⋯** (Más acciones) del encabezado y toca **Descargar PDF** o **Imprimir**: sale el formato «Solicitud de permiso» (o «Solicitud de vacaciones») con espacios para la firma del trabajador y del representante de la empresa.
+4. Desde ahí también puedes **Aprobar** y **Rechazar** (si está pendiente) y **Editar** con los botones del encabezado, o **Eliminar** desde el menú **⋯**.
 
-![Detalle de un permiso con su folio y los botones Descargar PDF e Imprimir permiso](/ayuda/capturas/permisos/permiso-detalle.webp "Desde el detalle se descarga o imprime el formato para firmar")
+![Detalle de un permiso con su folio, su franja de datos y sus secciones](/ayuda/capturas/permisos/permiso-detalle.webp "Desde el menú ⋯ del detalle se descarga o imprime el formato para firmar")
 
 ## Cómo ver el calendario
 
@@ -88,7 +88,7 @@ No. Si te equivocaste, elimínalo y créalo de nuevo.
 - **…no eliges a nadie:** verás «Selecciona un empleado.».
 - **…no eliges el tipo:** verás «Selecciona el tipo de permiso.».
 - **…la fecha fin es antes que la de inicio:** verás «La fecha fin no puede ser anterior a la fecha inicio.».
-- **…eliminas un permiso:** usa **⋯ → Eliminar** (o **Más → Eliminar** en el detalle) y confirma; verás «Permiso eliminado correctamente». Si estaba aprobado, sus días regresan a como estaban.
+- **…eliminas un permiso:** usa el ícono **Eliminar** (bote rojo) de la fila (o **⋯ → Eliminar** en el detalle) y confirma; verás «Permiso eliminado correctamente». Si estaba aprobado, sus días regresan a como estaban.
 
 ## Relacionado
 

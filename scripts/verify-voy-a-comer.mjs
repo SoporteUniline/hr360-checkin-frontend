@@ -55,7 +55,7 @@ function backend() {
     if (url.hostname !== "api.prueba.invalid") return route.abort(); // nada sale a internet
     const p = url.pathname.replace(/^\/api/, "");
     if (p.endsWith("/users/verify/token")) return json({ user: empleadoApp });
-    if (p.endsWith("/empresas/slug/demo")) return json({ id_empresa: 7, nombre: "Demo" });
+    if (p.endsWith("/empresas/slug/fercom")) return json({ id_empresa: 7, nombre: "Demo" });
     if (p.endsWith("/eventos-checada")) return route.abort();
     if (p.endsWith("/registros-del-dia") || p.endsWith("/registros-del-dia-empleado")) {
       return json({ registrosHoy: [
@@ -116,7 +116,7 @@ try {
     const pg = await ctx.newPage();
     const errores = [];
     pg.on("pageerror", (e) => errores.push(e.message));
-    await pg.goto(base + "/demo", { waitUntil: "domcontentloaded" });
+    await pg.goto(base + "/fercom", { waitUntil: "domcontentloaded" });
     // Rediseño 26/11/2026: el kiosco abre en «Rostro»; el teclado está en «Código».
     await pg.locator("[data-metodo=codigo]").click({ timeout: 30000 });
     const codigo = pg.getByPlaceholder("Ingresa tu código");

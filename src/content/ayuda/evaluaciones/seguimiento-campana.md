@@ -58,13 +58,13 @@ Presiona **PDF de campaña** para bajar el informe con el diseño de ADAMIA.
 ## Cómo mandar recordatorios
 
 1. Abre una campaña **Activa**.
-2. Presiona **Recordar pendientes** y confirma.
+2. Abre el menú **⋯** (Más acciones) del encabezado, elige **Recordar pendientes** y confirma.
 
 ADAMIA programa los avisos a los evaluadores que no han enviado. Si tu empresa encendió los avisos por WhatsApp, también les llega por ahí (ver [Configuración](/ayuda/evaluaciones/configuracion)).
 
 ## Cómo ampliar el plazo
 
-1. Presiona **Ampliar plazo**.
+1. En la campaña, abre el menú **⋯** (Más acciones) del encabezado y elige **Ampliar plazo**.
 2. Elige la **Nueva fecha límite** y escribe el **Motivo**.
 3. Confirma.
 
@@ -77,7 +77,7 @@ ADAMIA programa los avisos a los evaluadores que no han enviado. Si tu empresa e
 
 ## Cómo duplicar una campaña
 
-Presiona **Duplicar** y confirma. Se crea un borrador sin respuestas para que revises participantes y fechas.
+Abre el menú **⋯** (Más acciones) del encabezado, elige **Duplicar** y confirma. Se crea un borrador sin respuestas para que revises participantes y fechas.
 
 ## Preguntas frecuentes
 

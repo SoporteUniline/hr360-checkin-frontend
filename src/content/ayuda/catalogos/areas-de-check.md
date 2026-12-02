@@ -44,10 +44,10 @@ Recursos Humanos y el dueño. Un usuario con acceso necesita permiso en **Asiste
 
 ## Cómo pedirle a alguien que cheque dentro de un área
 
-1. Abre su ficha en **Personas › Empleados**, pestaña **Checador y acceso**.
+1. Abre su ficha en **Personas › Empleados**, toca `Editar` y ve a la pestaña **Checador y acceso**.
 2. Enciende **Checar GPS** («Requerir ubicación GPS al checar entrada/salida»).
 3. Marca las **Áreas donde el empleado puede checar**. Si trabaja en varios lugares, márcalos todos.
-4. Guarda la ficha.
+4. Toca `Guardar y ver empleado`.
 
 ## Cómo buscar, editar o eliminar un área
 

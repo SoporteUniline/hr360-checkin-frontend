@@ -35,7 +35,7 @@ function token() {
   const payload = Buffer.from(JSON.stringify({ tipo_usuario: "Recruiter", id_usuario: -1, exp: Math.floor(Date.now() / 1000) + 3600 })).toString("base64url");
   return `${head}.${payload}.${createHmac("sha256", secret).update(`${head}.${payload}`).digest("base64url")}`;
 }
-const empresa = { id_empresa: 10, nombre: "Empresa prueba", slug: "demo", estado: "Activo", zona_horaria: "America/Mexico_City" };
+const empresa = { id_empresa: 10, nombre: "Empresa prueba", slug: "fercom", estado: "Activo", zona_horaria: "America/Mexico_City" };
 const usuario = { id_usuario: -1, tipo_usuario: "Recruiter", id_empresa: 10, nombre: "RH Prueba", empresas: [10], empresas_detalle: [empresa], zona_horaria: "America/Mexico_City" };
 
 // Sonda: se instala antes que el código de la página y sobrevive a la navegación interna (misma página de Next).
@@ -101,7 +101,7 @@ async function medir(pg, selector) {
       timeouts: timers.length - intervalos.length,
       rafPorSeg: S.raf - raf0,
       // Solo los del reloj: Asistencias abre el suyo (useRefrescoChecadas) y es legítimo.
-      sseAbiertos: S.es.filter((e) => e.readyState !== 2 && e.__ruta === "/demo").length,
+      sseAbiertos: S.es.filter((e) => e.readyState !== 2 && e.__ruta === "/fercom").length,
       audioAbiertos: S.audio.filter((a) => a.state !== "closed").length,
       candadosPantalla: S.candados.filter((c) => !c.liberado).length,
       tensores: window.faceapi?.tf?.memory?.().numTensors ?? null,
@@ -126,12 +126,12 @@ async function contexto(browser, viewport, movil) {
     if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
     const json = (d) => route.fulfill({ status: 200, contentType: "application/json", headers: cors, body: JSON.stringify(d) });
     if (url.pathname.startsWith("/api/empresas/check-subscription/")) return json({ hasActivePlan: true });
-    if (url.pathname === "/api/empresas/check-status") return json({ hasActivePlan: true, slug: "demo" });
+    if (url.pathname === "/api/empresas/check-status") return json({ hasActivePlan: true, slug: "fercom" });
     if (url.origin === base) return route.continue();
     if (url.hostname !== "api.prueba.invalid") return route.abort(); // nada sale a internet
     const p = url.pathname.replace(/^\/api/, "");
     if (p.endsWith("/users/verify/token")) return json({ user: usuario });
-    if (p.endsWith("/empresas/slug/demo")) return json({ id_empresa: 10, nombre: "Empresa prueba" });
+    if (p.endsWith("/empresas/slug/fercom")) return json({ id_empresa: 10, nombre: "Empresa prueba" });
     if (p.endsWith("/eventos-checada")) return route.fulfill({ status: 200, headers: { ...cors, "Content-Type": "text/event-stream" }, body: ": abierto\n\n" });
     if (p.endsWith("/registros-del-dia")) return json({ registrosHoy: [], activosHoy: 0, totalRegistrosHoy: 0, zona_horaria: "America/Mexico_City" });
     if (p.endsWith("/reloj/registrar")) return json({ requiereDecision: true, opciones: ["salida_comida", "salida"], message: "¿Sales a comer o terminas tu jornada?", empleado: { nombre: "Ana", apellido_paterno: "Torres" } });
@@ -146,7 +146,7 @@ async function contexto(browser, viewport, movil) {
 
 // Reloj abierto con la cámara y el reconocimiento corriendo.
 async function esperarReloj(pg) {
-  await pg.waitForURL(/\/demo$/, { timeout: 30000 });
+  await pg.waitForURL(/\/fercom$/, { timeout: 30000 });
   await pg.locator("[data-estado-camara]").waitFor({ timeout: 30000 });
   await pg.waitForFunction(() => window.__sonda.streams.some((s) => s.getTracks().some((t) => t.readyState === "live")), null, { timeout: 30000 });
   await pg.waitForFunction(() => Boolean(window.faceapi?.nets?.faceRecognitionNet?.params), null, { timeout: 60000 });
@@ -241,7 +241,7 @@ try {
     const botonPanel = 'header button[data-sidebar="trigger"]';
     await pg.goto(base + "/panel/cuenta", { waitUntil: "domcontentloaded" });
     await pg.locator('header a[aria-label="Reloj checador"]').tap({ timeout: 30000 });
-    await pg.waitForURL(/\/demo$/, { timeout: 30000 });
+    await pg.waitForURL(/\/fercom$/, { timeout: 30000 });
     await pg.waitForFunction(() => window.__sonda.streams.length > 0, null, { timeout: 30000 });
     await pg.getByRole("button", { name: "Menú" }).tap();
     await pg.getByRole("link", { name: "Entradas/salidas" }).tap();
@@ -273,7 +273,7 @@ try {
     revisar("red-seguridad", 1, m);
     if (m.recibeToque) { // el toque real vuelve a funcionar
       await pg.locator(botonPanel).click({ timeout: 3000 });
-      await pg.waitForURL(/\/demo$/, { timeout: 30000 });
+      await pg.waitForURL(/\/fercom$/, { timeout: 30000 });
     }
     await ctx.close();
   }

@@ -30,7 +30,7 @@ Entra a **Ausencias › Días festivos**. Si manejas varias unidades de negocio,
 
 ## Cómo agregar un día festivo
 
-1. Toca **Nuevo**.
+1. Toca **Nuevo festivo**.
 2. Si tienes varias empresas, elige la **Empresa destino**.
 3. Elige la **Fecha** y escribe la **Descripción** (por ejemplo «Natalicio de Benito Juárez»).
 4. Toca **Agregar**.

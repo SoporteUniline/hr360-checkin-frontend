@@ -55,7 +55,7 @@ Después de enviar verás cómo se mandó (por WhatsApp, por correo o «compárt
 ## Cómo reenviar la liga
 
 1. En **Nuevos ingresos**, toca el nombre de la persona (o `Reenviar por WhatsApp` si no ha abierto su liga).
-2. Toca `Reenviar liga`.
+2. Abre el menú **⋯** (Más acciones) del encabezado y elige **Reenviar liga**.
 3. Se genera una **liga nueva**; la anterior **deja de servir**. Verás si se reenvió por WhatsApp, por correo o si debes compartirla tú.
 
 ## Preguntas frecuentes

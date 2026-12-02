@@ -72,7 +72,7 @@ Debajo de **Tus encuestas** está **Encuestas de ciclo de vida**. Son encuestas 
 
 Las respuestas se juntan por trimestre y se ven al cerrar, con el plazo para contestar que indica la tarjeta.
 
-![Tarjetas de encuestas de ciclo de vida con sus interruptores](/ayuda/capturas/clima/ciclo-vida.webp "Ingreso a 30 y 90 días y encuesta de salida")
+![Tabla de encuestas de ciclo de vida con sus interruptores](/ayuda/capturas/clima/ciclo-vida.webp "Ingreso a 30 y 90 días y encuesta de salida")
 
 ## Preguntas frecuentes
 

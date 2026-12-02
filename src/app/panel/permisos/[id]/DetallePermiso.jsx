@@ -7,6 +7,8 @@
 //     A la vista: Aprobar y Rechazar (solo Pendiente) y Editar (primario); en «⋯»: Descargar PDF, Imprimir y Eliminar.
 //   FranjaDatos: Tipo, Inicio/Día, Fin u Horario, Días totales, Días hábiles (o la duración por horas), Unidad y
 //     Departamento.
+//   (02/12/2026, maqueta «¿A qué sales?») «Sale y regresa» aprobado con `tiempo_real`: la franja dice Pidió / Salió /
+//     Fuera / A su cuenta de horas y la sección «Su día» dibuja la línea (pidió, estuvo fuera, comida).
 //   Secciones planas (SeccionFicha + Campos/Campo, 13 px): Persona · Motivo y goce · Fechas y horario ·
 //     Observaciones y seguimiento (quién lo cambió por última vez y cuándo, solicitado el…).
 // Los datos salen de GET /solicitudes-permiso/:id (revisa la empresa y da el goce DEL PERMISO, INC-PERMISO-001 del
@@ -30,7 +32,7 @@ import { formatDateDMY, formatDateDMYTime } from "@/lib/formatDate";
 import { permisosApi, rutaFestivosPermisos } from "@/lib/permisosApi";
 import { calcDiasTotalesYHabiles } from "@/lib/permisosDias";
 import { HORAS_TXT, goceDe } from "@/lib/asistencia/tiposGoce.mjs";
-import { horarioPermiso } from "@/lib/asistencia/permisoHoras.mjs";
+import { franjaTiempoReal, horarioPermiso } from "@/lib/asistencia/permisoHoras.mjs";
 import { rutaDeRegreso } from "@/lib/formulario/rutaRegreso.mjs";
 import { RUTA_PERMISOS, rutaEditarPermiso, rutaDetallePermiso } from "@/lib/permisos/paginaPermiso.mjs";
 import { datoDestacado, folio, nombreTipo, tonoEstado } from "@/lib/permisos/detallePermiso.mjs";
@@ -38,6 +40,7 @@ import usePermisoAEditar from "../formulario/usePermisoAEditar";
 import PermisoDeleteDialog from "../PermisoDeleteDialog";
 import { construirPdfPermiso, imprimirPDF, useMarcaPermiso } from "../pdfPermiso";
 import IconoTipo from "../IconoTipo";
+import LineaDiaPermiso from "./LineaDiaPermiso";
 dayjs.extend(utc);
 dayjs.extend(timezone);
 
@@ -133,6 +136,7 @@ export default function DetallePermiso({ id }) {
   const horasNoTrabajadas = p.horas_no_trabajadas ? HORAS_TXT[p.horas_no_trabajadas] : p.tratamiento === "rebaja" ? "Se rebajan" : p.tratamiento === "repone" ? "Se reponen" : null;
   const ultimoCambio = p.actualizado_por_nombre || p.fecha_actualizacion
     ? [p.actualizado_por_nombre?.trim(), fechaHora(p.fecha_actualizacion)].filter(Boolean).join(" · ") : null;
+  const real = porHoras ? franjaTiempoReal(p, p.tiempo_real) : null;
   const duracion = destacado.valor && destacado.valor !== "—"
     ? <span data-dias-destacado>{destacado.valor}{destacado.sufijo ? ` ${destacado.sufijo}` : ""}</span> : null;
 
@@ -171,7 +175,7 @@ export default function DetallePermiso({ id }) {
         menu={menu}
       />
 
-      <FranjaDatos datos={[
+      {real ? <FranjaDatos datos={real} data-franja-tiempo-real /> : <FranjaDatos datos={[
         { etiqueta: "Tipo", valor: nombreTipo(p) },
         { etiqueta: porHoras ? "Día" : "Inicio", valor: p.fecha_inicio ? formatDateDMY(p.fecha_inicio) : null },
         porHoras ? { etiqueta: "Horario", valor: horario || null } : { etiqueta: "Fin", valor: p.fecha_fin ? formatDateDMY(p.fecha_fin) : null },
@@ -179,10 +183,16 @@ export default function DetallePermiso({ id }) {
         { etiqueta: porHoras ? "Duración" : "Días hábiles", valor: porHoras ? duracion : <span data-dias-destacado>{dias.diasHabiles}</span>, destacado: true },
         { etiqueta: "Unidad", valor: unidad || null },
         { etiqueta: "Departamento", valor: departamento },
-      ]} />
+      ]} />}
 
       <div className="space-y-5" data-secciones-permiso>
-        <SeccionFicha titulo="Persona" primera
+        {real ? (
+          <SeccionFicha titulo="Su día" primera data-su-dia
+            subtitulo="Cuenta lo que realmente estuvo fuera, con el tratamiento del permiso. Su comida no cuenta.">
+            <LineaDiaPermiso permiso={p} tiempoReal={p.tiempo_real} />
+          </SeccionFicha>
+        ) : null}
+        <SeccionFicha titulo="Persona" primera={!real}
           acciones={<Link href={`/panel/empleados?id=${p.id_empleado}`} className="text-[13px] font-semibold text-[#2563eb] hover:underline">Ver ficha →</Link>}>
           <Campos columnas={4}>
             <Campo etiqueta="Nombre"><NombreEmpleado id={p.id_empleado}>{nombre}</NombreEmpleado></Campo>

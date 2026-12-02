@@ -53,7 +53,7 @@ Y en **Mi espacio** (la app del empleado) cada persona tiene **Mis recibos de pa
 ## Antes de empezar
 
 - El módulo **Nómina** debe estar encendido en **Configuración › Cuenta › Módulos**. Si está apagado, la sección no aparece. Ve [Cómo encender o apagar módulos](/ayuda/modulos/encender-y-apagar-modulos).
-- Cada empleado necesita en su ficha, pestaña **Datos de nómina**, su **periodo de pago** (semanal, quincenal, etc.), su **sueldo** y su **medio de pago**. Sin periodo de pago la persona no entra en ninguna nómina.
+- Cada empleado necesita en su ficha (pestaña **Nómina y pago**; para cambiarlo, `Editar` → pestaña **Pago**, sección **Datos de nómina**) su **periodo de pago** (semanal, quincenal, etc.), su **sueldo** y su **medio de pago**. Sin periodo de pago la persona no entra en ninguna nómina.
 - La nómina usa la asistencia: horarios, checadas, faltas, permisos y horas extra **autorizadas**. Revisa Asistencias antes de calcular.
 
 ## Relacionado

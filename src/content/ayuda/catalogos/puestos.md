@@ -29,16 +29,16 @@ Recursos Humanos y el dueño.
 
 ## Cómo crear un puesto
 
-1. Toca `Nuevo puesto`.
+1. Toca `Nuevo puesto`. Se abre la ventana **Crear puesto**.
 2. Elige la **Empresa**.
 3. Escribe el **Nombre del puesto**.
-4. Toca `Agregar`. Verás «Puesto agregado correctamente».
+4. Toca `Guardar`. Verás «Puesto agregado correctamente».
 
-![Ventana Nuevo puesto](/ayuda/capturas/catalogos/puestos-nuevo.webp "Nuevo puesto")
+![Ventana Crear puesto](/ayuda/capturas/catalogos/puestos-nuevo.webp "Crear puesto")
 
 ## Cómo editar o eliminar un puesto
 
-1. En la fila, toca el lápiz (**Editar**), cambia el nombre y toca `Actualizar`.
+1. En la fila, toca el lápiz (**Editar**), cambia el nombre y toca `Guardar`.
 2. Para quitarlo, toca el bote (**Eliminar**) y confirma en **Eliminar puesto**. Esta acción no se puede deshacer.
 
 ## Cómo filtrar la tabla

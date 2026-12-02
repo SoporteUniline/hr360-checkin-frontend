@@ -59,7 +59,7 @@ try {
       if (url.origin === base) return route.continue();
       if (url.hostname !== "api.prueba.invalid") return route.abort(); // nada sale a internet
       const p = url.pathname.replace(/^\/api/, "");
-      if (p.endsWith("/empresas/slug/demo")) return json({ id_empresa: 7, nombre: "Demo" });
+      if (p.endsWith("/empresas/slug/fercom")) return json({ id_empresa: 7, nombre: "Demo" });
       if (p.endsWith("/eventos-checada")) return route.abort();
       if (p.endsWith("/registros-del-dia")) return json({ registrosHoy: registros, activosHoy: 1, totalRegistrosHoy: 2, zona_horaria: "America/Mexico_City" });
       if (p.endsWith("/reloj/registrar")) {
@@ -83,7 +83,7 @@ try {
     const errores = [];
     pg.on("pageerror", (e) => errores.push(e.message));
 
-    await pg.goto(base + "/demo", { waitUntil: "domcontentloaded" });
+    await pg.goto(base + "/fercom", { waitUntil: "domcontentloaded" });
     await pg.locator("[data-estado-camara]").waitFor({ timeout: 30000 });
     await pg.getByText(/^\d{1,2}:\d{2}$/).waitFor({ timeout: 10000 });
     await dormir(2500); // cámara falsa, perfil sin conexión y registros terminan de pintarse

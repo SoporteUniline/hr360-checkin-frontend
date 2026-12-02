@@ -48,7 +48,7 @@ Recursos Humanos y el dueño. La persona no exporta su expediente: si te pide un
 3. Si un paso de ingreso o salida se hizo fuera de ADAMIA, toca `Marcar como hecho`. Queda quién lo marcó y cuándo.
 4. Si no le aplica, toca `No aplica` y escribe por qué.
 
-La sección **Salida** aparece cuando la persona tiene baja. Si todavía está activa pero ya va de salida (por ejemplo, anunció su renuncia), toca `Empezar la salida`.
+La sección **Salida** aparece cuando la persona tiene baja. Si todavía está activa pero ya va de salida (por ejemplo, anunció su renuncia), abre el menú **⋯** (Más acciones) del encabezado y elige **Empezar la salida**.
 
 ## Lo que la ley pide conservar
 
@@ -72,8 +72,8 @@ La versión anterior **se conserva** como «Versión anterior» con su archivo. 
 
 ## Cómo exportar
 
-- `Exportar expediente (ZIP)`: carpetas **01 Ingreso**, **02 Relación laboral** y **03 Salida**, más un **Índice del expediente** en PDF con los datos de la persona, la lista de ley, la fecha y la **huella** (SHA-256) de cada archivo y la bitácora.
-- `Paquete para juicio`: lo mismo, agrupado por lo que el patrón debe probar en un juicio (art. 784): ingreso y contrato, salario, jornada y asistencia, vacaciones y prestaciones, causa de la baja, e IMSS.
+- `Descargar ZIP` (arriba a la derecha): carpetas **01 Ingreso**, **02 Relación laboral** y **03 Salida**, más un **Índice del expediente** en PDF con los datos de la persona, la lista de ley, la fecha y la **huella** (SHA-256) de cada archivo y la bitácora.
+- **Paquete para juicio (ZIP)** (en el menú **⋯** del encabezado): lo mismo, agrupado por lo que el patrón debe probar en un juicio (art. 784): ingreso y contrato, salario, jornada y asistencia, vacaciones y prestaciones, causa de la baja, e IMSS.
 
 Cada descarga queda en la bitácora con quién la hizo y cuándo.
 
@@ -100,5 +100,5 @@ Todavía no. Marca a mano **Activos y uniformes entregados** y **Devolución de 
 ## Relacionado
 
 - [Cómo subir documentos al expediente digital](/ayuda/empleados/expediente-digital)
-- [La ficha del empleado y sus 5 pestañas](/ayuda/empleados/ficha-del-empleado)
+- [La ficha del empleado: cómo verla y editarla](/ayuda/empleados/ficha-del-empleado)
 - [Baja y reactivación](/ayuda/empleados/baja-y-reactivacion)
