@@ -81,7 +81,7 @@ export default function PaginaDesarrolladores() {
         <article className="min-w-0 space-y-12">
           <Seccion id="inicio" titulo="Inicio rápido">
             <ol className="list-decimal space-y-1 pl-5">
-              <li className={li}>El dueño de la cuenta entra al panel → <b>Ajustes → Integraciones</b> y crea una llave con los permisos que necesitas.</li>
+              <li className={li}>El dueño de la cuenta entra al panel → <b>Configuración › Cuenta › Integraciones</b> y crea una llave con los permisos que necesitas.</li>
               <li className={li}>Copia la llave (<code className="font-mono text-[13px]">adk_live_…</code>): se muestra <b>una sola vez</b>. Guárdala en las variables de tu servidor.</li>
               <li className={li}>Haz tu primera petición:</li>
             </ol>

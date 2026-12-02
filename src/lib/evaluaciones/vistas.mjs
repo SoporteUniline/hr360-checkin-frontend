@@ -2,15 +2,17 @@
 // (Sidebar/nav-main.jsx). Quién puede qué lo decide el servidor en /capabilities; aquí solo se lee.
 
 // RH (y Dirección, que solo consulta) trabaja por campañas. «Por responder» solo aparece si tiene evaluaciones asignadas.
+// (02/12/2026, menú ordenado) `enConfiguracion`: en el menú lateral la vista vive en Configuración › Talento con ese
+// nombre; las demás van en Talento › Evaluación de desempeño. Las pestañas del módulo no cambian.
 export const VISTAS_RH = [
   { path: "campanas", texto: "Campañas", scope: "campaigns" },
-  { path: "plantillas", texto: "Plantillas", scope: "templates" },
+  { path: "plantillas", texto: "Plantillas", scope: "templates", enConfiguracion: "Plantillas de evaluación" },
   { path: "mis-pendientes", texto: "Por responder", scope: "assignments", soloConPendientes: true },
   // (22/12/2026) Talento (docs/evaluaciones/talento.md).
   { path: "objetivos", texto: "Objetivos", scope: "objectives" },
   { path: "calibracion", texto: "Calibración y bono", scope: "calibration" },
   { path: "reconocimientos", texto: "Feedback", scope: "feedback" },
-  { path: "configuracion", texto: "Configuración", scope: "settings" },
+  { path: "configuracion", texto: "Configuración", scope: "settings", enConfiguracion: "Config. de evaluaciones" },
 ];
 // Jefes y colaboradores trabajan por lo que tienen que responder.
 export const VISTAS_PERSONALES = [

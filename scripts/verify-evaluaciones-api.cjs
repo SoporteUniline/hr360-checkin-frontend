@@ -547,10 +547,18 @@ const jwt = () => {
   await page.waitForURL("**/panel/evaluaciones/campanas");
   // (01/12/2026, «no quiero tabs cuando tienen vista») RH no ve pestañas: las vistas son entradas del menú lateral.
   assert.deepEqual(await pestanas(), []);
-  const menuEv = page.locator('[data-sidebar="content"] div.mt-1\\.5').filter({ has: page.getByRole("button", { name: "Evaluación de desempeño", exact: true }) });
-  for (let i = 0; i < 100 && (await menuEv.locator('[data-sidebar="menu-button"]').allInnerTexts()).map((t) => t.trim()).join() !== "Campañas,Plantillas,Por responder,Configuración"; i++) await page.waitForTimeout(100);
-  assert.deepEqual((await menuEv.locator('[data-sidebar="menu-button"]').allInnerTexts()).map((t) => t.trim()), ["Campañas", "Plantillas", "Por responder", "Configuración"]);
-  assert.equal((await menuEv.locator('[data-sidebar="menu-button"][aria-current="page"]').innerText()).trim(), "Campañas");
+  // (02/12/2026, menú ordenado) Vistas de RH en Talento › Evaluación de desempeño; Plantillas y Configuración en
+  // Configuración › Talento. «Expandir todo» abre los grupos cerrados para leerlas todas.
+  const menuLat = page.locator('[data-sidebar="content"]').first();
+  const EV = ["Campañas", "Por responder", "Objetivos", "Calibración y bono", "Feedback", "Plantillas de evaluación", "Config. de evaluaciones"];
+  const entradasEv = async () => {
+    if (await menuLat.getByRole("button", { name: "Expandir todo" }).count()) await menuLat.getByRole("button", { name: "Expandir todo" }).click();
+    return (await menuLat.locator('[data-sidebar="menu-button"]').allInnerTexts()).map((t) => t.trim()).filter((t) => EV.includes(t));
+  };
+  const esperadas = ["Campañas", "Por responder", "Plantillas de evaluación", "Config. de evaluaciones"];
+  for (let i = 0; i < 100 && (await entradasEv()).join() !== esperadas.join(); i++) await page.waitForTimeout(100);
+  assert.deepEqual(await entradasEv(), esperadas);
+  assert.equal((await menuLat.locator('[data-sidebar="menu-button"][aria-current="page"]').innerText()).trim(), "Campañas");
   await page.getByText("Resumen de todas las campañas").waitFor();
   // Enlaces viejos (Tablero, Resultados, Seguimiento) llevan a la entrada del módulo, que abre Campañas.
   for (const viejo of ["/tablero", "/resultados", "/seguimiento"]) {

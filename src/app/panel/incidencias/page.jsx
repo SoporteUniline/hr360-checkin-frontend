@@ -775,7 +775,7 @@ export default function CentroIncidenciasPage() {
     <>
     <div className="space-y-5" data-vista="lista-incidencias" data-estilo="adamia">
       <EncabezadoPagina
-        ruta={[{ texto: "Control de tiempo" }, { texto: "Centro de incidencias" }]}
+        ruta={[{ texto: "Asistencia" }, { texto: "Centro de incidencias" }]}
         titulo="Centro de incidencias"
         descripcion="Revisa, corrige y resuelve incidencias antes de preparar la prenómina."
         acciones={(

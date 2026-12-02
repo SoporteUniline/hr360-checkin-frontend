@@ -2,7 +2,7 @@
 // falsa) de entrar y salir del reloj de la empresa varias veces, como lo hace RH:
 //  - escritorio: botón «Reloj checador» de la barra → /seleccionar-reloj → /<slug>; abre «¿Sales a comer?» y sale con el
 //    diálogo abierto y «Pantalla siempre encendida» prendida, con el botón atrás del navegador;
-//  - celular: menú lateral (hoja de Radix) → «Reloj Checador»; regresa con el menú del reloj → «Asistencias» o con atrás.
+//  - celular: botón «Reloj checador» de la barra de arriba (02/12/2026: ya no está en el menú lateral); regresa con el menú del reloj → «Asistencias» o con atrás.
 // En cada vuelta, ya en el panel, mide: pointer-events y bloqueo de desplazamiento del <body>, que el botón del panel
 // reciba el toque (elementFromPoint + clic), pistas de cámara vivas, intervalos/timeouts/rAF activos (instrumentados),
 // EventSource abiertos, AudioContext sin cerrar, candados de pantalla, tensores de TensorFlow, memoria JS y tareas largas.
@@ -211,17 +211,15 @@ try {
     await ctx.close();
   }
 
-  // 2) Celular: menú lateral (hoja) → «Reloj Checador»; regresa con el menú del reloj → «Asistencias».
+  // 2) Celular: botón «Reloj checador» de la barra de arriba; regresa con el menú del reloj → «Asistencias».
   {
     const { ctx, pg, errores } = await contexto(browser, { width: 390, height: 844 }, true);
     const botonPanel = 'header button[data-sidebar="trigger"]';
     await pg.goto(base + "/panel/cuenta", { waitUntil: "domcontentloaded" });
     await pg.locator(botonPanel).waitFor({ timeout: 30000 });
     for (let v = 1; v <= VUELTAS; v++) {
-      await pg.locator(botonPanel).tap({ timeout: 5000 });
-      const hoja = pg.locator('[data-sidebar="sidebar"][data-mobile="true"]');
-      await hoja.waitFor({ timeout: 10000 });
-      await hoja.getByRole("button", { name: "Reloj Checador", exact: true }).tap();
+      // (02/12/2026, menú ordenado) El reloj ya no está en el menú lateral: es el botón «Reloj checador» de la barra de arriba.
+      await pg.locator('header a[aria-label="Reloj checador"]').tap({ timeout: 5000 });
       await esperarReloj(pg);
       await pg.getByRole("button", { name: "Menú" }).tap();
       await pg.getByRole("link", { name: "Asistencias" }).tap();

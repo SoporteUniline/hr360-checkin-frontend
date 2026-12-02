@@ -42,7 +42,7 @@ try {
     const { ctx, page } = await contexto(browser, { base, ancho: 1440, alto: 900, cookie: firmar("Recruiter"), usuario: () => LAURA, manejar });
     await page.goto(base + "/panel/muro", { waitUntil: "domcontentloaded" });
     await page.locator("[data-pantalla='muro-panel']").waitFor({ timeout: 60000 });
-    await page.locator('[data-sidebar="content"]').getByRole("button", { name: "Centro de ayuda", exact: true }).waitFor({ timeout: 30000 });
+    await page.locator('[data-sidebar="content"]').getByRole("button", { name: "Ayuda", exact: true }).waitFor({ timeout: 30000 }); // (02/12/2026) grupo cerrado: solo su título
     await guardar(page, M, "panel-general");
     await guardar(page, M, "encabezado-panel", { objetivo: page.locator("header").first() });
     await guardar(page, M, "selector-empresa", { objetivo: page.locator("[data-pantalla='muro-panel'] > header").first(), margen: 8 });

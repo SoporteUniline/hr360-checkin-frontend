@@ -167,7 +167,7 @@ export default function DetalleNomina() {
           </Campos>
           {(data.fiscal?.sin_calcular ?? []).length ? (
             <div className="mt-4">
-              <AvisoFicha tono="error" accion={{ texto: "Completar en Nómina › Configuración", href: "/panel/nomina/configuracion" }}>
+              <AvisoFicha tono="error" accion={{ texto: "Completar en Configuración › Nómina", href: "/panel/nomina/configuracion" }}>
                 <b>Sin ISR ni IMSS (no se puede enviar ni autorizar): {data.fiscal.sin_calcular.map((x) => x.nombre).join(", ")}.</b>
               </AvisoFicha>
             </div>
