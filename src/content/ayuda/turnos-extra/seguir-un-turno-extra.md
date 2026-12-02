@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/turnos-extra]
 palabras: [turno extra, en vivo, en curso, quién llegó, no se ha presentado, doble, triple, cancelar turno extra, editar turno extra, agregar personas]
 orden: 20
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/turnos-extra/page.jsx, src/lib/asistencia/turnosExtra.mjs]
 ---
 
@@ -20,7 +20,7 @@ Recursos Humanos y el dueño.
 
 ## Antes de empezar
 
-Entra a **Control de tiempo → Turnos extra**. Para programar uno, ve a [Cómo programar un turno extra](/ayuda/turnos-extra/programar-un-turno-extra).
+Entra a **Asistencia › Turnos extra**. Para programar uno, ve a [Cómo programar un turno extra](/ayuda/turnos-extra/programar-un-turno-extra).
 
 ## Cómo encontrar un turno extra
 

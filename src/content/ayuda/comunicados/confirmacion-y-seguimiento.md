@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/comunicados/[id], /panel/comunicados/administrar]
 palabras: [confirmación, confirmar de leído, enterado, seguimiento, quién falta, recordar, recordatorio, constancia, pdf, evidencia, auditoría, avisado en persona, lectura, administrar]
 orden: 30
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/comunicados/[id]/page.jsx, src/app/panel/comunicados/administrar/page.jsx, src/components/comunicados/Seguimiento.jsx, src/components/comunicados/PanelComunicados.jsx, src/components/comunicados/Redactar.jsx, src/lib/comunicados/comunicados.mjs]
 ---
 ## Para qué sirve
@@ -33,7 +33,7 @@ Cada persona verá «Requiere tu confirmación» y la casilla **Leí el comunica
 
 ## Cómo ver quién ya confirmó
 
-1. Entra a **Comunicados › Administrar**. En la columna **LECTURA** verás, por ejemplo, «30 de 42 confirmaron».
+1. Entra a **Comunicación y tareas › Comunicados › Administrar**. En la columna **LECTURA** verás, por ejemplo, «30 de 42 confirmaron».
 2. Haz clic en el título del comunicado para abrir su seguimiento.
 3. Arriba están los totales: **Confirmaron «Enterado»**, **Lo abrieron sin confirmar**, **No lo han abierto** y **Sin canal (avisar en persona)**.
 4. Usa las pestañas **Faltan**, **Confirmaron** y **Todos** para ver a cada persona y su estado: «Confirmó…», «Abrió 9:40, sin confirmar», «No lo ha abierto» o «Sin app ni correo».
@@ -66,13 +66,13 @@ A quien no tiene app ni correo hay que avisarle de frente.
 
 ## Cómo usar la lista «Administrar»
 
-En **Comunicados › Administrar** ves todo lo que se ha publicado:
+En **Comunicación y tareas › Comunicados › Administrar** ves todo lo que se ha publicado:
 
 - Arriba, **Publicados este mes**, **Lectura promedio**, **Confirmaciones pendientes** y **Programados**.
 - Filtros: **Todos**, **Requieren confirmación**, **Programados**, **Automáticos**, **Borradores** y **Por aprobar**.
 - **Buscar por título** para encontrar uno rápido.
 
-![Lista de comunicados con el resumen, los filtros y la lectura de cada uno](/ayuda/capturas/comunicados/administrar.webp "Comunicados › Administrar")
+![Lista de comunicados con el resumen, los filtros y la lectura de cada uno](/ayuda/capturas/comunicados/administrar.webp "Comunicación y tareas › Comunicados › Administrar")
 
 ## Cómo archivar un comunicado
 

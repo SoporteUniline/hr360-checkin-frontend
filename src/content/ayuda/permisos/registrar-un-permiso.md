@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/permisos, /panel/permisos/nuevo, /panel/permisos/[id]]
 palabras: [permiso, nuevo permiso, registrar permiso, inasistencia justificada, motivo, goce, empleado, días completos, días hábiles, por horas, observaciones, traslape, detalle del permiso]
 orden: 10
-actualizado: 2026-11-28
+actualizado: 2026-12-02
 fuentes: [src/app/panel/permisos/page.jsx, src/app/panel/permisos/[id]/DetallePermiso.jsx, src/lib/permisos/detallePermiso.mjs, src/app/panel/permisos/formulario/FormularioPermiso.jsx, src/app/panel/permisos/formulario/usePermisoFormulario.js, src/app/panel/permisos/CamposQuePaso.jsx, src/app/panel/permisos/CamposPermisoHoras.jsx, src/app/panel/permisos/PermisosTable.jsx, src/lib/asistencia/quePasoMotivo.mjs]
 ---
 
@@ -22,7 +22,7 @@ Recursos Humanos y el dueño. Los empleados piden sus permisos desde su app ([C�
 
 ## Antes de empezar
 
-- Entra a **Ausencias y permisos → Permisos**.
+- Entra a **Ausencias › Permisos**.
 - Revisa que tus tipos y motivos estén configurados: [Tipos de registro y motivos](/ayuda/asistencias/tipos-de-registro).
 
 ## Cómo leer la pantalla

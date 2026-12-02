@@ -6,7 +6,7 @@ audiencia: [rh, dueno, jefe]
 pantallas: [/panel/evaluaciones/calibracion, /empleado/panel/evaluaciones/calibracion, /empleado/panel/evaluaciones/equipo]
 palabras: [calibración, 9-box, nine box, potencial, talento, bono de desempeño, nómina, reglas de bono, estrella, alto potencial, bitácora]
 orden: 60
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/evaluaciones/talento/CalibracionView.jsx, src/components/evaluaciones/talento/EquipoTalento.jsx, src/lib/evaluaciones/talento.mjs]
 ---
 
@@ -23,7 +23,7 @@ La **calibración** es una junta en la que RH y los jefes revisan juntos las cal
 
 ## Antes de empezar
 
-- Entra a **Evaluación de desempeño › Calibración y bono** y elige la **Campaña**.
+- Entra a **Talento › Evaluación de desempeño › Calibración y bono** y elige la **Campaña**.
 - Entran a la calibración las personas con su evaluación **completa y sin publicar**.
 
 ## Cómo abrir la calibración

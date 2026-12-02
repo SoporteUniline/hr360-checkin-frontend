@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: []
 palabras: [reclutamiento, selección, vacantes, candidatos, bolsa de trabajo, whatsapp, agente, entrevista, contratar, dashboard de reclutamiento]
 orden: 42
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/reclutamiento/navigation.js, src/components/reclutamiento/RecruitmentDashboard.jsx, src/components/reclutamiento/RecruitmentModule.jsx, src/components/Sidebar/nav-main.jsx, src/lib/reclutamiento/model.js]
 ---
 
@@ -20,13 +20,13 @@ RH y el dueño, desde el panel. Los empleados no tienen acceso. Los candidatos u
 
 ## Antes de empezar
 
-- Tu empresa debe tener encendido el módulo **Reclutamiento**. Si no lo ves en el menú, RH o el dueño lo encienden en **Ajustes › Módulos**.
+- Tu empresa debe tener encendido el módulo **Reclutamiento**. Si no lo ves en el menú, RH o el dueño lo encienden en **Configuración › Cuenta › Módulos**.
 - Ten dadas de alta tus **sucursales**: la ubicación de cada vacante sale de ahí.
 - Para el agente de WhatsApp, ADAMIA debe activar WhatsApp para tu empresa.
 
 ## El menú del módulo
 
-En el grupo **RECLUTAMIENTO Y SELECCIÓN** encontrarás:
+En el grupo **Talento**, bajo el subtítulo **Reclutamiento**, encontrarás:
 
 | Entrada | Para qué |
 |---|---|
@@ -36,7 +36,7 @@ En el grupo **RECLUTAMIENTO Y SELECCIÓN** encontrarás:
 | Selección | Tablero por etapas: Nuevos, En revisión, Entrevista, Oferta, Contratados y Descartados. |
 | Entrevistas | La agenda de entrevistas que agendó el agente o tu equipo. |
 | Contrataciones | Próximas incorporaciones: de la oferta aceptada al primer día. |
-| Catálogos | Sucursales y modalidades para crear vacantes más rápido. |
+| Catálogos (en **Configuración › Talento › Catálogos de reclutamiento**) | Sucursales y modalidades para crear vacantes más rápido. |
 | Conversaciones (WhatsApp) | La bandeja de chats con candidatos y la configuración del agente. |
 
 ## El dashboard

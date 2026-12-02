@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/gestion-documental/generar]
 palabras: [generar documento, carta, constancia, pdf, imprimir, vista previa, folio, candidato, formato]
 orden: 30
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/gestion-documental/generar/page.jsx, src/components/documentos/FormularioFormatoRRHH.jsx, src/components/documentos/CatalogoAdamia.jsx]
 ---
 
@@ -14,7 +14,7 @@ fuentes: [src/app/panel/gestion-documental/generar/page.jsx, src/components/docu
 
 **Generar documento** llena una plantilla con los datos de una persona (nombre, puesto, fecha de ingreso, RFC…) y la guarda con un **folio**. Después la descargas en PDF, la imprimes o la mandas a firmar.
 
-Lo encuentras en **Gestión documental → Generar documento**.
+Lo encuentras en **Documentos y activos › Generar documento**.
 
 ## Quién la usa
 

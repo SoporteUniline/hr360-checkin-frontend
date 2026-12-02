@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/evaluaciones/plantillas]
 palabras: [plantilla de evaluación, competencias, categorías, pesos, escala, semáforo, plantillas base, duplicar, archivar]
 orden: 10
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/evaluaciones/ApiViews.jsx, src/components/evaluaciones/TemplateViews.jsx, src/components/evaluaciones/InsightViews.jsx, src/lib/evaluaciones/model.mjs]
 ---
 
@@ -20,7 +20,7 @@ RH y el dueño (quien tenga permiso de administrar plantillas).
 
 ## Antes de empezar
 
-Entra a **Evaluación de desempeño › Plantillas**.
+Entra a **Configuración › Talento › Plantillas de evaluación**.
 
 ## Cómo usar una plantilla base
 

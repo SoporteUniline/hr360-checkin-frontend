@@ -6,7 +6,7 @@ audiencia: [rh, dueno, jefe, empleado]
 pantallas: [/panel/evaluaciones, /panel/evaluaciones/[[...secciones]], /empleado/panel/evaluaciones/[[...secciones]]]
 palabras: [evaluación de desempeño, desempeño, campaña, ciclo, 360, 180, competencias, calificación, plantilla, resultados, pestañas, no tienes acceso]
 orden: 1
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/evaluaciones/[[...secciones]]/page.jsx, src/app/empleado/panel/evaluaciones/layout.jsx, src/components/evaluaciones/EvaluationModule.jsx, src/lib/evaluaciones/vistas.mjs, src/lib/evaluaciones/model.mjs, src/lib/modulos/catalogo.mjs]
 ---
 
@@ -29,9 +29,9 @@ Cada quien ve solo las vistas que le tocan; las decide el servidor según su per
 
 ## Antes de empezar
 
-- Tu empresa debe tener encendido el módulo **Evaluación de desempeño**. Si no lo ves en el menú, RH o el dueño lo encienden en **Ajustes › Módulos**.
+- Tu empresa debe tener encendido el módulo **Evaluación de desempeño**. Si no lo ves en el menú, RH o el dueño lo encienden en **Configuración › Cuenta › Módulos**.
 - Para proponer quién evalúa a quién, cada empleado debe tener **jefe inmediato** en su ficha.
-- RH y el dueño lo encuentran en el grupo **EVALUACIÓN DE DESEMPEÑO** del menú. Los empleados, en su app: **Mi espacio › Mis evaluaciones**.
+- RH y el dueño lo encuentran en el grupo **Talento** del menú, bajo el subtítulo **Evaluación de desempeño** (las plantillas y la configuración están en **Configuración › Talento**). Los empleados, en su app: **Mi espacio › Mis evaluaciones**.
 
 ## Cómo llevar una campaña de principio a fin
 
@@ -48,7 +48,7 @@ Durante todo el año, jefes y colaboradores pueden llevar [objetivos](/ayuda/eva
 ## Cómo moverte entre las vistas
 
 1. Entra a **Evaluación de desempeño** desde el menú (o a **Mis evaluaciones** en Mi espacio). ADAMIA te lleva sola a tu primera vista: **Campañas** si eres RH, **Por responder** si eres jefe o colaborador. Mientras tanto verás «Abriendo evaluaciones…».
-2. Si eres RH, cada vista tiene su entrada en el menú lateral, dentro de **Evaluación de desempeño**; la entrada en la que estás se resalta. Jefes y colaboradores cambian de vista con las **pestañas** de arriba.
+2. Si eres RH, cada vista tiene su entrada en el menú lateral, en **Talento › Evaluación de desempeño** (Plantillas y Configuración, en **Configuración › Talento**); la entrada en la que estás se resalta. Jefes y colaboradores cambian de vista con las **pestañas** de arriba.
 3. Si manejas varias empresas, elige la empresa arriba a la derecha.
 4. Al abrir una evaluación para contestarla o un resultado, la vista de donde vienes sigue resaltada.
 

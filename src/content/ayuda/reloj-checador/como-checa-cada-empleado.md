@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: []
 palabras: [método de chequeo, código de empleado, facial, ambos, código y cara, GPS, áreas de check, geocerca, cierre de turno, automático, manual, asistencia automática]
 orden: 90
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/empleados/tabs/TabLaborales.jsx, src/app/panel/empleados/FormularioEmpleado.jsx, src/app/panel/empleados/tabs/TabReconocimiento.jsx]
 ---
 
@@ -25,7 +25,7 @@ Recursos Humanos y el dueño.
 
 ## Antes de empezar
 
-Abre **Gestión de personal → Empleados**, entra a la ficha de la persona y ve a la pestaña **Checador y acceso**.
+Abre **Personas › Empleados**, entra a la ficha de la persona y ve a la pestaña **Checador y acceso**.
 
 ## Cómo configurar su forma de checar
 

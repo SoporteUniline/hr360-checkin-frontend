@@ -6,13 +6,13 @@ audiencia: [rh, dueno, jefe]
 pantallas: [/panel/checklists/revisar]
 palabras: [revisar checklist, aprobar, regresar, corregir respuesta, calificación, por revisar, comentario]
 orden: 40
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/tareas/Revisar.jsx, src/lib/tareas/preguntas.mjs, src/components/tareas/ModuloTareas.jsx]
 ---
 
 ## Para qué sirve
 
-Cuando alguien envía un checklist que debe revisarse, aparece en **Checklists → Revisar** (las otras vistas de Checklists te avisan cuántos hay por revisar). Aquí ves cada respuesta y decides si lo apruebas o lo regresas.
+Cuando alguien envía un checklist que debe revisarse, aparece en **Comunicación y tareas › Checklists › Revisar** (las otras vistas de Checklists te avisan cuántos hay por revisar). Aquí ves cada respuesta y decides si lo apruebas o lo regresas.
 
 ![Revisar un checklist enviado](/ayuda/capturas/tareas/revisar-checklist.webp "Revisa cada respuesta y aprueba o regresa")
 
@@ -28,7 +28,7 @@ Quien el checklist diga en **¿Quién lo revisa?**: el jefe inmediato o Recursos
 
 ## Cómo revisar un checklist
 
-1. Entra a **Checklists → Revisar**.
+1. Entra a **Comunicación y tareas › Checklists › Revisar**.
 2. A la izquierda elige el envío (checklist, persona, fecha y calificación).
 3. A la derecha revisa: quién lo envió y si fue **a tiempo** o **tarde**, cada respuesta con su puntaje, las fotos y la nota de la persona.
 4. Si una respuesta no corresponde (por ejemplo, la foto no coincide con lo que contestó), toca `Corregir`, elige la respuesta correcta y toca `Listo`. Con `Dejar lo que respondió` deshaces la corrección.

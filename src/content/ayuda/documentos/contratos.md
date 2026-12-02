@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/contratos, /panel/contratos/[id], /panel/contratos/[id]/editar, /panel/contratos/nuevo, /panel/contratos/revisar-sueldos]
 palabras: [contratos, contrato laboral, periodicidad por confirmar, quincenal, editar contrato, duplicar contrato, nuevo contrato, vigencia, por vencer, vencido, renovar, convenio, cambiar sueldo, firmar contrato, mandar a firmar, revisar sueldos, sueldo del contrato, contrato vigente, indefinido, temporal, periodo de prueba, terminar contrato]
 orden: 60
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/contratos/page.jsx, src/app/panel/contratos/ContratosTable.jsx, src/app/panel/contratos/formulario/FormularioContrato.jsx, src/lib/contratos/formularioContrato.mjs, src/lib/contratos/periodicidadPorConfirmar.mjs, src/app/panel/contratos/CambiarEstatusContrato.jsx, src/app/panel/contratos/[id]/DetalleContrato.jsx, src/app/panel/contratos/[id]/DialogosContrato.jsx, src/app/panel/contratos/revisar-sueldos/page.jsx, src/lib/contratos/detalleContrato.mjs, src/components/avisos/CampanaAvisos.jsx]
 ---
 
@@ -14,7 +14,7 @@ fuentes: [src/app/panel/contratos/page.jsx, src/app/panel/contratos/ContratosTab
 
 **Contratos** guarda el contrato de cada persona: tipo, vigencia, sueldo, jornada, prestaciones, el texto que se firma y quién lo firmó. **El sueldo del contrato vigente es el que usan la nómina, los finiquitos, los aguinaldos y los documentos.** Si alguien no tiene contrato vigente, se usa el sueldo de su ficha, marcado «sin contrato vigente».
 
-Lo encuentras en **Gestión de personal → Contratos**.
+Lo encuentras en **Personas › Contratos**.
 
 ![Pantalla de contratos con indicadores y lista](/ayuda/capturas/documentos/contratos.webp "Contratos con su vigencia y estatus")
 

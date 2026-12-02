@@ -6,4 +6,4 @@ orden: 13
 ---
 Un **turno** es el horario de trabajo: los días, la hora de entrada y de salida y la comida. Con el turno, ADAMIA sabe si alguien llegó tarde, faltó o trabajó horas extra.
 
-Lo encuentras en **Gestión de personal › Turnos**. Primero [crea tus turnos](/ayuda/turnos/crear-un-turno) y luego [asígnalos a tu gente](/ayuda/turnos/asignar-empleados-a-un-turno).
+Lo encuentras en **Personas › Turnos**. Primero [crea tus turnos](/ayuda/turnos/crear-un-turno) y luego [asígnalos a tu gente](/ayuda/turnos/asignar-empleados-a-un-turno).

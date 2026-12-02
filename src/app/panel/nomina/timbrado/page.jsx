@@ -211,7 +211,7 @@ export default function TimbradoNomina() {
 
           <SeccionFicha titulo={data.csd.estado === "cargado" ? "Reemplazar el sello digital" : "Cargar el sello digital"} aria-label="Cargar el sello digital">
             {datos.rfc ? <SubirCsd idEmpresa={empresa.idEmpresa} alSubir={() => mutate()} /> : (
-              <p className="m-0">Primero captura el RFC de la empresa en <Link className="font-semibold text-[#2563eb] underline" href="/panel/nomina/configuracion">Nómina › Configuración</Link>.</p>
+              <p className="m-0">Primero captura el RFC de la empresa en <Link className="font-semibold text-[#2563eb] underline" href="/panel/nomina/configuracion">Configuración › Nómina</Link>.</p>
             )}
           </SeccionFicha>
 
@@ -238,7 +238,7 @@ export default function TimbradoNomina() {
                   )}
                 </CampoFormulario>
               </div>
-              <p className="m-0 text-slate-500">RFC, régimen fiscal, código postal y registro patronal se toman de <Link className="font-semibold text-[#2563eb] underline" href="/panel/nomina/configuracion">Nómina › Configuración</Link>.</p>
+              <p className="m-0 text-slate-500">RFC, régimen fiscal, código postal y registro patronal se toman de <Link className="font-semibold text-[#2563eb] underline" href="/panel/nomina/configuracion">Configuración › Nómina</Link>.</p>
               <Button type="submit" variant="outline" className={`${BOTON_NOMINA} w-fit`} disabled={!Object.keys(cambios).length} loading={guardando}>Guardar datos para timbrar</Button>
             </form>
           </SeccionFicha>

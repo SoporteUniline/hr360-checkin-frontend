@@ -6,7 +6,7 @@ audiencia: [rh, dueno, empleado]
 pantallas: [/panel/clima/nom035/buzon]
 palabras: [buzón, queja, denuncia, acoso, violencia laboral, hostigamiento, folio, clave, confidencial, anónima, nom-035]
 orden: 100
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/clima/Buzon.jsx, src/components/clima/BuzonPublico.jsx, src/lib/clima/inspeccion.mjs]
 ---
 
@@ -21,7 +21,7 @@ La NOM-035 pide un mecanismo seguro para recibir quejas de prácticas opuestas a
 
 ## Antes de empezar
 
-Entra a **Clima y NOM-035 › NOM-035 › Buzón confidencial**.
+Entra a **Talento › Clima y NOM-035 › NOM-035 › Buzón confidencial**.
 
 ## Cómo compartir la liga del buzón
 

@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/reclutamiento/contrataciones]
 palabras: [contratar, contratación, oferta, fecha de ingreso, sucursal de alta, ficha de empleado, inducción, nuevos ingresos, lugares, incorporaciones]
 orden: 50
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/reclutamiento/HiringForm.jsx, src/components/reclutamiento/CandidatePanel.jsx, src/components/reclutamiento/CandidatesView.jsx, src/components/reclutamiento/RecruitmentModule.jsx, src/components/whatsapp/ProcesoChat.jsx]
 ---
 
@@ -22,7 +22,7 @@ RH y el dueño.
 
 - El candidato debe estar en la etapa **Oferta**. Si no, la pestaña dice «Primero confirma que la persona está en Oferta.».
 - Necesitas al menos una sucursal dada de alta.
-- En **Reclutamiento y selección › Contrataciones** ves a quienes están en Oferta o ya contratados: de la oferta al primer día.
+- En **Talento › Reclutamiento › Contrataciones** ves a quienes están en Oferta o ya contratados: de la oferta al primer día.
 
 ## Cómo contratar paso a paso
 

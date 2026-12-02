@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/catalogos/unidades-de-negocio]
 palabras: [unidades de negocio, sucursales, sucursal, matriz, rfc, razón social, patrón, representante legal, ubicación, mapa]
 orden: 30
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/catalogos/unidades-de-negocio/page.jsx, src/app/panel/catalogos/unidades-de-negocio/SucursalesTable.jsx, src/app/panel/catalogos/unidades-de-negocio/SucursalFormDialog.jsx, src/app/panel/catalogos/unidades-de-negocio/SucursalDeleteDialog.jsx, src/components/whatsapp/UbicacionSucursal.jsx]
 ---
 
@@ -14,7 +14,7 @@ fuentes: [src/app/panel/catalogos/unidades-de-negocio/page.jsx, src/app/panel/ca
 
 Una **unidad de negocio** es cada sucursal, planta o centro de trabajo de tu empresa. Es **obligatoria** en la ficha de cada empleado y guarda los **datos del patrón** (razón social, RFC, representante legal y domicilio) que se usan en documentos.
 
-Lo encuentras en el menú **Catálogos base → Unidades de negocio**.
+Lo encuentras en el menú **Configuración › Catálogos › Unidades de negocio**.
 
 ![Catálogo de unidades de negocio](/ayuda/capturas/catalogos/unidades-de-negocio.webp "Lista de unidades de negocio")
 
@@ -69,5 +69,5 @@ Sí. En la pestaña **Trabajo**, campo **Unidad de negocio**, escribe el nombre 
 
 ## Relacionado
 
-- [Catálogos base: las listas que usa tu empresa](/ayuda/catalogos)
+- [Catálogos: las listas que usa tu empresa](/ayuda/catalogos)
 - [Departamentos](/ayuda/catalogos/departamentos)

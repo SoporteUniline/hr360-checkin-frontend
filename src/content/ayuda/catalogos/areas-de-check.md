@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/catalogos/areas-check]
 palabras: [áreas de check, area de check, geocerca, gps, ubicación, radio, metros, mapa, checar desde el celular, fuera del área, zona permitida]
 orden: 5
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/catalogos/areas-check/page.jsx, src/components/ModalArea.jsx, src/components/AreaCheckMap.jsx, src/components/RelojChecador.jsx]
 ---
 
@@ -14,7 +14,7 @@ fuentes: [src/app/panel/catalogos/areas-check/page.jsx, src/components/ModalArea
 
 Un **área de check** es un punto en el mapa con un **radio permitido** en metros (una geocerca). Si a una persona le pides **ubicación GPS al checar**, el reloj de su celular solo registra la checada cuando está dentro de alguna de sus áreas. Sirve para que nadie cheque desde su casa: la oficina, una obra, una sucursal o el cliente donde trabaja.
 
-Lo encuentras en **Catálogos base › Áreas de Check**.
+Lo encuentras en **Configuración › Catálogos › Áreas de Check**.
 
 ![Áreas de Check con una tarjeta por área, su unidad de negocio, su radio y sus coordenadas](/ayuda/capturas/catalogos/areas-de-check.webp "Cada área con su radio permitido y su ubicación")
 
@@ -44,7 +44,7 @@ Recursos Humanos y el dueño. Un usuario con acceso necesita permiso en **Asiste
 
 ## Cómo pedirle a alguien que cheque dentro de un área
 
-1. Abre su ficha en **Gestión de personal › Empleados**, pestaña **Checador y acceso**.
+1. Abre su ficha en **Personas › Empleados**, pestaña **Checador y acceso**.
 2. Enciende **Checar GPS** («Requerir ubicación GPS al checar entrada/salida»).
 3. Marca las **Áreas donde el empleado puede checar**. Si trabaja en varios lugares, márcalos todos.
 4. Guarda la ficha.
@@ -79,4 +79,4 @@ Las que necesites: marca todas las áreas donde trabaja.
 - [Cómo elegir la forma de checar de cada empleado](/ayuda/reloj-checador/como-checa-cada-empleado)
 - [Cómo checar desde tu celular](/ayuda/reloj-checador/checar-desde-el-celular)
 - [Unidades de negocio (sucursales)](/ayuda/catalogos/unidades-de-negocio)
-- [Catálogos base](/ayuda/catalogos)
+- [Catálogos](/ayuda/catalogos)

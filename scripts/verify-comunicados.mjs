@@ -327,6 +327,8 @@ async function recorridoPanel(browser, { ancho, alto, sufijo }) {
   await muroP.locator("[data-post='1']").waitFor({ timeout: 40000 });
   if (!movil) {
     const menuLateral = page.locator('[data-sidebar="content"]').first();
+    // (02/12/2026, menú ordenado) Comunicados es un subtítulo de «Comunicación y tareas», cerrado fuera de sus pantallas.
+    await menuLateral.getByRole("button", { name: "Comunicación y tareas", exact: true }).click();
     const entradas = (await menuLateral.locator('[data-sidebar="menu-button"]').allInnerTexts()).map((t) => t.trim());
     assert.deepEqual(entradas.slice(0, 2), ["Muro", "Resumen"], "«Muro» es la primera entrada del menú, arriba de «Resumen»");
     assert.ok(entradas.includes("Administrar") && !entradas.includes("Comunicados"), `grupo Comunicados: ${entradas.join(", ")}`);
@@ -421,6 +423,7 @@ async function recorridoPanel(browser, { ancho, alto, sufijo }) {
 
   // ——— 1. «Administrar» (desde el menú lateral): lista con resumen y filtros (lo de antes) ———
   if (movil) await page.locator('[data-sidebar="trigger"]').first().click();
+  await page.getByRole("button", { name: "Comunicación y tareas", exact: true }).first().click(); // (02/12/2026) grupo cerrado en el Muro
   await page.locator('[data-sidebar="menu-button"]').filter({ hasText: /^\s*Administrar\s*$/ }).first().click();
   await page.waitForURL("**/panel/comunicados/administrar", { timeout: 30000 });
   // Escritorio: un renglón de tabla por comunicado ([data-comunicado]); celular: una tarjeta ([data-comunicado-movil]).

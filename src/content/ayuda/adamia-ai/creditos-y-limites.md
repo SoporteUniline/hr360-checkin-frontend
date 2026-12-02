@@ -6,13 +6,13 @@ audiencia: [rh, dueno]
 pantallas: []
 palabras: [créditos adamia ai, saldo, recargar, sin créditos, tope mensual, límite por hora, costo de la ia, gratis por ahora]
 orden: 20
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/lib/ia/creditos.mjs, src/components/ia/IndicadorCreditos.jsx, src/components/ia/AvisoSinCreditos.jsx, src/components/ia/AdamiaAI.jsx, src/components/clima/IaEncuesta.jsx]
 ---
 
 ## Para qué sirve
 
-Esta guía explica, desde la vista de quien usa Adamia AI, qué es el saldo que aparece en las pantallas con IA, qué pasa cuando se acaba y qué límites existen. Para comprar créditos y revisar su historial, ve [Créditos de Adamia AI](/ayuda/creditos-ia/creditos-de-adamia-ai) (**Ajustes › Créditos de Adamia AI**).
+Esta guía explica, desde la vista de quien usa Adamia AI, qué es el saldo que aparece en las pantallas con IA, qué pasa cuando se acaba y qué límites existen. Para comprar créditos y revisar su historial, ve [Créditos de Adamia AI](/ayuda/creditos-ia/creditos-de-adamia-ai) (**Configuración › Cuenta › Créditos de Adamia AI**).
 
 ## Quién la usa
 

@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/activos]
 palabras: [inventario, registrar activo, registrar uniforme, existencias, código, número de serie, talla, entrada, traslado, baja, ajuste, archivar, exportar]
 orden: 10
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/activos/Inventory.jsx, src/components/activos/FiltroTipo.jsx]
 ---
 
@@ -26,7 +26,7 @@ Necesitas al menos una **ubicación** (almacén) y tus **categorías**. Si no ti
 
 ## Cómo registrar un artículo
 
-1. Entra a **Activos y uniformes → Inventario** y elige **Activos** o **Uniformes** arriba.
+1. Entra a **Documentos y activos › Activos y uniformes › Inventario** y elige **Activos** o **Uniformes** arriba.
 2. Toca `Registrar activo` o `Registrar uniforme`.
 3. Llena **Datos del artículo**:
    - **Nombre** y **Código único** (obligatorios).

@@ -1,5 +1,5 @@
 // Verificación en navegador del Monitor con hora fija (11:12 CDMX) y backend simulado: /panel lleva al Monitor, menú
-// («Monitor» arriba en Control de tiempo), 7 contadores con su pie y alerta en rojo, contador = filtro (otra vez lo quita),
+// («Monitor» arriba en Asistencia), 7 contadores con su pie y alerta en rojo, contador = filtro (otra vez lo quita),
 // búsqueda/área, botón «Reloj checador» (escritorio y celular, 44 px) hacia el reloj de la empresa, Asistencias abre en
 // Registros › Tabla sin «Hoy / En vivo» y el enlace viejo ?vista=envivo lleva al Monitor; sin desborde a 1440 ni a 390 px
 // y sin errores de JS.
@@ -321,7 +321,7 @@ try {
   assert.match(await limpio(page.locator("h1").first().locator("..")), /^Monitor .* · 11:12 a\.m\. · se actualiza solo$/);
   assert.equal(await page.getByRole("link", { name: /Ver historial en Asistencias/ }).getAttribute("href"), "/panel/registro-asistencia");
 
-  // Menú: «Monitor» arriba de «Asistencias» en Control de tiempo; el dashboard se llama «Resumen».
+  // Menú: «Monitor» arriba de «Asistencias» en Asistencia; el dashboard se llama «Resumen».
   const menu = await page.locator('[data-sidebar="menu-button"]').allInnerTexts();
   const enMenu = menu.map((x) => x.trim());
   assert.ok(enMenu.indexOf("Monitor") >= 0 && enMenu.indexOf("Monitor") < enMenu.indexOf("Asistencias"), `menú: ${enMenu.join(" | ")}`);

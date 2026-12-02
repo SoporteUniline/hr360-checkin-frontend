@@ -6,7 +6,7 @@ audiencia: [dueno]
 pantallas: [/panel/mi-suscripcion]
 palabras: [suscripción, suscripcion, mensualidad, factura, facturas, pagar, estado de cuenta, adeudo, saldo pendiente, plan, renovar, suspendido, stripe]
 orden: 10
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/mi-suscripcion/page.jsx, src/components/SubscriptionRequiredView.jsx, src/app/panel/layout.jsx]
 ---
 
@@ -20,7 +20,7 @@ En **Mi suscripción** ves cuánto pagas por ADAMIA, si estás al corriente, tus
 
 ## Antes de empezar
 
-Entra por **Ajustes → Mi suscripción**. Esta pantalla siempre está disponible, aunque la suscripción esté vencida.
+Entra por **Configuración › Cuenta › Mi suscripción**. Esta pantalla siempre está disponible, aunque la suscripción esté vencida.
 
 ## Cómo leer tu estado de cuenta
 
@@ -71,11 +71,11 @@ En **Pagos registrados** ves **Fecha**, **Método**, **Referencia**, **Periodo**
 
 ### ¿Dónde cambio mi plan o agrego módulos?
 
-En **Ajustes → Módulos**, con el botón **Contratar** de cada módulo. Ve [Cómo encender o apagar módulos](/ayuda/modulos/encender-y-apagar-modulos).
+En **Configuración › Cuenta › Módulos**, con el botón **Contratar** de cada módulo. Ve [Cómo encender o apagar módulos](/ayuda/modulos/encender-y-apagar-modulos).
 
 ### ¿Los créditos de Adamia AI se pagan aquí?
 
-No. Los créditos de Adamia AI se recargan aparte en **Ajustes → Créditos de Adamia AI**.
+No. Los créditos de Adamia AI se recargan aparte en **Configuración › Cuenta › Créditos de Adamia AI**.
 
 ## Qué pasa si…
 

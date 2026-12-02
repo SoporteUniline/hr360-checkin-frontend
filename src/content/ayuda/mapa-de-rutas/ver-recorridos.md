@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/mapa-de-rutas]
 palabras: [mapa de rutas, GPS, ubicación, recorrido, auditoría, permanencia, traslado, personal de campo, reporte de asistencia, puntos GPS]
 orden: 10
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/mapa-de-rutas/page.jsx, src/app/panel/mapa-de-rutas/leaflet-maps.jsx, src/lib/mapaRutasApi.js]
 ---
 
@@ -21,7 +21,7 @@ Recursos Humanos y el dueño.
 ## Antes de empezar
 
 - Las personas deben checar con **ubicación**: en su ficha, pestaña **Checador y acceso**, activa **Checar GPS**. Ver [Cómo elegir la forma de checar de cada empleado](/ayuda/reloj-checador/como-checa-cada-empleado).
-- Entra a **Gestión de personal → Mapa de rutas**.
+- Entra a **Asistencia › Mapa de rutas**.
 
 ## Cómo buscar los recorridos de una persona
 

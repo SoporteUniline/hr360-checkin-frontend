@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: []
 palabras: [gestión documental, documentos, plantillas, firma electrónica, contratos, actas, biblioteca, generar documento, expediente]
 orden: 28
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/Sidebar/nav-main.jsx, src/app/panel/gestion-documental/biblioteca/page.jsx, src/app/panel/gestion-documental/plantillas/page.jsx, src/app/panel/gestion-documental/generar/page.jsx, src/app/panel/gestion-documental/documentos/page.jsx]
 ---
 
@@ -20,7 +20,7 @@ Recursos Humanos y el dueño. Los empleados solo **firman** lo que se les manda 
 
 ## Antes de empezar
 
-El módulo **Gestión documental** debe estar encendido para tu empresa (**Ajustes → Módulos**). Contratos y Actas administrativas están en **Gestión de personal**.
+El módulo **Gestión documental** debe estar encendido para tu empresa (**Configuración › Cuenta › Módulos**). Contratos y Actas administrativas están en **Personas**.
 
 ## El mapa del módulo
 

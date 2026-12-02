@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/permisos, /panel/permisos/[id], /panel/permisos/[id]/editar]
 palabras: [aprobar permiso, rechazar permiso, autorizar, solicitud pendiente, vacaciones, estado, aprobado, rechazado, goce]
 orden: 20
-actualizado: 2026-11-28
+actualizado: 2026-12-02
 fuentes: [src/app/panel/permisos/page.jsx, src/app/panel/permisos/[id]/DetallePermiso.jsx, src/app/panel/permisos/PermisosTable.jsx, src/app/panel/permisos/formulario/FormularioPermiso.jsx, src/app/panel/permisos/formulario/usePermisoFormulario.js]
 ---
 
@@ -20,7 +20,7 @@ Recursos Humanos y el dueño. Los jefes aprueban a su equipo en [Solicitudes de 
 
 ## Antes de empezar
 
-Entra a **Ausencias y permisos → Permisos**. Toca la tarjeta **Pendientes** para ver solo lo que falta decidir.
+Entra a **Ausencias › Permisos**. Toca la tarjeta **Pendientes** para ver solo lo que falta decidir.
 
 ## Cómo aprobar o rechazar rápido
 

@@ -6,13 +6,13 @@ audiencia: [rh, dueno]
 pantallas: [/panel/cuenta]
 palabras: [perfil, mi cuenta, contraseña, foto, empresa, logo, zona horaria, datos de la empresa, registro automático de asistencias]
 orden: 80
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/cuenta/page.jsx, src/app/panel/cuenta/BasicInfoForm.jsx, src/app/panel/cuenta/Contrasena.jsx, src/app/panel/cuenta/Imagen.jsx, src/app/panel/cuenta/Empresa/EmpresaForm.jsx, src/lib/miCuenta.mjs]
 ---
 
 ## Para qué sirve
 
-**Perfil** (pantalla **Mi cuenta**) tiene tus datos como usuario del panel y los datos generales de tu empresa. Lo encuentras en **Gestión de personal → Perfil**.
+**Perfil** (pantalla **Mi cuenta**) tiene tus datos como usuario del panel y los datos generales de tu empresa. Lo encuentras en el menú de tu usuario (abajo a la izquierda) › **Mi cuenta**. Si eres un usuario con acceso, en **Configuración › Cuenta › Perfil**.
 
 ![Pantalla Mi cuenta con sus tres pestañas](/ayuda/capturas/empleados/mi-cuenta.webp "Mi cuenta: tu perfil")
 

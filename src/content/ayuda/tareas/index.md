@@ -6,7 +6,7 @@ audiencia: [rh, dueno, jefe]
 pantallas: []
 palabras: [tareas, checklists, tablero, proyectos, revisar, cumplimiento, equipo, pendientes, kanban, calificación]
 orden: 43
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/tareas/ModuloTareas.jsx, src/components/tareas/Tablero.jsx, src/lib/tareas/reglas.mjs, src/components/Sidebar/nav-main.jsx]
 ---
 
@@ -17,7 +17,7 @@ El módulo tiene dos herramientas:
 - **Tareas:** algo que se hace **una vez** (revisar los extintores, decorar el comedor). Tiene responsable, fecha límite, prioridad, pasos y, si quieres, foto de evidencia. Se pueden agrupar en **proyectos**.
 - **Checklists:** lo que **se repite** cada día o semana (apertura, cierre, limpieza). Son preguntas cuyas respuestas valen un porcentaje, así cada envío **se califica solo**.
 
-En el menú aparecen como **Tareas** (Tablero y Proyectos) y **Checklists** (Checklists, Revisar y Cumplimiento).
+En el menú están en el grupo **Comunicación y tareas**, con los subtítulos **Tareas** (Tablero y Proyectos) y **Checklists** (Checklists, Revisar y Cumplimiento).
 
 ## Quién la usa
 
@@ -27,7 +27,7 @@ En el menú aparecen como **Tareas** (Tablero y Proyectos) y **Checklists** (Che
 
 ## Antes de empezar
 
-El módulo **Tareas y checklists** viene **apagado**. Al entrar por primera vez verás «Este módulo no está activo para tu empresa» con el botón para activarlo (si tu plan lo incluye); también se prende en **Ajustes → Módulos**.
+El módulo **Tareas y checklists** viene **apagado**. Al entrar por primera vez verás «Este módulo no está activo para tu empresa» con el botón para activarlo (si tu plan lo incluye); también se prende en **Configuración › Cuenta › Módulos**.
 
 ## Cómo fluye una tarea
 

@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/vacaciones]
 palabras: [vacaciones, saldo, días disponibles, días cargados, días tomados, periodos, ajuste, masivas, panel de vacaciones]
 orden: 10
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/vacaciones/page.jsx]
 ---
 
@@ -26,7 +26,7 @@ Recursos Humanos y el dueño.
 
 ## Antes de empezar
 
-- Entra a **Ausencias y permisos → Vacaciones → Panel vacaciones**.
+- Entra a **Ausencias › Vacaciones**.
 - Los días cargados salen de los **periodos** de cada persona, que se crean solos cada aniversario con la tabla de [Vacaciones por ley](/ayuda/vacaciones/vacaciones-por-ley).
 
 ## Cómo leer el panel

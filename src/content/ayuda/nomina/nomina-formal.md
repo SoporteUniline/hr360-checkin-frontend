@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/nomina/configuracion, /panel/nomina/configuracion/personas/[id]]
 palabras: [exenciones, salario mínimo, clave SAT, horas extra por semana, nómina formal, nomina formal, ISR, impuesto, retención, subsidio para el empleo, IMSS, cuotas, cuota obrera, cuota patronal, salario base de cotización, SBC, SDI, salario diario integrado, registro patronal, prima de riesgo, RFC, régimen fiscal, código postal, tablas fiscales, UMA, gravado, exento, pre-nómina, timbrar]
 orden: 25
-actualizado: 2026-11-28
+actualizado: 2026-12-02
 fuentes: [src/app/panel/nomina/configuracion/page.jsx, src/app/panel/nomina/configuracion/personas/[id]/page.jsx, src/components/nomina/DesgloseFiscal.jsx, src/lib/nomina/formal.mjs, src/components/nomina/EditorRecibo.jsx, src/app/panel/nomina/[id]/page.jsx]
 ---
 
@@ -31,7 +31,7 @@ Para encenderla hacen falta dos cosas:
 
 ## Cómo encenderla
 
-1. En el menú lateral, entra a **Nómina → Configuración**.
+1. En el menú lateral, entra a **Configuración › Nómina › Configuración de nómina**.
 2. En **Datos fiscales de la empresa**, captura el registro patronal (11 letras y números, sin guiones), la prima de riesgo de trabajo en porcentaje (por ejemplo, 0.54355), el RFC, el régimen fiscal, el código postal de expedición y la zona del salario mínimo.
 3. Presiona **Guardar datos de la empresa**.
 4. En **Manejar nómina formal**, el dueño presiona **Encender nómina formal** y luego **Sí, encender**.

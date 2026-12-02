@@ -6,7 +6,7 @@ audiencia: [rh, dueno, empleado]
 pantallas: []
 palabras: [nómina, nomina, pago, recibos, sueldo, bonos, préstamos, aguinaldo, finiquito, liquidación]
 orden: 32
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/nomina/ModuloNomina.jsx, src/lib/nomina/nomina.mjs, src/lib/nomina/formal.mjs, src/lib/modulos/catalogo.mjs, src/components/Sidebar/nav-main.jsx]
 ---
 
@@ -18,7 +18,7 @@ El módulo **Nómina** te ayuda a pagarle a tu equipo sin hacer cuentas a mano. 
 
 ## Qué incluye
 
-En el menú lateral, dentro de **Nómina**, encuentras estas secciones; cada una es su propia pantalla. También están **Resumen** (el tablero de la nómina), **Timbrado** y **Mis timbres**.
+En el menú lateral, dentro de **Nómina**, encuentras estas secciones; cada una es su propia pantalla. También está **Resumen** (el tablero de la nómina). **Configuración de nómina**, **Timbrado** y **Mis timbres** están en **Configuración › Nómina**.
 
 | Sección | Qué haces ahí | Guía |
 | --- | --- | --- |
@@ -52,7 +52,7 @@ Y en **Mi espacio** (la app del empleado) cada persona tiene **Mis recibos de pa
 
 ## Antes de empezar
 
-- El módulo **Nómina** debe estar encendido en **Ajustes → Módulos**. Si está apagado, la sección no aparece. Ve [Cómo encender o apagar módulos](/ayuda/modulos/encender-y-apagar-modulos).
+- El módulo **Nómina** debe estar encendido en **Configuración › Cuenta › Módulos**. Si está apagado, la sección no aparece. Ve [Cómo encender o apagar módulos](/ayuda/modulos/encender-y-apagar-modulos).
 - Cada empleado necesita en su ficha, pestaña **Datos de nómina**, su **periodo de pago** (semanal, quincenal, etc.), su **sueldo** y su **medio de pago**. Sin periodo de pago la persona no entra en ninguna nómina.
 - La nómina usa la asistencia: horarios, checadas, faltas, permisos y horas extra **autorizadas**. Revisa Asistencias antes de calcular.
 

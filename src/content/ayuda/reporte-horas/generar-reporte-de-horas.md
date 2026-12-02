@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/reporte-horas]
 palabras: [reporte de horas, horas trabajadas, LFT, ley federal del trabajo, horas extra, dobles, triples, firma, PDF, Excel, periodo de pago, quincena, alertas de ley]
 orden: 10
-actualizado: 2026-11-29
+actualizado: 2026-12-02
 fuentes: [src/app/panel/reporte-horas/page.jsx, src/app/panel/reporte-horas/FiltrosReporte.jsx, src/app/panel/reporte-horas/TablaResumen.jsx, src/app/panel/reporte-horas/HojaDiaPorDia.jsx, src/app/panel/reporte-horas/ResumenLey.jsx]
 ---
 
@@ -27,7 +27,7 @@ Recursos Humanos y el dueño.
 
 ## Antes de empezar
 
-Entra a **Control de tiempo → Reporte de horas**. Al entrar ya ves **este mes** de todas las personas.
+Entra a **Asistencia › Reporte de horas**. Al entrar ya ves **este mes** de todas las personas.
 
 ## Cómo elegir qué ver
 

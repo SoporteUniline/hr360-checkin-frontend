@@ -6,7 +6,7 @@ audiencia: [jefe, empleado, rh]
 pantallas: [/panel/evaluaciones/mis-pendientes, /panel/evaluaciones/responder, /empleado/panel/evaluaciones/mis-pendientes, /empleado/panel/evaluaciones/responder, /empleado/panel/evaluaciones]
 palabras: [responder evaluación, por responder, autoevaluación, evaluar a mi equipo, guardar borrador, enviar evaluación, evidencia, borrador con ia, nota privada, aviso de privacidad]
 orden: 40
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/evaluaciones/ApiViews.jsx, src/components/evaluaciones/ResponseView.jsx, src/components/evaluaciones/InsightViews.jsx, src/lib/evaluaciones/model.mjs]
 ---
 
@@ -23,7 +23,7 @@ Cuando una campaña está activa, cada evaluador recibe sus evaluaciones en **Po
 ## Antes de empezar
 
 - En la app del empleado: **Mi espacio › Mis evaluaciones › Por responder**.
-- En el panel: **Evaluación de desempeño › Por responder** (para RH solo aparece si tiene evaluaciones asignadas).
+- En el panel: **Talento › Evaluación de desempeño › Por responder** (para RH solo aparece si tiene evaluaciones asignadas).
 - Te llega un aviso por correo (y por WhatsApp si tu empresa lo encendió) cuando tienes una evaluación pendiente.
 
 ## Cómo encontrar tus evaluaciones

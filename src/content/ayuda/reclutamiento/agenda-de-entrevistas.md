@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/whatsapp, /panel/reclutamiento/entrevistas]
 palabras: [agenda de entrevistas, citas, horarios, recordatorios, confirmar asistencia, reagendar, presencial, videollamada, bloqueos, cupo, aprobar para agendar, plantillas de whatsapp]
 orden: 100
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/whatsapp/AgendaVacante.jsx, src/components/whatsapp/AgendaEmpresa.jsx, src/components/whatsapp/Entrevistas.jsx, src/components/whatsapp/CitaChat.jsx, src/components/whatsapp/PanelCandidato.jsx, src/lib/whatsapp/agenda.mjs, src/components/reclutamiento/navigation.js]
 ---
 
@@ -53,7 +53,7 @@ Hay dos niveles de configuración:
 
 ## Cómo ver y mover las citas
 
-1. Entra a **Reclutamiento y selección › Entrevistas** (o **Entrevistas** en la bandeja).
+1. Entra a **Talento › Reclutamiento › Entrevistas** (o **Entrevistas** en la bandeja).
 2. Elige **Semana** o día, y muévete con **Hoy** y las flechas. Filtra por **Vacante** y **Estado**.
 3. Al elegir una vacante ves sus **Horarios disponibles**; presiona **Agendar aquí** para agendar con un clic.
 4. Arrastra una entrevista a un horario disponible para moverla (o ábrela y usa **Mover**).

@@ -6,7 +6,7 @@ audiencia: [rh, dueno, jefe]
 pantallas: [/panel/tareas/proyectos]
 palabras: [proyectos, proyecto, agrupar tareas, avance, responsable, fecha de término, apertura]
 orden: 20
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/tareas/Proyectos.jsx, src/components/tareas/DialogTarea.jsx, src/lib/tareas/reglas.mjs]
 ---
 
@@ -14,7 +14,7 @@ fuentes: [src/components/tareas/Proyectos.jsx, src/components/tareas/DialogTarea
 
 Un **proyecto** agrupa tareas que se hacen una vez y tienen fin, por ejemplo «Apertura sucursal Norte». Te muestra cuántas tareas van hechas, cuántas faltan y cuáles están vencidas.
 
-Lo encuentras en **Tareas → Proyectos**.
+Lo encuentras en **Comunicación y tareas › Tareas › Proyectos**.
 
 ![Lista de proyectos con su avance](/ayuda/capturas/tareas/proyectos.webp "Tareas agrupadas que se hacen una vez y tienen fin")
 

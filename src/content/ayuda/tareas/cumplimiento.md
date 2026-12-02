@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/checklists/cumplimiento]
 palabras: [cumplimiento, porcentaje, bono, calificación, reporte, excel, a tiempo, tarde, sin enviar, preguntas que más fallan]
 orden: 50
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/tareas/Cumplimiento.jsx, src/lib/tareas/reglas.mjs]
 ---
 
@@ -14,7 +14,7 @@ fuentes: [src/components/tareas/Cumplimiento.jsx, src/lib/tareas/reglas.mjs]
 
 **Cumplimiento** resume los checklists de un periodo por persona: cuántos le tocaban, cuántos envió, cuántos a tiempo, cuántos tarde, cuántos sin enviar y su **promedio**. Sirve, por ejemplo, para decidir **bonos**.
 
-Lo encuentras en **Checklists → Cumplimiento**.
+Lo encuentras en **Comunicación y tareas › Checklists › Cumplimiento**.
 
 ![Cumplimiento por persona y preguntas que más fallan](/ayuda/capturas/tareas/cumplimiento.webp "Porcentaje de cada persona en el periodo")
 

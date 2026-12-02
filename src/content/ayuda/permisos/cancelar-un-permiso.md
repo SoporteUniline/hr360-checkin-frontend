@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/permisos, /panel/permisos/[id]/editar]
 palabras: [cancelar permiso, cancelar vacaciones, días pasados, regresó antes, permiso aprobado, sin checar, tipo de registro]
 orden: 40
-actualizado: 2026-11-28
+actualizado: 2026-12-02
 fuentes: [src/app/panel/permisos/formulario/FormularioPermiso.jsx, src/app/panel/permisos/formulario/usePermisoFormulario.js, src/app/panel/permisos/PermisoCancelacionDiasPasadosDialog.jsx, src/app/panel/permisos/PermisoDeleteDialog.jsx]
 ---
 
@@ -20,7 +20,7 @@ Recursos Humanos y el dueño.
 
 ## Antes de empezar
 
-Entra a **Ausencias y permisos → Permisos** y busca el permiso.
+Entra a **Ausencias › Permisos** y busca el permiso.
 
 ## Cómo cancelar un permiso aprobado
 

@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: []
 palabras: [activos, uniformes, inventario, equipo, prendas, resguardo, entrega, devolución, existencias, por reponer]
 orden: 44
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/activos/Overview.jsx, src/components/activos/NavegacionActivos.jsx]
 ---
 
@@ -14,7 +14,7 @@ fuentes: [src/components/activos/Overview.jsx, src/components/activos/Navegacion
 
 **Activos y uniformes** te dice qué equipos y prendas tiene la empresa, **quién tiene qué**, qué está en revisión y qué se tiene que reponer. Cada entrega genera un **resguardo** que la persona confirma desde su app.
 
-Lo encuentras en el menú **Activos y uniformes**. Tiene tres pestañas (**Inicio**, **Inventario** y **Personas**) y el botón **Ajustes**.
+Lo encuentras en el menú **Documentos y activos › Activos y uniformes**. Tiene tres pestañas (**Inicio**, **Inventario** y **Personas**) y el botón **Ajustes**.
 
 ![Inicio de Activos y uniformes](/ayuda/capturas/activos/inicio.webp "Equipos y prendas del personal: qué hay, quién lo tiene y qué falta atender")
 
@@ -25,7 +25,7 @@ Lo encuentras en el menú **Activos y uniformes**. Tiene tres pestañas (**Inici
 
 ## Antes de empezar
 
-1. Enciende el módulo **Activos y uniformes** (**Ajustes → Módulos**).
+1. Enciende el módulo **Activos y uniformes** (**Configuración › Cuenta › Módulos**).
 2. En **Ajustes**, crea tus **ubicaciones** (almacenes) y tus **categorías**. Ve [Ajustes de Activos y uniformes](/ayuda/activos/ajustes).
 3. Registra tus artículos en **Inventario**. Ve [Cómo registrar artículos en el inventario](/ayuda/activos/inventario).
 

@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/vacaciones/por-ley]
 palabras: [vacaciones por ley, vacaciones dignas, antigüedad, días de vacaciones, prima vacacional, 12 días, artículo 76, artículo 80, regla, tabla de vacaciones]
 orden: 20
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/vacaciones/por-ley/page.jsx, src/app/panel/vacaciones/por-periodo/page.jsx, src/lib/calculos/calculosLft.mjs]
 ---
 
@@ -23,7 +23,7 @@ Recursos Humanos y el dueño.
 
 ## Antes de empezar
 
-Entra a **Ausencias y permisos → Vacaciones → Vacaciones por ley**.
+Entra a **Ausencias › Vacaciones › Por ley**.
 
 ![Tabla de Vacaciones por ley con años, días y prima vacacional](/ayuda/capturas/vacaciones/vacaciones-por-ley.webp "Una regla por año de antigüedad con sus días y su prima")
 

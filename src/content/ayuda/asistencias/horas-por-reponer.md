@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/registro-asistencia]
 palabras: [horas por reponer, cuenta de horas, debe horas, reposición, tiempo por tiempo, rebajar en nómina, condonar, deshacer, permiso por horas]
 orden: 90
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/registro-asistencia/horas-reponer/VistaHorasReponer.jsx, src/app/panel/registro-asistencia/horas-reponer/DialogosReponer.jsx, src/app/panel/registro-asistencia/horas-reponer/DetalleCuentaReponer.jsx, src/lib/asistencia/horasPorReponer.mjs, src/lib/asistencia/permisoHoras.mjs]
 ---
 
@@ -24,7 +24,7 @@ Recursos Humanos y el dueño.
 
 ## Antes de empezar
 
-- Entra a **Control de tiempo → Asistencias** y toca la pestaña **Horas por reponer**. El número azul en la pestaña dice cuántas personas deben.
+- Entra a **Asistencia › Asistencias** y toca la pestaña **Horas por reponer**. El número azul en la pestaña dice cuántas personas deben.
 - Las horas llegan aquí desde [Permisos por horas](/ayuda/permisos/permisos-por-horas) que se reponen y desde [permisos del día](/ayuda/asistencias/permiso-del-dia) con «Se reponen».
 
 ## Cómo leer la pantalla

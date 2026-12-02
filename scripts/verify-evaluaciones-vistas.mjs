@@ -25,7 +25,7 @@ const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 // Captura con el grupo del menú a la vista.
 const captura = async (pg, nombre) => {
   if (!process.env.CAPTURAS) return;
-  await pg.locator("[data-sidebar=\"content\"] div.mt-1\\.5").filter({ hasText: "Evaluación de desempeño" }).first().scrollIntoViewIfNeeded();
+  await pg.locator("[data-sidebar=\"content\"] [aria-current=\"page\"]").first().scrollIntoViewIfNeeded().catch(() => {});
   await pg.screenshot({ path: `${process.env.CAPTURAS}/${nombre}.png` });
 };
 
@@ -82,16 +82,22 @@ try {
     return json(lista([]));
   });
   const menu = page.locator('[data-sidebar="content"]').first();
-  // El grupo «Evaluación de desempeño» del menú: su título y sus entradas (hay otra «Plantillas» en Gestión documental).
-  const grupo = menu.locator("div.mt-1\\.5").filter({ has: page.getByRole("button", { name: "Evaluación de desempeño", exact: true }) });
-  const entradas = async () => (await grupo.locator("[data-sidebar='menu-button']").allInnerTexts()).map((t) => t.trim());
-  const entrada = (t) => grupo.getByRole("button", { name: t, exact: true });
+  // (02/12/2026, menú ordenado) Las vistas de RH están en Talento › Evaluación de desempeño; «Plantillas» y «Configuración»
+  // en Configuración › Talento («Plantillas de evaluación» y «Config. de evaluaciones»). Solo está abierto el grupo de la
+  // pantalla: para leer todas las entradas se usa «Expandir todo».
+  const EV = ["Campañas", "Por responder", "Objetivos", "Calibración y bono", "Feedback", "Plantillas de evaluación", "Config. de evaluaciones"];
+  const entrada = (t) => menu.getByRole("button", { name: t, exact: true });
+  const entradas = async () => {
+    const expandir = menu.getByRole("button", { name: "Expandir todo" });
+    if (await expandir.count()) await expandir.click();
+    return (await menu.locator("[data-sidebar='menu-button']").allInnerTexts()).map((t) => t.trim()).filter((t) => EV.includes(t));
+  };
   const resaltada = async () => {
     const activas = [];
     for (const t of await entradas()) if (/text-\[#1d4ed8\]/.test(await entrada(t).getAttribute("class"))) activas.push(t);
     return activas;
   };
-  const grupoActivo = async () => /text-\[#2563EB\]/.test(await grupo.getByRole("button", { name: "Evaluación de desempeño", exact: true }).getAttribute("class"));
+  const grupoActivo = async (g = "Talento") => /text-\[#2563EB\]/.test(await menu.getByRole("button", { name: g, exact: true }).getAttribute("class"));
   const pestanas = () => page.locator("[data-ev-barra] [data-ev-pestanas] a").allInnerTexts();
   const ir = (ruta) => page.goto(base + ruta, { waitUntil: "domcontentloaded" });
   const titulo = (t) => page.getByRole("heading", { level: 1, name: t, exact: true }).waitFor({ timeout: 30000 });
@@ -106,26 +112,28 @@ try {
   await ir("/panel/evaluaciones");
   await page.waitForURL("**/panel/evaluaciones/campanas", { timeout: 30000 });
   await titulo("Campañas de evaluación");
-  await esperarEntradas(["Campañas", "Plantillas", "Configuración"]);
+  await esperarEntradas(["Campañas", "Plantillas de evaluación", "Config. de evaluaciones"]);
   // (01/12/2026, «no quiero tabs cuando tienen vista») RH no ve pestañas del módulo: navega con el menú lateral.
   assert.deepEqual(await pestanas(), [], "RH: sin pestañas, solo el menú");
   assert.deepEqual(await resaltada(), ["Campañas"]);
-  assert.ok(await grupoActivo(), "grupo Evaluación de desempeño activo");
+  assert.ok(await grupoActivo(), "grupo Talento activo");
   await captura(page, "evaluaciones-campanas");
-  console.log("PASS: la entrada del módulo abre Campañas y el menú muestra Campañas, Plantillas y Configuración");
+  console.log("PASS: la entrada del módulo abre Campañas y el menú muestra Campañas (Talento) y Plantillas y Configuración de evaluaciones (Configuración › Talento)");
 
   // Cada entrada del menú abre su vista y queda resaltada.
   const vistas = [
-    ["Plantillas", "/panel/evaluaciones/plantillas", "Plantillas de evaluación"],
-    ["Configuración", "/panel/evaluaciones/configuracion", "Configuración de evaluaciones"],
+    ["Plantillas de evaluación", "/panel/evaluaciones/plantillas", "Plantillas de evaluación"],
+    ["Config. de evaluaciones", "/panel/evaluaciones/configuracion", "Configuración de evaluaciones"],
     ["Campañas", "/panel/evaluaciones/campanas", "Campañas de evaluación"],
   ];
   for (const [t, ruta, h1] of vistas) {
+    await entradas();
     await entrada(t).click();
     await page.waitForURL(`**${ruta}`, { timeout: 30000 });
     await titulo(h1);
     assert.deepEqual(await resaltada(), [t], `${t} resaltada`);
-    assert.equal((await grupo.locator('[data-sidebar="menu-button"][aria-current="page"]').innerText()).trim(), t);
+    assert.equal((await menu.locator('[data-sidebar="menu-button"][aria-current="page"]').innerText()).trim(), t);
+    assert.ok(await grupoActivo(t === "Campañas" ? "Talento" : "Configuración"), `${t}: su grupo activo`);
   }
   console.log("PASS: cada entrada del menú abre su vista con su dirección y queda resaltada");
 
@@ -144,8 +152,8 @@ try {
     assert.equal(await sub.locator('a[aria-current="page"]').innerText(), t);
     // Cada sección muestra solo lo suyo.
     for (const [, , otro] of secciones) if (otro !== panel) assert.equal(await page.getByRole("heading", { name: otro, exact: true }).count(), 0, `${otro} no debe verse en ${t}`);
-    await esperarEntradas(["Campañas", "Plantillas", "Configuración"]);
-    assert.deepEqual(await resaltada(), ["Configuración"]);
+    await esperarEntradas(["Campañas", "Plantillas de evaluación", "Config. de evaluaciones"]);
+    assert.deepEqual(await resaltada(), ["Config. de evaluaciones"]);
     if (t === "Niveles") await captura(page, "evaluaciones-configuracion-niveles");
   }
   await sub.getByRole("link", { name: "Acceso al módulo", exact: true }).click();
@@ -160,7 +168,7 @@ try {
   // Una vista de detalle mantiene resaltada su entrada.
   await ir("/panel/evaluaciones/campanas/nueva");
   await page.locator(".ev-module").waitFor({ timeout: 30000 });
-  await esperarEntradas(["Campañas", "Plantillas", "Configuración"]);
+  await esperarEntradas(["Campañas", "Plantillas de evaluación", "Config. de evaluaciones"]);
   assert.deepEqual(await resaltada(), ["Campañas"]);
   assert.equal(await page.getByText("Vista no encontrada").count(), 0);
   console.log("PASS: el detalle (nueva campaña) resalta Campañas");
@@ -176,7 +184,7 @@ try {
   pendientes = 1;
   await ir("/panel/evaluaciones/campanas");
   await titulo("Campañas de evaluación");
-  await esperarEntradas(["Campañas", "Plantillas", "Por responder", "Configuración"]);
+  await esperarEntradas(["Campañas", "Por responder", "Plantillas de evaluación", "Config. de evaluaciones"]);
   await entrada("Por responder").click();
   await page.waitForURL("**/panel/evaluaciones/mis-pendientes");
   await titulo("Por responder");

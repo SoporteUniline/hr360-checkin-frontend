@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/configuracion-checador]
 palabras: [configuración del checador, tolerancia, minutos de gracia, retardo, salida anticipada, jornada mínima, jornada completa, aplicar a datos históricos]
 orden: 70
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/configuracion-checador/page.jsx]
 ---
 
@@ -20,7 +20,7 @@ Recursos Humanos y el dueño.
 
 ## Antes de empezar
 
-Entra al menú **Configuración → Config. checador**. Si manejas varias empresas, elige primero la **Empresa**.
+Entra al menú **Configuración › Checador › Config. checador**. Si manejas varias empresas, elige primero la **Empresa**.
 
 ![Configuración del checador con las tres reglas y la sección de datos históricos](/ayuda/capturas/reloj-checador/configuracion-del-checador.webp "Las tres reglas del checador y, abajo, la opción para aplicar la tolerancia a días pasados")
 

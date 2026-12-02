@@ -112,21 +112,23 @@ try {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: "es-MX", timezoneId: "America/Mexico_City" });
   await ctx.addCookies([{ name: "token", value: firmar("Recruiter"), url: base }]);
   await mocks(ctx, rh);
-  // Registra si «Nóminas» llega a aparecer en el menú en algún momento (para el parpadeo al recargar).
+  // Registra si el grupo «Nómina» llega a aparecer en el menú en algún momento (para el parpadeo al recargar). (02/12/2026,
+  // menú ordenado: solo está abierto el grupo de la pantalla, así que se busca el título del grupo y no «Nóminas».)
   await ctx.addInitScript(() => {
     window.__vistos = [];
     new MutationObserver(() => {
       const menu = document.querySelector('[data-sidebar="content"]');
-      if (menu && /Nóminas/.test(menu.textContent || "")) window.__vistos.push(Date.now());
+      if (menu && [...menu.querySelectorAll("button[aria-expanded]")].some((b) => b.textContent.trim() === "Nómina")) window.__vistos.push(Date.now());
     }).observe(document, { childList: true, subtree: true, characterData: true });
   });
   const page = await ctx.newPage();
   page.on("pageerror", (e) => errores.push(e.message));
   const menu = page.locator('[data-sidebar="content"]').first();
+  const grupoNomina = menu.locator("button[aria-expanded]", { hasText: /^Nómina$/ });
   await page.goto(base + "/panel/modulos", { waitUntil: "domcontentloaded" });
   const nomina = page.locator('li[data-modulo="nomina"]');
   await nomina.waitFor({ timeout: 30000 });
-  await menu.getByRole("button", { name: "Nóminas", exact: true }).waitFor();
+  await grupoNomina.waitFor();
   // Regresión: contraer el menú tronaba la página («consulta is not defined»). Y el menú contraído muestra
   // la «A» oficial de ADAMIA.
   await page.locator('[data-sidebar="trigger"]').first().click();
@@ -136,8 +138,8 @@ try {
   if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/menu-contraido.png` });
   assert.deepEqual(errores, [], "sin errores al contraer el menú");
   await page.locator('[data-sidebar="trigger"]').first().click();
-  await menu.getByRole("button", { name: "Nóminas", exact: true }).waitFor();
-  assert.equal(await menu.getByRole("button", { name: "Módulos", exact: true }).count(), 1, "Ajustes → Módulos en el menú");
+  await grupoNomina.waitFor();
+  assert.equal(await menu.getByRole("button", { name: "Módulos", exact: true }).count(), 1, "Configuración › Cuenta › Módulos en el menú");
   // (27/11/2026) «Muro» (Centro de comunicados) es la primera entrada del menú, arriba de «Resumen».
   assert.deepEqual((await menu.locator('[data-sidebar="menu-button"]').allInnerTexts()).slice(0, 2).map((t) => t.trim()), ["Muro", "Resumen"]);
   assert.match(await page.locator('li[data-modulo="asistencias"]').innerText(), /Incluido siempre/);
@@ -150,13 +152,16 @@ try {
   await dialogo.getByRole("button", { name: "Apagar" }).click();
   await page.waitForFunction(() => document.querySelector('li[data-modulo="nomina"] [role="switch"]')?.getAttribute("aria-checked") === "false");
   assert.deepEqual(S.pedidos.filter((x) => x.metodo === "PUT").at(-1), { metodo: "PUT", p: "/checador/modulos/nomina", q: "", cuerpo: { empresa: 10, activo: false } });
-  await menu.getByRole("button", { name: "Nóminas", exact: true }).waitFor({ state: "detached", timeout: 10000 });
+  await grupoNomina.waitFor({ state: "detached", timeout: 10000 });
+  await menu.getByPlaceholder("Buscar en el menú...").fill("a");
   assert.equal(await menu.getByRole("button", { name: "Aguinaldos", exact: true }).count(), 0, "todo el grupo Nómina se va");
+  assert.equal(await menu.getByRole("button", { name: "Timbrado", exact: true }).count(), 0, "y Configuración › Nómina también");
+  await menu.getByPlaceholder("Buscar en el menú...").fill("");
   await captura(page, "modulos-02-nomina-apagada");
 
   // Recargar: el menú se arma ya sin Nómina (nunca aparece y luego se quita).
   await page.reload({ waitUntil: "domcontentloaded" });
-  await menu.getByRole("button", { name: "Empleados", exact: true }).waitFor({ timeout: 30000 });
+  await menu.getByRole("button", { name: "Módulos", exact: true }).waitFor({ timeout: 30000 });
   await dormir(800);
   assert.deepEqual(await page.evaluate(() => window.__vistos), [], "sin parpadeo de Nómina al cargar");
 
@@ -180,7 +185,10 @@ try {
   const href = await contratar.getAttribute("href");
   assert.ok(href.startsWith("https://wa.me/523171288029?text="), href);
   assert.match(decodeURIComponent(href), /contratar el módulo de Gestión documental de ADAMIA para Uniline/);
+  await menu.getByPlaceholder("Buscar en el menú...").fill("biblioteca");
+  await dormir(300);
   assert.equal(await menu.getByRole("button", { name: "Biblioteca documental", exact: true }).count(), 0, "sin derecho tampoco está en el menú");
+  await menu.getByPlaceholder("Buscar en el menú...").fill("");
 
   // ——— 2. Ruta directa a un módulo apagado ———
   const antes = S.pedidos.length;

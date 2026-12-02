@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/evaluaciones/campanas/nueva, /panel/evaluaciones/campanas]
 palabras: [campaña de evaluación, nueva evaluación, perspectivas, 180, 270, 360, autoevaluación, pares, asignaciones, recordatorios, iniciar campaña]
 orden: 20
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/evaluaciones/CampaignViews.jsx, src/components/evaluaciones/ApiViews.jsx, src/lib/evaluaciones/model.mjs]
 ---
 
@@ -22,7 +22,7 @@ Solo RH (y el dueño) puede programar campañas.
 
 - Necesitas al menos una plantilla. Si no tienes, verás «Primero crea una plantilla» con el botón **Crear plantilla**. Ver [Plantillas](/ayuda/evaluaciones/plantillas).
 - Revisa que tus empleados tengan **jefe inmediato** en su ficha: con eso ADAMIA propone las asignaciones.
-- Entra a **Evaluación de desempeño › Campañas** y presiona **Nueva evaluación**. Se abre un asistente de cuatro pasos. Puedes guardar un borrador en cualquier momento con **Guardar borrador**.
+- Entra a **Talento › Evaluación de desempeño › Campañas** y presiona **Nueva evaluación**. Se abre un asistente de cuatro pasos. Puedes guardar un borrador en cualquier momento con **Guardar borrador**.
 
 ## Cómo crear una campaña
 

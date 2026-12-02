@@ -1,6 +1,6 @@
 ---
 titulo: Checadores físicos (ZKTeco y Hikvision)
-resumen: Conecta tú mismo tu reloj ZKTeco o Hikvision desde Ajustes › Relojes checadores; el asistente te dice qué escribir en el reloj y lo pruebas con una checada.
+resumen: Conecta tú mismo tu reloj ZKTeco o Hikvision desde Configuración › Checador › Relojes checadores; el asistente te dice qué escribir en el reloj y lo pruebas con una checada.
 modulo: reloj-checador
 audiencia: [dueno, rh]
 pantallas: [/panel/integraciones/relojes, /panel/integraciones/relojes/nuevo, /panel/integraciones/relojes/[id]]
@@ -14,7 +14,7 @@ fuentes: [src/components/relojes/RelojesEmpresa.jsx, src/components/relojes/Asis
 
 Si prefieres un **checador físico** (de huella, rostro o tarjeta) en la entrada, ADAMIA puede recibir sus checadas. Las checadas del equipo llegan al sistema igual que las del reloj en tableta: aparecen en **Asistencias**, **Entradas y salidas** y el **Monitor**.
 
-ADAMIA es compatible con relojes **ZKTeco** y **Hikvision** conectados a internet, y **tú mismo** los das de alta y los pruebas en **Ajustes › Relojes checadores** (también llegas desde **Ajustes › Integraciones**).
+ADAMIA es compatible con relojes **ZKTeco** y **Hikvision** conectados a internet, y **tú mismo** los das de alta y los pruebas en **Configuración › Checador › Relojes checadores** (también llegas desde **Configuración › Cuenta › Integraciones**).
 
 ## Quién la usa
 
@@ -28,7 +28,7 @@ El dueño o Recursos Humanos con permiso de **Asistencias**. Si tienes varias em
 
 ## Cómo agregar un reloj
 
-1. Entra a **Ajustes › Relojes checadores** y da clic en **Agregar reloj**.
+1. Entra a **Configuración › Checador › Relojes checadores** y da clic en **Agregar reloj**.
 2. **Marca:** elige ZKTeco o Hikvision. El asistente te da una pista para reconocerlo.
 3. **Número de serie:** escríbelo como aparece en el reloj y ponle un nombre, por ejemplo «Entrada principal». Al dar **Registrar reloj** queda dado de alta en tu empresa.
 4. **Configurar el reloj:** el asistente te muestra en qué menú entrar y los valores exactos que debes escribir, cada uno con su botón para **copiar**.
@@ -43,7 +43,7 @@ El dueño o Recursos Humanos con permiso de **Asistencias**. Si tienes varias em
 
 ## La lista de relojes
 
-En **Ajustes › Relojes checadores** ves cada reloj con su nombre, número de serie, marca y **Último evento**:
+En **Configuración › Checador › Relojes checadores** ves cada reloj con su nombre, número de serie, marca y **Último evento**:
 
 - **Registrada:** la última checada entró bien.
 - **Nunca ha llegado una checada:** el reloj todavía no se comunica; revisa su configuración y pruébalo.

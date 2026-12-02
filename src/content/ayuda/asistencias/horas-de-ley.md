@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/registro-asistencia]
 palabras: [horas de ley, límite legal, LFT, 48 horas, 40 horas, semana, excede, horas extra dobles, triples, jornada legal, reforma]
 orden: 80
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/registro-asistencia/VistaHoras.jsx, src/lib/asistencia/semanaHoras.mjs, src/app/panel/registro-asistencia/page.jsx]
 ---
 
@@ -20,7 +20,7 @@ Recursos Humanos y el dueño.
 
 ## Antes de empezar
 
-- Entra a **Control de tiempo → Asistencias** y toca la pestaña **Horas de ley**.
+- Entra a **Asistencia › Asistencias** y toca la pestaña **Horas de ley**.
 - La semana legal va de **lunes a domingo**. Las semanas que puedes elegir salen del **rango de fechas** que tengas en la pestaña Registros. Si quieres revisar otra semana, cambia el rango en Registros y regresa.
 
 ## Cómo leer la pantalla
