@@ -738,7 +738,7 @@ try {
   // ── Vacaciones ──
   await captura("vacaciones/panel-de-vacaciones", { ruta: "/panel/vacaciones" });
   await captura("vacaciones/panel-de-vacaciones-detalle", { ruta: "/panel/vacaciones", preparar: (pg) => clic(pg, pg.locator("tr", { hasText: "Mariana López" }).locator("td").nth(1)) });
-  await captura("vacaciones/vacaciones-masivas", { ruta: "/panel/vacaciones", preparar: (pg) => clic(pg, pg.getByRole("button", { name: "Masivas" })) });
+  await captura("vacaciones/vacaciones-masivas", { ruta: "/panel/vacaciones", preparar: (pg) => clic(pg, pg.getByRole("tab", { name: "Masivas" })) }); // (02/12/2026) Panel/Masivas son pestañas
   await captura("vacaciones/vacaciones-por-ley", { ruta: "/panel/vacaciones/por-ley" });
   await captura("vacaciones/vacaciones-por-periodo", { ruta: "/panel/vacaciones/por-periodo" });
   await captura("vacaciones/planeacion-de-vacaciones", { ruta: "/panel/vacaciones/planeacion" });
@@ -772,7 +772,7 @@ try {
       await pg.getByLabel("Hasta qué hora").fill("11:00").catch(() => {});
     } });
   await captura("permisos/permiso-detalle", { ruta: "/panel/permisos/302" });
-  await captura("permisos/permisos-calendario", { ruta: "/panel/permisos", preparar: (pg) => clic(pg, pg.getByRole("tab", { name: "Calendario" })) });
+  await captura("permisos/permisos-calendario", { ruta: "/panel/permisos", preparar: (pg) => clic(pg, pg.getByRole("button", { name: "Calendario", exact: true })) }); // (02/12/2026) Tabla/Calendario son botones de formato
 
   // ── Solicitudes de mi equipo ──
   await captura("solicitudes-equipo/solicitudes-de-mi-equipo", { ruta: "/panel/solicitudes-equipo", espera: 4000 });

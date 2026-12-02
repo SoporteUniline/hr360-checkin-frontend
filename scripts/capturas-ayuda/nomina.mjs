@@ -490,11 +490,19 @@ async function contexto(browser, usuario, { movil = false } = {}) {
   await rutas(ctx, usuario);
   return ctx;
 }
+let ultimaPagina = null;
 async function abrir(ctx, ruta, esperar) {
   const page = await ctx.newPage();
+  ultimaPagina = page;
   await page.goto(base + ruta, { waitUntil: "domcontentloaded" });
   if (esperar) await (typeof esperar === "string" ? page.getByText(esperar).first() : esperar(page)).waitFor({ timeout: 30000 });
   return page;
+}
+
+// (02/12/2026) El detalle de la nómina abre en «Prenómina»; los recibos por persona están en «Asistencia y pago».
+async function verAsistenciaYPago(page) {
+  await page.getByRole("tab", { name: /Asistencia y pago/ }).click();
+  await dormir(300);
 }
 
 // ——— Escenas ———
@@ -512,7 +520,8 @@ const ESCENAS = {
   async nominaLista(b) {
     puedeAutorizar = false;
     const ctx = await contexto(b, RH);
-    const page = await abrir(ctx, "/panel/nomina", "Por autorizar");
+    // (02/12/2026) «/panel/nomina» es el Resumen del módulo; la lista de nóminas vive en «Nóminas».
+    const page = await abrir(ctx, "/panel/nomina/nominas", "Por autorizar");
     await guardar(page, "nomina", "nominas-lista");
     await page.getByRole("button", { name: "Nueva nómina" }).first().click();
     const dlg = page.getByRole("dialog");
@@ -524,6 +533,7 @@ const ESCENAS = {
     puedeAutorizar = false;
     const ctx = await contexto(b, RH);
     const page = await abrir(ctx, "/panel/nomina/5", (pg) => pg.getByRole("heading", { name: /Nómina del/ }));
+    await verAsistenciaYPago(page);
     await page.getByText("Ana Torres").first().waitFor();
     await guardar(page, "nomina", "nomina-borrador");
     await page.getByRole("button", { name: "Ver asistencia de Ana Torres" }).click();
@@ -559,7 +569,12 @@ const ESCENAS = {
     await guardar(page, "nomina", "autorizar-confirmar", { clip: await areaDe(page, conf, 24) });
     await page.keyboard.press("Escape");
     await page.goto(base + "/panel/nomina/3", { waitUntil: "domcontentloaded" });
-    await page.getByText("Reintentar envíos").waitFor({ timeout: 30000 });
+    // (02/12/2026) «Reintentar envíos» pasó al menú «⋯»; la columna Envío está en la pestaña «Asistencia y pago».
+    await page.getByRole("heading", { name: /Nómina del/ }).waitFor({ timeout: 30000 });
+    await verAsistenciaYPago(page);
+    await page.getByText("Ana Torres").first().waitFor();
+    // La tabla es más ancha que la ventana: se desliza a la derecha (el nombre queda fijo) para que se vea la columna Envío.
+    await page.getByRole("region", { name: "Asistencia del periodo y pago" }).locator("div").first().evaluate((el) => { el.scrollLeft = el.scrollWidth; });
     await guardar(page, "nomina", "nomina-autorizada");
     await page.getByRole("button", { name: "Cancelar nómina" }).click();
     const canc = page.getByRole("dialog");
@@ -582,7 +597,7 @@ const ESCENAS = {
     await guardar(page, "nomina", "bono-nuevo", { clip: await areaDe(page, dlg, 24) });
     await page.keyboard.press("Escape");
     await page.goto(base + "/panel/nomina/bonos/2", { waitUntil: "domcontentloaded" });
-    await page.getByText("Valor sugerido").waitFor({ timeout: 30000 });
+    await page.getByText("Valor sugerido").first().waitFor({ timeout: 30000 });
     await page.getByLabel("Frida Serrano lo tiene").check();
     await page.getByLabel("Valor propio de Carlos Terriquez").fill("350");
     await guardar(page, "nomina", "bono-asignar");
@@ -825,6 +840,8 @@ try {
     } catch (e) {
       fallas += 1;
       console.error(`FALLÓ ${nombre}: ${e.message.split("\n")[0]}`);
+      // DEPURAR=<carpeta>: guarda cómo quedó la pantalla al fallar.
+      if (process.env.DEPURAR && ultimaPagina) await ultimaPagina.screenshot({ path: path.join(process.env.DEPURAR, `${nombre}.png`) }).catch(() => {});
     }
   }
   console.log(guardadas.join("\n"));
