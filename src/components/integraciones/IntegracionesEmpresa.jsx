@@ -9,7 +9,7 @@
 import { useState } from "react";
 import useSWR from "swr";
 import { useSnackbar } from "notistack";
-import { BookOpen, Plus } from "lucide-react";
+import { BookOpen, Fingerprint, Plus } from "lucide-react";
 import { AvisoFicha } from "@/components/ficha/estandar/Ficha";
 import { BotonTexto } from "@/components/tabla/estandar/Acciones";
 import axios from "@/lib/axios";
@@ -88,6 +88,17 @@ export default function IntegracionesEmpresa() {
         <div className="flex shrink-0 flex-wrap gap-2">
           <BotonTexto Icono={BookOpen} href={RUTA_DOCS} target="_blank">Ver documentación</BotonTexto>
           <BotonTexto variante="primario" Icono={Plus} onClick={() => setNueva(true)} disabled={!empresa.idEmpresa || noConfigurada}>Crear llave</BotonTexto>
+        </div>
+      </section>
+
+      {/* (01/12/2026) Relojes físicos: tienen su propia vista (Ajustes › Relojes checadores), sin pestañas aquí. */}
+      <section aria-labelledby="int-relojes" data-relojes className="flex flex-col gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0 space-y-1">
+          <h2 id="int-relojes" className="m-0 text-[15px] font-bold text-slate-900">Relojes checadores</h2>
+          <p className="m-0 text-[13px] text-slate-600">Conecta tus relojes físicos ZKTeco o Hikvision: agrégalos con el asistente, te decimos qué escribir en el reloj y lo pruebas con una checada.</p>
+        </div>
+        <div className="flex shrink-0 flex-wrap gap-2">
+          <BotonTexto Icono={Fingerprint} href="/panel/integraciones/relojes">Ver relojes</BotonTexto>
         </div>
       </section>
 
