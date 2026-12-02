@@ -56,6 +56,8 @@ import { chipsConfirmacion } from "@/lib/reloj/confirmacion.mjs";
 import AvisoKiosco from "./Clock/AvisoKiosco";
 import { crearSonidoReloj, leerSonidoActivo, guardarSonidoActivo } from "@/lib/reloj/sonidoReloj.mjs";
 import { crearPantallaEncendida } from "@/lib/reloj/pantallaEncendida.mjs";
+import AQueSales from "./Clock/AQueSales";
+import { PREGUNTA_PERMISO, cuerpoEleccion, resumenRegreso } from "@/lib/reloj/aQueSales.mjs";
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -63,6 +65,11 @@ dayjs.extend(timezone);
 // (INC-RELOJ-COMIDA-001) Si una checada guardada no trae las opciones del servidor, se ofrecen las que el
 // servidor acepta para cualquier tipo de cierre (con cierre automático, temporal/cerrar turno cuentan como salida).
 const OPCIONES_SIN_DATOS = ["salida_comida", "salida_temporal", "cerrar_turno"];
+
+// (02/12/2026) «¿A qué sales?»: datos de la pregunta con el permiso «Sale y regresa» (src/lib/reloj/aQueSales.mjs).
+const preguntaDe = (data) => (data?.pregunta === PREGUNTA_PERMISO
+  ? { pregunta: PREGUNTA_PERMISO, permiso: data.permiso_sale_regresa_hoy ?? null, empleado: data.empleado ?? null, minutosComida: data.minutos_comida ?? null }
+  : {});
 
 export default function RelojChecador({
   idEmpresa,
@@ -325,7 +332,8 @@ export default function RelojChecador({
   const router = useRouter();
   useEffect(() => () => clearTimeout(temporizadorPopup.current), []);
   // Kiosco: la confirmación se queda 3.5 s (se lee a un paso de distancia); con motivo de «pendiente», 8 s.
-  const duracionResultado = (data) => (data.pending && data.motivo ? 8000 : kiosco ? 3500 : 2500);
+  // (02/12/2026) Regreso de permiso: se queda 6 s (trae cuánto estuvo fuera y la nota de lo pedido).
+  const duracionResultado = (data) => (data.pending && data.motivo ? 8000 : data.regreso_permiso ? 6000 : kiosco ? 3500 : 2500);
   const mostrarResultado = (data) => {
     clearTimeout(temporizadorPopup.current);
     // App del empleado: al checar regresa a su Inicio (ahí ve su jornada actualizada). Con error del
@@ -344,6 +352,9 @@ export default function RelojChecador({
       hora: hora12(dayjs().tz(EMPRESA_TIMEZONE)),
       // (27/11/2026) Puntualidad, tu salida y regreso de comida, si el servidor los manda.
       chips: chipsConfirmacion(data),
+      // (02/12/2026) «¿A qué sales?»: salida con permiso y regreso de permiso (Saliste / Regresaste / Fuera).
+      salidaPermiso: Boolean(data.salida_permiso),
+      regresoPermiso: data.pending ? null : resumenRegreso(data.regreso_permiso),
       duracion: duracionResultado(data),
     });
     if (data.pending && data.errorServidor) sonidoRef.current?.error();
@@ -400,7 +411,7 @@ export default function RelojChecador({
       }
 
       if (data.requiereDecision) {
-        setPendiente({ tipo: "codigo", codigo, opciones: data.opciones, mensaje: data.message, aviso: data.aviso ?? null });
+        setPendiente({ tipo: "codigo", codigo, opciones: data.opciones, mensaje: data.message, aviso: data.aviso ?? null, ...preguntaDe(data) });
         setMostrarModalTurno(true);
         setRegistrando(false);
         return;
@@ -429,9 +440,10 @@ export default function RelojChecador({
       setRegistrando(true);
       // Ask the server first; employees without GPS requirements need no permission.
       let dataResponse;
+      // (02/12/2026) «¿A qué sales?»: la elección va como motivo_salida (permiso | comida | fin).
       const payload = {
         id_empresa: idEmpresa,
-        accion,
+        ...(pendiente.pregunta === PREGUNTA_PERMISO ? cuerpoEleccion(accion) : { accion }),
         ...(pendiente.repetir ? { repetir: true } : {}),
       };
 
@@ -496,6 +508,7 @@ export default function RelojChecador({
         opciones: data.opciones,
         mensaje: data.message,
         aviso: data.aviso ?? null,
+        ...preguntaDe(data),
       });
       setMostrarModalTurno(true);
     } else {
@@ -513,7 +526,7 @@ export default function RelojChecador({
         // Cierre manual: después de «Sí, registrar» pregunta «salida temporal / cerrar turno»; la decisión
         // conserva repetir y el tipo (código o rostro) para no volver a chocar con el candado.
         const { codigo, descriptor_facial } = pregunta.reintentar;
-        setPendiente({ tipo: descriptor_facial ? "facial" : "codigo", codigo, descriptor_facial, repetir: true, opciones: data.opciones, mensaje: data.message, aviso: data.aviso ?? null });
+        setPendiente({ tipo: descriptor_facial ? "facial" : "codigo", codigo, descriptor_facial, repetir: true, opciones: data.opciones, mensaje: data.message, aviso: data.aviso ?? null, ...preguntaDe(data) });
         setMostrarModalTurno(true);
       } else {
         mostrarResultado(data);
@@ -663,6 +676,11 @@ export default function RelojChecador({
       </button>
     </>
   ) : null;
+  const cancelarPregunta = () => { setMostrarModalTurno(false); setPendiente(null); };
+  const aQueSales = pendiente?.pregunta === PREGUNTA_PERMISO ? (
+    <AQueSales key={`${pendiente.codigo ?? ""}-${pendiente.permiso?.id ?? ""}`} pendiente={pendiente} onElegir={registrarConAccion}
+      onCancelar={cancelarPregunta} registrando={registrando} kiosco={kiosco} minutosComida={pendiente.minutosComida} />
+  ) : null;
   const panelRostro = !demoCompartida && (
     <FacialRecognitionPanel
       isOpen={mostrarCamara}
@@ -674,7 +692,7 @@ export default function RelojChecador({
       handleOpenFacialModal={() => setMostrarCamara(false)}
       continuo={camaraFija}
       pantallaCompleta={kiosco || isMobile}
-      pausado={Boolean(pregunta) || Boolean(tecladoCara)}
+      pausado={Boolean(pregunta) || Boolean(tecladoCara) || pendiente?.pregunta === PREGUNTA_PERMISO}
       codigoCara={kiosco ? codigoCara : null}
       onCodigoCara={finCodigoCara}
       onPedirCodigo={pedirCodigo}
@@ -726,6 +744,10 @@ export default function RelojChecador({
               </div>
               <AvisoKiosco aviso={avisoKiosco} enCamara onCerrar={() => { clearTimeout(temporizadorAviso.current); setAvisoKiosco(null); }} />
               {popupInfo && <ResultadoEnZona info={popupInfo} duracion={popupInfo.duracion} />}
+              {/* (02/12/2026) «¿A qué sales?» sobre la cámara (maqueta aprobada). */}
+              {mostrarModalTurno && aQueSales && !isMobile ? (
+                <div className="absolute inset-0 z-40 flex items-center justify-center bg-slate-900/45 p-4">{aQueSales}</div>
+              ) : null}
             </>}
             ultimos={<UltimosRegistros movimientos={movimientos} isLoading={isLoading} formatearHora={formatearHora} totalRegistros={totalRegistros} />}
             voyAComer={{ activo: Boolean(voyAComer), segundos: segundosComer, total: DURACION_VOY_A_COMER_S, onCambiar: cambiarVoyAComer, disabled: offline }}
@@ -984,6 +1006,12 @@ export default function RelojChecador({
                 </p>
                 {popupInfo.pending && popupInfo.motivo && <p className="mt-1 text-xs text-amber-700">{popupInfo.motivo}</p>}
                 {popupInfo.success && <ChipsConfirmacion chips={popupInfo.chips} className="mt-1.5 !justify-start [&>li]:px-2 [&>li]:py-0.5 [&>li]:text-xs" />}
+                {popupInfo.success && popupInfo.regresoPermiso ? (
+                  <p className="mt-1 text-xs text-violet-800" data-regreso-permiso>
+                    <span className="font-semibold">Bienvenido de tu permiso</span> · fuera {popupInfo.regresoPermiso.fuera}
+                    {popupInfo.regresoPermiso.nota ? <span className="block text-slate-600">{popupInfo.regresoPermiso.nota}</span> : null}
+                  </p>
+                ) : null}
                 {popupInfo.volviendo && <p className="mt-1 text-xs text-slate-500">Regresando a tu inicio…</p>}
               </div>
               <span className="shrink-0 text-lg font-bold tabular-nums text-slate-900">{horaCorta}</span>
@@ -993,7 +1021,13 @@ export default function RelojChecador({
 
         {popupInfo && !kiosco && <ResultadoChecada info={popupInfo} duracion={popupInfo.duracion} className="hidden md:flex" />}
 
-        {mostrarModalTurno && (
+        {/* App del empleado (y kiosco angosto): «¿A qué sales?» en ventana; en el kiosco ancho va sobre la cámara. */}
+        {mostrarModalTurno && aQueSales && (!kiosco || isMobile) ? (
+          <div className="fixed inset-0 z-110 flex items-end justify-center bg-slate-900/40 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur-sm md:items-center">
+            {aQueSales}
+          </div>
+        ) : null}
+        {mostrarModalTurno && !aQueSales && (
           <div className="fixed inset-0 z-110 flex items-end md:items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))]">
             <div role="dialog" aria-modal="true" aria-labelledby="titulo-turno" className="w-full max-w-md rounded-t-3xl md:rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl animate-in slide-in-from-bottom-10 duration-300">
               <div className="mx-auto mb-5 h-1.5 w-12 rounded-full bg-slate-200 md:hidden" />

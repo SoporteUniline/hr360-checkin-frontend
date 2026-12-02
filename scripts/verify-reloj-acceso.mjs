@@ -38,23 +38,23 @@ try {
     if (url.pathname.startsWith("/api/empresas/check-subscription/")) { consultas.push("suscripcion"); await dormir(3000); return route.fulfill({ json: { hasActivePlan: activa } }); }
     if (url.origin === base) return route.continue();
     if (url.hostname !== "api.prueba.invalid") return route.abort();
-    if (url.pathname.endsWith("/empresas/slug/demo")) { consultas.push("slug"); return route.fulfill({ json: { id_empresa: 7, nombre: "Demo" }, headers: cors }); }
+    if (url.pathname.endsWith("/empresas/slug/fercom")) { consultas.push("slug"); return route.fulfill({ json: { id_empresa: 7, nombre: "Demo" }, headers: cors }); }
     return route.fulfill({ json: {}, headers: cors });
   });
   const pg = await ctx.newPage();
   const validando = () => pg.evaluate(() => document.body.innerText.includes("Validando acceso"));
 
   // 1) Primera vez en este aparato: espera la validación.
-  await pg.goto(base + "/demo", { waitUntil: "domcontentloaded" });
+  await pg.goto(base + "/fercom", { waitUntil: "domcontentloaded" });
   await pg.getByText("Validando acceso").waitFor({ timeout: 20000 });
   await pg.waitForFunction(() => !document.body.innerText.includes("Validando acceso"), null, { timeout: 20000 });
   assert.deepEqual(consultas, ["slug", "suscripcion"]);
-  const guardado = await pg.evaluate(() => localStorage.getItem("adamia-reloj-suscripcion:slug:demo"));
+  const guardado = await pg.evaluate(() => localStorage.getItem("adamia-reloj-suscripcion:slug:fercom"));
   assert.ok(guardado?.includes('"activa":true'), "guarda la validación");
 
   // 2) Validada hace 3 días: abre de inmediato (sin «Validando») y revalida en segundo plano.
   await pg.evaluate(() => {
-    const k = "adamia-reloj-suscripcion:slug:demo";
+    const k = "adamia-reloj-suscripcion:slug:fercom";
     const d = JSON.parse(localStorage.getItem(k));
     const f = new Date(Date.now() - 3 * 86400000);
     d.fecha = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(f);
@@ -68,12 +68,12 @@ try {
   const abrio = Date.now() - t0;
   assert.ok(consultas.length < 2 || abrio < 3000, `abrió en ${abrio} ms sin esperar la validación`);
   for (let i = 0; i < 10; i++) { assert.equal(await validando(), false, "no regresa a «Validando acceso»"); await dormir(100); }
-  await pg.waitForFunction(() => JSON.parse(localStorage.getItem("adamia-reloj-suscripcion:slug:demo")).fecha === new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date()), null, { timeout: 20000 });
+  await pg.waitForFunction(() => JSON.parse(localStorage.getItem("adamia-reloj-suscripcion:slug:fercom")).fecha === new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date()), null, { timeout: 20000 });
   assert.deepEqual(consultas, ["slug", "suscripcion"], "revalida en segundo plano");
 
   // 3) Validada hace 3 días pero ya inactiva: abre y al confirmar se bloquea.
   await pg.evaluate(() => {
-    const k = "adamia-reloj-suscripcion:slug:demo";
+    const k = "adamia-reloj-suscripcion:slug:fercom";
     const d = JSON.parse(localStorage.getItem(k));
     d.fecha = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date(Date.now() - 3 * 86400000));
     localStorage.setItem(k, JSON.stringify(d));
@@ -81,7 +81,7 @@ try {
   activa = false;
   await pg.reload({ waitUntil: "domcontentloaded" });
   await pg.getByText("no cuenta con una suscripción activa").waitFor({ timeout: 20000 });
-  assert.equal(await pg.evaluate(() => localStorage.getItem("adamia-reloj-suscripcion:slug:demo")), null, "olvida la validación");
+  assert.equal(await pg.evaluate(() => localStorage.getItem("adamia-reloj-suscripcion:slug:fercom")), null, "olvida la validación");
 
   exito = true;
   console.log("OK reloj: primera vez valida; validado en 7 días abre sin esperar y revalida; inactiva en segundo plano bloquea");
