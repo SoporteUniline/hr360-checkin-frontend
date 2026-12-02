@@ -6,6 +6,9 @@
 //                   contraseña (se ven una vez). ZKTeco: el puerto ADMS no está documentado en el repositorio, así que se
 //                   pide a soporte (no se inventa).
 //   4. Personas     el número de usuario del reloj = «Código de empleado» de ADAMIA (y qué manda ADAMIA solo).
+//                   (02/12/2026) ZKTeco: «Enviar empleados al reloj» (POST /checador/empleados/sincronizar-empresa/:id,
+//                   con confirmación) y enlace al detalle › Personas para ver su estado. Hikvision: no hay forma de
+//                   mandarle personas con la conexión actual (HTTP Listening), así que solo se explica.
 //   5. Probar       «Haz una checada»: revisa cada 5 s (hasta 3 min) si cambió el último evento del reloj desde que se
 //                   abrió el paso; avisa si llegó (y si se registró) o muestra las causas comunes. Se puede saltar.
 // Página completa del estándar de editar (PaginaFormulario + PasosGuiados + BarraAccionesFormulario). La usan la empresa
@@ -14,7 +17,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSnackbar } from "notistack";
-import { CheckCircle2, KeyRound, Loader2, RefreshCw } from "lucide-react";
+import { CheckCircle2, KeyRound, Loader2, RefreshCw, Send } from "lucide-react";
 import axios from "@/lib/axios";
 import {
   BarraAccionesFormulario, CampoFormulario, Dato, EncabezadoFormulario, ListaConBuscador, Lista, Nota, PaginaFormulario, PasosGuiados, SeccionFormulario,
@@ -27,7 +30,7 @@ import {
   normalizarSerie, resultadoUltimo, valoresConfiguracion,
 } from "@/lib/relojes/relojes.mjs";
 import { cargarRelojes } from "./useRelojes";
-import { ValoresReloj } from "./Piezas";
+import { ValoresReloj, useEnviarEmpleados } from "./Piezas";
 
 const errorDe = (e, porDefecto) => e?.response?.data?.error || porDefecto;
 const ORDEN = PASOS.map((p) => p.clave);
@@ -146,8 +149,9 @@ function Prueba({ reloj, alResultado }) {
  *   claveReloj      «zkteco-5» / «hikvision-3»: abre ese reloj ya registrado en «Configurar el reloj».
  *   volver          { href, texto } de la lista.
  *   hrefEmpleados   enlace a Empleados (paso 4); null para no mostrarlo.
+ *   hrefDetalle     (reloj) => URL del detalle del reloj en «Personas» (paso 4, tras enviar empleados); null sin enlace.
  */
-export default function AsistenteReloj({ empresas = [], empresaInicial = null, claveReloj = null, volver, hrefEmpleados = "/panel/empleados" }) {
+export default function AsistenteReloj({ empresas = [], empresaInicial = null, claveReloj = null, volver, hrefEmpleados = "/panel/empleados", hrefDetalle = null }) {
   const router = useRouter();
   const { enqueueSnackbar } = useSnackbar();
   const [paso, setPaso] = useState("marca");
@@ -166,6 +170,7 @@ export default function AsistenteReloj({ empresas = [], empresaInicial = null, c
   const [probado, setProbado] = useState(false);
   const alLlegar = useCallback(() => setProbado(true), []);
   const destino = useMemo(() => destinoServidor(process.env.NEXT_PUBLIC_RUTA_BACKEND), []);
+  const envio = useEnviarEmpleados();
 
   // Sin empresa elegida (o una que no es de la lista): la primera.
   useEffect(() => {
@@ -337,7 +342,21 @@ export default function AsistenteReloj({ empresas = [], empresaInicial = null, c
         <Nota>{PERSONAS.comun}</Nota>
         <p className="m-0 text-[13px] text-slate-900" data-personas={marca}>{PERSONAS[marca]}</p>
         <p className="m-0 text-[13px] text-slate-900">Revisa también en la ficha de cada persona (Checador y acceso) que <b>Asistencia Automática</b> esté apagada: con ella encendida ADAMIA no toma sus checadas del reloj.</p>
+        {marca === "zkteco" && reloj ? (
+          <div className="flex flex-col gap-2" data-enviar-empleados>
+            <div><BotonTexto variante="primario" Icono={envio.enviando ? Loader2 : Send} disabled={envio.enviando} className={envio.enviando ? "[&_svg]:animate-spin" : ""}
+              onClick={() => envio.pedir(reloj.idEmpresa)}>Enviar empleados al reloj</BotonTexto></div>
+            <p className="m-0 text-[13px] text-slate-700">Manda a tus relojes ZKTeco activos a las personas que ya tienes en ADAMIA (con código y sin Asistencia Automática). El rostro o la huella se registran después en el reloj.</p>
+            {envio.resultado ? (
+              <p role="status" className="m-0 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-[13px] text-slate-900" data-resultado-envio>
+                {envio.resultado.texto} El reloj las toma en 1 a 2 minutos.
+                {hrefDetalle ? <> <a href={hrefDetalle(reloj)} target="_blank" rel="noreferrer" className="font-semibold text-[#2563eb] hover:underline" data-ver-personas>Ver su estado en «Personas»</a></> : null}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
         {hrefEmpleados ? <div><BotonTexto href={hrefEmpleados} target="_blank" Icono={false}>Abrir Empleados</BotonTexto></div> : null}
+        {envio.ventana}
       </SeccionFormulario>
     );
     barra = <BarraAccionesFormulario cancelar={{ texto: "Salir", onClick: salir }} atras={{ onClick: anterior }} principal={{ texto: "Continuar", flecha: true, onClick: siguiente, clave: "continuar" }} />;

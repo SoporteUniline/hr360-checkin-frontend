@@ -4,7 +4,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  CAUSAS_SIN_CHECADA, MARCAS, PASOS, PRUEBA, destinoServidor, errorNombre, errorSerie, horaDe, huboChecadaNueva, normalizarSerie, resultadoUltimo,
+  CAUSAS_SIN_CHECADA, CONFIRMAR_SINCRONIZAR, ESTADO_EN_RELOJ, FILTROS_PERSONAS, MARCAS, PASOS, PRUEBA, REFRESCO_DETALLE_MS, destinoServidor,
+  estadoConexion, estadoEnReloj, filtrarPersonas, leerClave, resultadoEvento, resumenSincronizacion, errorNombre, errorSerie, horaDe, huboChecadaNueva, normalizarSerie, resultadoUltimo,
   unirRelojes, valoresConfiguracion,
 } from "../src/lib/relojes/relojes.mjs";
 import { areaDeRuta, DUENO, nivelEnRuta } from "../src/lib/permisos/permisos.mjs";
@@ -85,10 +86,62 @@ test("ruta: Relojes checadores es de Asistencias (RH con permiso); el resto de I
   assert.equal(areaDeRuta("/panel/integraciones"), DUENO);
 });
 
-test("pantallas: la contraseña de Hikvision no se guarda en el navegador; eliminar y regenerar piden confirmación", () => {
-  const fuentes = ["src/components/relojes/RelojesEmpresa.jsx", "src/components/relojes/AsistenteReloj.jsx", "src/components/relojes/Piezas.jsx"]
+test("pantallas: la contraseña de Hikvision no se guarda en el navegador; eliminar, regenerar y enviar empleados piden confirmación", () => {
+  const fuentes = ["src/components/relojes/RelojesEmpresa.jsx", "src/components/relojes/AsistenteReloj.jsx", "src/components/relojes/Piezas.jsx", "src/components/relojes/DetalleReloj.jsx"]
     .map((f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8")).join("\n");
   assert.doesNotMatch(fuentes, /localStorage|sessionStorage|Cookies\.set|console\.log/);
   assert.match(fuentes, /navigator\.clipboard\.writeText/);
-  assert.equal((fuentes.match(/<AlertDialog /g) ?? []).length, 2);
+  assert.equal((fuentes.match(/<AlertDialog /g) ?? []).length, 3);
+  assert.match(fuentes, /sincronizar-empresa\/\$\{id\}/);
+});
+
+// ─── Detalle del reloj (02/12/2026) ───
+test("detalle: la clave trae la marca; el estado sale del último evento (< 24 h recibiendo)", () => {
+  assert.deepEqual(leerClave("zkteco-5"), { marca: "zkteco", id: 5 });
+  assert.deepEqual(leerClave("hikvision-12"), { marca: "hikvision", id: 12 });
+  assert.equal(leerClave("nuevo"), null);
+  assert.equal(leerClave("otra-3"), null);
+  const ahora = new Date(2026, 11, 2, 10, 0, 0);
+  assert.equal(estadoConexion(null, ahora).clave, "nunca");
+  assert.equal(estadoConexion(null, ahora).texto, "Nunca ha mandado");
+  assert.equal(estadoConexion("2026-12-02 08:01:00", ahora).texto, "Recibiendo checadas");
+  assert.equal(estadoConexion("2026-12-01 10:30:00", ahora).clave, "recibiendo");
+  assert.equal(estadoConexion("2026-12-01 09:59:00", ahora).texto, "Sin checadas recientes");
+  assert.equal(REFRESCO_DETALLE_MS, 15000);
+});
+
+test("detalle: resultado de cada checada recibida, igual que el último evento", () => {
+  assert.equal(resultadoEvento({ hora: "2026-12-02 08:01:00", resultado: "ok", detalle: "Entrada registrada (ZKTeco)" }, "zkteco").texto, "Registrada");
+  assert.equal(resultadoEvento({ hora: "x", resultado: "ok", detalle: "Checada repetida ignorada: 30 s (ZKTeco)" }, "zkteco").texto, "Checada repetida (se ignoró)");
+  assert.equal(resultadoEvento({ hora: "x", resultado: "empleado_no_encontrado" }, "zkteco").texto, "Código de empleado no encontrado");
+  assert.equal(resultadoEvento({ hora: null, resultado: "error" }, "zkteco").tono, "error", "sin hora no dice «nunca llegó»");
+  assert.equal(resultadoEvento({ hora: "x", procesado: 1 }, "hikvision").texto, "Registrada");
+  assert.equal(resultadoEvento({ hora: "x", procesado: 0 }, "hikvision").texto, "Recibida, en proceso");
+  assert.equal(resultadoEvento({ hora: "x", procesado: 2, detalle: "Empleado no encontrado en empresa 7 con NIP 9" }, "hikvision").tono, "error");
+});
+
+test("detalle: personas — estado en el reloj, filtros y resultado de enviar empleados", () => {
+  assert.equal(estadoEnReloj("enviado").texto, "Enviado ✓");
+  assert.equal(estadoEnReloj("pendiente").texto, "Pendiente");
+  assert.equal(estadoEnReloj("error").tono, "error");
+  assert.equal(estadoEnReloj("no_enviado").texto, "No enviado");
+  assert.equal(estadoEnReloj("otra cosa").texto, "No enviado");
+  assert.match(ESTADO_EN_RELOJ.no_aplica.ayuda, /no puede leer/);
+  assert.deepEqual(FILTROS_PERSONAS.map((f) => f.texto), ["Todas", "Nunca han checado aquí", "Con error"]);
+  const lista = [
+    { id_empleado: 1, estado_reloj: "enviado", ultima_checada: "2026-12-02 08:00:00" },
+    { id_empleado: 2, estado_reloj: "error", ultima_checada: null },
+    { id_empleado: 3, estado_reloj: "no_enviado", ultima_checada: null },
+  ];
+  assert.deepEqual(filtrarPersonas(lista, "todas").map((p) => p.id_empleado), [1, 2, 3]);
+  assert.deepEqual(filtrarPersonas(lista, "sin_checar").map((p) => p.id_empleado), [2, 3]);
+  assert.deepEqual(filtrarPersonas(lista, "con_error").map((p) => p.id_empleado), [2]);
+  assert.equal(resumenSincronizacion({ checadores: 0 }), "La empresa no tiene relojes ZKTeco activos.");
+  assert.equal(resumenSincronizacion({ checadores: 2, empleadosConComandos: 12, comandosOmitidos: 3, empleadosSinNip: 1, asistenciaAutomatica: 0, errores: [] }),
+    "12 personas enviadas a 2 relojes. 3 ya estaban en camino. 1 sin código de empleado (no se mandan).");
+  assert.match(CONFIRMAR_SINCRONIZAR, /TODOS los relojes ZKTeco activos[\s\S]*código de empleado[\s\S]*Asistencia Automática[\s\S]*1 a 2 minutos[\s\S]*rostro y la huella no se envían/);
+});
+
+test("detalle: ruta de la empresa es de Asistencias como la lista", () => {
+  assert.deepEqual(areaDeRuta("/panel/integraciones/relojes/zkteco-5"), ["asistencias"]);
 });
