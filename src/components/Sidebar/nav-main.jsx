@@ -791,10 +791,10 @@ export function NavMain({ consulta = "" } = {}) {
         isRecruitmentNavActive(path, item, consulta)
           ? ITEM_ACTIVO
           : ITEM_NORMAL
-      } cursor-pointer flex justify-between ${sangria ? "text-sm" : ""}`}
+      } cursor-pointer flex justify-between ${sangria ? "h-auto min-h-8 py-1.5 text-sm" : ""}`}
     >
-      <div className="flex items-center gap-2">
-        {item.icon && <item.icon size={16} />}
+      <div className="flex min-w-0 items-center gap-2">
+        {item.icon && <item.icon size={16} className="shrink-0" />}
         <span>{item.title}</span>
       </div>
       {conContador ? <ContadorEncuestas n={contadorDe(item)} /> : null}
