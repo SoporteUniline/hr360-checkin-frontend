@@ -44,6 +44,8 @@ const firmar = (tipo, extra = {}) => {
   return `${head}.${payload}.${createHmac("sha256", secret).update(`${head}.${payload}`).digest("base64url")}`;
 };
 const hace = (min) => new Date(Date.now() - min * 60000).toISOString();
+// «2026-12-03»: hoy + n días en la zona de la empresa (las fechas de evento de la columna lateral dependen de hoy).
+const diaMx = (n) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date(Date.now() + n * 86400000));
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
 const svg = (texto, color) => `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800"><rect width="1200" height="800" fill="${color}"/><text x="600" y="420" font-size="72" font-family="sans-serif" fill="#fff" text-anchor="middle">${texto}</text></svg>`;
 const COLORES = ["#2563eb", "#0f766e", "#7c3aed", "#b45309", "#be123c", "#334155", "#15803d"];
@@ -55,7 +57,7 @@ const fotos = (n, prefijo) => Array.from({ length: n }, (_, i) => ({ id: i + 1, 
 const AUDITORIA = {
   id: 1, tipo: "auditoria", nivel: "confirmacion", titulo: "Auditoría de Protección Civil el jueves 3",
   cuerpo: "El jueves 3 a las 10:00 nos visita Protección Civil. Ese día: uniforme completo, gafete visible, pasillos y salidas de emergencia libres. Si eres brigadista, preséntate a las 9:30 en recepción.",
-  autor: RH, publicado_en: hace(120), fecha_evento: "2026-12-03", adjuntos: [{ id: 9, tipo: "pdf", url: `${ARCHIVOS}/checklist.pdf`, nombre: "checklist-proteccion-civil.pdf" }],
+  autor: RH, publicado_en: hace(120), fecha_evento: diaMx(1), adjuntos: [{ id: 9, tipo: "pdf", url: `${ARCHIVOS}/checklist.pdf`, nombre: "checklist-proteccion-civil.pdf" }],
   youtube_id: null, reacciones: 4, me_gusta: false, comentarios: 3, permite_reacciones: true, permite_comentarios: true, fijado: false, requiere_confirmar: true, confirmado_en: null, visto_en: null, audiencia_texto: "Sucursal Centro",
 };
 
@@ -98,8 +100,8 @@ function estadoInicial() {
           { id: 501, padre_id: null, texto: "¡Qué buen partido! La revancha en enero.", autor: { id_empleado: 10, nombre: "Jorge Ramírez" }, creado_en: hace(120), reacciones: 6, me_gusta: false, propio: false, estado: "visible" },
           { id: 503, padre_id: null, texto: "¿Habrá fotos del equipo completo?", autor: { id_empleado: 44, nombre: "Ana Torres" }, creado_en: hace(40), reacciones: 2, me_gusta: false, propio: false, estado: "visible" },
         ] },
-      { id: 3, tipo: "evento", nivel: "normal", titulo: "Posada 2026: viernes 18 de diciembre", cuerpo: "Cena, rifa y música. ¡Te esperamos!", autor: RH, publicado_en: hace(60 * 24 * 3), adjuntos: fotos(1, "posada"), youtube_id: null, reacciones: 54, me_gusta: true, comentarios: 12, permite_reacciones: true, permite_comentarios: true, fijado: true, requiere_confirmar: false, audiencia_texto: "Toda la empresa" },
-      { id: 4, tipo: "aviso", nivel: "normal", titulo: "Mensaje de fin de año", cuerpo: "Mensaje de fin de año para todo el equipo.", autor: { nombre: "Diego León", iniciales: "DL", rol: "Dirección" }, publicado_en: hace(60 * 24 * 4), adjuntos: [], youtube_id: "dQw4w9WgXcQ", reacciones: 98, me_gusta: false, comentarios: 21, permite_reacciones: true, permite_comentarios: true, fijado: false, requiere_confirmar: false, audiencia_texto: "Toda la empresa" },
+      { id: 3, tipo: "evento", nivel: "normal", titulo: "Posada 2026: viernes 18 de diciembre", cuerpo: "Cena, rifa y música. ¡Te esperamos!", autor: RH, publicado_en: hace(60 * 24 * 3), fecha_evento: diaMx(16), adjuntos: fotos(1, "posada"), youtube_id: null, reacciones: 54, me_gusta: true, comentarios: 12, permite_reacciones: true, permite_comentarios: true, fijado: true, requiere_confirmar: false, audiencia_texto: "Toda la empresa" },
+      { id: 4, tipo: "aviso", nivel: "normal", titulo: "Mensaje de fin de año", cuerpo: "Mensaje de fin de año para todo el equipo.", autor: { nombre: "Diego León", iniciales: "DL", rol: "Dirección" }, publicado_en: hace(60 * 24 * 4), fecha_evento: diaMx(-2), adjuntos: [], youtube_id: "dQw4w9WgXcQ", reacciones: 98, me_gusta: false, comentarios: 21, permite_reacciones: true, permite_comentarios: true, fijado: false, requiere_confirmar: false, audiencia_texto: "Toda la empresa" },
       { id: 6, tipo: "politica", nivel: "normal", titulo: "Nuevo reglamento de uso de uniforme", cuerpo: "Consulta el reglamento.", autor: RH, publicado_en: hace(60 * 24 * 9), adjuntos: [{ id: 30, tipo: "pdf", url: `${ARCHIVOS}/reglamento.pdf`, nombre: "reglamento-uniforme.pdf" }], youtube_id: null, reacciones: 3, me_gusta: false, comentarios: 0, permite_reacciones: true, permite_comentarios: false, fijado: false, requiere_confirmar: false, audiencia_texto: "Cajeras" },
     ],
     comentarios: [
@@ -342,17 +344,44 @@ async function recorridoPanel(browser, { ancho, alto, sufijo }) {
     assert.equal((await page.locator('[data-sidebar="menu-button"][aria-current="page"]').innerText()).trim(), "Muro");
   }
   assert.equal(ultimo("GET", "/muro").params.get("empresa"), "7", "con la empresa elegida");
-  // Columna centrada (~680 px) con la portada a todo lo ancho arriba y la caja «¿Qué quieres comunicar?» debajo.
-  const columna = await muroP.locator("[data-columna-muro]").boundingBox();
-  const banner = await muroP.locator("[data-portada]").boundingBox();
+  // (02/12/2026, maqueta «Muro» aprobada) Portada a todo lo ancho de la hoja blanca, pegada arriba, con el logo (iniciales)
+  // y el nombre de la empresa encima; debajo, el muro y la columna lateral (a la derecha en escritorio, debajo en teléfono).
+  const hoja = await page.locator("[data-hoja-panel]").boundingBox();
+  const bandaPortada = await muroP.locator("[data-portada-muro]").boundingBox();
   const caja = await muroP.locator("[data-caja-comunicar]").boundingBox();
+  assert.ok(Math.abs(bandaPortada.x - (hoja.x + 1)) < 2 && Math.abs(bandaPortada.width - (hoja.width - 2)) < 2 && Math.abs(bandaPortada.y - (hoja.y + 1)) < 2,
+    `portada de orilla a orilla de la hoja (${JSON.stringify(bandaPortada)} vs hoja ${JSON.stringify(hoja)})`);
+  assert.ok(bandaPortada.height >= 179 && bandaPortada.height <= 281, `alto de la portada ${bandaPortada.height} (180–280)`);
+  const foto = await muroP.locator("[data-portada] img").boundingBox();
+  assert.ok(Math.abs(foto.width - bandaPortada.width) < 2 && Math.abs(foto.height - bandaPortada.height) < 2, "la foto cubre la portada");
+  assert.equal(await muroP.locator("[data-portada] img").evaluate((i) => getComputedStyle(i).objectFit), "cover");
+  assert.equal((await muroP.locator("[data-portada-muro] h1").innerText()).trim(), "Uniline", "el nombre de la empresa es el título");
+  assert.match(await muroP.locator("[data-marca-empresa]").innerText(), /^U\s*Uniline\s*Muro de la empresa$/, "iniciales (sin logo), nombre y «Muro de la empresa»");
+  assert.match(await muroP.locator("[data-cambiar-portada]").getAttribute("aria-label"), /^Cambiar portada$/);
+  assert.ok(caja.y > bandaPortada.y + bandaPortada.height, "la caja «¿Qué quieres comunicar?» va debajo de la portada");
+  const columna = await muroP.locator("[data-columna-muro]").boundingBox();
+  const lateral = await muroP.locator("[data-columna-lateral]").boundingBox();
   if (!movil) {
-    assert.ok(columna.width <= 681 && columna.width >= 600, `columna de ${columna.width} px`);
-    const pantalla = await muroP.boundingBox();
-    assert.ok(Math.abs(columna.x + columna.width / 2 - (pantalla.x + pantalla.width / 2)) < 2, "columna centrada");
-  } else assert.ok(columna.width >= ancho - 64, `en teléfono a todo lo ancho (${columna.width})`);
-  assert.ok(banner.height > 100 && Math.abs(banner.width - columna.width) < 2, `portada a todo lo ancho de la columna (${banner.width}×${banner.height} vs ${columna.width})`);
-  assert.ok(banner.y < caja.y, "la portada va arriba");
+    assert.ok(Math.abs(lateral.width - 320) < 2, `columna lateral de 320 px (${lateral.width})`);
+    assert.ok(lateral.x > columna.x + columna.width, "la columna lateral a la derecha del muro");
+    assert.ok(Math.abs(lateral.y - columna.y) < 2, "las dos columnas empiezan a la misma altura");
+    assert.equal(await muroP.locator("[data-columna-lateral]").evaluate((n) => getComputedStyle(n.parentElement).position), "sticky");
+  } else {
+    assert.ok(columna.width >= ancho - 64, `en teléfono el muro a todo lo ancho (${columna.width})`);
+    assert.ok(lateral.y > columna.y + columna.height - 1, "en teléfono la columna lateral va debajo del muro");
+  }
+  // Columna lateral: solo con lo que el muro ya trae. En el panel nadie tiene que confirmar (el servidor no lo pide).
+  assert.equal(await muroP.locator("[data-lado='confirmar']").count(), 0, "sin «Te falta confirmar» en el panel");
+  const eventos = muroP.locator("[data-lado='eventos'] [data-ir-post]");
+  assert.deepEqual(await eventos.evaluateAll((a) => a.map((x) => x.getAttribute("data-ir-post"))), ["1", "3"], "próximos eventos de hoy en adelante, en orden (el de hace 2 días no)");
+  assert.match(await eventos.first().innerText(), /30 de 42 confirmaron/, "el avance de confirmación del evento");
+  assert.equal(await eventos.first().getAttribute("href"), "#publicacion-1");
+  assert.deepEqual(await muroP.locator("[data-lado='fijadas'] [data-ir-post]").evaluateAll((a) => a.map((x) => x.getAttribute("data-ir-post"))), ["3"]);
+  assert.match(await muroP.locator("[data-lado='semana'] [data-semana-publicaciones]").innerText(), /^\d+$/);
+  assert.match(await muroP.locator("[data-lado='semana'] [data-semana-lectura]").innerText(), /^\d+ %$/, "lectura de la semana con el seguimiento");
+  // Atajos de la caja: abren Redactar
+  assert.deepEqual(await muroP.locator("[data-atajo]").evaluateAll((a) => a.map((x) => [x.textContent.trim(), x.getAttribute("href")])),
+    [["Fotos", "/panel/comunicados/nuevo"], ["Evento", "/panel/comunicados/nuevo"], ["Pedir confirmación", "/panel/comunicados/nuevo"]]);
   assert.match(await muroP.locator("[data-portada]").innerText(), /Posada 2026 · ¡ya casi!/);
   assert.match(await muroP.locator("[data-caja-comunicar]").innerText(), /¿Qué quieres comunicar, Laura\?/);
   assert.equal(await muroP.locator("[data-accion='comunicar']").getAttribute("href"), "/panel/comunicados/nuevo");
@@ -364,7 +393,16 @@ async function recorridoPanel(browser, { ancho, alto, sufijo }) {
   assert.equal(await muroP.locator("[data-seguimiento='2'] [role='progressbar']").count(), 0, "la barra solo en los de confirmación");
   // Misma tarjeta que Mi espacio: mosaico, video, PDF; últimos comentarios y «Escribe un comentario…»
   const torneoP = muroP.locator("[data-post='2']");
-  assert.match(await torneoP.locator("[data-mosaico='7']").innerText(), /\+4/);
+  assert.match(await torneoP.locator("[data-mosaico='7']").innerText(), /\+5/, "galería: dos fotos y «+5» en la segunda");
+  assert.equal(await torneoP.locator("[data-mosaico='7'] button").count(), 2);
+  {
+    const [a, b] = await torneoP.locator("[data-mosaico='7'] button").evaluateAll((x) => x.map((n) => n.getBoundingClientRect()).map((r) => ({ x: r.x, y: r.y, w: r.width, h: r.height })));
+    assert.ok(Math.abs(a.y - b.y) < 1 && b.x > a.x + a.w - 1 && Math.abs(a.w / a.h - 4 / 3) < 0.05, `dos columnas 4:3 (${JSON.stringify([a, b])})`);
+    const una = await muroP.locator("[data-post='3'] [data-mosaico='1'] button").boundingBox();
+    const tarjeta3 = await muroP.locator("[data-post='3']").boundingBox();
+    assert.ok(una.width > tarjeta3.width - 40, "una sola foto a todo lo ancho");
+  }
+  assert.match(await muroP.locator("[data-post='3'] [data-fijada]").innerText(), /Fijada/);
   assert.match(await torneoP.locator("[data-comentarios-recientes='2']").innerText(), /Ver 1 comentario más[\s\S]*Jorge Ramírez[\s\S]*¡Qué buen partido![\s\S]*Ana Torres[\s\S]*¿Habrá fotos/);
   assert.equal(await torneoP.getByRole("link", { name: /Ver más|Comentar/ }).count(), 0, "en el panel no se sale al detalle de Mi espacio");
   await revisar(page, "[data-pantalla='muro-panel']", { movil, estandar: true }); // (01/12/2026) muro del panel: encabezado y pestañas del estándar (la tarjeta se revisa en Mi espacio)
@@ -416,6 +454,18 @@ async function recorridoPanel(browser, { ancho, alto, sufijo }) {
   await captura(page, `0c-panel-cambiar-portada-${sufijo}`, false);
   await page.keyboard.press("Escape");
   await dlgPortada.waitFor({ state: "detached" });
+  // Sin portada: franja azul de marca con el mismo nombre encima y «Agregar portada»
+  const portadaAntes = S.portada;
+  S.portada = null;
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await muroP.locator("[data-portada-vacia]").waitFor({ timeout: 30000 });
+  await muroP.locator("[data-post='1']").waitFor({ timeout: 30000 });
+  assert.equal(await muroP.locator("[data-portada]").count(), 0);
+  assert.equal(await muroP.locator("[data-portada-muro]").evaluate((n) => getComputedStyle(n).backgroundColor), "rgb(29, 78, 216)", "franja azul de marca");
+  assert.equal((await muroP.locator("[data-portada-muro] h1").innerText()).trim(), "Uniline");
+  assert.equal(await muroP.locator("[data-cambiar-portada]").getAttribute("aria-label"), "Agregar portada");
+  await captura(page, `0d-panel-muro-sin-portada-${sufijo}`, false);
+  S.portada = portadaAntes;
   // /panel/comunicados también abre en el muro
   await page.goto(base + "/panel/comunicados", { waitUntil: "domcontentloaded" });
   await page.waitForURL("**/panel/muro", { timeout: 30000 });
@@ -687,7 +737,7 @@ async function recorridoEmpleado(browser, { ancho, alto, sufijo }) {
   const torneo = page.locator("[data-post='2']");
   assert.match(await torneo.innerText(), /<img src=x onerror=alert\(1\)>/, "el texto se muestra como texto");
   assert.equal(await page.locator("img[src='x']").count(), 0, "sin HTML del usuario");
-  assert.match(await torneo.locator("[data-mosaico='7']").innerText(), /\+4/);
+  assert.match(await torneo.locator("[data-mosaico='7']").innerText(), /\+5/);
   assert.match(await torneo.innerText(), /Tú y 53 más|53 me gusta/);
   // Como Facebook: los últimos comentarios debajo de la publicación y «Escribe un comentario…» (abre el hilo ahí mismo)
   assert.match(await torneo.locator("[data-comentarios-recientes='2']").innerText(), /Ver 1 comentario más[\s\S]*Jorge Ramírez[\s\S]*Ana Torres/);
@@ -803,6 +853,33 @@ async function recorridoEmpleado(browser, { ancho, alto, sufijo }) {
   await revisar(page, "[data-pantalla='publicar']", { movil });
   await captura(page, `9-empleado-publicar-${sufijo}`);
   assert.ok(S.pedidos.filter((x) => x.ruta.startsWith("/mi")).every((x) => /^Bearer /.test(x.auth ?? "")), "con la sesión del empleado");
+
+  // ——— 10. (02/12/2026, maqueta «Muro») «Confirmar de leído» verde en la tarjeta, junto a «Me gusta» y «Comentar» ———
+  Object.assign(S.muro[0], { confirmado_en: null, requiere_confirmar: true });
+  await page.goto(base + "/empleado/panel/muro", { waitUntil: "domcontentloaded" });
+  const auditoria = page.locator("[data-post='1']");
+  const verde = auditoria.locator("[data-confirmar-tarjeta='1']");
+  await verde.waitFor({ timeout: 30000 });
+  assert.equal(await auditoria.getByRole("button", { name: "Confirmar de leído" }).count(), 1, "nombre accesible completo");
+  assert.equal(await verde.evaluate((n) => getComputedStyle(n).backgroundColor), "rgb(22, 163, 74)", "verde");
+  assert.deepEqual(await auditoria.locator("[data-barra-acciones] > *").evaluateAll((x) => x.map((n) => n.getAttribute("data-me-gusta") ? "me-gusta" : n.hasAttribute("data-comentar") || /Comentar/.test(n.textContent) ? "comentar" : n.hasAttribute("data-confirmar-tarjeta") ? "confirmar" : "?")),
+    ["me-gusta", "comentar", "confirmar"], "junto a «Me gusta» y «Comentar»");
+  assert.equal(await page.locator("[data-post='2'] [data-confirmar-tarjeta]").count(), 0, "solo en las que piden confirmación");
+  assert.equal(await auditoria.getByRole("link", { name: "Leer y confirmar" }).count(), 0, "el botón verde reemplaza «Leer y confirmar»");
+  await revisar(page, "[data-pantalla='muro']", { movil });
+  await captura(page, `10a-empleado-muro-confirmar-${sufijo}`);
+  await verde.click();
+  const dlgConf = page.getByRole("dialog", { name: "Confirmar de leído" });
+  await dlgConf.waitFor();
+  assert.equal(await dlgConf.getByRole("link", { name: "Leer el comunicado completo" }).getAttribute("href"), "/empleado/panel/muro/1");
+  assert.ok(await dlgConf.getByRole("button", { name: "Confirmar de leído" }).isDisabled(), "sin la casilla no se confirma");
+  await dormir(400); // que termine la animación de entrada
+  await captura(page, `10b-empleado-ventana-confirmar-${sufijo}`, false);
+  await dlgConf.getByText("Leí el comunicado y estoy enterado").click();
+  await dlgConf.getByRole("button", { name: "Confirmar de leído" }).click();
+  await dlgConf.waitFor({ state: "detached" });
+  assert.match(ultimo("POST", "/mi/1/confirmar").cuerpo.dispositivo, /·/);
+  await page.waitForFunction(() => !document.querySelector("[data-confirmar-tarjeta='1']") && !document.querySelector("[data-franja-pendientes]"), null, { timeout: 15000 });
   await ctx.close();
   assert.deepEqual(errores.filter((e) => !/ResizeObserver/i.test(e)), [], `errores de la página: ${errores.join(" | ")}`);
 }

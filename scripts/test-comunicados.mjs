@@ -154,13 +154,36 @@ test("muro: me gusta optimista, fijados arriba (máx. 3), franja de pendientes, 
   assert.deepEqual(resto.map((x) => x.id), [1, 5], "sin repetidos; el cuarto fijado va en el resto");
   assert.equal(C.textoPendientes(1, { titulo: "Auditoría del jueves 3" }), "1 comunicado por confirmar: Auditoría del jueves 3");
   assert.equal(C.textoPendientes(0), "");
-  assert.deepEqual(C.mosaico(7), { visibles: 3, resto: 4, clase: "tres" });
+  assert.deepEqual(C.mosaico(7), { visibles: 2, resto: 5, clase: "dos" }, "galería: dos lado a lado y «+5»");
   assert.deepEqual(C.mosaico(1), { visibles: 1, resto: 0, clase: "uno" });
-  assert.deepEqual(C.mosaico(4), { visibles: 4, resto: 0, clase: "cuatro" });
+  assert.deepEqual(C.mosaico(2), { visibles: 2, resto: 0, clase: "dos" });
+  assert.deepEqual(C.mosaico(0), { visibles: 0, resto: 0, clase: "uno" });
   assert.equal(C.porConfirmar({ nivel: "confirmacion", confirmado_en: null }), true);
   assert.equal(C.porConfirmar({ nivel: "confirmacion", confirmado_en: null, requiere_confirmar: false }), false, "alta posterior: no se le pide");
   assert.equal(C.iniciales("Recursos Humanos"), "RH");
   assert.equal(C.lineaAutor({ publicado_en: "2026-11-26 18:20:00", tipo: "evento", audiencia_texto: "Toda la empresa" }, TZ), "Ayer 18:20 · Evento · Toda la empresa");
+});
+
+test("muro del panel: columna lateral (te falta confirmar, próximos eventos, esta semana)", () => {
+  const tz = "America/Mexico_City";
+  const ahora = new Date("2026-12-02T18:00:00Z"); // miércoles 2 de diciembre, 12:00 en CDMX
+  assert.equal(C.hoyEn(tz, ahora), "2026-12-02");
+  assert.deepEqual(C.faltaConfirmar([{ id: 1, nivel: "confirmacion", requiere_confirmar: true }, { id: 2, nivel: "confirmacion", requiere_confirmar: false }, { id: 3 }]).map((x) => x.id), [1]);
+  const ev = C.proximosEventos([
+    { id: 1, fecha_evento: "2026-12-12" }, { id: 2, fecha_evento: "2026-12-01" }, { id: 3, fecha_evento: "2026-12-02" }, { id: 4 }, { id: 5, fecha_evento: "2026-12-05" },
+  ], { tz, ahora });
+  assert.deepEqual(ev.map((e) => e.it.id), [3, 5, 1], "de hoy en adelante y del más cercano al más lejano");
+  assert.deepEqual([ev[1].dia, ev[1].mes, ev[1].cuando], [5, "dic", "Sábado"]);
+  const items = [
+    { id: 9, fijado: true, publicado_en: "2026-11-20T15:00:00Z" },
+    { id: 1, nivel: "confirmacion", publicado_en: "2026-12-02T15:00:00Z", seguimiento: { total: 42, confirmados: 30, vistos: 35 } },
+    { id: 2, nivel: "normal", publicado_en: "2026-11-30T15:00:00Z", seguimiento: { total: 186, vistos: 164 } },
+    { id: 3, nivel: "normal", publicado_en: "2026-11-29T15:00:00Z", seguimiento: { total: 10, vistos: 1 } },
+  ];
+  assert.deepEqual(C.resumenSemana(items, { tz, ahora }), { publicaciones: 2, lectura: 85 }, "lunes 30 a hoy; (30 + 164) / (42 + 186)");
+  assert.deepEqual(C.resumenSemana(items, { tz, ahora, hayMas: true }), { publicaciones: 2, lectura: 85 }, "la última cargada ya es de la semana pasada");
+  assert.equal(C.resumenSemana(items.slice(0, 3), { tz, ahora, hayMas: true }), null, "faltan páginas de esta semana: no se cuenta");
+  assert.deepEqual(C.resumenSemana([{ id: 5, publicado_en: "2026-12-01T15:00:00Z" }], { tz, ahora }), { publicaciones: 1, lectura: null }, "sin seguimiento: solo el número");
 });
 
 test("comentarios: un nivel de respuesta, ≤ 1000 caracteres", () => {

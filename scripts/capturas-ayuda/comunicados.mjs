@@ -4,6 +4,8 @@
 import { ARCHIVOS, chromium, contexto, guardar, hace, levantarNext } from "./comun.mjs";
 
 const M = "comunicados";
+// Fechas de evento relativas a hoy (zona de la empresa): la columna lateral del muro del panel muestra los próximos.
+const diaMx = (n) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date(Date.now() + n * 86400000));
 const LAURA = { id_usuario: 1, tipo_usuario: "Recruiter", nombre: "Laura Ríos", correo: "laura@uniline.mx", id_empresa: 7, empresas: [7], empresas_detalle: [{ id_empresa: 7, nombre: "Uniline", zona_horaria: "America/Mexico_City" }], zona_horaria: "America/Mexico_City" };
 const ANA = { tipo_usuario: "Empleado", id_empleado: 44, id_usuario: 44, nombre: "Ana Torres", id_empresa: 7, empresas: [7], empresas_detalle: [{ id_empresa: 7, nombre: "Uniline" }], zona_horaria: "America/Mexico_City" };
 const RH = { nombre: "Laura Ríos", iniciales: "LR", rol: "Recursos Humanos" };
@@ -11,7 +13,7 @@ const fotos = (n, prefijo) => Array.from({ length: n }, (_, i) => ({ id: i + 1, 
 const AUDITORIA = {
   id: 1, tipo: "auditoria", nivel: "confirmacion", titulo: "Auditoría de Protección Civil el jueves 3",
   cuerpo: "El jueves 3 a las 10:00 nos visita Protección Civil. Ese día: uniforme completo, gafete visible, pasillos y salidas de emergencia libres. Si eres brigadista, preséntate a las 9:30 en recepción.",
-  autor: RH, publicado_en: hace(120), fecha_evento: "2026-12-03", adjuntos: [{ id: 9, tipo: "pdf", url: `${ARCHIVOS}/checklist.pdf`, nombre: "checklist-proteccion-civil.pdf" }],
+  autor: RH, publicado_en: hace(120), fecha_evento: diaMx(1), adjuntos: [{ id: 9, tipo: "pdf", url: `${ARCHIVOS}/checklist.pdf`, nombre: "checklist-proteccion-civil.pdf" }],
   youtube_id: null, reacciones: 4, me_gusta: false, comentarios: 3, permite_reacciones: true, permite_comentarios: true, fijado: false, requiere_confirmar: true, confirmado_en: null, visto_en: null, audiencia_texto: "Sucursal Centro",
 };
 const COMENTARIOS = [
@@ -23,7 +25,7 @@ const MURO = [
   { ...AUDITORIA },
   { id: 2, tipo: "evento", nivel: "normal", titulo: "", cuerpo: "¡Así vivimos el torneo de fútbol de Sucursal Norte! Gracias a todos los que fueron.", autor: RH, publicado_en: hace(60 * 20), adjuntos: fotos(7, "torneo"), youtube_id: null, reacciones: 53, me_gusta: false, comentarios: 3, permite_reacciones: true, permite_comentarios: true, fijado: false, requiere_confirmar: false, audiencia_texto: "Toda la empresa",
     comentarios_recientes: [COMENTARIOS[0], COMENTARIOS[1]].map(({ respuestas: _r, ...c }) => c) },
-  { id: 3, tipo: "evento", nivel: "normal", titulo: "Posada 2026: viernes 18 de diciembre", cuerpo: "Cena, rifa y música. ¡Te esperamos!", autor: RH, publicado_en: hace(60 * 24 * 3), adjuntos: fotos(1, "posada"), youtube_id: null, reacciones: 54, me_gusta: true, comentarios: 12, permite_reacciones: true, permite_comentarios: true, fijado: true, requiere_confirmar: false, audiencia_texto: "Toda la empresa" },
+  { id: 3, tipo: "evento", nivel: "normal", titulo: "Posada 2026: viernes 18 de diciembre", cuerpo: "Cena, rifa y música. ¡Te esperamos!", autor: RH, publicado_en: hace(60 * 24 * 3), fecha_evento: diaMx(16), adjuntos: fotos(1, "posada"), youtube_id: null, reacciones: 54, me_gusta: true, comentarios: 12, permite_reacciones: true, permite_comentarios: true, fijado: true, requiere_confirmar: false, audiencia_texto: "Toda la empresa" },
   { id: 6, tipo: "politica", nivel: "normal", titulo: "Nuevo reglamento de uso de uniforme", cuerpo: "Consulta el reglamento.", autor: RH, publicado_en: hace(60 * 24 * 9), adjuntos: [{ id: 30, tipo: "pdf", url: `${ARCHIVOS}/reglamento.pdf`, nombre: "reglamento-uniforme.pdf" }], youtube_id: null, reacciones: 3, me_gusta: false, comentarios: 0, permite_reacciones: true, permite_comentarios: false, fijado: false, requiere_confirmar: false, audiencia_texto: "Cajeras" },
 ];
 const LISTA = [
@@ -109,6 +111,7 @@ try {
     const muro = page.locator("[data-pantalla='muro-panel']");
     await muro.locator("[data-post='1']").waitFor({ timeout: 60000 });
     await guardar(page, M, "muro-panel");
+    await guardar(page, M, "columna-lateral", { objetivo: muro.locator("[data-columna-lateral]"), margen: 16 });
     await muro.locator("[data-menu-post='2']").click();
     await page.getByRole("menuitem", { name: "Fijar arriba del muro" }).waitFor();
     await guardar(page, M, "menu-publicacion", { objetivo: muro.locator("[data-post='2'] header"), margen: 120 });
@@ -168,6 +171,7 @@ try {
     const muro = page.locator("[data-pantalla='muro']");
     await muro.locator("[data-post='1']").waitFor({ timeout: 60000 });
     await guardar(page, M, "muro-empleado-movil");
+    await guardar(page, M, "confirmar-tarjeta-movil", { objetivo: muro.locator("[data-post='1']") });
     await muro.locator("[data-post='2'] [data-escribe-comentario='2']").click();
     await muro.locator("[data-comentarios='2'] [data-comentario='501']").waitFor({ timeout: 20000 });
     await guardar(page, M, "comentarios-movil", { objetivo: muro.locator("[data-post='2']") });

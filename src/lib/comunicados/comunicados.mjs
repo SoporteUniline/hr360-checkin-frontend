@@ -467,11 +467,53 @@ export function textoPendientes(n, primero) {
   if (!total) return "";
   return `${plural(total, "comunicado", "comunicados")} por confirmar${primero?.titulo ? `: ${primero.titulo}` : ""}`;
 }
-/** Mosaico de fotos: cuántas se ven y cuántas quedan («+5»). */
+/** Galería de fotos (02/12/2026, maqueta «Muro» aprobada): una foto a todo lo ancho; dos o más, dos lado a lado y en la
+ *  segunda «+N» con las que quedan (el visor las muestra todas). */
 export function mosaico(n) {
-  const total = Number(n) || 0;
-  const visibles = Math.min(total, total === 4 ? 4 : 3);
-  return { visibles, resto: Math.max(0, total - visibles), clase: total <= 1 ? "uno" : total === 2 ? "dos" : total === 4 ? "cuatro" : "tres" };
+  const total = Math.max(0, Number(n) || 0);
+  const visibles = Math.min(total, 2);
+  return { visibles, resto: Math.max(0, total - visibles), clase: total <= 1 ? "uno" : "dos" };
+}
+
+// ───────── columna lateral del muro del panel (02/12/2026, maqueta «Muro» aprobada) ─────────
+// Todo sale de lo que el muro ya trae (GET /muro): fecha_evento, fijado, requiere_confirmar, publicado_en y seguimiento.
+const diaClave = (p) => `${p.y}-${String(p.m).padStart(2, "0")}-${String(p.d).padStart(2, "0")}`;
+/** «2026-12-02» de hoy en la zona de la empresa. */
+export const hoyEn = (tz, ahora = new Date()) => { const p = partes(ahora, tz); return p ? diaClave(p) : ""; };
+/** Publicaciones que le falta confirmar a quien mira (en el panel el servidor no pide confirmar: queda vacío). */
+export const faltaConfirmar = (items = []) => items.filter(porConfirmar);
+/** Próximos eventos: fecha del evento de hoy en adelante, del más cercano al más lejano. */
+export function proximosEventos(items = [], { tz, ahora = new Date(), max = 5 } = {}) {
+  const hoy = hoyEn(tz, ahora);
+  return items
+    .map((it) => ({ it, p: partes(it?.fecha_evento, tz) }))
+    .filter(({ p }) => p && diaClave(p) >= hoy)
+    .sort((a, b) => (diaClave(a.p) < diaClave(b.p) ? -1 : diaClave(a.p) > diaClave(b.p) ? 1 : (a.p.h * 60 + a.p.min) - (b.p.h * 60 + b.p.min)))
+    .slice(0, max)
+    .map(({ it, p }) => ({ it, dia: p.d, mes: MESES[p.m - 1], cuando: `${capital(DIAS[p.dow])}${p.conHora && (p.h || p.min) ? ` · ${hhmm(p)}` : ""}` }));
+}
+/**
+ * «Esta semana» (de lunes a hoy, en la zona de la empresa): cuántas publicaciones y qué parte de la gente las leyó (o
+ * confirmó, en las de confirmación) según el seguimiento. null si lo cargado no alcanza para contar la semana completa
+ * (hay más páginas y la última cargada sigue siendo de esta semana). lectura: null si no hay seguimiento.
+ */
+export function resumenSemana(items = [], { tz, ahora = new Date(), hayMas = false } = {}) {
+  const h = partes(ahora, tz);
+  if (!h) return null;
+  const lunes = dia(h) - ((h.dow + 6) % 7);
+  const deLaSemana = (it) => { const p = partes(it?.publicado_en, tz); return p ? dia(p) >= lunes : false; };
+  const noFijados = items.filter((it) => !it?.fijado);
+  if (hayMas && (!noFijados.length || deLaSemana(noFijados[noFijados.length - 1]))) return null;
+  const semana = items.filter(deLaSemana);
+  let listos = 0;
+  let total = 0;
+  for (const it of semana) {
+    const s = it.seguimiento;
+    if (!s || !(Number(s.total) > 0)) continue;
+    total += Number(s.total);
+    listos += it.nivel === "confirmacion" ? Number(s.confirmados) || 0 : Number(s.vistos) || 0;
+  }
+  return { publicaciones: semana.length, lectura: total ? Math.min(100, Math.round((listos * 100) / total)) : null };
 }
 export const fotosDe = (it) => (it?.adjuntos ?? []).filter((a) => a.tipo === "foto" || a.tipo === "imagen");
 export const pdfDe = (it) => (it?.adjuntos ?? []).find((a) => a.tipo === "pdf") ?? null;

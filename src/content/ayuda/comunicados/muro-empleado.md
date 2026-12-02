@@ -6,8 +6,8 @@ audiencia: [empleado, jefe]
 pantallas: [/empleado/panel/muro, /empleado/panel/muro/[id]]
 palabras: [muro, comunicados, avisos, noticias, me gusta, comentarios, confirmar de leído, enterado, notificaciones, cumpleaños, fotos, video]
 orden: 10
-actualizado: 2026-11-27
-fuentes: [src/app/empleado/panel/muro/page.jsx, src/app/empleado/panel/muro/[id]/page.jsx, src/components/comunicados/Muro.jsx, src/components/comunicados/Publicacion.jsx, src/components/comunicados/TarjetaMuro.jsx, src/components/comunicados/Comentarios.jsx, src/components/comunicados/DetallePost.jsx, src/components/comunicados/AvisoEmergente.jsx, src/components/comunicados/AvisosPush.jsx, src/lib/comunicados/comunicados.mjs]
+actualizado: 2026-12-02
+fuentes: [src/app/empleado/panel/muro/page.jsx, src/app/empleado/panel/muro/[id]/page.jsx, src/components/comunicados/Muro.jsx, src/components/comunicados/Publicacion.jsx, src/components/comunicados/TarjetaMuro.jsx, src/components/comunicados/Comentarios.jsx, src/components/comunicados/DetallePost.jsx, src/components/comunicados/ConfirmarLeido.jsx, src/components/comunicados/AvisoEmergente.jsx, src/components/comunicados/AvisosPush.jsx, src/lib/comunicados/comunicados.mjs]
 ---
 ## Para qué sirve
 
@@ -36,7 +36,7 @@ En cada publicación ves quién la escribió, cuándo, de qué tipo es y para qu
 
 ## Cómo ver fotos, videos y documentos
 
-- **Fotos:** toca una foto para verla en grande. Desliza o usa las flechas para pasar a la siguiente; arriba dice «Foto 1 de 7». Si ves «+4», hay más fotos de las que caben.
+- **Fotos:** toca una foto para verla en grande. Desliza o usa las flechas para pasar a la siguiente; arriba dice «Foto 1 de 7». Con dos fotos o más se ven dos lado a lado; si la segunda dice «+5», hay más fotos de las que caben.
 - **Video de YouTube:** toca la imagen con el botón rojo. El video se reproduce ahí mismo, sin salir del muro.
 - **Documento PDF:** toca la tarjeta que dice «PDF · toca para leer».
 
@@ -63,10 +63,12 @@ No se puede editar un comentario: si te equivocaste, bórralo y escríbelo de nu
 
 Algunos comunicados dicen **Requiere tu confirmación**. Recursos Humanos necesita saber que lo leíste.
 
-1. Toca **Leer y confirmar** en la publicación (o la franja amarilla de arriba).
-2. Lee el comunicado completo, con sus fotos o su documento.
+1. Toca el botón verde **Confirmar de leído** de la publicación, junto a **Me gusta** y **Comentar** (o la franja amarilla de arriba).
+2. Lee el comunicado completo, con sus fotos o su documento. En la ventana, **Leer el comunicado completo** lo abre entero.
 3. Marca la casilla **Leí el comunicado y estoy enterado**.
-4. Toca **Confirmar de leído**. Verás «Confirmaste de leído el…» con la fecha y la hora.
+4. Toca **Confirmar de leído**. El botón verde desaparece de la publicación; en el comunicado completo verás «Confirmaste de leído el…» con la fecha y la hora.
+
+![Publicación con el botón verde «Confirmar de leído» junto a «Me gusta» y «Comentar»](/ayuda/capturas/comunicados/confirmar-tarjeta-movil.webp "El botón verde solo sale en los comunicados que piden confirmación")
 
 ![Casilla «Leí el comunicado y estoy enterado» y botón «Confirmar de leído»](/ayuda/capturas/comunicados/confirmar-movil.webp "La confirmación guarda tu nombre, la fecha y la hora")
 
