@@ -62,7 +62,8 @@ try {
   // ——— Evaluación de desempeño: la entrada lleva a Campañas ———
   await page.goto(base + "/panel/evaluaciones", { waitUntil: "domcontentloaded" });
   await page.waitForURL("**/panel/evaluaciones/campanas", { timeout: 60000 });
-  await page.getByText("Desempeño · Cuarto trimestre 2026").waitFor({ timeout: 30000 });
+  // (02/12/2026) La lista pinta la tabla y la versión de celular (oculta): se espera la que se ve.
+  await page.getByText("Desempeño · Cuarto trimestre 2026").locator("visible=true").first().waitFor({ timeout: 30000 });
   await dormir(800);
   await guardar(page, "evaluaciones", "campanas");
   await ctx.close();

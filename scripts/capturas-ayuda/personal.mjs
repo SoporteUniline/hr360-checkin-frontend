@@ -259,12 +259,12 @@ GRUPOS.empleados = async () => {
 
   await escena("empleados alta", async () => {
     const { ctx, page } = await abrir();
-    await page.goto(base + "/panel/empleados", { waitUntil: "domcontentloaded" });
-    await page.getByRole("button", { name: "Nuevo empleado" }).first().click();
-    await page.getByRole("tab", { name: "Personal" }).waitFor();
+    // (02/12/2026) El alta es una página propia; desde la lista pide tener una empresa elegida, así que se abre directo.
+    await page.goto(base + "/panel/empleados/nuevo?empresa=7", { waitUntil: "domcontentloaded" });
+    await page.getByRole("tab", { name: "Personal" }).waitFor({ timeout: 30000 });
     await page.getByPlaceholder("Ingrese el nombre del empleado").fill("Lucía");
     await guardar(page, "empleados", "alta-personal");
-    await page.getByRole("button", { name: "Registrar" }).first().click();
+    await page.getByRole("button", { name: /^(Registrar|Guardar y ver empleado)$/ }).first().click();
     await dormir(700);
     await guardar(page, "empleados", "alta-error-obligatorio");
     await ctx.close();
@@ -272,17 +272,19 @@ GRUPOS.empleados = async () => {
 
   await escena("empleados ficha", async () => {
     const { ctx, page } = await abrir();
-    await page.goto(base + "/panel/empleados?id=15", { waitUntil: "domcontentloaded" });
+    // (02/12/2026) «/panel/empleados/15» ahora es el detalle de solo lectura; la ficha editable con pestañas es «/editar».
+    await page.goto(base + "/panel/empleados/15/editar", { waitUntil: "domcontentloaded" });
     await page.getByRole("tab", { name: "Personal" }).waitFor({ timeout: 30000 });
     await page.getByText("Información personal").waitFor();
     await guardar(page, "empleados", "ficha-personal");
     await page.getByRole("tab", { name: "Trabajo" }).click();
     await page.getByText("Puesto y organización").waitFor();
     await guardar(page, "empleados", "ficha-trabajo");
-    await page.getByText("Jornada laboral").first().scrollIntoViewIfNeeded();
+    // La jornada ya cabe abajo de «Puesto y organización»: se sube al inicio para que se vea el horario por día.
+    await page.getByText("Jornada laboral").first().evaluate((el) => el.scrollIntoView({ block: "start" }));
     await guardar(page, "empleados", "ficha-jornada");
     await page.getByRole("tab", { name: "Checador y acceso" }).click();
-    await page.getByText("Firma y PIN").waitFor();
+    await page.getByText("Firma y PIN").first().waitFor();
     await guardar(page, "empleados", "ficha-checador");
     await page.locator("[data-reconocimiento-columnas]").scrollIntoViewIfNeeded();
     await guardar(page, "empleados", "ficha-rostro-firma-pin", { zona: page.locator("[data-reconocimiento-columnas]") });
@@ -493,7 +495,7 @@ GRUPOS.induccion = async () => {
     await page.getByText("3 · Tareas y responsables").scrollIntoViewIfNeeded();
     await guardar(page, "induccion", "editor-tareas-y-responsables");
     await page.goto(base + "/panel/nuevos-ingresos", { waitUntil: "domcontentloaded" });
-    await page.locator("[data-proceso='1']").waitFor({ timeout: 30000 });
+    await page.locator("[data-proceso='1']").first().waitFor({ timeout: 30000 });
     await guardar(page, "induccion", "nuevos-ingresos");
     await page.getByRole("button", { name: "Invitar a un nuevo ingreso" }).click();
     const dlg = page.getByRole("dialog");
@@ -511,7 +513,7 @@ GRUPOS.induccion = async () => {
     await page.goto(base + "/panel/nuevos-ingresos/2", { waitUntil: "domcontentloaded" });
     await page.locator("[data-documento='203']").waitFor({ timeout: 30000 });
     await guardar(page, "induccion", "revisar-y-dar-de-alta");
-    await guardar(page, "induccion", "revisar-documentos", { zona: page.locator("#rev-docs").locator("xpath=..") });
+    await guardar(page, "induccion", "revisar-documentos", { zona: page.locator("[data-seccion='documentos']") });
     await page.locator("[data-documento='203']").getByRole("button", { name: "Rechazar" }).click();
     await page.getByRole("dialog").getByRole("textbox").fill("La fecha del recibo tiene más de 3 meses.");
     await guardar(page, "induccion", "rechazar-documento", { zona: page.getByRole("dialog") });
@@ -698,7 +700,8 @@ GRUPOS.documentos = async () => {
     await guardar(page, "documentos", "nuevo-contrato");
     await page.goto(base + "/panel/contratos/42/editar", { waitUntil: "domcontentloaded" });
     await page.locator("#ct-puesto").waitFor({ timeout: 30000 });
-    await page.getByRole("tab", { name: "Jornada" }).click();
+    // (02/12/2026) La edición ya no tiene pestañas: es una sola página por secciones; se sube «Jornada y horario».
+    await page.getByText("Jornada y horario", { exact: true }).first().evaluate((el) => el.scrollIntoView({ block: "start" }));
     await dormir(600);
     await guardar(page, "documentos", "editar-contrato");
     // (27/11/2026) Vista de detalle, «Revisar sueldos» y plantillas de contrato.
@@ -718,6 +721,8 @@ GRUPOS.documentos = async () => {
     await page.locator("[contenteditable]").click();
     await page.keyboard.type("La empresa pagará un salario de ");
     await page.locator("[data-panel-contrato]").getByRole("button", { name: "Sueldo con letra", exact: true }).click();
+    // (02/12/2026) Al insertar el dato la página baja; se regresa a «Se usa para» para ver el tipo, los datos y el texto.
+    await page.getByLabel("Se usa para").evaluate((el) => { el.scrollIntoView({ block: "start" }); window.scrollBy(0, -90); el.closest("main")?.scrollBy?.(0, -90); });
     await dormir(400);
     await guardar(page, "documentos", "editor-plantilla-contrato");
     await page.goto(base + "/panel/actas-administrativas", { waitUntil: "domcontentloaded" });
