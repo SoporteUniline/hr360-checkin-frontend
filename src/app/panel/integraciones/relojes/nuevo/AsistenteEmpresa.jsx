@@ -14,6 +14,6 @@ export default function AsistenteEmpresa() {
   if (!empresas.length) return <p role="status" className="m-0 p-1 text-[13px] text-slate-700">Cargando…</p>;
   return (
     <AsistenteReloj empresas={empresas} empresaInicial={empresaInicial} claveReloj={params.get("reloj")}
-      volver={{ href: RUTA_RELOJES, texto: "Relojes checadores" }} />
+      volver={{ href: RUTA_RELOJES, texto: "Relojes checadores" }} hrefDetalle={(r) => `${RUTA_RELOJES}/${r.clave}?pestana=personas`} />
   );
 }

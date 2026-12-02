@@ -107,7 +107,7 @@ export const MENU_CONFIGURAR = {
 /** Qué hacer con las personas (paso 4). Solo dice lo que hace el servidor. */
 export const PERSONAS = {
   comun: "En el reloj, el «número de usuario» (ID o No. de empleado) de cada persona debe ser IGUAL a su «Código de empleado» en ADAMIA. Si no coincide, la checada llega pero no se registra.",
-  zkteco: "ADAMIA manda solo a tus relojes ZKTeco activos a las personas que das de alta, reactivas o a las que les cambias el código o el nombre (si tienen código y Asistencia Automática apagada). Para mandar a las que ya tenías, usa «Sincronizar con reloj» en Empleados. Las huellas o el rostro se registran en el reloj.",
+  zkteco: "ADAMIA manda solo a tus relojes ZKTeco activos a las personas que das de alta, reactivas o a las que les cambias el código o el nombre (si tienen código y Asistencia Automática apagada). Para mandar a las que ya tenías, usa «Enviar empleados al reloj» aquí abajo (o «Sincronizar con reloj» en Empleados). Las huellas o el rostro se registran en el reloj.",
   hikvision: "En los relojes Hikvision das de alta a cada persona en el propio reloj (o en su página web) con su código como número de empleado, y registras ahí su rostro, huella o tarjeta.",
 };
 
@@ -230,3 +230,82 @@ export const PASOS = [
   { clave: "personas", texto: "Dar de alta a las personas" },
   { clave: "probar", texto: "Probar" },
 ];
+
+// ─── Detalle del reloj (02/12/2026) ───────────────────────────────────────────────────────────────────────────────────
+// /panel/integraciones/relojes/[clave] (clave = «zkteco-5» / «hikvision-3») y /dashboard/checadores/[marca]/[id].
+// Backend: GET {api}/:id/detalle → { reloj, conexion, eventos, personas, limite_eventos } (solo lectura).
+
+/** «zkteco-5» → { marca: "zkteco", id: 5 } (o null si no es válida). */
+export function leerClave(clave) {
+  const m = /^(zkteco|hikvision)-(\d+)$/.exec(String(clave ?? ""));
+  return m ? { marca: m[1], id: Number(m[2]) } : null;
+}
+
+/** Cada cuánto se vuelve a pedir el detalle mientras está abierto. */
+export const REFRESCO_DETALLE_MS = 15000;
+
+/**
+ * Estado del reloj según su último evento: Recibiendo checadas (< 24 h) / Sin checadas recientes / Nunca ha mandado.
+ * La hora llega sin zona (hora local del reloj), como en horaDe.
+ */
+export function estadoConexion(ultimoEvento, ahora = new Date()) {
+  const d = aFecha(ultimoEvento);
+  if (!d) return { clave: "nunca", tono: "aviso", texto: "Nunca ha mandado" };
+  if (ahora.getTime() - d.getTime() < 24 * 3600 * 1000) return { clave: "recibiendo", tono: "exito", texto: "Recibiendo checadas" };
+  return { clave: "sin_recientes", tono: "aviso", texto: "Sin checadas recientes" };
+}
+
+/** Resultado de UNA checada recibida (renglón de «Checadas recibidas»): mismas etiquetas que el último evento. */
+export function resultadoEvento(evento, marca) {
+  if (marca === "zkteco" && String(evento?.resultado ?? "").toLowerCase() === "ok" && /^Checada repetida/i.test(String(evento?.detalle ?? ""))) {
+    return { tono: "neutro", texto: "Checada repetida (se ignoró)" };
+  }
+  const reloj = marca === "zkteco"
+    ? { marca, ultimo_evento: evento?.hora ?? "sin hora", ultimo_resultado: evento?.resultado }
+    : { marca, ultimo_evento: evento?.hora ?? "sin hora", ultimo_procesado: evento?.procesado, ultimo_detalle: evento?.detalle };
+  return resultadoUltimo(reloj);
+}
+
+/** Estado de una persona en el reloj (ZKTeco: según la cola de comandos de ADAMIA; Hikvision: no se puede saber). */
+export const ESTADO_EN_RELOJ = {
+  enviado: { tono: "exito", texto: "Enviado ✓", ayuda: "El reloj confirmó que recibió a la persona (su número y nombre). El rostro o la huella se registran en el reloj." },
+  pendiente: { tono: "info", texto: "Pendiente", ayuda: "En cola: el reloj la toma la próxima vez que se conecte (normalmente en 1 a 2 minutos)." },
+  error: { tono: "error", texto: "Error", ayuda: "El reloj no confirmó o rechazó el alta. Vuelve a sincronizar; si se repite, avisa a soporte." },
+  no_enviado: { tono: "neutro", texto: "No enviado", ayuda: "ADAMIA no la ha mandado a este reloj. Pudo darse de alta a mano en el reloj: revisa «Última checada aquí»." },
+  quitado: { tono: "neutro", texto: "Quitado del reloj", ayuda: "ADAMIA la quitó de este reloj (por ejemplo, al darla de baja)." },
+  no_aplica: { tono: "neutro", texto: "No disponible", ayuda: "ADAMIA no puede leer la lista de personas de un reloj Hikvision." },
+};
+export const estadoEnReloj = (clave) => ESTADO_EN_RELOJ[clave] ?? ESTADO_EN_RELOJ.no_enviado;
+
+/** Filtros de «Personas». */
+export const FILTROS_PERSONAS = [
+  { id: "todas", texto: "Todas" },
+  { id: "sin_checar", texto: "Nunca han checado aquí" },
+  { id: "con_error", texto: "Con error" },
+];
+
+/** Personas según el filtro (todas | sin_checar | con_error). */
+export function filtrarPersonas(lista = [], filtro = "todas") {
+  if (filtro === "sin_checar") return lista.filter((p) => !p.ultima_checada);
+  if (filtro === "con_error") return lista.filter((p) => p.estado_reloj === "error");
+  return lista;
+}
+
+/** Texto del resultado de «Enviar empleados al reloj» (POST /checador/empleados/sincronizar-empresa/:idEmpresa). */
+export function resumenSincronizacion(r) {
+  if (!r) return "Listo.";
+  if (!Number(r.checadores)) return "La empresa no tiene relojes ZKTeco activos.";
+  const partes = [];
+  const n = Number(r.empleadosConComandos ?? 0);
+  partes.push(n === 1 ? "1 persona enviada" : `${n} personas enviadas`);
+  partes.push(Number(r.checadores) === 1 ? "a 1 reloj" : `a ${r.checadores} relojes`);
+  let texto = `${partes.join(" ")}.`;
+  if (Number(r.comandosOmitidos)) texto += ` ${r.comandosOmitidos} ya estaban en camino.`;
+  if (Number(r.empleadosSinNip)) texto += ` ${r.empleadosSinNip} sin código de empleado (no se mandan).`;
+  if (Number(r.asistenciaAutomatica)) texto += ` ${r.asistenciaAutomatica} con Asistencia Automática (no se mandan).`;
+  if (Array.isArray(r.errores) && r.errores.length) texto += ` ${r.errores.length} con error.`;
+  return texto;
+}
+
+/** Texto de la confirmación de «Enviar empleados al reloj» (lo que hace el servidor, sin prometer más). */
+export const CONFIRMAR_SINCRONIZAR = "Se envían a TODOS los relojes ZKTeco activos de la empresa (no solo a este). Solo van las personas activas con código de empleado y Asistencia Automática apagada; el reloj las toma en 1 a 2 minutos. El rostro y la huella no se envían: se registran en cada reloj.";
