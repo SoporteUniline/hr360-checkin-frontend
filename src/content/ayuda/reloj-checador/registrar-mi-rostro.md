@@ -6,7 +6,7 @@ audiencia: [empleado, jefe, rh]
 pantallas: [/empleado/panel/mi-rostro]
 palabras: [rostro, cara, cámara, lentes, barba, reconocimiento facial, registrar rostro, actualizar rostro, mi rostro, fotos, consentimiento, enlace, QR, continuar desde el celular, no me reconoce]
 orden: 60
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/empleado/panel/mi-rostro/page.jsx, src/app/rostro/[token]/page.jsx, src/components/rostro/CapturaGuiada.jsx, src/lib/rostro/poses.mjs, src/app/panel/empleados/tabs/TabReconocimiento.jsx, src/app/panel/empleados/tabs/RostroCelular.jsx, src/lib/rostro/enlaceCelular.mjs]
 ---
 
@@ -53,7 +53,7 @@ El enlace **dura 15 minutos** y **sirve una sola vez**. Si dice «Este enlace ve
 ## Cómo lo registra Recursos Humanos
 
 1. Abre la ficha del empleado en **Empleados**.
-2. Ve a la pestaña **Checador y acceso**, sección **Reconocimiento facial**.
+2. Ve a la pestaña **Checador y rostro**, sección **Reconocimiento facial** (para usar la cámara de la computadora, toca **Registrar con la cámara de esta computadora**: se abre la edición en la pestaña **Checador y acceso**).
 3. Elige una opción:
    - **Registrar rostro** con la cámara de la computadora: la persona se pone frente a la cámara y sigue las 5 posiciones.
    - **Continuar desde el celular**: se genera un enlace con su **QR**. La persona lo escanea con su celular y registra su rostro con la cámara frontal, sin iniciar sesión. También puedes copiar y compartir el enlace.

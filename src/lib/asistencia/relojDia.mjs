@@ -105,6 +105,8 @@ export function desdeApi(registros, { fecha, zona } = {}) {
       id_autoriza: r.id_autoriza ?? null, autoriza_no: Boolean(r.autoriza_no),
       // Tramo cerrado con el botón «Salir a comer» del reloj: la pausa que sigue es la comida.
       salioAComer: r.tipo_cierre === "comida",
+      // (02/12/2026) Tramo cerrado con «Salgo con mi permiso» («¿A qué sales?»): la pausa que sigue es su permiso.
+      salioConPermiso: r.tipo_cierre === "permiso",
     };
   });
 }
@@ -115,6 +117,16 @@ export function pausaComidaTras(orden, i) {
   const r = orden?.[i];
   if (!r || !r.salioAComer || r.anulado || r.fin == null) return null;
   if (orden.some((x) => !x.anulado && x.concepto === "comida")) return null;
+  const sig = orden.slice(i + 1).find((x) => !x.anulado && x.ini != null);
+  const hasta = sig ? sig.ini : null;
+  return { desde: r.fin, hasta, minutos: hasta != null ? Math.max(0, hasta - r.fin) : null };
+}
+
+// (02/12/2026) Salida marcada «Salgo con mi permiso» en el reloj ADAMIA: la pausa entre ese tramo y la siguiente checada.
+// Solo se dibuja (el cargo lo calcula el servidor); RH la quita con «No fue permiso».
+export function pausaPermisoTras(orden, i) {
+  const r = orden?.[i];
+  if (!r || !r.salioConPermiso || r.anulado || r.fin == null) return null;
   const sig = orden.slice(i + 1).find((x) => !x.anulado && x.ini != null);
   const hasta = sig ? sig.ini : null;
   return { desde: r.fin, hasta, minutos: hasta != null ? Math.max(0, hasta - r.fin) : null };
@@ -162,6 +174,8 @@ export function cuerpoPut(renglones, { fecha, zona } = {}) {
       autoriza_no: Boolean(r.autoriza_no),
       // «No fue comida»: quita la marca de «Salir a comer» puesta por error (no mueve horas; pide motivo: errorDe).
       ...(r.quitarComida ? { quitar_comida: true } : {}),
+      // (02/12/2026) «No fue permiso»: quita la marca de «Salgo con mi permiso» (pide motivo).
+      ...(r.quitarPermiso ? { quitar_permiso: true } : {}),
     })),
   };
 }
@@ -169,6 +183,8 @@ export function cuerpoPut(renglones, { fecha, zona } = {}) {
 // «No fue comida» en la franja de comida: el tramo deja de contar como salida a comer. (27/11/2026) Cambia las horas
 // trabajadas: el renglón pide motivo (errorDe), igual que el servidor.
 export const quitarComida = (renglones, k) => renglones.map((x) => (x.k === k ? { ...x, salioAComer: false, quitarComida: true } : x));
+// (02/12/2026) «No fue permiso» en la franja violeta: la salida deja de contar como «con mi permiso» (pide motivo).
+export const quitarPermiso = (renglones, k) => renglones.map((x) => (x.k === k ? { ...x, salioConPermiso: false, quitarPermiso: true } : x));
 
 // Errores 400 del servidor ({ errores: [{ indice, error }] }) → { [clave del renglón]: texto }.
 export function erroresPorRenglon(respuesta, renglones) {
@@ -205,7 +221,7 @@ const sinAutoriza = (r) => r.id_autoriza == null && !r.autoriza_no;
 export function sinCambio(r) {
   return r.id != null && !r.nuevo && r.ini === r.cIni && r.fin === r.cFin && r.concepto === r.conceptoAntes
     && (r.motivo || "") === (r.motivoAntes || "") && r.anulado === r.anuladoAntes && autorizaValor(r) === (r.autorizaAntes ?? "")
-    && !r.quitarComida;
+    && !r.quitarComida && !r.quitarPermiso;
 }
 
 // (25/11/2026, aprobado por el dueño) La hora extra es tiempo FUERA de la jornada (LFT art. 66): un renglón «extra» vivo no
@@ -239,6 +255,7 @@ export function errorDe(r, todos, horario = null) {
   }
   // (27/11/2026, toda corrección que cambia horas pide motivo) «No fue comida» (mismo texto que el servidor).
   if (r.quitarComida && !r.motivo) return "Para quitar la comida elige el motivo.";
+  if (r.quitarPermiso && !r.motivo) return "Para quitar el permiso elige el motivo.";
   if (r.ini == null) return "Falta la entrada.";
   if (r.fin == null && (editado(r) || r.origen === "manual")) return "Falta la salida.";
   if (r.fin != null && r.fin <= r.ini) return "La salida debe ser después de la entrada.";

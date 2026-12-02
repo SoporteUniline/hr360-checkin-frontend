@@ -21,7 +21,7 @@ Recursos Humanos y el dueño de la cuenta. Un usuario con acceso necesita permis
 ## Antes de empezar
 
 - El módulo Nómina debe estar encendido (**Configuración › Cuenta › Módulos**).
-- Revisa que cada persona tenga en su ficha, pestaña **Datos de nómina**, su periodo de pago, su sueldo y su medio de pago.
+- Revisa que cada persona tenga en su ficha (pestaña **Nómina y pago**; para cambiarlo, `Editar` → pestaña **Pago**, sección **Datos de nómina**) su periodo de pago, su sueldo y su medio de pago.
 - Revisa la asistencia del periodo: las horas extra solo se pagan si están **autorizadas** en Asistencias.
 
 ## Cómo entrar a Nómina

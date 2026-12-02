@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/empleados]
 palabras: [pin, firma, firma guardada, bloqueado, desbloquear, restablecer, intentos fallidos, firmar documentos]
 orden: 55
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/empleados/tabs/FirmaPinRh.jsx, src/lib/firma/pinRh.mjs, src/app/panel/empleados/tabs/TabReconocimiento.jsx]
 ---
 
@@ -27,7 +27,7 @@ La persona debe estar registrada. La firma y el PIN los crea ella desde **Mi esp
 ## Cómo revisar el estado
 
 1. Abre la ficha de la persona.
-2. Ve a la pestaña **Checador y acceso** y baja hasta **Firma y PIN**.
+2. Ve a la pestaña **Checador y rostro** (en la edición, **Checador y acceso**) y busca **Firma y PIN**.
 3. Revisa:
    - **Firma:** Guardada o Sin firma guardada.
    - **PIN:** Sin PIN, Activo (con o sin intentos fallidos recientes) o **Bloqueado** (con la hora hasta la que sigue bloqueado).

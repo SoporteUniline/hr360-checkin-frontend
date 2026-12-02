@@ -600,6 +600,38 @@ try {
   // Guardar cierra el reloj solo (no se pulsa Escape: con cambios a medio guardar abriría «¿Salir sin guardar?»).
   await dlgFrida.waitFor({ state: "detached", timeout: 10000 });
 
+  // 7d) (02/12/2026, «¿A qué sales?») Salida marcada «Salgo con mi permiso» en el reloj: franja violeta entre los tramos y
+  // «No fue permiso» la quita (pide motivo, igual que «No fue comida»).
+  const registrosFrida = relojes[510].registros;
+  relojes[510].registros = [chec(7801, `${F} 08:56:00`, `${F} 11:21:00`, { tipo_cierre: "permiso" }), chec(7802, `${F} 11:46:00`, null)];
+  // El reloj guarda en caché lo que ya abrió: se recarga la página para leerlo de nuevo.
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: "Abrir el reloj de Frida Serrano" }).waitFor({ timeout: 30000 });
+  await page.getByRole("button", { name: "Abrir el reloj de Frida Serrano" }).click();
+  const dlgPermiso = page.getByRole("dialog");
+  const permisoReloj = dlgPermiso.locator("[data-permiso-reloj]");
+  await permisoReloj.waitFor({ timeout: 15000 });
+  assert.match(await permisoReloj.innerText(), /Permiso[\s\S]*11:21 a\.m\. → 11:46 a\.m\. · 25 min[\s\S]*marcada «Salgo con mi permiso» en el reloj/);
+  assert.equal(await dlgPermiso.locator("[data-comida-reloj]").count(), 0, "un permiso no es comida");
+  assert.equal(await dlgPermiso.locator("[data-renglon] + [data-permiso-reloj] + [data-renglon]").count(), 1, "entre los dos tramos");
+  if (capturas) { await dormir(300); await page.screenshot({ path: `${capturas}/1440-permiso.png` }); }
+  await permisoReloj.getByRole("button", { name: "No fue permiso" }).click();
+  await permisoReloj.waitFor({ state: "detached", timeout: 5000 });
+  const tramoPermiso = dlgPermiso.locator('[data-renglon="1"]');
+  assert.equal(await tramoPermiso.getByRole("alert").innerText(), "Para quitar el permiso elige el motivo.");
+  assert.equal(await dlgPermiso.getByRole("button", { name: "Guardar" }).isDisabled(), true, "sin motivo no se guarda");
+  await elegir(tramoPermiso.getByLabel("Motivo"), "captura");
+  const antesNoPermiso = pet.reloj.length;
+  await dlgPermiso.getByRole("button", { name: "Guardar" }).click();
+  for (let i = 0; i < 50 && pet.reloj.length === antesNoPermiso; i++) await dormir(100);
+  const putPermiso = pet.reloj.at(-1).cuerpo.registros;
+  assert.deepEqual([putPermiso.find((x) => x.id === 7801).quitar_permiso, putPermiso.find((x) => x.id === 7801).motivo], [true, "captura"]);
+  assert.equal("quitar_permiso" in putPermiso.find((x) => x.id === 7802), false);
+  await dlgPermiso.waitFor({ state: "detached", timeout: 10000 });
+  relojes[510].registros = registrosFrida;
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: "Abrir el reloj de Frida Serrano" }).waitFor({ timeout: 30000 });
+
   // 8) Masivos: «Marcar como…» (solo sin checadas) y «Cargar horario normal…» (sin checadas o sin salida), motivo obligatorio.
   await page.getByLabel("Elegir a Juan Pérez").check();
   await page.getByLabel("Elegir a Alondra Munguía").check();

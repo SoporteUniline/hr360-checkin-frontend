@@ -152,7 +152,7 @@ async function rutas(ctx, usuario) {
     };
     if (p.endsWith("/users/verify/token")) return usuario ? json({ user: usuario }) : json({ error: "sin sesión" }, 401);
     if (p.endsWith("/eventos-checada")) return route.abort();
-    if (p === "/empresas/slug/demo") return json({ id_empresa: 7, nombre: "Demo" });
+    if (p === "/empresas/slug/fercom") return json({ id_empresa: 7, nombre: "Demo" });
     if (p === "/empresas/id/7/slug") return json({ slug: "demo" });
     if (p.startsWith("/checador/reloj/registros-del-dia"))
       return json({ registrosHoy: [], activosHoy: 0, totalRegistrosHoy: 0, zona_horaria: "America/Mexico_City" });
@@ -317,7 +317,7 @@ try {
   await ctxK.addInitScript({ content: AUDIO_FALSO });
   await rutas(ctxK, null);
   const k = await nuevaPagina(ctxK, "kiosco 1440");
-  await k.goto(base + "/demo", { waitUntil: "domcontentloaded" });
+  await k.goto(base + "/fercom", { waitUntil: "domcontentloaded" });
   const tonosError = () => k.evaluate((f) => window.__sonidos.filter((x) => x.f === f).map((x) => x.t), NOTA.error);
   await k.locator("[data-estado-camara]").waitFor({ timeout: 30000 });
   const botonCodigoCara = k.getByRole("button", { name: "¿No te reconoce? Usa tu código" });
@@ -464,7 +464,7 @@ try {
   await ctxK2.addInitScript({ content: faceapiPoses });
   await rutas(ctxK2, null);
   const k2 = await nuevaPagina(ctxK2, "kiosco 390");
-  await k2.goto(base + "/demo", { waitUntil: "domcontentloaded" });
+  await k2.goto(base + "/fercom", { waitUntil: "domcontentloaded" });
   await k2.locator("[data-estado-camara]").waitFor({ timeout: 30000 });
   await k2.getByRole("button", { name: "¿No te reconoce? Usa tu código" }).click();
   const t2 = k2.getByRole("dialog", { name: "Checar con código y cara" });

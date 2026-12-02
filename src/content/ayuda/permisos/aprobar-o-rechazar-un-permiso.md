@@ -37,7 +37,7 @@ También desde el **detalle** del permiso (toca su renglón): botones **Aprobar*
 
 Si el motivo permite cambiar el goce y quieres decidirlo al aprobar:
 
-1. Toca **⋯ → Editar** en la fila (o **Editar** en el detalle). Se abre la página **Editar permiso**.
+1. Toca el lápiz (**Editar**) en la fila (o **Editar** en el detalle). Se abre la página **Editar permiso**.
 2. Revisa el **Goce del día**.
 3. En **Estado** elige **Aprobado**.
 4. Toca **Guardar y ver permiso**: se guarda y se abre su detalle.

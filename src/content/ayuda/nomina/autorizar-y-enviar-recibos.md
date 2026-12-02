@@ -6,8 +6,8 @@ audiencia: [rh, dueno]
 pantallas: [/panel/nomina, /panel/nomina/nominas]
 palabras: [autorizar nómina, enviar a autorizar, regresar a borrador, recibos por correo, firma del recibo, reintentar envíos, excel de pagos, cancelar nómina, candado, checadas bloqueadas]
 orden: 40
-actualizado: 2026-11-27
-fuentes: [src/lib/nomina/nomina.mjs, src/components/nomina/comun.jsx, src/components/nomina/EditorRecibo.jsx]
+actualizado: 2026-12-02
+fuentes: [src/app/panel/nomina/[id]/page.jsx, src/lib/nomina/nomina.mjs, src/components/nomina/comun.jsx, src/components/nomina/EditorRecibo.jsx]
 ---
 
 ## Para qué sirve
@@ -40,7 +40,7 @@ Cuando la nómina ya está revisada, Recursos Humanos la envía al dueño de la 
 
 ![Confirmación para enviar la nómina a autorizar](/ayuda/capturas/nomina/enviar-a-autorizar.webp "Al enviarla ya no se puede editar")
 
-Si te diste cuenta de un error después de enviarla, presiona **Regresar a borrador**, corrige y vuelve a enviarla.
+Si te diste cuenta de un error después de enviarla, abre el menú **⋯** (Más acciones) junto a los botones del encabezado, elige **Regresar a borrador**, corrige y vuelve a enviarla.
 
 ## Cómo autorizar la nómina (dueño)
 
@@ -62,7 +62,7 @@ Si te diste cuenta de un error después de enviarla, presiona **Regresar a borra
 
 ## Cómo revisar los envíos
 
-En una nómina autorizada la última columna se llama **Envío** y muestra el estado de cada recibo:
+En una nómina autorizada, la pestaña **Asistencia y pago** tiene la columna **Envío** con el estado de cada recibo:
 
 | Estado | Qué significa |
 | --- | --- |
@@ -71,13 +71,13 @@ En una nómina autorizada la última columna se llama **Envío** y muestra el es
 | Sin correo | La persona no tiene correo en su ficha; puede firmar desde Mi espacio |
 | No se envió | Hubo un problema al generar o enviar |
 
-![Nómina autorizada con el estado de cada envío](/ayuda/capturas/nomina/nomina-autorizada.webp "En una nómina autorizada aparece la columna Envío y, si algo falló, Reintentar envíos")
+![Nómina autorizada con el estado de cada envío](/ayuda/capturas/nomina/nomina-autorizada.webp "En una nómina autorizada aparece la columna Envío; si algo falló, Reintentar envíos está en el menú ⋯")
 
-Si algún recibo quedó como **No se envió**, presiona **Reintentar envíos**. Los marcados **Sin correo** no se reintentan: pídele a la persona que firme desde Mi espacio.
+Si algún recibo quedó como **No se envió**, abre el menú **⋯** (Más acciones) del encabezado y elige **Reintentar envíos** (solo aparece cuando hay envíos pendientes o fallidos). Los marcados **Sin correo** no se reintentan: pídele a la persona que firme desde Mi espacio.
 
 ## Cómo descargar el Excel de pagos
 
-En el detalle de cualquier nómina presiona **Excel de pagos**. Se descarga un archivo de Excel con una fila por persona y las columnas **Empleado**, **Banco**, **Cuenta / CLABE**, **Neto**, **Transferencia**, **Efectivo** y **Aviso**. Úsalo para dispersar en tu banco o para tu contador. Solo trae el neto, sin el desglose por concepto: no sirve por sí solo para timbrar en otro sistema.
+En el detalle de cualquier nómina abre el menú **⋯** (Más acciones) del encabezado y elige **Excel de pagos**. Se descarga un archivo de Excel con una fila por persona y las columnas **Empleado**, **Banco**, **Cuenta / CLABE**, **Neto**, **Transferencia**, **Efectivo** y **Aviso**. Úsalo para dispersar en tu banco o para tu contador. Solo trae el neto, sin el desglose por concepto: no sirve por sí solo para timbrar en otro sistema.
 
 > **Ojo:** Si una persona tiene más de una cuenta bancaria, el Excel usa la **más reciente** y lo dice en la columna **Aviso**. Revísala antes de pagar.
 
@@ -112,7 +112,7 @@ El enlace de firma del recibo dura 30 días. Después, la persona verá que ya n
 
 ### ¿Se puede autorizar si hay préstamos que cambiaron?
 
-ADAMIA revisa antes de autorizar que cada descuento de préstamo siga vigente y no pase del saldo. Si algo cambió verás, por ejemplo, «El préstamo #2 ya no está vigente: recalcula la nómina.». Regresa la nómina a borrador, presiona **Recalcular** y vuelve a enviarla.
+ADAMIA revisa antes de autorizar que cada descuento de préstamo siga vigente y no pase del saldo. Si algo cambió verás, por ejemplo, «El préstamo #2 ya no está vigente: recalcula la nómina.». Regresa la nómina a borrador, elige **Recalcular** en el menú **⋯** y vuelve a enviarla.
 
 ## Qué pasa si…
 

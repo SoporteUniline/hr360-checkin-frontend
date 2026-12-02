@@ -429,7 +429,9 @@ const CONVERTIR = [
   ["clima/390-nom035-inicio.png", "clima/nom035-inicio-celular.webp", null],
   ["clima-canales/390-inicio-pulso.png", "clima/como-te-fue-hoy.webp", [0, 0, 390, 844]],
   ["clima-dash/1440-dashboard.png", "clima/tablero.webp", [256, 0, 1184, 1300]],
-  ["clima-insp/1440-tablero-riesgo.png", "clima/riesgo-rotacion.webp", [256, 2500, 1184, 400]],
+  // (02/12/2026) Con la homologación el tablero creció: la tarjeta de riesgo quedó al final (y ≈ 3810); el recorte
+  // termina con la tabla, antes del aviso verde que deja la prueba abajo a la izquierda.
+  ["clima-insp/1440-tablero-riesgo.png", "clima/riesgo-rotacion.webp", [296, 3810, 1124, 212]],
   ["clima-insp/1440-analitica.png", "clima/analitica.webp", [256, 0, 1184, 1373]],
   ["clima-dash/390-agregar-accion.png", "clima/agregar-accion.webp", null],
   ["clima-dash/1440-tarjeta-plan-sugerido.png", "clima/plan-sugerido.webp", null],
@@ -441,7 +443,8 @@ const CONVERTIR = [
   // La liga del buzón de la prueba apunta al servidor local: se tapa con una liga de ejemplo.
   ["clima-insp/1440-buzon.png", "clima/buzon-panel.webp", [256, 0, 1184, 1000], null, [{ r: [300, 380, 470, 34], fondo: "#f1f5f9", texto: "https://adamia.com.mx/buzon/7.AbCdEfGhIjKlMnOpQrStUv", tinta: "#1e293b", letra: "13px monospace", x: 306, y: 402 }]],
   ["clima-insp/390-buzon-publico.png", "clima/buzon-publico.webp", null],
-  ["clima-insp/1440-ciclo-vida.png", "clima/ciclo-vida.webp", [285, 1480, 1135, 300]],
+  // (02/12/2026) Ciclo de vida ahora es una tabla al final de «Encuestas y plantillas»; x ≥ 310 deja fuera el aviso verde.
+  ["clima-insp/1440-ciclo-vida.png", "clima/ciclo-vida.webp", [310, 1425, 1090, 235]],
   ["eval-tablero/plantillas-base-1440.png", "evaluaciones/plantillas-base.webp", [256, 0, 1184, 1000]],
     ["eval-tablero/tablero-campania-1440.png", "evaluaciones/tablero-campana.webp", [256, 0, 1184, 1500]],
   ["eval-tablero/empleado-aviso-1440.png", "evaluaciones/por-responder.webp", [256, 0, 1184, 800]],

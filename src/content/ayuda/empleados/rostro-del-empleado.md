@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/empleados]
 palabras: [rostro, cara, reconocimiento facial, foto, qr, celular, consentimiento, biométrico, probar rostro, no me reconoce]
 orden: 60
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/app/panel/empleados/tabs/TabReconocimiento.jsx, src/app/panel/empleados/tabs/RostroCelular.jsx, src/app/panel/empleados/tabs/ProbarRostro.jsx, src/app/panel/empleados/tabs/RostroRhResumen.jsx, src/app/panel/empleados/tabs/ConsentimientoRostro.jsx, src/app/panel/empleados/tabs/AvisoRostroApp.jsx, src/lib/legal/consentimientoRostro.mjs]
 ---
 
@@ -28,7 +28,9 @@ Recursos Humanos y el dueño. La persona también puede registrarlo ella misma d
 
 ## Dónde está
 
-Abre la ficha → pestaña **Checador y acceso** → bloque **Reconocimiento facial** (a la derecha). Arriba verás el estado: **Sin rostro**, **Rostro registrado**, **Fotos tomadas: falta guardar** o **Registrado desde el celular**.
+Abre la ficha de la persona → pestaña **Checador y rostro**. Ahí están **Consentimiento, firma y PIN** y **Reconocimiento facial**, con su estado (**Sin rostro** o **Rostro registrado**), `Probar rostro` y `Continuar desde el celular`.
+
+Para registrarlo con la cámara de la computadora toca **Registrar con la cámara de esta computadora** (o `Editar`): se abre la edición en la pestaña **Checador y acceso**, bloque **Reconocimiento facial** (a la derecha). Ahí el estado también puede decir **Fotos tomadas: falta guardar** o **Registrado desde el celular**.
 
 ![Bloques de rostro, firma y PIN en la ficha del empleado](/ayuda/capturas/empleados/ficha-rostro-firma-pin.webp "Consentimiento, Firma y PIN y Reconocimiento facial")
 
@@ -37,7 +39,7 @@ Abre la ficha → pestaña **Checador y acceso** → bloque **Reconocimiento fac
 1. Toca `Registrar rostro` (o `Volver a registrar` si ya tenía).
 2. Pide a la persona que siga las indicaciones: mirar al frente, subir y bajar un poco la cara y girarla un poco a cada lado. **Las 5 fotos se toman solas.**
 3. Cuando termine verás «5 fotos tomadas. Se guardan al guardar la ficha.»
-4. Toca `Guardar` en la ficha. Sin este paso, el rostro **no** se guarda.
+4. Toca `Guardar y ver empleado` en la barra de abajo. Sin este paso, el rostro **no** se guarda.
 
 ## Cómo registrarlo desde el celular de la persona (QR)
 
@@ -96,6 +98,6 @@ No con el enlace del celular: solo para personas activas.
 ## Relacionado
 
 - [Mi rostro (para empleados)](/ayuda/reloj-checador/registrar-mi-rostro)
-- [La ficha del empleado y sus 5 pestañas](/ayuda/empleados/ficha-del-empleado)
+- [La ficha del empleado: cómo verla y editarla](/ayuda/empleados/ficha-del-empleado)
 - [Firma y PIN del empleado: qué puede hacer RH](/ayuda/empleados/firma-y-pin-del-empleado)
 - [Cómo elegir la forma de checar de cada empleado](/ayuda/reloj-checador/como-checa-cada-empleado)

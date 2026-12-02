@@ -6,7 +6,7 @@ audiencia: [rh, dueno, jefe, empleado]
 pantallas: [/panel/evaluaciones/resultados, /panel/evaluaciones/mis-evaluaciones, /empleado/panel/evaluaciones/mis-evaluaciones, /empleado/panel/evaluaciones/resultados]
 palabras: [resultado de evaluación, publicar resultado, aprobar, mis resultados, confirmar recibido, acuse, firma, plan de desarrollo, resumen 360, evolución, pdf]
 orden: 50
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/evaluaciones/ResultViews.jsx, src/components/evaluaciones/PlanViews.jsx, src/components/evaluaciones/InsightViews.jsx, src/components/evaluaciones/SettingsView.jsx]
 ---
 
@@ -43,7 +43,7 @@ En la tarjeta **Adamia AI** (sugerencias para revisar: la IA no califica ni publ
 
 ![Resultado de una persona con resumen 360, plan sugerido y evolución](/ayuda/capturas/evaluaciones/resultado-ia.webp "Resultado con Adamia AI y evolución")
 
-También puedes bajar el resultado con **Descargar PDF** o **Exportar CSV**.
+También puedes bajar el resultado desde el menú **⋯** (Más acciones) del encabezado: **Descargar PDF** o **Exportar CSV**.
 
 ## Cómo crear y seguir un plan de desarrollo
 

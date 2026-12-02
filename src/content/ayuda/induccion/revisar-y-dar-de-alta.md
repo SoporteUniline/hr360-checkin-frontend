@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/nuevos-ingresos]
 palabras: [revisar documentos, aprobar, rechazar, dar de alta, alta, cancelar ingreso, expediente, nuevo ingreso, motivo]
 orden: 30
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/induccion/DetalleIngreso.jsx, src/components/induccion/NuevosIngresos.jsx, src/lib/induccion/induccion.mjs]
 ---
 
@@ -32,7 +32,7 @@ Recursos Humanos y el dueño.
    - `Rechazar`: escribe **¿Qué debe corregir?** y confirma. **La persona verá este motivo en su celular** para corregirlo.
 3. Revisa también **Datos que llenó** y si ya firmó y registró su rostro.
 
-![Detalle de un nuevo ingreso con sus botones Reenviar liga, Cancelar ingreso y Revisar y dar de alta](/ayuda/capturas/induccion/revisar-y-dar-de-alta.webp "Encabezado del ingreso y su checklist")
+![Detalle de un nuevo ingreso con sus botones Cancelar ingreso y Revisar y dar de alta, y el menú ⋯ con Reenviar liga](/ayuda/capturas/induccion/revisar-y-dar-de-alta.webp "Encabezado del ingreso y su checklist")
 
 ![Sección Documentos con los botones Ver, Aprobar y Rechazar](/ayuda/capturas/induccion/revisar-documentos.webp "Revisa cada documento; al aprobar todo, dalo de alta")
 

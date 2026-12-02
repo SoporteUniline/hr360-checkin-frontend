@@ -29,7 +29,7 @@ Recursos Humanos y el dueño.
 
 1. Entra a **Personas › Empleados**.
 2. Busca a la persona en la pestaña **Activos**.
-3. En **Acciones**, toca el bote rojo (**Dar de baja**).
+3. Al final de su fila toca el ícono rojo de la persona con una ✕ (**Dar de baja**). También puedes abrir su ficha y tocar `Dar de baja` arriba.
 4. En la ventana **¿Deseas dar de baja a este empleado?** escribe el motivo.
 5. Toca `Confirmar baja`. El botón se activa solo cuando escribiste un motivo.
 6. Verás «Empleado dado de baja» y la pregunta **¿Generar finiquito?**:
@@ -41,7 +41,7 @@ Recursos Humanos y el dueño.
 ## Cómo reactivar a un empleado
 
 1. En **Empleados**, abre la pestaña **Inactivos**.
-2. En **Acciones**, toca el escudo verde (**Reactivar**).
+2. Al final de su fila toca el ícono verde de la persona con una ✓ (**Reactivar**), o abre su ficha y toca `Reactivar` arriba.
 3. Toca `Confirmar reactivación`. Verás «Empleado reactivado».
 
 ## Qué cambia al dar de baja
@@ -50,7 +50,7 @@ Recursos Humanos y el dueño.
 | --- | --- |
 | Relojes checadores | Se manda quitar a la persona de los relojes de la empresa. |
 | Su app (Mi espacio) | Se cierran sus sesiones abiertas. |
-| Ficha | Pasa a **Inactivo** y en la pestaña **Trabajo** se ve **Baja del empleado** con la fecha y el motivo. |
+| Ficha | Pasa a **Inactivo**: arriba aparece el aviso «Baja registrada…» con el motivo, y en la pestaña **Organización** (en la edición, pestaña **Trabajo**) se ve **Baja del empleado** con la fecha y el motivo. |
 | Historial | Se conserva todo: asistencias, nóminas, documentos y contratos. |
 | Avisos de cumpleaños y aniversario | Solo se avisa de personas activas. |
 
@@ -83,5 +83,5 @@ La baja no cambia el estatus del contrato. Si el contrato termina, cámbialo en 
 ## Relacionado
 
 - [Empleados: tu plantilla en una sola pantalla](/ayuda/empleados)
-- [La ficha del empleado y sus 5 pestañas](/ayuda/empleados/ficha-del-empleado)
+- [La ficha del empleado: cómo verla y editarla](/ayuda/empleados/ficha-del-empleado)
 - [Contratos laborales](/ayuda/documentos/contratos)

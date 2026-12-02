@@ -76,7 +76,7 @@ En los relojes **ZKTeco activos**, sí: ADAMIA manda a las personas que das de a
 
 ### ¿Tengo que hacer algo en la ficha del empleado?
 
-Revisa en la ficha, pestaña **Checador y acceso**, que su **código** sea el mismo que en el checador y que **Asistencia Automática** esté apagada. Con Asistencia Automática encendida el sistema genera sus registros con su horario y no toma sus checadas del equipo.
+Revisa en la ficha, pestaña **Checador y rostro** (para cambiarlo, `Editar` → **Checador y acceso**), que su **código** sea el mismo que en el checador y que **Asistencia Automática** esté apagada. Con Asistencia Automática encendida el sistema genera sus registros con su horario y no toma sus checadas del equipo.
 
 ### ¿Las checadas del equipo hacen la pregunta «¿Sales a comer?»?
 

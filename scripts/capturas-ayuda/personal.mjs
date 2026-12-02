@@ -237,9 +237,8 @@ GRUPOS.empleados = async () => {
     await page.locator("[data-barra-tabla]").first().waitFor({ timeout: 30000 });
     await page.getByText("Ana Torres").first().waitFor();
     await guardar(page, "empleados", "lista-empleados");
-    // Estándar de listas: las acciones de la fila están en el menú «⋯».
-    await page.getByRole("button", { name: /^Más acciones de/ }).first().click();
-    await page.getByRole("menuitem", { name: "Dar de baja" }).click();
+    // (02/12/2026) Estándar de acciones: los íconos de la fila están a la vista (Editar, Cambiar contraseña, Dar de baja).
+    await page.getByRole("button", { name: "Dar de baja", exact: true }).first().click();
     await page.getByRole("dialog").getByPlaceholder(/Renuncia voluntaria/).fill("Renuncia voluntaria");
     await guardar(page, "empleados", "dialogo-dar-de-baja", { zona: page.getByRole("dialog") });
     await page.keyboard.press("Escape");
@@ -251,8 +250,7 @@ GRUPOS.empleados = async () => {
     await guardar(page, "empleados", "sincronizar-con-reloj", { zona: page.getByRole("dialog") });
     await page.keyboard.press("Escape");
     await dormir(300);
-    await page.getByRole("button", { name: /^Más acciones de/ }).first().click();
-    await page.getByRole("menuitem", { name: /Cambiar contraseña/ }).click();
+    await page.getByRole("button", { name: "Cambiar contraseña", exact: true }).first().click();
     await guardar(page, "empleados", "cambiar-contrasena", { zona: page.getByRole("dialog") });
     await ctx.close();
   });
@@ -272,6 +270,11 @@ GRUPOS.empleados = async () => {
 
   await escena("empleados ficha", async () => {
     const { ctx, page } = await abrir();
+    // (02/12/2026) La fila abre la ficha de SOLO LECTURA (/panel/empleados/15): encabezado, franja y pestañas.
+    await page.goto(base + "/panel/empleados/15", { waitUntil: "domcontentloaded" });
+    await page.locator("[data-franja-empleado]").waitFor({ timeout: 30000 });
+    await page.locator("[data-seccion='personales']").waitFor();
+    await guardar(page, "empleados", "ficha-detalle");
     // (02/12/2026) «/panel/empleados/15» ahora es el detalle de solo lectura; la ficha editable con pestañas es «/editar».
     await page.goto(base + "/panel/empleados/15/editar", { waitUntil: "domcontentloaded" });
     await page.getByRole("tab", { name: "Personal" }).waitFor({ timeout: 30000 });
@@ -297,7 +300,14 @@ GRUPOS.empleados = async () => {
     await page.getByRole("tab", { name: "Personal" }).click();
     await page.getByPlaceholder("Ingrese el nombre del empleado").fill("Ana María");
     await dormir(300);
-    await guardar(page, "empleados", "ficha-cambios-sin-guardar", { zona: page.locator("[data-encabezado-ficha]") });
+    // (02/12/2026) Ya no hay encabezado con «Sin cambios / Guardar»: el aviso va en la barra de abajo, junto a
+    // «Cancelar» y «Guardar y ver empleado»; al salir con cambios aparece «Tienes cambios sin guardar».
+    await page.locator("[data-estado-barra='sin-guardar']").waitFor();
+    await guardar(page, "empleados", "ficha-cambios-sin-guardar");
+    await page.locator("[data-barra-formulario] [data-accion='cancelar']").click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Guardar y salir" }).waitFor();
+    await guardar(page, "empleados", "ficha-salir-sin-guardar", { zona: page.getByRole("alertdialog") });
+    await page.getByRole("alertdialog").getByRole("button", { name: "Seguir editando" }).click();
     await page.getByPlaceholder("Ingrese el nombre del empleado").fill("Ana");
     await dormir(300);
     const credencial = page.locator("[data-boton-credencial]");
@@ -728,8 +738,13 @@ GRUPOS.documentos = async () => {
     await page.goto(base + "/panel/actas-administrativas", { waitUntil: "domcontentloaded" });
     await page.getByText("ACT-0012").first().waitFor({ timeout: 30000 });
     await guardar(page, "documentos", "actas-administrativas");
+    // (02/12/2026) «Nueva acta» ya no es ventana: abre la página /panel/actas-administrativas/nueva (5 pasos).
     await page.getByRole("button", { name: "Nueva acta" }).first().click();
-    await guardar(page, "documentos", "nueva-acta", { zona: page.getByRole("dialog") });
+    await page.waitForURL(/\/panel\/actas-administrativas\/nueva/, { timeout: 30000 });
+    await page.getByRole("heading", { name: "Nueva acta administrativa" }).waitFor({ timeout: 30000 });
+    await page.getByRole("button", { name: "Continuar" }).waitFor();
+    await dormir(600);
+    await guardar(page, "documentos", "nueva-acta");
     await ctx.close();
   });
   await escena("contrato celular", async () => {
@@ -964,7 +979,7 @@ GRUPOS.avisos = async () => {
   await escena("avisos", async () => {
     const { ctx, page } = await abrir();
     await page.goto(base + "/panel/empleados", { waitUntil: "domcontentloaded" });
-    await page.getByText("Lista de empleados").waitFor({ timeout: 30000 });
+    await page.getByText("Ana Torres").first().waitFor({ timeout: 30000 });
     await page.locator("[data-campana-avisos] button").first().click().catch(async () => { await page.getByRole("button", { name: /Avisos de los próximos 7 días/ }).click(); });
     await page.getByText("Ana Torres Ruiz").last().waitFor({ timeout: 15000 });
     await guardar(page, "avisos", "campana-de-avisos", { zona: { x: 700, y: 0, width: 740, height: 760 } });

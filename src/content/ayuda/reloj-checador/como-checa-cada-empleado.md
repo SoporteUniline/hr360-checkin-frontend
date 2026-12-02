@@ -1,6 +1,6 @@
 ---
 titulo: Cómo elegir la forma de checar de cada empleado
-resumen: En la ficha del empleado, pestaña Checador y acceso, defines su código, con qué método checa, si debe estar en un área con GPS y cómo se cierra su turno.
+resumen: En la edición de la ficha del empleado, pestaña Checador y acceso, defines su código, con qué método checa, si debe estar en un área con GPS y cómo se cierra su turno.
 modulo: reloj-checador
 audiencia: [rh, dueno]
 pantallas: []
@@ -25,7 +25,7 @@ Recursos Humanos y el dueño.
 
 ## Antes de empezar
 
-Abre **Personas › Empleados**, entra a la ficha de la persona y ve a la pestaña **Checador y acceso**.
+Abre **Personas › Empleados**, entra a la ficha de la persona, toca `Editar` y ve a la pestaña **Checador y acceso**. (En la ficha de solo lectura, la pestaña **Checador y rostro** te muestra cómo está configurada.)
 
 ## Cómo configurar su forma de checar
 
@@ -41,7 +41,7 @@ Abre **Personas › Empleados**, entra a la ficha de la persona y ve a la pesta�
 4. **Checar GPS** («Requerir ubicación GPS al checar entrada/salida»): si lo activas, marca las **Áreas donde el empleado puede checar**. Si no hay áreas, usa **+ Crear nueva área**.
 5. **Asistencia Automática**: el sistema genera sus registros de entrada y salida con su horario, sin que la persona cheque. Úsalo solo para quien de verdad no debe checar.
 6. **Reconocimiento facial**: registra su rostro. Ver [Cómo registrar tu rostro para checar](/ayuda/reloj-checador/registrar-mi-rostro).
-7. Toca **Guardar**.
+7. Toca **Guardar y ver empleado**.
 
 ## Preguntas frecuentes
 
@@ -69,6 +69,6 @@ Para personas que salen y regresan varias veces (por ejemplo, a visitar clientes
 - [Cómo checar desde tu celular](/ayuda/reloj-checador/checar-desde-el-celular)
 - [Checadores físicos (ZKTeco y Hikvision)](/ayuda/reloj-checador/checadores-fisicos)
 - [Cómo registrar tu rostro para checar](/ayuda/reloj-checador/registrar-mi-rostro)
-- [La ficha del empleado — sus 5 pestañas y cómo editarla](/ayuda/empleados/ficha-del-empleado)
+- [La ficha del empleado — cómo verla y cómo editarla](/ayuda/empleados/ficha-del-empleado)
 - [Cómo registrar el rostro de un empleado](/ayuda/empleados/rostro-del-empleado)
 - [Áreas de Check — dónde se puede checar con GPS](/ayuda/catalogos/areas-de-check)

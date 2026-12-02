@@ -51,7 +51,26 @@ Si en **Qué pasó** eliges **Entrada tarde**, **Salida temprano** o **Salir en 
 
 ![Página Nuevo permiso por horas con el día, la hora y las horas no trabajadas](/ayuda/capturas/permisos/permiso-por-horas.webp "Un permiso por horas es de un solo día y dice cómo se cubre el tiempo")
 
-> **Importante:** se cuenta lo que **realmente faltó** según sus checadas, sin pasar del permiso. Si llegó más tarde de lo que permitía el permiso, lo de más cuenta como retardo normal.
+> **Importante:** en **Llega tarde** y **Sale antes** se cuenta lo que **realmente faltó** según sus checadas, sin pasar del permiso; si llegó más tarde de lo que permitía, lo de más cuenta como retardo normal. En **Sale y regresa** las horas del permiso son lo que pidió: se cuenta **todo lo que realmente estuvo fuera** ese día, aunque saliera a otra hora o regresara más tarde, y todo va con el tratamiento del permiso (se repone o se rebaja). Su comida no cuenta.
+
+## Cómo sabe el reloj que sale con su permiso
+
+Ese día, cuando la persona checa su salida a media jornada en el reloj de ADAMIA (de la empresa o su celular), el reloj le pregunta **«¿A qué sales?»**:
+
+- **Salgo con mi permiso** (sugerida, con las horas y el motivo del permiso). Si no elige, a los 10 segundos se guarda así.
+- **Voy a comer**: su salida a comer de siempre.
+- **Ya me voy**: termina su jornada.
+
+Al regresar checa su entrada y el reloj le dice «Bienvenido de tu permiso» con la hora en que salió, la de regreso y cuánto estuvo fuera. Si pasó de lo pedido, le avisa que esos minutos también van a su permiso.
+
+Quien no tiene un permiso «Sale y regresa» aprobado ese día no ve la pregunta. Los checadores físicos no preguntan: lo que cae en su horario de comida se toma como comida y lo demás como permiso.
+
+![Reloj de la empresa preguntando «¿A qué sales?» con «Salgo con mi permiso» sugerida](/ayuda/capturas/permisos/reloj-a-que-sales.webp "Solo con un permiso «Sale y regresa» aprobado ese día el reloj pregunta a qué sale")
+
+## Cómo ver lo que realmente estuvo fuera
+
+- En **Asistencias**, la columna **Motivo** dice, por ejemplo, «Permiso 10:00–11:00 a.m. · salió 11:15 a.m. a 12:20 p.m. (1 h 05 min)» con la etiqueta **+5 min más de lo pedido** (ámbar) o **Dentro de lo pedido** (verde).
+- En el detalle del permiso ves **Pidió**, **Salió**, **Fuera** y **A su cuenta de horas**, y en **Su día** una línea con lo que pidió (punteado violeta), lo que estuvo fuera (violeta) y su comida (naranja).
 
 ## Qué pasa con el tiempo no trabajado
 
@@ -83,6 +102,7 @@ Sí. También puedes registrarlo directo en el reloj del día: [Cómo registrar 
 - **…en «Sale y regresa» la hora de regreso es antes de la de salida:** verás «La hora de regreso debe ser después de la de salida.».
 - **…no eliges cómo se cubre:** verás «Elige si el tiempo se repone o se rebaja.».
 - **…se cancela el permiso:** deja de contar en su cuenta de horas.
+- **…eligió «Salgo con mi permiso» por error:** en el reloj del día toca **No fue permiso** en la franja violeta y elige el motivo.
 
 ## Relacionado
 

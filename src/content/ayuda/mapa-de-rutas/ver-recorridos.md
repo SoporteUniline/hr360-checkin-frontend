@@ -20,7 +20,7 @@ Recursos Humanos y el dueño.
 
 ## Antes de empezar
 
-- Las personas deben checar con **ubicación**: en su ficha, pestaña **Checador y acceso**, activa **Checar GPS**. Ver [Cómo elegir la forma de checar de cada empleado](/ayuda/reloj-checador/como-checa-cada-empleado).
+- Las personas deben checar con **ubicación**: en su ficha toca `Editar` y, en la pestaña **Checador y acceso**, activa **Checar GPS**. Ver [Cómo elegir la forma de checar de cada empleado](/ayuda/reloj-checador/como-checa-cada-empleado).
 - Entra a **Asistencia › Mapa de rutas**.
 
 ## Cómo buscar los recorridos de una persona

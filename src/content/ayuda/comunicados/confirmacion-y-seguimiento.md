@@ -35,18 +35,18 @@ Cada persona verá «Requiere tu confirmación» y la casilla **Leí el comunica
 
 1. Entra a **Comunicación y tareas › Comunicados › Administrar**. En la columna **LECTURA** verás, por ejemplo, «30 de 42 confirmaron».
 2. Haz clic en el título del comunicado para abrir su seguimiento.
-3. Arriba están los totales: **Confirmaron «Enterado»**, **Lo abrieron sin confirmar**, **No lo han abierto** y **Sin canal (avisar en persona)**.
-4. Usa las pestañas **Faltan**, **Confirmaron** y **Todos** para ver a cada persona y su estado: «Confirmó…», «Abrió 9:40, sin confirmar», «No lo ha abierto» o «Sin app ni correo».
+3. Arriba, en la franja de datos, están el tipo, para quién y los totales: **Confirmaron «Enterado»**, **Lo abrieron sin confirmar**, **No lo han abierto** y **Sin canal (avisar en persona)**.
+4. En **Destinatarios**, usa las pestañas **Faltan**, **Confirmaron** y **Todos** para ver a cada persona y su estado: «Confirmó…», «Abrió 9:40, sin confirmar», «No lo ha abierto» o «Sin app ni correo».
 
 ![Seguimiento de un comunicado con los totales, la lista de personas y las entregas por canal](/ayuda/capturas/comunicados/seguimiento.webp "Seguimiento: quién confirmó, quién falta y por dónde le llegó")
 
-A la derecha ves **Así lo ven** (cómo se ve el comunicado) y **Entregas por canal** (cuántos se entregaron por push, correo y aviso).
+Más abajo ves **Así lo ven** (cómo se ve el comunicado) y **Entregas por canal** (cuántos se entregaron por push, correo y aviso).
 
 En un comunicado **Normal** las pestañas son **Sin ver**, **Ya lo vieron** y **Todos**.
 
 ## Cómo recordar a los que faltan
 
-1. En el seguimiento, haz clic en **Recordar a los 12 que faltan** (el número cambia).
+1. En el seguimiento, haz clic en **Recordar a los 12 que faltan** arriba a la derecha (el número cambia).
 2. Verás «Listo: le recordamos a las 12 personas que faltan.» Les llega por notificación y correo.
 
 Además de este botón, si dejaste encendido el recordatorio automático, ADAMIA les recuerda cada 24 horas hasta el máximo que elegiste.
@@ -61,7 +61,7 @@ A quien no tiene app ni correo hay que avisarle de frente.
 
 ## Cómo descargar la constancia en PDF
 
-1. En el seguimiento de un comunicado con confirmación, haz clic en **Descargar constancia (PDF)**.
+1. En el seguimiento de un comunicado con confirmación, abre el menú **⋯** (Más acciones) de arriba y elige **Descargar constancia (PDF)**.
 2. Se descarga un PDF con el logo, el resumen y el detalle de cada persona, con número de página.
 
 ## Cómo usar la lista «Administrar»
@@ -76,7 +76,7 @@ En **Comunicación y tareas › Comunicados › Administrar** ves todo lo que se
 
 ## Cómo archivar un comunicado
 
-1. En el seguimiento, haz clic en **Archivar** y confirma con **Archivar**.
+1. En el seguimiento, abre el menú **⋯** (Más acciones), elige **Archivar** y confirma con **Archivar**.
 2. Deja de verse en el muro y ya no se recuerda. El historial y las confirmaciones se conservan.
 
 ## Preguntas frecuentes

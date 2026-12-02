@@ -32,7 +32,7 @@ El directorio incluye a las personas **activas e inactivas**, así que también 
 2. Escribe en **Buscar empleado…** el nombre, puesto o departamento.
 3. Toca a la persona. A la derecha aparece su encabezado (número, ingreso y estado) y sus pestañas.
 4. Recorre las pestañas que necesites.
-5. Si quieres cambiar algo, toca `Editar`: te lleva a su ficha en **Empleados**, lista para editar.
+5. Si quieres cambiar algo, toca `Editar`: te lleva a la página **Editar empleado** de esa persona.
 
 > **Consejo:** La dirección de la página guarda a la persona elegida. Puedes copiarla y abrirla después para volver directo a su expediente.
 
@@ -73,7 +73,7 @@ Porque no está capturado en la ficha. Edítalo con `Editar`.
 
 ## Relacionado
 
-- [La ficha del empleado y sus 5 pestañas](/ayuda/empleados/ficha-del-empleado)
+- [La ficha del empleado: cómo verla y editarla](/ayuda/empleados/ficha-del-empleado)
 - [Cómo subir documentos al expediente digital](/ayuda/empleados/expediente-digital)
 - [Contratos laborales](/ayuda/documentos/contratos)
 - [Actas administrativas](/ayuda/documentos/actas-administrativas)
