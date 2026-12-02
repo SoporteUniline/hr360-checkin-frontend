@@ -33,7 +33,7 @@ Recursos Humanos, el dueño y los usuarios del panel con acceso al módulo.
 
 ![Detalle de una persona en Activos y uniformes](/ayuda/capturas/activos/persona-detalle.webp "Lo que tiene a su cargo y sus botones de entrega y devolución")
 
-> **Consejo:** En **Tallas del empleado** registra su **Talla de uniforme**, **Talla de pantalón** y **Sistema de calzado** y toca `Guardar tallas`.
+> **Consejo:** En el menú **⋯** de la persona elige **Tallas del empleado** y registra su **Talla de uniforme**, **Talla de pantalón** y **Sistema de calzado** y toca `Guardar tallas`.
 
 ## Cómo hacer una entrega
 

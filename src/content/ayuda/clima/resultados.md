@@ -81,7 +81,7 @@ Debajo del tablero está **Riesgo de rotación por grupo**. Para cada área o je
 
 ![Tarjeta Riesgo de rotación por grupo con el índice y sus factores](/ayuda/capturas/clima/riesgo-rotacion.webp "Riesgo de rotación por grupo")
 
-## Cómo usar la pestaña Analítica
+## Cómo usar Analítica
 
 1. Entra a **Talento › Clima y NOM-035 › Analítica**.
 2. Elige la **Medición**.
@@ -90,7 +90,7 @@ Debajo del tablero está **Riesgo de rotación por grupo**. Para cada área o je
 5. Revisa **Qué mueve el compromiso**: qué dimensiones se mueven junto con el eNPS. Las marcadas **Palanca** mueven mucho el compromiso y están por debajo de 70 % favorable. Correlación no es causa.
 6. Presiona **Exportar CSV** para bajar el corte a una hoja de cálculo.
 
-![Pestaña Analítica con el mapa de calor por área](/ayuda/capturas/clima/analitica.webp "Analítica: un corte a la vez")
+![Analítica con el mapa de calor por área](/ayuda/capturas/clima/analitica.webp "Analítica: un corte a la vez")
 
 ## Preguntas frecuentes
 

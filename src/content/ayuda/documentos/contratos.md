@@ -7,7 +7,7 @@ pantallas: [/panel/contratos, /panel/contratos/[id], /panel/contratos/[id]/edita
 palabras: [contratos, contrato laboral, periodicidad por confirmar, quincenal, editar contrato, duplicar contrato, nuevo contrato, vigencia, por vencer, vencido, renovar, convenio, cambiar sueldo, firmar contrato, mandar a firmar, revisar sueldos, sueldo del contrato, contrato vigente, indefinido, temporal, periodo de prueba, terminar contrato]
 orden: 60
 actualizado: 2026-12-02
-fuentes: [src/app/panel/contratos/page.jsx, src/app/panel/contratos/ContratosTable.jsx, src/app/panel/contratos/formulario/FormularioContrato.jsx, src/lib/contratos/formularioContrato.mjs, src/lib/contratos/periodicidadPorConfirmar.mjs, src/app/panel/contratos/CambiarEstatusContrato.jsx, src/app/panel/contratos/[id]/DetalleContrato.jsx, src/app/panel/contratos/[id]/DialogosContrato.jsx, src/app/panel/contratos/revisar-sueldos/page.jsx, src/lib/contratos/detalleContrato.mjs, src/components/avisos/CampanaAvisos.jsx]
+fuentes: [src/app/panel/contratos/page.jsx, src/components/tabla/estandar/Acciones.jsx, src/components/cambios/CambiosPendientes.jsx, src/app/panel/contratos/ContratosTable.jsx, src/app/panel/contratos/formulario/FormularioContrato.jsx, src/lib/contratos/formularioContrato.mjs, src/lib/contratos/periodicidadPorConfirmar.mjs, src/app/panel/contratos/CambiarEstatusContrato.jsx, src/app/panel/contratos/[id]/DetalleContrato.jsx, src/app/panel/contratos/[id]/DialogosContrato.jsx, src/app/panel/contratos/revisar-sueldos/page.jsx, src/lib/contratos/detalleContrato.mjs, src/components/avisos/CampanaAvisos.jsx]
 ---
 
 ## Para qué sirve
@@ -28,65 +28,66 @@ La persona debe estar registrada como empleado. Para mandar el contrato a firmar
 
 ## Cómo abrir un contrato
 
-1. En la lista toca el **folio** o el **nombre** de la persona.
-2. Se abre la vista del contrato. Arriba ves la persona, el folio, el tipo, el **estado**, la **vigencia** (con el aviso «Vence en N días» si está por vencer) y cómo va la **firma**.
-3. Debajo están las tarjetas **Sueldo**, **Jornada**, **Prestaciones**, **Historial** y **El documento** con el estado de las dos firmas.
+1. En la lista toca el **folio** o el **nombre** de la persona (o el ojo, **Ver contrato**, al final de la fila).
+2. Se abre la vista del contrato. Arriba ves la persona, el **estado** y la línea «Contrato folio · tipo · puesto», con los botones `Terminar` y `Editar`; el resto de las acciones está en el menú **⋯** (Más acciones): Ver documento, Descargar PDF, Firmar como empresa, Mandar a firmar (o Volver a mandar a firmar), Cambiar sueldo (convenio) y Renovar.
+3. Debajo hay una franja con el folio, el empleado, la empresa, el tipo, el inicio, el fin, la **vigencia** y el **sueldo**. Si el contrato está vencido o por vencer, o necesita algo (firma, vacaciones bajo la ley, sueldo distinto en la ficha…), aparece un aviso con su botón.
+4. Abajo están las pestañas **Contrato** (datos, persona y puesto, sueldo y prestaciones, jornada y horario), **Documento**, **Firmas**, **Convenios de sueldo** e **Historial**.
 
-El botón **Más** de cada fila tiene Ver contrato, Editar datos, Cambiar estatus, Renovar (duplicar) y Eliminar.
+Al final de cada fila de la lista ves los íconos **Ver contrato** y **Editar datos**, el menú **⋯** con Cambiar estatus y Renovar (duplicar), y **Eliminar** (el bote rojo).
 
-![Vista de un contrato con su sueldo, jornada, prestaciones, historial y documento](/ayuda/capturas/documentos/contrato-detalle.webp "La vista del contrato")
+![Vista de un contrato con su franja de datos y sus pestañas](/ayuda/capturas/documentos/contrato-detalle.webp "La vista del contrato")
 
-En el celular ves lo mismo en una columna y, abajo, la acción principal, **Ver el documento** y **Más acciones**.
+En el celular ves lo mismo en una columna.
 
 ![Vista de un contrato en el celular](/ayuda/capturas/documentos/contrato-detalle-celular.webp "El contrato en el celular")
 
 ## Cómo registrar un contrato
 
-1. Toca `Nuevo contrato`. Se abre la página del contrato nuevo, con pestañas.
-2. **Persona y puesto:** la **Persona** (y la empresa si tienes varias), Puesto, Departamento o área, Jefe inmediato, Lugar de trabajo y Modalidad.
-3. **Sueldo:** **¿Cada cuándo se le paga?** y el **Sueldo** de cada periodo (por quincena si es quincenal), y la moneda.
-4. **Jornada:** tipo de jornada, horas a la semana, entrada, salida y comida (déjala vacía si no tiene).
+1. Toca `Nuevo contrato`. Se abre la página **Contrato nuevo**: una sola hoja con cinco secciones, una debajo de otra.
+2. **Persona y puesto:** la **Persona** (y la empresa si tienes varias), Puesto, Departamento o área, Jefe inmediato, Lugar de trabajo y Modalidad. Al elegir a la persona, la jornada se llena con la de su ficha y las vacaciones con las de ley según su antigüedad.
+3. **Sueldo y pago:** **¿Cada cuándo se le paga?** y el **Sueldo** de cada periodo (por quincena si es quincenal), y la moneda.
+4. **Jornada y horario:** tipo de jornada, horas a la semana, entrada, salida y comida (déjala vacía si no tiene).
 5. **Prestaciones:** los días de vacaciones se proponen con los de ley (art. 76); aguinaldo (al menos 15 días), prima vacacional (al menos 25 %) y otras prestaciones.
 6. **Documento:** el **Tipo de contrato**, cuándo **inicia** y, si el tipo lo pide, cuándo **termina**. En **Causa u obra, y notas** de un contrato por tiempo u obra determinado escribe la causa o la obra: es lo que dice el texto del contrato.
-7. Toca `Guardar contrato`. Se abre el contrato nuevo.
+7. Toca `Guardar y ver contrato` en la barra de abajo. Se abre el contrato nuevo.
 
-Si falta algo, arriba ves «Faltan o hay que corregir…» con la pestaña y cuántos datos; tócala y corrige lo marcado en rojo.
+En la barra de abajo ves cuántos datos faltan («Falta 1 dato para guardar», «Listo para guardar»). Si al guardar falta algo, arriba ves «Faltan o hay que corregir…» con un botón por sección y cuántos datos; tócalo y corrige lo marcado en rojo.
 
-![Página de contrato nuevo con sus pestañas](/ayuda/capturas/documentos/nuevo-contrato.webp "Contrato nuevo")
+![Página de contrato nuevo con sus secciones](/ayuda/capturas/documentos/nuevo-contrato.webp "Contrato nuevo")
 
-Para empezar desde otro contrato toca **Más → Renovar (duplicar)** en la lista: se copian las condiciones, el inicio se propone el día siguiente al fin del anterior y eliges el tipo otra vez. Desde la ficha de alguien sin contrato vigente, `Crear contrato con este sueldo` abre esta misma página con la persona y su sueldo.
+Para empezar desde otro contrato toca **⋯ → Renovar (duplicar)** en la fila de la lista: se copian las condiciones, el inicio se propone el día siguiente al fin del anterior y eliges el tipo otra vez. Desde la ficha de alguien sin contrato vigente, `Crear contrato con este sueldo` abre esta misma página con la persona y su sueldo.
 
 ## Cómo editar los datos de un contrato
 
-1. Abre el contrato y toca `Editar datos` (o **Más → Editar datos** en la lista). Se abre la página **Editar contrato** con las mismas pestañas, ya llenas con lo que tiene el contrato.
-2. Cambia lo que necesites y toca `Guardar cambios`. Solo se guarda lo que cambiaste; lo demás se queda igual.
-3. Si tocas `Cancelar` o sales con cambios sin guardar, ADAMIA te pregunta si quieres guardarlos o salir sin guardar.
+1. Abre el contrato y toca `Editar` (o el lápiz, **Editar datos**, en la fila de la lista). Se abre la página **Editar contrato** con las mismas secciones en una sola hoja, ya llenas con lo que tiene el contrato.
+2. Cambia lo que necesites. La barra de abajo dice «Tienes cambios sin guardar» mientras no guardes. Toca `Guardar y ver contrato`: solo se guarda lo que cambiaste y vuelves al contrato.
+3. Si tocas `Cancelar` o sales con cambios sin guardar, ADAMIA te pregunta **Tienes cambios sin guardar** con `Guardar y salir`, `Salir sin guardar` y `Seguir editando`.
 
-![Página Editar contrato, pestaña Jornada](/ayuda/capturas/documentos/editar-contrato.webp "Editar contrato")
+![Página Editar contrato con sus secciones](/ayuda/capturas/documentos/editar-contrato.webp "Editar contrato")
 
-En el celular, `Guardar cambios` y `Cancelar` siempre están abajo.
+En el celular, `Cancelar` y `Guardar y ver contrato` siempre están abajo.
 
 ![Editar contrato en el celular](/ayuda/capturas/documentos/editar-contrato-celular.webp "Editar contrato en el celular")
 
-> **Importante:** en **Sueldo** ves el sueldo, pero **no se cambia ahí**: toca `Cambiar sueldo (convenio)` para que quede su historial. La persona de un contrato tampoco se cambia: para otra persona crea un contrato nuevo. Un contrato que ya se mandó a firmar, firmado o terminado se ve sin poder editarse, con la explicación.
+> **Importante:** en **Sueldo y pago** ves el sueldo, pero **no se cambia ahí**: toca `Cambiar sueldo (convenio)` para que quede su historial. La persona de un contrato tampoco se cambia: para otra persona crea un contrato nuevo. Un contrato que ya se mandó a firmar, firmado o terminado se ve sin poder editarse, con la explicación.
 
 > **Importante:** cada persona tiene **un solo contrato vigente**. Si creas o activas otro, el anterior se termina solo (no se borra) y queda en su historial.
 
 ## Cómo firmar el contrato
 
-1. Abre el contrato y revisa **El documento**. Si dice «Faltan datos para poder firmarlo», complétalos en la ficha.
-2. Toca `Firmar como empresa` y luego `Firmar contrato`. Queda registrado quién firmó, la fecha y desde qué equipo.
-3. Toca `Mandar a firmar` y luego `Generar enlace de firma`. ADAMIA arma el PDF del contrato y te da el enlace.
+1. Abre el contrato y revisa la pestaña **Documento**. Si dice «Faltan datos para poder firmarlo», complétalos en la ficha.
+2. En el menú **⋯** (o en la pestaña **Firmas**) toca `Firmar como empresa` y luego `Firmar contrato`. Queda registrado quién firmó, la fecha y desde qué equipo.
+3. Toca `Mandar a firmar` (en el menú **⋯** o en la pestaña **Firmas**) y luego `Generar enlace de firma`. ADAMIA arma el PDF del contrato y te da el enlace.
 4. Toca `Copiar enlace` y mándaselo a la persona por WhatsApp o correo. Lo abre en su celular, lee el contrato y firma con su dedo; se toma una foto como evidencia. Ve [Firmar desde el celular](/ayuda/documentos/firmar-desde-el-celular).
-5. Cuando las dos partes firman, el encabezado dice «Firmado por las dos partes» y `Descargar PDF` baja el contrato firmado.
+5. Cuando las dos partes firman, la pestaña **Firmas** muestra a la empresa y a la persona como **Firmado**, y `Descargar PDF` (en la pestaña **Documento** o en el menú **⋯**) baja el contrato firmado.
 
-> **Importante:** desde que se manda a firmar o firma la empresa, **el texto del contrato queda fijo**. Si después cambias la plantilla, este contrato no cambia. Por eso «Editar datos» ya no está disponible: usa un convenio o una renovación.
+> **Importante:** desde que se manda a firmar o firma la empresa, **el texto del contrato queda fijo**. Si después cambias la plantilla, este contrato no cambia. Por eso `Editar` ya no está disponible: usa un convenio o una renovación.
 
 ## Cómo cambiar el sueldo (convenio)
 
-1. Abre el contrato vigente y toca `Cambiar sueldo (convenio)`.
+1. Abre el contrato vigente y toca `Cambiar sueldo (convenio)` (en el menú **⋯** o en la pestaña **Convenios de sueldo**).
 2. Escribe el **Sueldo nuevo**, la **Periodicidad del pago**, la **Fecha en que aplica** (hoy o antes) y, si quieres, el **Motivo**.
-3. Toca `Guardar convenio`. Verás el sueldo nuevo en la tarjeta **Sueldo** y en el **Historial** («Convenio: sueldo antes → después», con fecha y quién).
+3. Toca `Guardar convenio`. Verás el sueldo nuevo en la franja de arriba, en la pestaña **Convenios de sueldo** (sueldo anterior, nuevo, desde cuándo y quién lo registró) y en el **Historial**.
 
 Desde ese momento la nómina, los finiquitos y los aguinaldos usan el sueldo nuevo. Editar el sueldo de un contrato vigente directamente no se permite: «El sueldo de un contrato vigente se cambia con «Cambiar sueldo (convenio)», para que quede su historial.»
 
@@ -115,8 +116,8 @@ En la misma pantalla aparecen las personas con **más de un contrato vigente** (
 
 ## Cómo renovar o terminar un contrato
 
-1. **Renovar:** toca `Renovar`, elige el tipo, la fecha de inicio (se propone el día siguiente al fin), la de fin y el sueldo, y toca `Crear renovación`. Se abre el contrato nuevo; el anterior queda terminado y ligado («Renovación de…»).
-2. **Terminar:** toca `Terminar contrato`, escribe el **Motivo** y la **Fecha de terminación**, y toca `Terminar contrato`. Para pagarle a la persona, haz su [finiquito](/ayuda/nomina/finiquitos-y-liquidaciones).
+1. **Renovar:** toca **⋯ → Renovar** (o `Renovar contrato` en el aviso de vencimiento), elige el tipo, la fecha de inicio (se propone el día siguiente al fin), la de fin y el sueldo, y toca `Crear renovación`. Se abre el contrato nuevo; el anterior queda terminado y ligado («Renovación de…»).
+2. **Terminar:** toca `Terminar`, escribe el **Motivo** y la **Fecha de terminación**, y toca `Terminar contrato`. Para pagarle a la persona, haz su [finiquito](/ayuda/nomina/finiquitos-y-liquidaciones).
 
 ## Preguntas frecuentes
 
@@ -130,7 +131,7 @@ De tu plantilla de contrato para ese tipo o, si no tienes, de la plantilla base 
 
 ### ¿Me avisa cuando un contrato va a vencer?
 
-Sí: en la lista (**Por vencer (30d)**), en el encabezado del contrato («Vence en N días») y en la **campana**. Ve [Avisos: cumpleaños, aniversarios y fin de contrato](/ayuda/avisos/campana-de-avisos).
+Sí: en la lista (**Por vencer (30d)**), en el aviso de la vista del contrato («Vence en N días») y en la **campana**. Ve [Avisos: cumpleaños, aniversarios y fin de contrato](/ayuda/avisos/campana-de-avisos).
 
 ### ¿Puedo eliminar un contrato?
 

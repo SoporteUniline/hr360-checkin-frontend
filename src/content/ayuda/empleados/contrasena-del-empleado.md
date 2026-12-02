@@ -26,7 +26,7 @@ Recursos Humanos y el dueño, con permiso sobre ese empleado.
 ## Cómo cambiar la contraseña
 
 1. Entra a **Personas › Empleados**.
-2. En la fila de la persona, toca la **llave** de **Acciones** (o, dentro de su ficha, pestaña **Checador y acceso**, el botón `Cambiar contraseña`).
+2. Al final de la fila de la persona, toca la **llave** (**Cambiar contraseña**). También puedes abrir su ficha y elegir **⋯ → Cambiar contraseña**, o en **Editar**, pestaña **Checador y acceso**, tocar el botón `Cambiar contraseña`.
 3. Escribe la nueva contraseña y repítela. O toca `Generar una segura` para que ADAMIA cree una de 10 caracteres sin letras que se confunden.
 4. Toca `Cambiar contraseña`.
 5. Verás **Listo. Ya puede entrar con:** su correo y la contraseña, con el botón `Copiar`.
@@ -63,5 +63,5 @@ No. El PIN para firmar documentos es otra cosa y solo lo crea la persona. Ve [Fi
 
 ## Relacionado
 
-- [La ficha del empleado y sus 5 pestañas](/ayuda/empleados/ficha-del-empleado)
+- [La ficha del empleado: cómo verla y editarla](/ayuda/empleados/ficha-del-empleado)
 - [Mi firma y PIN (para empleados)](/ayuda/empleados/mi-firma-y-pin)

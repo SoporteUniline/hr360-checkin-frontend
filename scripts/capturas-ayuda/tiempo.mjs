@@ -723,7 +723,7 @@ try {
   await captura("reportes-personalizados/reporte-ejecutar", { ruta: "/panel/reportes-personalizados",
     preparar: (pg) => clic(pg, pg.getByText("Retardos de la quincena").first()) });
   await captura("festivos/dias-festivos", { ruta: "/panel/festivos" });
-  await captura("festivos/festivo-nuevo", { ruta: "/panel/festivos", preparar: (pg) => clic(pg, pg.getByRole("button", { name: /^Nuevo$/ })), recorte: '[role="dialog"]' });
+  await captura("festivos/festivo-nuevo", { ruta: "/panel/festivos", preparar: (pg) => clic(pg, pg.getByRole("button", { name: /^Nuevo( festivo)?$/ })), recorte: '[role="dialog"]' });
   const buscarRuta = async (pg) => {
     await pg.getByPlaceholder("Buscar empleado...").first().fill("Ana");
     await dormir(400);

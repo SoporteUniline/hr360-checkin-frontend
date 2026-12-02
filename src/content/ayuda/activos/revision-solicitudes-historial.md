@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/activos]
 palabras: [revisión, mantenimiento, reparación, proveedor, solicitudes, falla de equipo, cambio de talla, reposición, historial, movimientos, csv]
 orden: 30
-actualizado: 2026-11-27
+actualizado: 2026-12-02
 fuentes: [src/components/activos/Operations.jsx, src/components/activos/Overview.jsx]
 ---
 
@@ -29,7 +29,7 @@ Recursos Humanos, el dueño y los usuarios con acceso al módulo.
 
 ## Cómo mandar un equipo a revisión
 
-1. En **Inicio**, toca **En revisión o mantenimiento** (o, en la ficha del artículo, `Enviar a revisión`).
+1. En **Inicio**, toca **En revisión o mantenimiento** (o, en la ficha del artículo, **⋯ → Enviar a revisión**).
 2. Toca `Registrar mantenimiento`.
 3. Elige el **Artículo disponible** y la **Cantidad**, escribe el **Motivo**, el **Proveedor o responsable** y el **Regreso previsto**.
 4. Guarda. Mientras esté en revisión, ese equipo no está disponible para entregarse.

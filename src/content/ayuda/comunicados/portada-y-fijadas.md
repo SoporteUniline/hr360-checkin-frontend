@@ -44,7 +44,7 @@ Para quitarla, en la misma ventana haz clic en **Quitar portada** y confirma con
 
 ![Menú de una publicación con «Fijar arriba del muro» y «Archivar»](/ayuda/capturas/comunicados/menu-publicacion.webp)
 
-También puedes fijar desde el seguimiento del comunicado con **Fijar en el muro** y **Desfijar del muro**.
+También puedes fijar desde el seguimiento del comunicado: en su menú **⋯** (Más acciones) elige **Fijar en el muro** o **Desfijar del muro**.
 
 > **Ojo:** Solo puede haber 3 publicaciones fijadas. Con 3, el menú dice «Fijar (ya hay 3)»: desfija una antes de fijar otra.
 

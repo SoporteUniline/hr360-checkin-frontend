@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/empleados, /panel/panel-empleado]
 palabras: [expediente, documentos, subir, cargar, ine, comprobante, vencimiento, por vencer, categorías, pdf, archivo]
 orden: 75
-actualizado: 2026-11-28
+actualizado: 2026-12-02
 fuentes: [src/app/panel/panel-empleado/components/PanelEmpleadoDocumentos.jsx, src/app/panel/empleados/FormularioEmpleado.jsx, src/lib/expedienteApi.js]
 ---
 
@@ -91,6 +91,6 @@ Desde el [expediente por etapas](/ayuda/empleados/expediente-por-etapas) toca `R
 
 - [Expediente por etapas, lista de ley y exportar en ZIP](/ayuda/empleados/expediente-por-etapas)
 
-- [La ficha del empleado y sus 5 pestañas](/ayuda/empleados/ficha-del-empleado)
+- [La ficha del empleado: cómo verla y editarla](/ayuda/empleados/ficha-del-empleado)
 - [Panel de empleado: expediente 360°](/ayuda/empleados/panel-empleado)
 - [Biblioteca documental](/ayuda/documentos/biblioteca-documental)

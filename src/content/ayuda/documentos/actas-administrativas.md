@@ -38,6 +38,8 @@ Toca `Nueva acta`. Se abre la página **Nueva acta administrativa** (ya no es un
 4. **Declaraciones:** el **Descargo del trabajador** (su versión), si **el trabajador acepta los hechos** y si **es reincidencia**.
 5. **Revisar y guardar:** lees todo junto; con **Cambiar** regresas al paso que quieras corregir. Toca `Guardar acta`.
 
+![Página Nueva acta administrativa en el paso Persona y tipo de acta](/ayuda/capturas/documentos/nueva-acta.webp "Nueva acta administrativa: una página con 5 pasos")
+
 Regresas a la lista y verás «Acta creada correctamente». Para corregir un acta toca el lápiz (**Editar**): se abre la página **Editar acta administrativa** con todos los pasos llenos; cambia lo que haga falta y toca `Guardar cambios`. Si sales con cambios sin guardar, el sistema te pregunta antes.
 
 ## Cómo crear tipos de acta
@@ -59,7 +61,7 @@ Regresas a la lista y verás «Acta creada correctamente». Para corregir un act
 
 ## Cómo revisar, cambiar el estatus, descargar y firmar un acta
 
-1. En la fila, toca **Ver**.
+1. Toca la fila del acta o su ojo (**Ver**).
 2. Revisa la información general, los detalles del incidente, el descargo y la información administrativa.
 3. Toca **Cambiar estatus** para moverla (por ejemplo, de Borrador a Elaborada).
 4. `Descargar PDF` genera el acta con espacio para firmas.

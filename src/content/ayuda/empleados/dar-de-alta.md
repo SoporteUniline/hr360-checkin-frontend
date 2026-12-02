@@ -29,10 +29,10 @@ Recursos Humanos y el dueño de la empresa.
 ## Cómo registrar a la persona
 
 1. Entra a **Personas › Empleados**.
-2. Toca `Nuevo empleado`. Se abre la ficha en blanco con el cursor en **Nombre(s)**.
+2. Toca `Nuevo empleado`. Se abre la página **Empleado nuevo**, con cinco pestañas (Personal, Trabajo, Checador y acceso, Pago y, si aplica, Documentos).
 3. Llena las pestañas en orden. Abajo te explicamos cada una.
-4. Toca `Registrar` (arriba a la derecha; en el celular, el botón azul de abajo dice `Registrar empleado`).
-5. Si todo está bien verás «Empleado registrado» y regresarás a la lista.
+4. Toca `Guardar y ver empleado` en la barra de abajo (en el celular dice `Guardar`). `Cancelar` te regresa a la lista.
+5. Si todo está bien verás «Empleado registrado» y se abre la ficha de la persona.
 
 ![Ficha de un empleado nuevo en la pestaña Personal](/ayuda/capturas/empleados/alta-personal.webp "La ficha en blanco: empieza por la pestaña Personal")
 
@@ -71,7 +71,7 @@ Recursos Humanos y el dueño de la empresa.
 
 ## Si falta un dato al registrar
 
-Si tocas `Registrar` y falta un dato, aparece un aviso amarillo con el problema y la ficha **te lleva sola a la pestaña donde está el error**, con el cursor en el campo.
+Si tocas `Guardar y ver empleado` y falta un dato, arriba aparece «Faltan o hay que corregir…» con un botón por pestaña y cuántos datos, la pestaña con errores lleva un círculo rojo y la página **te lleva sola a la primera pestaña con error**, con el cursor en el campo. Lo que falta se marca en rojo.
 
 ![Aviso de campo obligatorio al registrar](/ayuda/capturas/empleados/alta-error-obligatorio.webp "El sistema te lleva al campo que falta")
 
@@ -96,14 +96,14 @@ Si tiene **Código de empleado** y tu empresa tiene relojes activos, se manda a 
 ## Qué pasa si…
 
 - **…el turno está seleccionado pero no elegí cuál:** aparece «Debes seleccionar un turno» y te regresa a **Trabajo**.
-- **…los campos personalizados aún se están cargando:** verás «Espera a que se carguen los campos personalizados antes de guardar.» Espera un momento y vuelve a tocar `Registrar`.
+- **…los campos personalizados aún se están cargando:** verás «Espera a que se carguen los campos personalizados antes de guardar.» Espera un momento y vuelve a tocar `Guardar y ver empleado`.
 - **…se registró la persona pero falló un contacto de emergencia:** el empleado sí queda creado y verás cuántos contactos faltaron. Agrégalos después desde su ficha; no lo vuelvas a dar de alta.
 - **…llegué al límite de empleados de mi plan:** aparece un aviso con el enlace «Mejorar plan →».
 - **…salgo de la ficha sin registrar:** si ya escribiste algo, el sistema te pregunta antes de salir para que no pierdas la captura.
 
 ## Relacionado
 
-- [La ficha del empleado y sus 5 pestañas](/ayuda/empleados/ficha-del-empleado)
+- [La ficha del empleado: cómo verla y editarla](/ayuda/empleados/ficha-del-empleado)
 - [Cómo importar empleados desde Excel](/ayuda/empleados/importar-empleados)
 - [Catálogos: departamentos, puestos y unidades de negocio](/ayuda/catalogos)
 - [Inducción digital](/ayuda/induccion)

@@ -73,4 +73,4 @@ No. Solo se envían los empleados **activos** con código.
 ## Relacionado
 
 - [Empleados: tu plantilla en una sola pantalla](/ayuda/empleados)
-- [La ficha del empleado y sus 5 pestañas](/ayuda/empleados/ficha-del-empleado)
+- [La ficha del empleado: cómo verla y editarla](/ayuda/empleados/ficha-del-empleado)
