@@ -55,6 +55,7 @@ import {
   LayoutTemplate,
   FilePlus2,
   FolderOpen,
+  FolderCog,
   SlidersHorizontal,
   ListPlus,
   ReceiptText,
@@ -447,6 +448,8 @@ const menuGroups = [
         { title: "Áreas de Check", url: "/panel/catalogos/areas-check", rol: "Recruiter", icon: MapPin },
         { title: "Unidades de negocio", url: "/panel/catalogos/unidades-de-negocio", rol: "Recruiter", icon: Store },
         { title: "Tipos de registro", url: "/panel/catalogos/tipos-registro", rol: "Recruiter", icon: BookOpen },
+        // (03/12/2026) Categorías de la Biblioteca documental: solo con el módulo Gestión documental (RUTAS_MODULO).
+        { title: "Categorías de documentos", url: "/panel/catalogos/categorias-documentos", rol: "Recruiter", icon: FolderCog },
       ]),
       ...conSeccion("Checador", [
         { title: "Config. checador", url: "/panel/configuracion-checador", rol: "Recruiter", icon: SlidersHorizontal },
