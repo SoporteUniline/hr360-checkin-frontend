@@ -10,6 +10,7 @@ import RetireOfflineWorker from '@/components/RetireOfflineWorker';
 import { CambiosPendientesProvider } from '@/components/cambios/CambiosPendientes';
 import { demoBasePath } from '@/lib/demo-base-path.mjs';
 import OfertaPasskey from '@/components/seguridad/OfertaPasskey';
+import CanonicalUnico from '@/components/seo/CanonicalUnico';
 
 export function ClientProviders({ children }) {
   useNativeBackButton();
@@ -18,6 +19,7 @@ export function ClientProviders({ children }) {
 
   return (
     <AuthProvider>
+      <CanonicalUnico />
       {/* Antes de la precarga facial para medirla desde el inicio. */}
       {!demoBasePath && <DiagnosticoReloj />}
       {!demoBasePath && <RetireOfflineWorker />}

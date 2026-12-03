@@ -236,6 +236,10 @@ try {
   // Al navegar del lado del cliente la etiqueta de la página anterior puede tardar en irse: se espera a que quede una.
   await page.waitForFunction(() => document.querySelectorAll("link[rel=canonical]").length === 1, null, { timeout: 5000 });
   assert.match(await page.locator("link[rel=canonical]").getAttribute("href"), /\/blog\/registro-electronico-jornada-2027$/);
+  // (03/12/2026) CanonicalUnico: si Next deja el canonical de la página anterior, pierde su rel al momento.
+  await page.evaluate(() => { const l = document.createElement("link"); l.rel = "canonical"; l.href = "https://adamia.com.mx/blog"; document.head.appendChild(l); });
+  await page.waitForFunction(() => document.querySelectorAll("link[rel=canonical]").length === 1, null, { timeout: 2000 });
+  assert.match(await page.locator("link[rel=canonical]").getAttribute("href"), /\/blog\/registro-electronico-jornada-2027$/, "se queda el canonical de la página actual");
   const mapa = await (await fetch(base + "/sitemap.xml")).text();
   assert.match(mapa, /blog\/multas-registro-jornada-laboral/);
   // robots.txt depende del dominio con que se compiló (NEXT_PUBLIC_RUTA_DOMAIN): solo un build de Dev debe pedir
