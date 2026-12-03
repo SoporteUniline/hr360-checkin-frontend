@@ -3,10 +3,12 @@
 // Catálogos de reclutamiento. Sucursales = catálogo «Sucursales» de la empresa (solo lectura aquí); modalidades =
 // las tres base de ADAMIA más las propias de la empresa.
 // Estándar ADAMIA de configuración (docs/homologacion.md, 01/12/2026): ancho completo, secciones planas (SeccionFicha)
-// y cada catálogo en una tabla estándar.
+// y cada catálogo en una tabla estándar. (03/12/2026) Las modalidades propias se editan y eliminan desde su fila
+// (ModalidadDialogs.jsx); las base no.
 import { useState } from "react";
 import Link from "next/link";
 import { Plus, ExternalLink } from "lucide-react";
+import { AccionesFila } from "@/components/tabla/estandar/Acciones";
 import { Button } from "@/components/ui/button";
 import { SeccionFicha } from "@/components/ficha/estandar/Ficha";
 import {
@@ -14,18 +16,24 @@ import {
   DESPLAZA_TABLA,
   FILA,
   FILA_ENCABEZADO,
+  CELDA_ACCIONES,
   SECUNDARIO,
   TARJETA_TABLA,
   TH,
+  TH_ACCIONES,
   TH_NOMBRE,
   etiqueta,
 } from "@/components/tabla/estandar/estilos";
 import { normalize } from "@/lib/reclutamiento/model";
 import { Modal } from "./RecruitmentUI";
+import { ModalidadDeleteDialog, ModalidadFormDialog } from "./ModalidadDialogs";
 
 const BOTON = "h-9 rounded-xl text-[13px]";
 
-export default function CatalogDialog({ data, onSave, onClose, embedded = false }) {
+export default function CatalogDialog({ data, onSave, onUpdate, onDelete, onClose, embedded = false }) {
+  const [editing, setEditing] = useState(null);
+  const [deleting, setDeleting] = useState(null);
+  const editable = Boolean(onUpdate && onDelete);
   const [name, setName] = useState("");
   const [requiresBranch, setRequiresBranch] = useState(true);
   const [error, setError] = useState("");
@@ -81,16 +89,29 @@ export default function CatalogDialog({ data, onSave, onClose, embedded = false 
                   <th scope="col" className={TH_NOMBRE}>Modalidad</th>
                   <th scope="col" className={TH}>Sucursal</th>
                   <th scope="col" className={TH}>Origen</th>
+                  {editable ? <th scope="col" className={TH_ACCIONES}><span className="sr-only">Acciones</span></th> : null}
                 </tr>
               </thead>
               <tbody>
                 {data.modalities.map((modality) => (
-                  <tr key={modality.id} className={FILA}>
+                  <tr key={modality.id} className={FILA} data-fila-modalidad={modality.id}>
                     <td className={CELDA_NOMBRE}>{modality.name}</td>
                     <td>{modality.requiresBranch ? "Con sucursal" : "Sucursal opcional"}</td>
                     <td>
                       <span className={etiqueta(modality.own ? "info" : "neutro")}>{modality.own ? "Propia" : "Base"}</span>
                     </td>
+                    {editable ? (
+                      <td className={CELDA_ACCIONES}>
+                        {modality.own ? (
+                          <AccionesFila acciones={[
+                            { accion: "editar", onClick: () => setEditing(modality) },
+                            { accion: "eliminar", onClick: () => setDeleting(modality) },
+                          ]} />
+                        ) : (
+                          <span className={`${SECUNDARIO} text-[12px]`} title="Las modalidades base son de ADAMIA y no se cambian">—</span>
+                        )}
+                      </td>
+                    ) : null}
                   </tr>
                 ))}
               </tbody>
@@ -156,6 +177,12 @@ export default function CatalogDialog({ data, onSave, onClose, embedded = false 
           )}
         </form>
       </SeccionFicha>
+      {editable ? (
+        <>
+          <ModalidadFormDialog modalidad={editing} modalidades={data.modalities} onClose={() => setEditing(null)} onUpdate={onUpdate} />
+          <ModalidadDeleteDialog modalidad={deleting} onClose={() => setDeleting(null)} onDelete={onDelete} />
+        </>
+      ) : null}
     </div>
   );
   if (embedded) return contenido;

@@ -1,6 +1,7 @@
 // Enlaces del sitio público: los usan el encabezado y el pie (una sola lista para no perder páginas).
 export const MENU = [
   { href: "/funcionalidades", texto: "Funciones" },
+  { href: "/precios", texto: "Precios" },
   { href: "/cotiza", texto: "Cotizar" },
   { href: "/#ley", texto: "Ley 2027" },
   { href: "/blog", texto: "Blog" },
@@ -23,6 +24,7 @@ export const PIE = [
   {
     titulo: "Planes",
     enlaces: [
+      { href: "/precios", texto: "Precios" },
       { href: "/cotiza", texto: "Cotizar" },
       { href: "/contratar-plan", texto: "Contratar" },
       { href: "/contacto", texto: "Solicitar demo" },

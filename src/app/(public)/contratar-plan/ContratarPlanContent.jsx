@@ -20,6 +20,9 @@ import {
   InputOTPSlot,
 } from "@/components/ui/input-otp";
 import { useSearchParams } from "next/navigation";
+// (03/12/2026) Precios de la lista del Dashboard (con $60 / $15 si el servidor no responde) y textos de los cupones nuevos.
+import usePreciosPublicos from "@/lib/precios/usePreciosPublicos";
+import { describirCupon, dinero } from "@/lib/precios/precios.mjs";
 
 const COUNTRY_CODES = [
   { code: "+52", label: "MX (+52)" },
@@ -97,6 +100,7 @@ export default function ContratarPlanContent() {
   });
 
   const searchParams = useSearchParams();
+  const { precios } = usePreciosPublicos();
 
   useEffect(() => {
     const status = searchParams.get("status");
@@ -273,18 +277,23 @@ export default function ContratarPlanContent() {
         codigo_cupon: data.codigo || codigo.toUpperCase(),
       }));
 
+      const tipo = data.tipo || "precio_por_empleado";
       setCuponAplicado({
         codigo: data.codigo,
+        tipo,
         precio_por_empleado: Number(data.precio_por_empleado),
         meses_duracion: Number(data.meses_duracion),
+        descripcion: describirCupon({ ...data, tipo, meses: data.meses_duracion }),
       });
 
       setCuponMensaje(
-        `Cupón aplicado: ${formatCurrencyMXN(
-          Number(data.precio_por_empleado),
-        )} por empleado durante ${Number(data.meses_duracion)} ${
-          Number(data.meses_duracion) === 1 ? "mes" : "meses"
-        }.`,
+        tipo === "precio_por_empleado"
+          ? `Cupón aplicado: ${formatCurrencyMXN(
+            Number(data.precio_por_empleado),
+          )} por empleado durante ${Number(data.meses_duracion)} ${
+            Number(data.meses_duracion) === 1 ? "mes" : "meses"
+          }.`
+          : `Cupón aplicado: ${describirCupon({ ...data, tipo, meses: data.meses_duracion })}.`,
       );
     } catch (error) {
       setCuponMensaje(
@@ -448,8 +457,8 @@ export default function ContratarPlanContent() {
           </div>
           <div className="ct-tarifas" aria-label="Tarifas mensuales">
             <h2>Tarifas mensuales</h2>
-            <SummaryRow label="Empleado activo" value="$60 MXN / mes" />
-            <SummaryRow label="Empleado inactivo o de baja" value="$15 MXN / mes" />
+            <SummaryRow label="Empleado activo" value={`${dinero(precios.precio_activo, { decimales: false })} MXN / mes`} />
+            <SummaryRow label="Empleado inactivo o de baja" value={`${dinero(precios.precio_archivado, { decimales: false })} MXN / mes`} />
             <p>
               Sin cuota base. Se cobra solo por los empleados registrados, con ajustes proporcionales del periodo. Sin empleados
               registrados, el importe es $0.
@@ -668,7 +677,15 @@ export default function ContratarPlanContent() {
                   </p>
                 ) : null}
 
-                {cuponAplicado ? (
+                {cuponAplicado && cuponAplicado.tipo !== "precio_por_empleado" ? (
+                  <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4" data-cupon-aplicado={cuponAplicado.codigo}>
+                    <p className="text-sm font-black text-emerald-800">Promoción aplicada</p>
+                    <p className="mt-1 text-lg font-black text-emerald-700">{cuponAplicado.descripcion}</p>
+                    <p className="mt-1 text-sm text-emerald-700">Después se aplicará el precio normal de tu contratación.</p>
+                  </div>
+                ) : null}
+
+                {cuponAplicado && cuponAplicado.tipo === "precio_por_empleado" ? (
                   <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
                     <p className="text-sm font-black text-emerald-800">
                       Promoción aplicada

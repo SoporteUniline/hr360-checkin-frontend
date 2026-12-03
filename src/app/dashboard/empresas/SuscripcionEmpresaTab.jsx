@@ -230,7 +230,7 @@ export default function SuscripcionEmpresaTab({ empresa }) {
               label="Tipo de cobro"
               value={
                 suscripcion.tipo_cobro === "por_usuario"
-                  ? "$60 por activo / $15 por archivado"
+                  ? "Por empleado activo y archivado (lista o precio especial)"
                   : suscripcion.tipo_cobro === "base_mas_excedente"
                   ? "Base + empleados excedentes"
                   : suscripcion.tipo_cobro === "plan_legacy"
