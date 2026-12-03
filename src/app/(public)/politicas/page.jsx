@@ -21,7 +21,7 @@ const secciones = [
   },
   {
     title: "Derechos ARCO",
-    body: "Puedes solicitar acceso, rectificación, cancelación u oposición escribiendo a privacidad@adamia.mx. Daremos seguimiento en los plazos legales aplicables.",
+    body: "Puedes solicitar acceso, rectificación, cancelación u oposición escribiendo a sistema@adamia.com.mx. Daremos seguimiento en los plazos legales aplicables.",
   },
   {
     title: "Cookies",
@@ -96,9 +96,9 @@ export default function PoliticasPage() {
                 Correo:{" "}
                 <a
                   className="font-semibold text-[var(--adamia-blue)]"
-                  href="mailto:privacidad@adamia.mx"
+                  href="mailto:sistema@adamia.com.mx"
                 >
-                  privacidad@adamia.mx
+                  sistema@adamia.com.mx
                 </a>
               </li>
               <li>
