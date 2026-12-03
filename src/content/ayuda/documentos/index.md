@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: []
 palabras: [gestión documental, documentos, plantillas, firma electrónica, contratos, actas, biblioteca, generar documento, expediente]
 orden: 28
-actualizado: 2026-12-02
+actualizado: 2026-12-03
 fuentes: [src/components/Sidebar/nav-main.jsx, src/app/panel/gestion-documental/biblioteca/page.jsx, src/app/panel/gestion-documental/plantillas/page.jsx, src/app/panel/gestion-documental/generar/page.jsx, src/app/panel/gestion-documental/documentos/page.jsx]
 ---
 
@@ -27,6 +27,7 @@ El módulo **Gestión documental** debe estar encendido para tu empresa (**Confi
 | Pantalla | Para qué | Guía |
 | --- | --- | --- |
 | Biblioteca documental | Guardar documentos de la empresa con categorías y versiones; formatos por puesto. | [Biblioteca documental](/ayuda/documentos/biblioteca-documental) |
+| Categorías de documentos | Ver, renombrar y eliminar las categorías de la biblioteca (Configuración › Catálogos). | [Categorías de documentos](/ayuda/documentos/categorias-de-documentos) |
 | Plantillas | Plantillas ADAMIA listas para usar y tus propias plantillas con variables. | [Plantillas de documentos](/ayuda/documentos/plantillas-de-documentos) |
 | Generar documento | Llenar una plantilla con los datos de un empleado y descargarla. | [Cómo generar un documento](/ayuda/documentos/generar-documento) |
 | Documentos emitidos | Historial de documentos generados y envío a firma. | [Cómo mandar a firmar un documento](/ayuda/documentos/mandar-a-firmar) |

@@ -6,8 +6,8 @@ audiencia: [rh, dueno]
 pantallas: [/panel/gestion-documental/biblioteca]
 palabras: [biblioteca, documentos de la empresa, reglamento, manual, políticas, versiones, historial de versiones, categorías, formatos por puesto, descripción de puesto]
 orden: 10
-actualizado: 2026-12-02
-fuentes: [src/app/panel/gestion-documental/biblioteca/page.jsx, src/components/biblioteca/UploadDocumentModal.jsx, src/components/biblioteca/DocumentsList.jsx, src/components/biblioteca/DocumentFilters.jsx, src/components/biblioteca/NewVersionModal.jsx, src/components/biblioteca/VersionsHistoryModal.jsx, src/components/biblioteca/EditDocumentModal.jsx, src/components/biblioteca/DeleteDocumentModal.jsx, src/components/biblioteca/FormatosPuestoPanel.jsx]
+actualizado: 2026-12-03
+fuentes: [src/app/panel/gestion-documental/biblioteca/page.jsx, src/components/biblioteca/UploadDocumentModal.jsx, src/components/biblioteca/DocumentsList.jsx, src/components/biblioteca/DocumentFilters.jsx, src/components/biblioteca/NewVersionModal.jsx, src/components/biblioteca/VersionsHistoryModal.jsx, src/components/biblioteca/EditDocumentModal.jsx, src/components/biblioteca/DeleteDocumentModal.jsx, src/components/biblioteca/FormatosPuestoPanel.jsx, src/components/biblioteca/DocumentHeader.jsx]
 ---
 
 ## Para qué sirve
@@ -36,7 +36,7 @@ Para los documentos de **un empleado** (INE, contrato firmado, certificados) usa
 4. Elige el **Archivo**.
 5. Toca `Subir documento`.
 
-> **Consejo:** También puedes crear categorías antes con el botón `Nueva categoría`.
+> **Consejo:** También puedes crear categorías antes con el botón `Nueva categoría`. Con `Ver categorías` abres el catálogo (**Configuración › Catálogos › Categorías de documentos**), donde ves cuántos documentos tiene cada una y puedes renombrarlas o eliminarlas. Ve [Categorías de documentos](/ayuda/documentos/categorias-de-documentos).
 
 ## Cómo subir una nueva versión
 
