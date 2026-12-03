@@ -188,7 +188,7 @@ try {
   assert.match(texto, /Celular: \+52 5512345678 \(México\)\nCorreo: ana@empresa\.mx/);
   assert.deepEqual(estado.prospectos.at(-1).cuerpo, {
     nombre: "Ana López", celular: "+525512345678", correo: "ana@empresa.mx", origen: { tipo: "popup", id: 7, titulo: "Conoce ADAMIA con una llamada" },
-    aviso_version: "2026-11-28", acepta_noticias: true, noticias_version: "2026-11-27",
+    aviso_version: "2026-12-03", acepta_noticias: true, noticias_version: "2026-11-27",
   });
   assert.equal(estado.aceptaciones.at(-1).correo, "ana@empresa.mx", "la constancia del aviso lleva el correo");
   assert.ok(await page.getByText("Te enviaremos noticias a").isVisible(), "gracias confirma el correo de las noticias");
@@ -267,7 +267,7 @@ try {
   await wa3.close();
   for (let i = 0; estado.prospectos.length === antesC && i < 30; i++) await dormir(100);
   assert.deepEqual(estado.prospectos.at(-1).cuerpo, {
-    nombre: "Carmen Díaz", celular: "+523312345678", correo: "carmen@contacto.mx", origen: { tipo: "contacto" }, aviso_version: "2026-11-28", acepta_noticias: true, noticias_version: "2026-11-27",
+    nombre: "Carmen Díaz", celular: "+523312345678", correo: "carmen@contacto.mx", origen: { tipo: "contacto" }, aviso_version: "2026-12-03", acepta_noticias: true, noticias_version: "2026-11-27",
   });
   await capturar(pc, "contacto-1440");
   // Sin correo ni noticias: se envía igual; la constancia y el prospecto van sin correo y el mensaje no lleva la línea.
@@ -278,10 +278,10 @@ try {
   await wa4.close();
   for (let i = 0; estado.prospectos.length === antesC2 && i < 30; i++) await dormir(100);
   assert.deepEqual(estado.prospectos.at(-1).cuerpo, {
-    nombre: "Carmen Díaz", celular: "+523312345678", correo: null, origen: { tipo: "contacto" }, aviso_version: "2026-11-28", acepta_noticias: false,
+    nombre: "Carmen Díaz", celular: "+523312345678", correo: null, origen: { tipo: "contacto" }, aviso_version: "2026-12-03", acepta_noticias: false,
   });
   assert.equal(estado.aceptaciones.length, antesA2 + 1);
-  assert.deepEqual(estado.aceptaciones.at(-1), { contexto: "contacto", documentos: [{ id: "aviso_privacidad", version: "2026-11-28" }], nombre: "Carmen Díaz", telefono: "33 1234 5678" });
+  assert.deepEqual(estado.aceptaciones.at(-1), { contexto: "contacto", documentos: [{ id: "aviso_privacidad", version: "2026-12-03" }], nombre: "Carmen Díaz", telefono: "33 1234 5678" });
   const textoC = new URL(estado.whatsapp.at(-1)).searchParams.get("text");
   assert.match(textoC, /Nombre: Carmen Díaz\nTeléfono: 33 1234 5678/);
   assert.doesNotMatch(textoC, /Correo/, "sin correo, el mensaje no lo menciona");
