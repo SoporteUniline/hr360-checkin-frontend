@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/actas-administrativas, /panel/actas-administrativas/nueva, /panel/actas-administrativas/[id]/editar]
 palabras: [acta administrativa, falta, incidente, sanción, amonestación, suspensión, rescisión, descargo, testigos, reincidencia, borrador, falta injustificada]
 orden: 70
-actualizado: 2026-12-02
+actualizado: 2026-12-03
 fuentes: [src/app/panel/actas-administrativas/page.jsx, src/app/panel/actas-administrativas/formulario/FormularioActa.jsx, src/app/panel/actas-administrativas/formulario/useFormularioActa.js, src/components/NewTipoActaModal.jsx, src/components/AdministrativeMinutesTable.jsx, src/components/AdministrativeDetailsModal.jsx, src/lib/actasEstatus.mjs]
 ---
 
@@ -48,6 +48,8 @@ Regresas a la lista y verás «Acta creada correctamente». Para corregir un act
 2. Escribe el **Nombre del tipo** (por ejemplo «Falta injustificada») y una **Descripción**.
 3. Elige **Clasificación** (Falta o Sanción) y **Gravedad** (Leve o Grave).
 4. Guarda. En esa ventana ves los **Tipos existentes** para editarlos o eliminarlos.
+
+También los administras en **Configuración › Catálogos › Tipos de acta**, con cuántas actas usa cada uno. Ve [Tipos de acta administrativa](/ayuda/catalogos/tipos-de-acta).
 
 ## Los estatus del acta
 

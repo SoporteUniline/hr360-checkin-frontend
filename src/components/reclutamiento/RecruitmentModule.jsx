@@ -247,6 +247,30 @@ export default function RecruitmentModule({ children }) {
       return { ok: false, message: mensajeError(cause, "No se pudo guardar la modalidad.") };
     }
   };
+  // (03/12/2026) Editar y eliminar modalidades propias (Catálogos). { ok, message, vacantes } (vacantes: si una vacante
+  // vigente la usa, el servidor responde 409 con cuántas).
+  const updateModality = async (id, body) => {
+    try {
+      await api.actualizarModalidad(id, body);
+      await refresh();
+      success("Modalidad actualizada.");
+      return { ok: true };
+    } catch (cause) {
+      return { ok: false, message: mensajeError(cause, "No se pudo guardar la modalidad.") };
+    }
+  };
+  const deleteModality = async (id) => {
+    try {
+      const result = await api.eliminarModalidad(id);
+      await refresh();
+      success("Modalidad eliminada del catálogo.");
+      return { ok: true, result };
+    } catch (cause) {
+      const vacantes = cause?.response?.status === 409 ? Number(cause.response.data?.vacantes) || 1 : 0;
+      if (vacantes) await refresh();
+      return { ok: false, vacantes, message: mensajeError(cause, "No se pudo eliminar la modalidad.") };
+    }
+  };
 
   if (!isAuthChecked || (isLoading && !data))
     return (
@@ -290,6 +314,8 @@ export default function RecruitmentModule({ children }) {
     hire,
     startWhatsapp,
     addModality,
+    updateModality,
+    deleteModality,
     stageLabel: (id) => STAGES.find((item) => item.id === id)?.singular,
     openCandidate,
     openVacancy,
