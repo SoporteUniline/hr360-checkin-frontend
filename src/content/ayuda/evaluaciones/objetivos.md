@@ -4,7 +4,7 @@ resumen: De 3 a 5 objetivos por persona y periodo, con peso y métrica. La perso
 modulo: evaluaciones
 audiencia: [empleado, jefe, rh, dueno]
 pantallas: [/panel/evaluaciones/objetivos, /empleado/panel/evaluaciones/objetivos]
-palabras: [objetivos, metas, okr, avance mensual, aprobar objetivos, peso, métrica, cumplimiento, objetivos de área]
+palabras: [objetivos, metas, okr, avance mensual, aprobar objetivos, peso, métrica, cumplimiento, objetivos de área, restaurar objetivo de área, archivados]
 orden: 70
 actualizado: 2026-12-03
 fuentes: [src/components/evaluaciones/talento/ObjetivosView.jsx, src/lib/evaluaciones/talento.mjs]
@@ -69,7 +69,8 @@ Si ya registraste ese mes, se corrige (no se duplica). El avance del objetivo es
 En **Objetivos de área** RH agrega objetivos generales de un área para el periodo con **Agregar objetivo de área**. Sirven para que cada persona alinee los suyos.
 
 - **Editar**: en la fila del objetivo de área toca `Editar`, cambia el **Área** o el **Objetivo** y toca `Guardar`. Aparece «Objetivo de área guardado». Los objetivos personales alineados a él muestran el texto nuevo.
-- **Archivar**: toca `Archivar` y confirma en la ventana **Archivar objetivo de área**. Deja de aparecer en la lista y ya no se puede elegir al definir objetivos; los objetivos personales que ya estaban alineados lo conservan. Un objetivo de área archivado no se puede restaurar desde esta pantalla.
+- **Archivar**: toca `Archivar` y confirma en la ventana **Archivar objetivo de área**. Deja de aparecer en la lista y ya no se puede elegir al definir objetivos; los objetivos personales que ya estaban alineados lo conservan. Lo puedes restaurar cuando quieras.
+- **Restaurar**: arriba de la lista cambia de `Activos` a `Archivados` para ver los archivados del periodo. En la fila toca `Restaurar`; aparece «Objetivo de área restaurado» y vuelve a la lista de activos con el mismo periodo, área y texto, y se puede elegir otra vez al definir objetivos.
 
 > **Ojo:** Si alguien más cambió el mismo objetivo de área mientras lo editabas, verás «Alguien más lo cambió. Recarga y vuelve a intentar.».
 
