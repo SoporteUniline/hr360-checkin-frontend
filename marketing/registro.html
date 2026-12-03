@@ -1,0 +1,131 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Adamia registro digital 2027</title>
+<style>
+@font-face{font-family:I;font-weight:500;src:url(node_modules/@fontsource/inter/files/inter-latin-500-normal.woff2)}
+@font-face{font-family:I;font-weight:600;src:url(node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2)}
+@font-face{font-family:I;font-weight:700;src:url(node_modules/@fontsource/inter/files/inter-latin-700-normal.woff2)}
+@font-face{font-family:I;font-weight:800;src:url(node_modules/@fontsource/inter/files/inter-latin-800-normal.woff2)}
+@font-face{font-family:I;font-weight:900;src:url(node_modules/@fontsource/inter/files/inter-latin-900-normal.woff2)}
+@font-face{font-family:M;font-weight:500;src:url(node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2)}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body,#st{width:1080px;height:1920px;overflow:hidden;background:#fff;font-family:I,sans-serif;color:#0B1220}
+#st{position:relative}
+#brand{position:absolute;left:90px;top:150px;display:flex;align-items:center;gap:18px;z-index:5}
+#brand img{height:56px}#brand span{font-weight:600;letter-spacing:.2em;font-size:30px;color:#4B5563}
+.g{background-image:linear-gradient(135deg,#2BBAFF,#4F7BFF,#7C5CFF,#2BBAFF);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent}
+.rg{background:linear-gradient(95deg,#DC2626,#F97316);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sc{position:absolute;left:90px;right:90px;top:270px;bottom:330px;display:flex;flex-direction:column;justify-content:center}
+.eyebrow{font-family:M;font-weight:500;font-size:26px;letter-spacing:.14em;color:#4F6BFF;text-transform:uppercase;margin-bottom:22px;display:flex;align-items:center;gap:14px}
+.eyebrow:before{content:"";width:12px;height:12px;border-radius:50%;background:#2BBAFF}
+.eyebrow.rd{color:#DC2626}.eyebrow.rd:before{background:#DC2626}
+.eyebrow.gr{color:#16A34A}.eyebrow.gr:before{background:#16A34A}
+h1{font-weight:900;font-size:100px;line-height:1.03;letter-spacing:-.045em}
+.l{display:block;overflow:hidden;padding-bottom:12px;margin-bottom:-12px}.l>span{display:inline-block}
+.card{background:#fff;border:1px solid #E2E8F0;border-radius:32px;box-shadow:0 40px 90px rgba(15,23,42,.12);position:relative}
+.beam{position:absolute;inset:-4px;border-radius:36px;padding:4px;pointer-events:none;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+/* S1 calendario */
+.cal{margin-top:80px;width:430px;overflow:hidden;align-self:flex-start}
+.cal .top{background:linear-gradient(95deg,#DC2626,#F97316);color:#fff;font-weight:800;font-size:40px;letter-spacing:.12em;text-align:center;padding:22px 0}
+.cal .d{font-size:230px;font-weight:900;letter-spacing:-.06em;text-align:center;line-height:1.05;padding:18px 0 4px}
+.cal .y{font-family:M;font-size:40px;text-align:center;color:#475569;padding-bottom:34px}
+.ley{position:absolute;left:560px;top:1020px;padding:18px 30px;border-radius:999px;background:#0B1220;color:#fff;font-size:30px;font-weight:700}
+/* S2 papel vs digital */
+.pair{margin-top:70px;display:grid;gap:30px}
+.papel{padding:36px 40px;background:#FFFBEB;border:1px solid #FDE68A;border-radius:28px;position:relative}
+.papel p{font-family:M;font-size:34px;color:#92400E;line-height:1.7}
+.papel .x{position:absolute;inset:0;display:grid;place-items:center}
+.papel .x b{font-size:44px;font-weight:900;color:#fff;background:#DC2626;padding:14px 30px;border-radius:999px;transform:rotate(-6deg)}
+.dig{padding:30px 40px;display:flex;flex-direction:column;gap:18px}
+.rr{display:flex;align-items:center;gap:22px;font-size:36px;font-weight:600}
+.rr i{width:54px;height:54px;border-radius:50%;background:#16A34A;display:grid;place-items:center;flex:none}
+.rr span.h{margin-left:auto;font-family:M;font-size:34px;color:#334155}
+/* S3 multa */
+.multa{margin-top:70px;padding:54px 56px}
+.multa small{display:block;font-size:32px;color:#64748B;font-weight:600}
+.multa .n{font-size:156px;font-weight:900;letter-spacing:-.05em;line-height:1.05;margin-top:10px}
+.multa .p{font-size:34px;color:#475569;margin-top:10px}
+/* S4 cumple */
+.lista{margin-top:60px;padding:30px 44px}
+.ok{display:flex;align-items:center;gap:26px;padding:28px 0;border-top:1px solid #F1F5F9;font-size:40px;font-weight:700;letter-spacing:-.01em}
+.beam+.ok{border-top:0}
+.ok i{width:64px;height:64px;border-radius:50%;background:#16A34A;display:grid;place-items:center;flex:none}
+/* fin */
+.end{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 90px 140px}
+.end h1{font-size:118px}
+.end .sub{font-size:42px;font-weight:600;color:#5B6785;margin-top:32px}
+.endbar{display:flex;align-items:center;gap:26px;margin-top:80px}.endbar img{height:120px}.endbar span{font-weight:600;font-size:56px;letter-spacing:.22em;color:#4B5563}
+.btn{display:inline-block;margin-top:52px;padding:30px 60px;border-radius:999px;background:linear-gradient(95deg,#2BBAFF,#4F7BFF,#7C5CFF);color:#fff;font-size:46px;font-weight:800;align-self:flex-start;position:relative;overflow:hidden;box-shadow:0 16px 44px rgba(79,123,255,.35)}
+.btn .shim{position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.6) 50%,transparent 65%);background-size:250% 100%}
+.fuente{position:absolute;left:90px;right:90px;bottom:250px;font-size:22px;color:#94A3B8}
+</style></head><body><div id="st">
+<div id="brand"><img src="mark.png" alt=""><span>ADAMIA</span></div>
+<svg width="0" height="0" style="position:absolute"><symbol id="chk" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
+
+<section class="sc" data-s="0,3.3">
+  <div class="eyebrow rd" data-t="0.15">Ya es ley</div>
+  <h1><span class="l"><span data-t="0.3" data-a="m">Desde el</span></span><span class="l"><span data-t="0.42" data-a="m" class="rg">1 de enero de 2027,</span></span><span class="l"><span data-t="0.54" data-a="m">el registro de jornada</span></span><span class="l"><span data-t="0.66" data-a="m">es digital.</span></span></h1>
+  <div class="card cal" data-t="1.3" data-a="pop"><div class="top">ENERO</div><div class="d">1</div><div class="y">2027</div></div>
+  <div class="ley" data-t="1.9" data-a="pop">Obligatorio para toda empresa</div>
+</section>
+
+<section class="sc" data-s="3.3,6.5">
+  <div class="eyebrow" data-t="3.45">Se acabó la libreta</div>
+  <h1><span class="l"><span data-t="3.55" data-a="m">Cada entrada y salida,</span></span><span class="l"><span data-t="3.67" data-a="m" class="g">registrada en digital.</span></span></h1>
+  <div class="pair">
+    <div class="papel" data-t="4.1" data-a="up"><p>Ana T. ...... 9:0?<br>Carlos R. .. 8:5_<br>Lucía G. ... (sin firma)</p><div class="x" data-t="4.9" data-a="pop"><b>No vale en 2027</b></div></div>
+    <div class="card dig" data-t="5.3" data-a="up"><div class="beam"></div>
+      <div class="rr"><i><svg width="30" height="30"><use href="#chk"/></svg></i>Ana Torres · Entrada<span class="h">8:57</span></div>
+      <div class="rr"><i><svg width="30" height="30"><use href="#chk"/></svg></i>Carlos Ruiz · Entrada<span class="h">8:59</span></div>
+      <div class="rr"><i><svg width="30" height="30"><use href="#chk"/></svg></i>Lucía Gómez · Salida<span class="h">18:02</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="sc" data-s="6.5,9.7">
+  <div class="eyebrow rd" data-t="6.65">Sin registro digital</div>
+  <h1><span class="l"><span data-t="6.75" data-a="m">Multas que</span></span><span class="l"><span data-t="6.87" data-a="m" class="rg">sí duelen.</span></span></h1>
+  <div class="card multa" data-t="7.2" data-a="up"><small>Multa por no registrar la jornada: hasta</small><div class="n">$<span id="mx">0</span></div><div class="p">De 250 a 5,000 UMA, con la UMA de 2026</div></div>
+</section>
+
+<section class="sc" data-s="9.7,12.9">
+  <div class="eyebrow gr" data-t="9.85">Con ADAMIA</div>
+  <h1><span class="l"><span data-t="9.95" data-a="m">Cumples con</span></span><span class="l"><span data-t="10.07" data-a="m" class="g">todo.</span></span></h1>
+  <div class="card lista" data-t="10.3" data-a="up"><div class="beam"></div>
+    <div class="ok" data-t="10.6" data-a="up"><i><svg width="36" height="36"><use href="#chk"/></svg></i>Registro digital de cada entrada y salida</div>
+    <div class="ok" data-t="10.95" data-a="up"><i><svg width="36" height="36"><use href="#chk"/></svg></i>Horas extra al doble y al triple, solas</div>
+    <div class="ok" data-t="11.3" data-a="up"><i><svg width="36" height="36"><use href="#chk"/></svg></i>Reporte listo para la inspección</div>
+    <div class="ok" data-t="11.65" data-a="up"><i><svg width="36" height="36"><use href="#chk"/></svg></i>Cada corrección con quién y por qué</div>
+  </div>
+</section>
+
+<section class="end" data-s="12.9,15.1">
+  <h1><span class="l"><span data-t="13.0" data-a="m">Evita multas.</span></span><span class="l"><span data-t="13.15" data-a="m" class="g">Cumple con ADAMIA.</span></span></h1>
+  <div class="sub" data-t="13.5" data-a="up">El registro digital que pide la ley, listo hoy.</div>
+  <div class="btn" data-t="13.8" data-a="pop">adamia.com.mx<span class="shim"></span></div>
+  <div class="endbar" data-t="14.1" data-a="up"><img src="mark.png" alt=""><span>ADAMIA</span></div>
+  <div class="fuente" data-t="14.2">Reforma a la LFT publicada en el DOF el 1 de mayo de 2026. Datos de ejemplo.</div>
+</section>
+</div>
+<script>
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), seg=(t,a,d)=>clamp((t-a)/d);
+const eOut=x=>1-Math.pow(1-x,3), eInOut=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+const eBack=x=>{const c=1.70158,c3=c+1;return 1+c3*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+const $=id=>document.getElementById(id);
+const scs=[...document.querySelectorAll('[data-s]')];
+function render(t){
+ for(const sc of scs){const [a,b]=sc.dataset.s.split(',').map(Number); const vis=t>=a&&t<b; sc.style.display=vis?'flex':'none'; if(!vis)continue;
+  const out=clamp((t-(b-0.35))/0.35); sc.style.opacity=1-eOut(out); sc.style.transform=`translateY(${-50*eInOut(out)}px)`; sc.style.filter=out>0?`blur(${out*12}px)`:'';
+  sc.querySelectorAll('[data-t]').forEach(el=>{const p=seg(t,+el.dataset.t,0.6), a=el.dataset.a;
+   if(a==='m'){el.style.transform=`translateY(${(1-eOut(p))*110}%)`}
+   else if(a==='pop'){el.style.transform=`scale(${.6+.4*eBack(p)})`;el.style.opacity=clamp(p*1.6)}
+   else if(a==='up'){el.style.transform=`translateY(${(1-eOut(p))*60}px)`;el.style.opacity=clamp(p*1.6);el.style.filter=p<1?`blur(${(1-p)*8}px)`:''}
+   else {el.style.opacity=clamp(p*1.6)}});
+ }
+ const x=document.querySelector('.papel .x b'); if(x) x.style.transform=`rotate(-6deg) scale(${.6+.4*eBack(seg(t,4.9,0.5))})`;
+ $('mx').textContent=Math.round(586550*eOut(seg(t,7.5,1.4))).toLocaleString('en-US');
+ document.querySelectorAll('.g').forEach(e=>e.style.backgroundPosition=`${(t*22)%200}% 50%`);
+ const ang=(t*95)%360; document.querySelectorAll('.beam').forEach(b=>b.style.background=`conic-gradient(from ${ang}deg,transparent 0deg,transparent 250deg,#2BBAFF 300deg,#7C5CFF 345deg,transparent 360deg)`);
+ document.querySelectorAll('.shim').forEach(e=>e.style.backgroundPosition=`${200-((t*70)%250)}% 0`);
+ $('brand').style.opacity=clamp(t/0.3)*(1-seg(t,12.7,0.3));
+}
+window.render=render; render(0);
+</script></body></html>
