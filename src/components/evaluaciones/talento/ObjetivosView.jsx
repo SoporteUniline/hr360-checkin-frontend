@@ -20,6 +20,10 @@ export function ObjetivosView() {
   const [persona, setPersona] = useState(yo);
   const query = useEvaluationQuery("/objectives", { period: periodo });
   const areas = useEvaluationQuery("/area-objectives", { period: periodo });
+  // (03/12/2026) «Activos | Archivados» en Objetivos de área: los archivados solo los ve RH, para restaurarlos.
+  const [vistaArea, setVistaArea] = useState("activos");
+  const verArchivadas = esRh && vistaArea === "archivados";
+  const archivadas = useEvaluationQuery("/area-objectives", { period: periodo, archivados: 1 }, { enabled: verArchivadas });
   const [form, setForm] = useState(null); // { modo: "nuevo" | objetivo, datos }
   const [avance, setAvance] = useState(null);
   const [comentario, setComentario] = useState(null);
@@ -140,9 +144,25 @@ export function ObjetivosView() {
       </QueryState>
 
       {(esRh || (areas.data || []).length > 0) && (
-        <Panel title="Objetivos de área" description="Opcional: cada objetivo personal se puede alinear a uno del área." actions={esRh && <Button variant="outline" onClick={() => setNuevaArea({ area: "", title: "" })}>Agregar objetivo de área</Button>}>
+        <Panel title="Objetivos de área" description="Opcional: cada objetivo personal se puede alinear a uno del área." actions={esRh && (
+          <span className="flex flex-wrap items-center gap-2">
+            <SelectorVistaArea vista={vistaArea} alCambiar={setVistaArea} />
+            {vistaArea === "activos" && <Button variant="outline" onClick={() => setNuevaArea({ area: "", title: "" })}>Agregar objetivo de área</Button>}
+          </span>
+        )}>
           <div className="min-w-0">
-            {(areas.data || []).length ? (
+            {verArchivadas ? (
+              archivadas.error ? <p className="tl-muted" role="alert">No se pudieron cargar los objetivos de área archivados.</p>
+                : archivadas.loading && !archivadas.data ? <p className="tl-muted">Cargando…</p>
+                  : (archivadas.data || []).length ? (
+                    <ul className="tl-list" data-lista-areas-archivadas>{archivadas.data.map((a) => (
+                      <li key={a.id} data-objetivo-area-archivado={a.id} className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="min-w-0"><strong>{a.area}:</strong> {a.title}{a.archivedAt && <span className="tl-muted"> · archivado el {fecha(String(a.archivedAt).slice(0, 10))}</span>}</span>
+                        <Button variant="outline" data-accion="restaurar-area" onClick={() => enviar("POST", `/area-objectives/${a.id}/restore`, {}, "Objetivo de área restaurado")}>Restaurar</Button>
+                      </li>
+                    ))}</ul>
+                  ) : <p className="tl-muted">No hay objetivos de área archivados en este periodo.</p>
+            ) : (areas.data || []).length ? (
               <ul className="tl-list">{areas.data.map((a) => (
                 <li key={a.id} data-objetivo-area={a.id} className="flex flex-wrap items-center justify-between gap-2">
                   <span className="min-w-0"><strong>{a.area}:</strong> {a.title}</span>
@@ -228,7 +248,7 @@ export function ObjetivosView() {
       </Modal>
       <Modal open={!!archivarArea} onOpenChange={() => setArchivarArea(null)} title="Archivar objetivo de área" description={archivarArea ? `${archivarArea.area}: ${archivarArea.title}` : ""}
         footer={<><Button variant="outline" onClick={() => setArchivarArea(null)}>Cancelar</Button><Button data-accion="confirmar-archivar-area" onClick={async () => { if (await enviar("POST", `/area-objectives/${archivarArea.id}/archive`, {}, "Objetivo de área archivado")) setArchivarArea(null); }}>Archivar</Button></>}>
-        <p className="tl-muted" data-archivar-area-aviso>Deja de aparecer en la lista y ya no se podrá elegir al definir objetivos personales. Los objetivos que ya estaban alineados a él lo conservan. No hay forma de restaurarlo desde aquí.</p>
+        <p className="tl-muted" data-archivar-area-aviso>Deja de aparecer en la lista y ya no se podrá elegir al definir objetivos personales. Los objetivos que ya estaban alineados a él lo conservan. Lo puedes restaurar cuando quieras desde «Archivados».</p>
       </Modal>
       {capabilities.profile === "direction" && <Notice>Dirección consulta los objetivos; los define la persona con su jefe.</Notice>}
     </div>
@@ -250,6 +270,18 @@ export function ObjetivosSeccion({ campaignId, subjectId }) {
           </ul>
         </div>
       </Panel>
+    </div>
+  );
+}
+
+// «Activos | Archivados» de los objetivos de área (mismo control segmentado que en Tareas › Proyectos).
+function SelectorVistaArea({ vista, alCambiar }) {
+  return (
+    <div role="group" aria-label="Qué objetivos de área ver" className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5" data-filtro-objetivos-area>
+      {[["activos", "Activos"], ["archivados", "Archivados"]].map(([v, t]) => (
+        <button key={v} type="button" aria-pressed={vista === v} onClick={() => alCambiar(v)}
+          className={`h-8 rounded-[10px] px-3 text-[13px] font-semibold transition-colors ${vista === v ? "bg-white text-[#1d4ed8] shadow-[0_1px_2px_rgba(15,23,42,.08)]" : "text-slate-500 hover:text-slate-900"}`}>{t}</button>
+      ))}
     </div>
   );
 }

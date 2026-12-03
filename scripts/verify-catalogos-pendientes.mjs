@@ -4,7 +4,8 @@
 //      filtro «Archivados» (GET /proyectos/archivados) y Restaurar (PUT { desarchivar }).
 //   B. Evaluaciones › Objetivos (/panel/evaluaciones/objetivos), RH: Editar un objetivo de área (misma ventana que el
 //      alta; PUT /area-objectives/:id con área, título, periodo, descripción y versión) y Archivar con confirmación
-//      (POST /area-objectives/:id/archive). 409 VERSION se avisa.
+//      (POST /area-objectives/:id/archive). 409 VERSION se avisa. «Activos | Archivados» (GET ?archivados=1) y
+//      Restaurar (POST /area-objectives/:id/restore, con aviso «Objetivo de área restaurado»).
 //   C. Catálogos › Categorías del expediente: columna «Documentos» y el aviso de cuántos documentos la usan al eliminar.
 //   D. 1440 y 390 px: capturas, sin desborde horizontal.
 // Uso: NEXT_PUBLIC_RUTA_BACKEND=https://api.prueba.invalid/api npx next build
@@ -57,6 +58,7 @@ const reiniciar = () => {
     areas: [
       { id: 1, area: "Ventas", period: anio, title: "Crecer 20 % contra el año pasado", description: "Meta anual", revision: 1 },
       { id: 2, area: "Cocina", period: anio, title: "Merma menor a 3 %", description: null, revision: 4 },
+      { id: 3, area: "Piso", period: anio, title: "Rotación menor a 10 %", description: null, revision: 2, archivedAt: `${anio}-11-02T16:00:00.000Z` },
     ],
     categorias: [
       { id: 1, empresa_id: 10, nombre: "Identificación", descripcion: "INE, CURP, pasaporte", color: "#2563EB", orden: 1, activo: 1, es_sistema: 1, documentos: 42 },
@@ -131,17 +133,30 @@ async function mocks(ctx) {
       if (e === "/capabilities") return json({ data: capacidades });
       if (e === "/colleagues") return json({ data: personas.map((x) => ({ id: x.id, name: x.nombre, area: x.departamento, managerId: x.id_jefe_inmediato })) });
       if (e === "/objectives") return json({ data: [] });
-      if (e === "/area-objectives" && metodo === "GET") return json({ data: S.areas.filter((a) => a.period === url.searchParams.get("period")) });
+      if (e === "/area-objectives" && metodo === "GET") {
+        const archivados = url.searchParams.get("archivados") === "1";
+        return json({ data: S.areas.filter((a) => a.period === url.searchParams.get("period") && Boolean(a.archivedAt) === archivados)
+          .map(({ archivedAt, ...a }) => (archivados ? { ...a, archivedAt } : a)) });
+      }
       if ((m = e.match(/^\/area-objectives\/(\d+)$/)) && metodo === "PUT") {
-        const a = S.areas.find((x) => x.id === Number(m[1]));
+        const a = S.areas.find((x) => x.id === Number(m[1]) && !x.archivedAt);
         if (!a) return json({ error: { code: "NO_ENCONTRADO", message: "No encontramos ese objetivo de área." } }, 404);
         if (S.versionVieja || Number(cuerpo.revision) !== a.revision) return json({ error: { code: "VERSION", message: "Alguien más lo cambió. Recarga y vuelve a intentar." } }, 409);
         Object.assign(a, { area: cuerpo.area, title: cuerpo.title, description: cuerpo.description ?? null, period: cuerpo.period, revision: a.revision + 1 });
         return json({ data: { ...a } });
       }
       if ((m = e.match(/^\/area-objectives\/(\d+)\/archive$/)) && metodo === "POST") {
-        S.areas = S.areas.filter((x) => x.id !== Number(m[1]));
+        const a = S.areas.find((x) => x.id === Number(m[1]) && !x.archivedAt);
+        if (!a) return json({ error: { code: "NO_ENCONTRADO", message: "No encontramos ese objetivo de área." } }, 404);
+        Object.assign(a, { archivedAt: "2026-12-03T16:00:00.000Z", revision: a.revision + 1 });
         return json({ data: { archived: true } });
+      }
+      if ((m = e.match(/^\/area-objectives\/(\d+)\/restore$/)) && metodo === "POST") {
+        const a = S.areas.find((x) => x.id === Number(m[1]));
+        if (!a) return json({ error: { code: "NO_ENCONTRADO", message: "No encontramos ese objetivo de área." } }, 404);
+        if (!a.archivedAt) return json({ error: { code: "NO_ARCHIVADO", message: "Ese objetivo de área no está archivado." } }, 409);
+        Object.assign(a, { archivedAt: null, revision: a.revision + 1 });
+        return json({ data: { restored: true } });
       }
       return json({ data: [] });
     }
@@ -165,6 +180,7 @@ const ventana = (pg) => pg.getByRole("dialog");
 const filaProyecto = (pg, nombre) => pg.locator("tr[data-proyecto]", { hasText: nombre });
 const filaArchivado = (pg, nombre) => pg.locator("tr[data-proyecto-archivado]", { hasText: nombre });
 const filaArea = (pg, texto) => pg.locator("li[data-objetivo-area]", { hasText: texto });
+const filaAreaArchivada = (pg, texto) => pg.locator("li[data-objetivo-area-archivado]", { hasText: texto });
 const filaCat = (pg, nombre) => pg.locator("tr[data-fila-catalogo]", { hasText: nombre });
 const nuevoContexto = async (browser, viewport, extra = {}) => {
   const ctx = await browser.newContext({ viewport, locale: "es-MX", timezoneId: "America/Mexico_City", ...extra });
@@ -270,6 +286,23 @@ try {
   await page.locator('[data-accion="confirmar-archivar-area"]').click();
   await filaArea(page, "Merma").waitFor({ state: "detached" });
   assert.equal(pedidos("POST", /area-objectives\/2\/archive$/).length, 1);
+  // Archivados y restaurar.
+  await page.locator("[data-filtro-objetivos-area]").getByRole("button", { name: "Archivados" }).click();
+  await filaAreaArchivada(page, "Rotación menor a 10 %").waitFor();
+  await filaAreaArchivada(page, "Merma").waitFor();
+  assert.equal(await page.locator("li[data-objetivo-area]").count(), 0, "en Archivados no salen los activos");
+  assert.equal(await page.getByRole("button", { name: "Agregar objetivo de área" }).count(), 0, "en Archivados no se agrega");
+  assert.ok(pedidos("GET", /area-objectives$/).some((x) => /archivados=1/.test(x.q) && /empresa=10/.test(x.q)), "pide los archivados de la empresa");
+  await captura(page, "objetivos-area-archivados-1440");
+  await filaAreaArchivada(page, "Merma").locator('[data-accion="restaurar-area"]').click();
+  await page.getByText("Objetivo de área restaurado").first().waitFor();
+  await filaAreaArchivada(page, "Merma").waitFor({ state: "detached" });
+  assert.equal(pedidos("POST", /area-objectives\/2\/restore$/).length, 1);
+  await captura(page, "objetivos-area-restaurado-1440");
+  await page.locator("[data-filtro-objetivos-area]").getByRole("button", { name: "Activos" }).click();
+  await filaArea(page, "Merma").waitFor();
+  await filaArea(page, "Crecer 25 %").waitFor();
+  assert.equal(await page.locator("li[data-objetivo-area]", { hasText: "Rotación" }).count(), 0, "el que sigue archivado no sale en Activos");
 
   // ═════════ C. Categorías del expediente: conteo de documentos ═════════
   await page.goto(base + "/panel/catalogos/categorias-expediente", { waitUntil: "domcontentloaded" });
@@ -331,7 +364,16 @@ try {
   await tel.locator("[data-archivar-area-aviso]").waitFor();
   await dormir(300);
   await captura(tel, "objetivos-area-archivar-390");
+  assert.match(await tel.locator("[data-archivar-area-aviso]").innerText(), /Lo puedes restaurar cuando quieras desde «Archivados»/);
   await tel.keyboard.press("Escape");
+  await tel.locator("[data-filtro-objetivos-area]").getByRole("button", { name: "Archivados" }).click();
+  await filaAreaArchivada(tel, "Rotación menor a 10 %").waitFor();
+  assert.ok(await sinDesborde(tel), "objetivos archivados 390: sin desborde horizontal");
+  await captura(tel, "objetivos-area-archivados-390");
+  await filaAreaArchivada(tel, "Rotación menor a 10 %").locator('[data-accion="restaurar-area"]').click();
+  await tel.getByText("Objetivo de área restaurado").first().waitFor();
+  await filaAreaArchivada(tel, "Rotación").waitFor({ state: "detached" });
+  await captura(tel, "objetivos-area-restaurado-390");
 
   await tel.goto(base + "/panel/catalogos/categorias-expediente", { waitUntil: "domcontentloaded" });
   await filaCat(tel, "Identificación").waitFor({ timeout: 30000 });
@@ -344,7 +386,7 @@ try {
   assert.deepEqual(errores, [], "sin errores en la página (390)");
   await ctxTel.close();
 
-  console.log("OK: Proyectos (editar desde la fila y desde el proyecto, archivar con conteo, archivados, restaurar), Objetivos de área (editar, 409 versión, archivar), Categorías del expediente (columna Documentos y aviso al eliminar), 1440 y 390 px.");
+  console.log("OK: Proyectos (editar desde la fila y desde el proyecto, archivar con conteo, archivados, restaurar), Objetivos de área (editar, 409 versión, archivar, archivados, restaurar), Categorías del expediente (columna Documentos y aviso al eliminar), 1440 y 390 px.");
   exito = true;
 } finally {
   await browser.close();
