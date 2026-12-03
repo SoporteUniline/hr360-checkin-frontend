@@ -52,6 +52,8 @@ export const RUTAS_MODULO = Object.freeze([
   ["/panel/activos", "activos"],
   ["/empleado/panel/mis-recursos", "activos"],
   ["/panel/gestion-documental", "documentos"],
+  // (03/12/2026) Catálogo de categorías de la biblioteca (Configuración › Catálogos).
+  ["/panel/catalogos/categorias-documentos", "documentos"],
   ["/panel/turnos-extra", "turnos_extra"],
   ["/panel/nuevos-ingresos", "induccion"],
   ["/panel/plantillas-induccion", "induccion"],

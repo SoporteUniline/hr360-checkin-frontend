@@ -3,8 +3,14 @@
 // (02/12/2026) Los catálogos son los mismos del menú lateral. «Sucursales» lleva a Unidades de negocio (el catálogo de
 // sucursales) y «Empleados» a la lista de empleados; «Cuentas bancarias» se quitó: es de la administración de ADAMIA
 // (/dashboard/cuentas-bancarias), no de la empresa, y su página en el panel estaba vacía.
+// (03/12/2026) «Categorías de documentos» (de la Biblioteca documental) solo si la empresa tiene Gestión documental: la
+// lista se filtra con los módulos activos, igual que el menú lateral.
+"use client";
+
 import Link from "next/link";
-import { BookText, Briefcase, Building, Handshake, MapPin, Store, UserRound } from "lucide-react";
+import { BookText, Briefcase, Building, FolderCog, Handshake, MapPin, Store, UserRound } from "lucide-react";
+import { useModulosActivos } from "@/components/modulos/useModulos";
+import { rutaPermitida } from "@/lib/modulos/menu.mjs";
 import { EncabezadoPagina } from "@/components/formulario";
 import BarraTabla from "@/components/tabla/estandar/BarraTabla";
 import { AccionesFila } from "@/components/tabla/estandar/Acciones";
@@ -19,15 +25,18 @@ const catalogos = [
   { Icon: MapPin, title: "Áreas de check", path: "/panel/catalogos/areas-check" },
   { Icon: BookText, title: "Tipos de registro", path: "/panel/catalogos/tipos-registro" },
   { Icon: Handshake, title: "Estado civil", path: "/panel/catalogos/estado-civil" },
+  { Icon: FolderCog, title: "Categorías de documentos", path: "/panel/catalogos/categorias-documentos" },
   { Icon: UserRound, title: "Empleados", path: "/panel/empleados" },
 ];
 
 export default function Catalogos() {
+  const { activos, opciones } = useModulosActivos();
+  const lista = catalogos.filter((c) => rutaPermitida(c.path, activos, opciones));
   return (
     <div className="space-y-5" data-estilo="adamia">
       <EncabezadoPagina titulo="Catálogos" descripcion="Elige el catálogo que quieres consultar o editar." />
       <section className={TARJETA_TABLA} aria-label="Catálogos">
-        <BarraTabla page={1} limit={catalogos.length} total={catalogos.length} />
+        <BarraTabla page={1} limit={lista.length} total={lista.length} />
         <div className={DESPLAZA_TABLA}>
           <table className="w-full border-collapse">
             <thead>
@@ -38,7 +47,7 @@ export default function Catalogos() {
               </tr>
             </thead>
             <tbody>
-              {catalogos.map((item) => (
+              {lista.map((item) => (
                 <tr key={item.path} className={FILA}>
                   <td className={CELDA_NOMBRE}>
                     <Link href={item.path} className="inline-flex items-center gap-2 text-slate-800 no-underline hover:text-brand">
