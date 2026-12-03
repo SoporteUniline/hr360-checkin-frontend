@@ -4,7 +4,7 @@
 // «empleado» (su app); lib/tareas/api.mjs traduce a la forma de las pantallas. Mover tarjetas y palomear pasos se
 // ven al instante y se confirman con el servidor; cualquier error se avisa y se recarga lo último.
 import { createContext, useCallback, useContext, useMemo } from "react";
-import useSWR from "swr";
+import useSWR, { mutate as mutarCache } from "swr";
 import { useSnackbar } from "notistack";
 import axios from "@/lib/axios";
 import { aChecklistApi, aProyectoApi, aRespuestasApi, aTareaApi, deChecklistApi, dePersonaApi, deProyectoApi, deTareaApi } from "@/lib/tareas/api.mjs";
@@ -20,6 +20,8 @@ export const errorDe = (e, porDefecto = "No se pudo completar. Intenta de nuevo.
 const hoyMx = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
 const archivo = (blob) => { const fd = new FormData(); fd.append("foto", blob, blob.name || "foto.webp"); return fd; };
 const multipart = { headers: { "Content-Type": "multipart/form-data" } };
+// Vuelve a pedir la lista de proyectos archivados (si está en pantalla) y regresa el resultado de la acción.
+const recargarArchivados = (r) => { mutarCache((k) => typeof k === "string" && k.startsWith(`${BASE}/proyectos/archivados`)); return r; };
 
 function usePanel(idEmpresa) {
   const modulo = useSWR(idEmpresa ? `${BASE}/modulo?empresa=${idEmpresa}` : null, get, { shouldRetryOnError: false });
@@ -76,6 +78,10 @@ export function TareasProvider({ modo = "panel", idEmpresa = null, children }) {
     guardarTarea: (t) => ejecutar(() => (t.id ? axios.put(`${BASE}/tareas/${t.id}`, aTareaApi(t, idEmpresa)) : axios.post(`${BASE}/tareas`, aTareaApi(t, idEmpresa))), { exito: t.id ? "Cambios guardados." : "Tarea creada y asignada." }),
     archivarTarea: (t) => ejecutar(() => axios.put(`${BASE}/tareas/${t.id}`, { archivar: true }), { exito: "Tarea archivada." }),
     guardarProyecto: (pr) => ejecutar(() => (pr.id ? axios.put(`${BASE}/proyectos/${pr.id}`, aProyectoApi(pr, idEmpresa)) : axios.post(`${BASE}/proyectos`, aProyectoApi(pr, idEmpresa))), { exito: pr.id ? "Proyecto guardado." : "Proyecto creado." }),
+    // (03/12/2026) Archivar / restaurar un proyecto (PUT con { archivar } / { desarchivar }). Archivado sale del panel; sus
+    // tareas siguen en el tablero. La lista de archivados la da useProyectosArchivados.
+    archivarProyecto: (pr) => ejecutar(() => axios.put(`${BASE}/proyectos/${pr.id}`, { archivar: true }), { exito: "Proyecto archivado." }).then(recargarArchivados),
+    restaurarProyecto: (pr) => ejecutar(() => axios.put(`${BASE}/proyectos/${pr.id}`, { desarchivar: true }), { exito: "Proyecto restaurado." }).then(recargarArchivados),
     guardarChecklist: (f) => ejecutar(() => (f.id ? axios.put(`${BASE}/checklists/${f.id}`, aChecklistApi(f, idEmpresa)) : axios.post(`${BASE}/checklists`, aChecklistApi(f, idEmpresa)))),
     archivarChecklist: (c) => ejecutar(() => axios.put(`${BASE}/checklists/${c.id}`, { archivar: true }), { exito: "Checklist archivado." }),
     revisarEnvio: (envio, { aprobar, comentario, correcciones }) => ejecutar(() => axios.post(`${BASE}/envios/${envio.id}/revisar`, { aprobar, comentario, correcciones: aRespuestasApi(correcciones), version: envio.version })),
@@ -129,4 +135,12 @@ export function useTareas() {
   const v = useContext(Contexto);
   if (!v) throw new Error("useTareas fuera de TareasProvider");
   return v;
+}
+
+// (03/12/2026) Proyectos archivados de la empresa (filtro «Archivados» de Proyectos). Solo se piden cuando `activo`.
+export function useProyectosArchivados(activo) {
+  const { idEmpresa, modo } = useTareas();
+  const q = useSWR(activo && modo === "panel" && idEmpresa ? `${BASE}/proyectos/archivados?empresa=${idEmpresa}` : null, get, { shouldRetryOnError: false });
+  const proyectos = useMemo(() => (q.data?.proyectos ?? []).map((p) => ({ ...deProyectoApi(p), tareas: Number(p.tareas) || 0, hechas: Number(p.hechas) || 0 })), [q.data]);
+  return { proyectos, cargando: q.isLoading, error: q.error, recargar: q.mutate };
 }

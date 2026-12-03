@@ -4,7 +4,7 @@ resumen: Las categorías de los documentos del expediente de cada empleado: cré
 modulo: catalogos
 audiencia: [rh, dueno]
 pantallas: [/panel/catalogos/categorias-expediente]
-palabras: [categorías del expediente, expediente digital, documentos del empleado, orden, ine, contrato, constancias, desactivar categoría, catálogo]
+palabras: [categorías del expediente, expediente digital, documentos del empleado, orden, ine, contrato, constancias, desactivar categoría, catálogo, cuántos documentos]
 orden: 65
 actualizado: 2026-12-03
 fuentes: [src/app/panel/catalogos/categorias-expediente/page.jsx, src/app/panel/catalogos/categorias-expediente/CategoriaExpedienteFormDialog.jsx, src/app/panel/catalogos/categorias-expediente/CategoriaExpedienteDeleteDialog.jsx, src/app/panel/catalogos/categorias-expediente/rutas.js, src/app/panel/panel-empleado/components/PanelEmpleadoDocumentos.jsx, src/lib/expedienteApi.js]
@@ -34,6 +34,10 @@ Las marcadas como **Sistema** vienen con ADAMIA: solo puedes cambiar su orden.
 2. Escribe el **Nombre de la categoría**, una **Descripción** (opcional) y elige el **Color**.
 3. Toca `Guardar`. La categoría se agrega al final de la lista.
 
+## Cuántos documentos tiene cada categoría
+
+La columna **Documentos** dice cuántos documentos de los expedientes de tus empleados están en cada categoría (no cuenta los eliminados). Así sabes cuáles se usan antes de cambiarlas o eliminarlas.
+
 ## Cómo cambiar el orden
 
 1. Usa las flechas **Subir** y **Bajar** de la columna **Orden**.
@@ -45,7 +49,7 @@ Si escribiste algo en el buscador, las flechas se desactivan: toca `Limpiar` par
 
 - **Editar** (lápiz): cambia el nombre, la descripción o el color.
 - **Desactivar** / **Activar**: una categoría inactiva ya no se ofrece al subir documentos; los documentos que ya la tienen no cambian.
-- **Eliminar** (bote): la quita de la lista para subir documentos (queda **Inactiva**). Los documentos no se borran y puedes volver a activarla.
+- **Eliminar** (bote): la quita de la lista para subir documentos (queda **Inactiva**). La ventana te dice cuántos documentos la usan («La usan 3 documentos en los expedientes…»). Los documentos no se borran y puedes volver a activarla.
 
 ## Preguntas frecuentes
 

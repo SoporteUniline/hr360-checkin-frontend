@@ -24,7 +24,8 @@ export function ObjetivosView() {
   const [avance, setAvance] = useState(null);
   const [comentario, setComentario] = useState(null);
   const [cancelar, setCancelar] = useState(null);
-  const [nuevaArea, setNuevaArea] = useState(null);
+  const [nuevaArea, setNuevaArea] = useState(null); // { area, title } o, al editar, { id, area, title, description, period, revision }
+  const [archivarArea, setArchivarArea] = useState(null);
 
   const elegibles = esStaff ? companeros : [...companeros.filter((p) => Number(p.id) === yo), ...equipo];
   const actual = persona ?? elegibles[0]?.id ?? null;
@@ -142,7 +143,18 @@ export function ObjetivosView() {
         <Panel title="Objetivos de área" description="Opcional: cada objetivo personal se puede alinear a uno del área." actions={esRh && <Button variant="outline" onClick={() => setNuevaArea({ area: "", title: "" })}>Agregar objetivo de área</Button>}>
           <div className="min-w-0">
             {(areas.data || []).length ? (
-              <ul className="tl-list">{areas.data.map((a) => <li key={a.id}><strong>{a.area}:</strong> {a.title}</li>)}</ul>
+              <ul className="tl-list">{areas.data.map((a) => (
+                <li key={a.id} data-objetivo-area={a.id} className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="min-w-0"><strong>{a.area}:</strong> {a.title}</span>
+                  {/* (03/12/2026) RH edita (misma ventana que el alta) o archiva (con confirmación) cada objetivo de área. */}
+                  {esRh && (
+                    <span className="flex shrink-0 gap-2">
+                      <Button variant="outline" data-accion="editar-area" onClick={() => setNuevaArea({ id: a.id, area: a.area, title: a.title, description: a.description ?? null, period: a.period, revision: a.revision })}>Editar</Button>
+                      <Button variant="outline" data-accion="archivar-area" onClick={() => setArchivarArea(a)}>Archivar</Button>
+                    </span>
+                  )}
+                </li>
+              ))}</ul>
             ) : <p className="tl-muted">Sin objetivos de área en este periodo.</p>}
           </div>
         </Panel>
@@ -194,19 +206,29 @@ export function ObjetivosView() {
         {cancelar && <label className="tl-label">Motivo<input className={CONTROL} maxLength={300} value={cancelar.reason} onChange={(e) => setCancelar({ ...cancelar, reason: e.target.value })} /></label>}
       </Modal>
 
-      <Modal open={!!nuevaArea} onOpenChange={() => setNuevaArea(null)} title="Objetivo de área" description={`Periodo ${periodo}`}
-        footer={<><Button variant="outline" onClick={() => setNuevaArea(null)}>Cancelar</Button><Button onClick={async () => { if (await enviar("POST", "/area-objectives", { ...nuevaArea, period: periodo }, "Objetivo de área agregado")) setNuevaArea(null); }}>Guardar</Button></>}>
+      <Modal open={!!nuevaArea} onOpenChange={() => setNuevaArea(null)} title={nuevaArea?.id ? "Editar objetivo de área" : "Objetivo de área"} description={`Periodo ${nuevaArea?.period ?? periodo}`}
+        footer={<><Button variant="outline" onClick={() => setNuevaArea(null)}>Cancelar</Button><Button onClick={async () => {
+          // Editar conserva su periodo y su descripción (esta ventana no las cambia) y manda la versión (409 si alguien más lo cambió).
+          const ok = nuevaArea.id
+            ? await enviar("PUT", `/area-objectives/${nuevaArea.id}`, { area: nuevaArea.area, title: nuevaArea.title, description: nuevaArea.description, period: nuevaArea.period, revision: nuevaArea.revision }, "Objetivo de área guardado")
+            : await enviar("POST", "/area-objectives", { ...nuevaArea, period: periodo }, "Objetivo de área agregado");
+          if (ok) setNuevaArea(null);
+        }}>Guardar</Button></>}>
         {nuevaArea && (
           <div className="tl-form">
             <label>Área
               <select className={CONTROL} value={nuevaArea.area} onChange={(e) => setNuevaArea({ ...nuevaArea, area: e.target.value })}>
                 <option value="">Elige el área</option>
-                {[...new Set(companeros.map((p) => p.area).filter(Boolean))].sort().map((a) => <option key={a} value={a}>{a}</option>)}
+                {[...new Set([...companeros.map((p) => p.area), nuevaArea.area].filter(Boolean))].sort().map((a) => <option key={a} value={a}>{a}</option>)}
               </select>
             </label>
             <label className="tl-full">Objetivo<input className={CONTROL} maxLength={200} value={nuevaArea.title} onChange={(e) => setNuevaArea({ ...nuevaArea, title: e.target.value })} /></label>
           </div>
         )}
+      </Modal>
+      <Modal open={!!archivarArea} onOpenChange={() => setArchivarArea(null)} title="Archivar objetivo de área" description={archivarArea ? `${archivarArea.area}: ${archivarArea.title}` : ""}
+        footer={<><Button variant="outline" onClick={() => setArchivarArea(null)}>Cancelar</Button><Button data-accion="confirmar-archivar-area" onClick={async () => { if (await enviar("POST", `/area-objectives/${archivarArea.id}/archive`, {}, "Objetivo de área archivado")) setArchivarArea(null); }}>Archivar</Button></>}>
+        <p className="tl-muted" data-archivar-area-aviso>Deja de aparecer en la lista y ya no se podrá elegir al definir objetivos personales. Los objetivos que ya estaban alineados a él lo conservan. No hay forma de restaurarlo desde aquí.</p>
       </Modal>
       {capabilities.profile === "direction" && <Notice>Dirección consulta los objetivos; los define la persona con su jefe.</Notice>}
     </div>
