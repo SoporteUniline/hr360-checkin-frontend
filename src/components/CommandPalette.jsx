@@ -12,6 +12,7 @@ import { rutaPermitida } from "@/lib/modulos/menu.mjs";
 import { isNativeClient } from "@/lib/native-app";
 import { SECCIONES_NOMINA } from "@/lib/nomina/secciones.mjs";
 import {
+  FolderCog,
   Users,
   Building2,
   BriefcaseBusiness,
@@ -375,6 +376,14 @@ const ALL_NAV_ITEMS = [
     rol: "Recruiter",
     section: "Configuración › Catálogos",
     icon: BookOpen,
+  },
+  {
+    title: "Categorías de documentos",
+    url: "/panel/catalogos/categorias-documentos",
+    rol: "Recruiter",
+    section: "Configuración › Catálogos",
+    icon: FolderCog,
+    palabras: "categorias biblioteca documental gestion documental carpetas",
   },
   // Configuración
   {

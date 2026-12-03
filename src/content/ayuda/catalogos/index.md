@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: []
 palabras: [catálogos, catalogo, listas, departamentos, puestos, sucursales, unidades de negocio, estado civil, campos personalizados, configuración inicial]
 orden: 26
-actualizado: 2026-12-02
+actualizado: 2026-12-03
 fuentes: [src/app/panel/catalogos/page.jsx, src/components/Sidebar/nav-main.jsx]
 ---
 
@@ -32,7 +32,7 @@ Si manejas varias empresas, cada catálogo pertenece a una empresa: al crear una
 | [Estado civil](/ayuda/catalogos/estado-civil) | Configuración › Catálogos › Estado civil | Opciones del dato personal. |
 | [Campos personalizados](/ayuda/campos-personalizados/crear-campos-personalizados) | Configuración › Avisos y plantillas › Campos personalizados | Datos extra que tu empresa necesita en la ficha. |
 
-En **Configuración › Catálogos** también están [Áreas de Check](/ayuda/catalogos/areas-de-check) (dónde se puede checar con GPS) y [Tipos de registro](/ayuda/asistencias/tipos-de-registro), que pertenecen al control de asistencia.
+En **Configuración › Catálogos** también están [Áreas de Check](/ayuda/catalogos/areas-de-check) (dónde se puede checar con GPS) y [Tipos de registro](/ayuda/asistencias/tipos-de-registro), que pertenecen al control de asistencia, y, si tu empresa tiene Gestión documental, [Categorías de documentos](/ayuda/documentos/categorias-de-documentos) (las categorías de la Biblioteca documental).
 
 ## Cómo darlos de alta, en orden
 
