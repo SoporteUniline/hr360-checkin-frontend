@@ -1,12 +1,12 @@
 ---
 titulo: Proyectos — agrupa tareas que tienen fin
-resumen: Crea un proyecto (como abrir una sucursal o remodelar la cocina), agrégale sus tareas y sigue su avance hasta terminarlo.
+resumen: Crea un proyecto (como abrir una sucursal o remodelar la cocina), agrégale sus tareas, sigue su avance, edítalo y archívalo cuando termine.
 modulo: tareas
 audiencia: [rh, dueno, jefe]
 pantallas: [/panel/tareas/proyectos]
-palabras: [proyectos, proyecto, agrupar tareas, avance, responsable, fecha de término, apertura]
+palabras: [proyectos, proyecto, agrupar tareas, avance, responsable, fecha de término, apertura, editar proyecto, archivar proyecto, restaurar proyecto, archivados]
 orden: 20
-actualizado: 2026-12-02
+actualizado: 2026-12-03
 fuentes: [src/components/tareas/Proyectos.jsx, src/components/tareas/DialogTarea.jsx, src/lib/tareas/reglas.mjs]
 ---
 
@@ -51,6 +51,21 @@ También puedes elegir el proyecto desde `Nueva tarea` en el **Tablero**.
 
 En el **Tablero** también puedes filtrar por proyecto para ver solo sus tareas.
 
+## Cómo editar un proyecto
+
+1. En la lista, toca **Editar proyecto** (lápiz) en su fila. También puedes abrir el proyecto y tocar `Editar`.
+2. Cambia el **Nombre**, **Para qué es**, el **Responsable**, cuándo **Termina** o el **Color**.
+3. Toca `Guardar cambios`. Aparece «Proyecto guardado.».
+
+## Cómo archivar y restaurar un proyecto
+
+1. Cuando el proyecto termine, toca **Archivar proyecto** en su fila.
+2. La ventana te dice cuántas tareas tiene. Toca `Archivar`. Aparece «Proyecto archivado.».
+3. Para verlo otra vez, toca **Archivados** arriba de la lista (junto a `Nuevo proyecto`).
+4. Toca **Restaurar proyecto** en su fila. Regresa a **Activos** con sus tareas. Aparece «Proyecto restaurado.».
+
+Archivar no borra nada: el proyecto y su historial se conservan y sus tareas siguen en el **Tablero**.
+
 ## Preguntas frecuentes
 
 ### ¿Una tarea puede estar sin proyecto?
@@ -59,12 +74,18 @@ Sí, son las **tareas sueltas**.
 
 ### ¿Puedo editar un proyecto después de crearlo?
 
-Desde esta pantalla solo se crean proyectos. Lo que cambia día a día son sus tareas: edítalas, apruébalas o archívalas desde el tablero.
+Sí, con **Editar proyecto** en su fila o `Editar` dentro del proyecto. Sus tareas se editan, aprueban o archivan desde el tablero.
+
+### ¿Puedo borrar un proyecto?
+
+No se borra: se **archiva**. Así no se pierde su historial y lo puedes restaurar cuando quieras desde **Archivados**.
 
 ## Qué pasa si…
 
 - **…no escribes el nombre:** el botón **Crear proyecto** no se activa.
 - **…una tarea pasa su fecha sin estar hecha:** el proyecto la cuenta como **vencida** («1 vencida», «2 vencidas»).
+- **…archivas un proyecto con tareas sin terminar:** las tareas siguen en el **Tablero** y se pueden terminar; solo ya no se le agregan tareas nuevas.
+- **…intentas cambiar un proyecto archivado:** primero restáuralo desde **Archivados**; si no, verás «Ese proyecto está archivado. Restáuralo para hacerle cambios.».
 - **…el proyecto aún no tiene tareas:** su avance es «0 de 0 tareas» y 0 %. Agrégale sus tareas con **Tarea en este proyecto**.
 
 ## Relacionado

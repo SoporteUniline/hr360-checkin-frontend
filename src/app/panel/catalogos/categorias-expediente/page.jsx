@@ -10,6 +10,8 @@
 // CHICA; Desactivar/Activar directo; Eliminar con confirmación (baja lógica, igual que el expediente). Las categorías de
 // sistema solo se reordenan (el servidor no deja editarlas ni eliminarlas).
 // Es del módulo base Empleados: siempre se ve.
+// (03/12/2026) Columna «Documentos»: cuántos documentos de empleados (no eliminados) usan cada categoría (campo
+// `documentos` de GET /categorias/:empresa; si el servidor aún no lo manda, se muestra «—»). Eliminar lo dice también.
 import { useEffect, useMemo, useState } from "react";
 import useSWR from "swr";
 import { ArrowDown, ArrowUp, Inbox, Plus, Power, RotateCcw, Search, Sparkles, Users } from "lucide-react";
@@ -105,6 +107,7 @@ export default function CategoriasExpediente() {
               <th scope="col" className={TH_NOMBRE}>Categoría</th>
               <th scope="col" className={TH}>Estado</th>
               <th scope="col" className={`${TH} w-full`}>Descripción</th>
+              <th scope="col" className={`${TH} !text-right`}>Documentos</th>
               <th scope="col" className={TH}>Orden</th>
               <th scope="col" className={TH_ACCIONES}><span className="sr-only">Acciones</span></th>
             </tr>
@@ -126,6 +129,9 @@ export default function CategoriasExpediente() {
                   <td><span className={etiqueta(c.activo ? "exito" : "neutro")}>{c.activo ? "Activa" : "Inactiva"}</span></td>
                   <td className="max-w-[420px] truncate" title={c.descripcion || undefined}>
                     {c.descripcion || <span className={SECUNDARIO}>Sin descripción</span>}
+                  </td>
+                  <td className="text-right tabular-nums" data-documentos>
+                    {c.documentos == null ? <span className={SECUNDARIO}>—</span> : Number(c.documentos) || <span className={SECUNDARIO}>0</span>}
                   </td>
                   <td>
                     <span className="inline-flex items-center gap-0.5">
@@ -153,7 +159,7 @@ export default function CategoriasExpediente() {
             })}
             {visibles.length === 0 ? (
               <tr>
-                <td colSpan={6}>
+                <td colSpan={7}>
                   <div className={`flex flex-col items-center gap-2 px-6 ${SIN_DATOS}`} data-lista-vacia>
                     <span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-xl bg-blue-50 text-brand"><Inbox className="h-5 w-5" /></span>
                     <p className="m-0 text-[13px] text-slate-500">
