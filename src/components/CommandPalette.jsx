@@ -42,6 +42,7 @@ import {
   Monitor,
   HeartHandshake,
   Gift,
+  BadgeDollarSign,
   HandCoins,
   Route,
   UserRound,
@@ -109,6 +110,13 @@ const ALL_NAV_ITEMS = [
     rol: "Admin",
     section: "Admin",
     icon: ReceiptText,
+  },
+  {
+    title: "Precios",
+    url: "/dashboard/precios",
+    rol: "Admin",
+    section: "Admin",
+    icon: BadgeDollarSign,
   },
   {
     title: "Cupones",

@@ -1,469 +1,164 @@
 "use client";
 
+// Dashboard › Cupones (03/12/2026, maqueta aprobada «Precios ADAMIA», pantalla 3). Antes: solo «precio por empleado
+// durante N meses» en una ventana. Ahora: qué da (precio por empleado, % de descuento, meses gratis, monto fijo), duración,
+// para quién, usos (con límite), vence, estado (activo / pausado / vencido / agotado / usado), quién lo usó y cuánto
+// descontó. Crear y editar en página (/dashboard/cupones/nuevo y /dashboard/cupones/[id]).
+// Backend: /checador/cupones (solo Admin; hr360-checkin-backend/docs/precios-adamia.md). Los de siempre (LANZAMIENTO10)
+// se leen como «precio por empleado» y siguen igual.
 import { useState } from "react";
 import useSWR from "swr";
 import Cookies from "js-cookie";
 import { enqueueSnackbar } from "notistack";
-import {
-  Gift,
-  Pencil,
-  Plus,
-  TicketPercent,
-  Users,
-} from "lucide-react";
-
+import { Pause, Play, Plus, Users } from "lucide-react";
 import axiosInstance from "@/lib/axios";
 import { fetcherWithToken } from "@/lib/fetcher";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import EncabezadoPagina from "@/components/formulario/EncabezadoPagina";
+import EtiquetaEstado from "@/components/formulario/EtiquetaEstado";
+import { AvisoFicha } from "@/components/ficha/estandar/Ficha";
+import ResumenFranja from "@/components/tabla/estandar/ResumenFranja";
+import { AccionesFila, BotonTexto } from "@/components/tabla/estandar/Acciones";
+import { CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA, FILA_ENCABEZADO, SECUNDARIO, SIN_DATOS, TARJETA_TABLA, TH, TH_ACCIONES, TH_NOMBRE } from "@/components/tabla/estandar/estilos";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import LoadingTable from "@/components/LoadingTable";
-import ErrorPage from "@/components/ErrorPage";
+import { modulo as moduloCatalogo } from "@/lib/modulos/catalogo.mjs";
+import { TEXTO_ESTADO_CUPON, TONO_ESTADO_CUPON, dinero, fechaCorta, textoBeneficio, textoDuracion, textoPara } from "@/lib/precios/precios.mjs";
 
-const FORM_EMPTY = {
-  codigo: "",
-  precio_por_empleado: "",
-  meses_duracion: "",
-  activo: true,
-};
-
-const money = (value) =>
-  Number(value || 0).toLocaleString("es-MX", {
-    style: "currency",
-    currency: "MXN",
-  });
+const errorDe = (e, d) => e?.response?.data?.message || d;
+const auth = () => ({ headers: { Authorization: `Bearer ${Cookies.get("token")}` } });
+const COLOR = { activo: "#16a34a", pausado: "#94a3b8", vencido: "#dc2626", agotado: "#d97706", usado: "#0284c7" };
 
 export default function CuponesPage() {
-  const token = Cookies.get("token");
-  const headers = { Authorization: `Bearer ${token}` };
-
-  const { data, error, isLoading, mutate } = useSWR(
-    "/checador/cupones",
-    fetcherWithToken,
-  );
-
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [editItem, setEditItem] = useState(null);
-  const [form, setForm] = useState(FORM_EMPTY);
-  const [saving, setSaving] = useState(false);
-  const [changingId, setChangingId] = useState(null);
-
-  const cupones = Array.isArray(data) ? data : [];
-
-  const activos = cupones.filter((cupon) => cupon.activo).length;
-  const usos = cupones.reduce(
-    (total, cupon) => total + Number(cupon.usos || 0),
-    0,
-  );
-
-  const abrirCrear = () => {
-    setEditItem(null);
-    setForm(FORM_EMPTY);
-    setDialogOpen(true);
-  };
-
-  const abrirEditar = (item) => {
-    setEditItem(item);
-    setForm({
-      codigo: item.codigo || "",
-      precio_por_empleado: String(item.precio_por_empleado ?? ""),
-      meses_duracion: String(item.meses_duracion ?? ""),
-      activo: Boolean(item.activo),
-    });
-    setDialogOpen(true);
-  };
-
-  const handleGuardar = async () => {
-    const codigo = form.codigo.trim().toUpperCase();
-    const precio = Number(form.precio_por_empleado);
-    const meses = Number(form.meses_duracion);
-
-    if (!codigo) {
-      enqueueSnackbar("Ingresa el código del cupón.", {
-        variant: "warning",
-      });
-      return;
-    }
-
-    if (
-      form.precio_por_empleado === "" ||
-      !Number.isFinite(precio) ||
-      precio < 0
-    ) {
-      enqueueSnackbar(
-        "Ingresa un precio por empleado válido.",
-        { variant: "warning" },
-      );
-      return;
-    }
-
-    if (
-      form.meses_duracion === "" ||
-      !Number.isInteger(meses) ||
-      meses < 1
-    ) {
-      enqueueSnackbar(
-        "La duración debe ser de al menos 1 mes.",
-        { variant: "warning" },
-      );
-      return;
-    }
-
-    const payload = {
-      codigo,
-      precio_por_empleado: precio,
-      meses_duracion: meses,
-      activo: Boolean(form.activo),
-    };
-
-    setSaving(true);
-
-    try {
-      if (editItem) {
-        await axiosInstance.put(
-          `/checador/cupones/${editItem.id}`,
-          payload,
-          { headers },
-        );
-
-        enqueueSnackbar("Cupón actualizado correctamente.", {
-          variant: "success",
-        });
-      } else {
-        await axiosInstance.post(
-          "/checador/cupones",
-          payload,
-          { headers },
-        );
-
-        enqueueSnackbar("Cupón creado correctamente.", {
-          variant: "success",
-        });
-      }
-
-      setDialogOpen(false);
-      setEditItem(null);
-      setForm(FORM_EMPTY);
-      await mutate();
-    } catch (error) {
-      enqueueSnackbar(
-        error.response?.data?.message ||
-          "No fue posible guardar el cupón.",
-        { variant: "error" },
-      );
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleToggle = async (item) => {
-    setChangingId(item.id);
-
-    try {
-      await axiosInstance.patch(
-        `/checador/cupones/${item.id}/estado`,
-        { activo: !item.activo },
-        { headers },
-      );
-
-      enqueueSnackbar(
-        item.activo
-          ? "Cupón desactivado correctamente."
-          : "Cupón activado correctamente.",
-        { variant: "success" },
-      );
-
-      await mutate();
-    } catch (error) {
-      enqueueSnackbar(
-        error.response?.data?.message ||
-          "No fue posible cambiar el estado del cupón.",
-        { variant: "error" },
-      );
-    } finally {
-      setChangingId(null);
-    }
-  };
+  const { data, error, isLoading, mutate } = useSWR("/checador/cupones", fetcherWithToken);
+  const [cambiando, setCambiando] = useState(null);
+  const [usos, setUsos] = useState(null);
 
   if (isLoading) return <LoadingTable rows={5} />;
+  if (error) return <AvisoFicha tono="error">Error al cargar los cupones.</AvisoFicha>;
 
-  if (error) {
-    return <ErrorPage message="Error al cargar los cupones" />;
-  }
+  const cupones = Array.isArray(data) ? data : [];
+  const estadoDe = (c) => c.estado ?? (c.activo ? "activo" : "pausado");
+  const porEstado = (e) => cupones.filter((c) => estadoDe(c) === e).length;
+  const descontado = cupones.reduce((s, c) => s + Number(c.monto_descontado || 0), 0);
+
+  const alternar = async (c) => {
+    setCambiando(c.id);
+    try {
+      await axiosInstance.patch(`/checador/cupones/${c.id}/estado`, { activo: !c.activo }, auth());
+      enqueueSnackbar(c.activo ? `Cupón ${c.codigo} pausado.` : `Cupón ${c.codigo} activo.`, { variant: "success" });
+      await mutate();
+    } catch (e) {
+      enqueueSnackbar(errorDe(e, "No se pudo cambiar el cupón."), { variant: "error" });
+    } finally {
+      setCambiando(null);
+    }
+  };
+
+  const verUsos = async (c) => {
+    setUsos({ cupon: c, cargando: true, filas: [] });
+    try {
+      const { data: r } = await axiosInstance.get(`/checador/cupones/${c.id}/usos`, auth());
+      setUsos({ cupon: c, cargando: false, filas: r.usos ?? [] });
+    } catch (e) {
+      setUsos({ cupon: c, cargando: false, filas: [], error: errorDe(e, "No se pudo cargar quién lo usó.") });
+    }
+  };
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <TicketPercent className="h-5 w-5 text-slate-600" />
-            <h1 className="text-xl font-bold text-slate-800">
-              Cupones
-            </h1>
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-sm text-slate-500">
-              {cupones.length}
-            </span>
-          </div>
+    <div className="space-y-5 text-[13px] text-slate-700" data-pagina="cupones">
+      <EncabezadoPagina
+        ruta={[{ texto: "Dashboard", href: "/dashboard" }, { texto: "Cupones" }]}
+        titulo="Cupones"
+        descripcion="Descuentos para contratar o para empresas que ya usan ADAMIA."
+        acciones={<BotonTexto variante="primario" Icono={Plus} href="/dashboard/cupones/nuevo" data-accion="nuevo-cupon">Nuevo cupón</BotonTexto>}
+      />
 
-          <p className="mt-1 text-sm text-slate-500">
-            Administra promociones para nuevas contrataciones de ADAMIA.
-          </p>
+      <ResumenFranja cifra={cupones.length} etiqueta={<>cupones<br />registrados</>} segmentos={[
+        ...["activo", "pausado", "vencido", "agotado", "usado"].map((e) => ({ id: e, label: TEXTO_ESTADO_CUPON[e], n: porEstado(e), color: COLOR[e] })).filter((s) => s.n > 0 || s.id === "activo"),
+        { id: "descontado", label: "Descontado", n: dinero(descontado), color: "#2563eb", enBarra: false },
+      ]} />
+
+      <div className={TARJETA_TABLA} role="region" aria-label="Cupones">
+        <div className={DESPLAZA_TABLA}>
+          <table className="w-full border-collapse" style={{ minWidth: 960 }}>
+            <thead>
+              <tr className={FILA_ENCABEZADO}>
+                <th scope="col" className={TH_NOMBRE}>Código</th>
+                <th scope="col" className={TH}>Qué da</th>
+                <th scope="col" className={TH}>Duración</th>
+                <th scope="col" className={TH}>Para</th>
+                <th scope="col" className={`${TH} text-right`}>Usos</th>
+                <th scope="col" className={`${TH} text-right`}>Descontado</th>
+                <th scope="col" className={TH}>Vence</th>
+                <th scope="col" className={TH}>Estado</th>
+                <th scope="col" className={TH_ACCIONES}><span className="sr-only">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {cupones.length === 0 ? (
+                <tr><td colSpan={9} className={SIN_DATOS}>No hay cupones. Crea el primero con «Nuevo cupón».</td></tr>
+              ) : cupones.map((c) => {
+                const estado = estadoDe(c);
+                return (
+                  <tr key={c.id} className={FILA} data-cupon={c.codigo}>
+                    <td className={CELDA_NOMBRE}><span className="font-mono">{c.codigo}</span></td>
+                    <td>{textoBeneficio(c, moduloCatalogo(c.modulo)?.nombre)}{c.aplica_a === "base_modulos" ? <span className={SECUNDARIO}> · base y módulos</span> : null}</td>
+                    <td>{textoDuracion(c)}</td>
+                    <td>{textoPara(c)}</td>
+                    <td className="text-right tabular-nums">{c.usos_maximos ? `${c.usos || 0} / ${c.usos_maximos}` : c.usos || 0}</td>
+                    <td className="text-right tabular-nums">{Number(c.monto_descontado) ? dinero(c.monto_descontado) : <span className={SECUNDARIO}>—</span>}</td>
+                    <td>{c.fecha_limite ? fechaCorta(c.fecha_limite) : <span className={SECUNDARIO}>Sin fecha</span>}</td>
+                    <td className="whitespace-nowrap">
+                      <EtiquetaEstado tono={TONO_ESTADO_CUPON[estado]}>{TEXTO_ESTADO_CUPON[estado] ?? estado}</EtiquetaEstado>
+                      {c.mostrar_en_web ? <span className={`ml-1.5 ${SECUNDARIO}`}>· en la web</span> : null}
+                    </td>
+                    <td className={CELDA_ACCIONES}>
+                      <AccionesFila acciones={[
+                        { accion: "usos", etiqueta: "Quién lo usó", Icono: Users, tono: "azul", onClick: () => verUsos(c) },
+                        { accion: "editar", etiqueta: "Editar", href: `/dashboard/cupones/${c.id}` },
+                        { accion: c.activo ? "pausar" : "activar", etiqueta: c.activo ? "Pausar" : "Activar", Icono: c.activo ? Pause : Play, tono: c.activo ? "azul" : "verde", onClick: () => alternar(c), disabled: cambiando === c.id },
+                      ]} />
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
-
-        <Button onClick={abrirCrear} className="gap-2">
-          <Plus className="h-4 w-4" />
-          Nuevo cupón
-        </Button>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <MetricCard
-          label="Cupones registrados"
-          value={cupones.length}
-          icon={<Gift className="h-5 w-5" />}
-        />
+      <p className="m-0 text-[13px] text-slate-700">
+        Cambiar un cupón solo afecta a quien lo use desde ahora: los que ya se aplicaron conservan su precio y duración.
+        Un cupón se aplica encima del precio de la empresa (lista o precio especial).
+      </p>
 
-        <MetricCard
-          label="Cupones activos"
-          value={activos}
-          icon={<TicketPercent className="h-5 w-5" />}
-        />
-
-        <MetricCard
-          label="Usos acumulados"
-          value={usos}
-          icon={<Users className="h-5 w-5" />}
-        />
-      </div>
-
-      <div className="overflow-hidden rounded-lg border bg-white">
-        <Table>
-          <TableHeader>
-            <TableRow className="bg-slate-50">
-              <TableHead>Código</TableHead>
-              <TableHead>Precio por empleado</TableHead>
-              <TableHead>Duración</TableHead>
-              <TableHead className="text-center">Usos</TableHead>
-              <TableHead className="text-center">Activo</TableHead>
-              <TableHead className="w-20 text-center">
-                Acción
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-
-          <TableBody>
-            {cupones.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={6}
-                  className="py-10 text-center text-slate-400"
-                >
-                  No hay cupones registrados.
-                </TableCell>
-              </TableRow>
-            ) : (
-              cupones.map((item) => (
-                <TableRow key={item.id}>
-                  <TableCell>
-                    <span className="rounded-md bg-slate-100 px-2 py-1 font-mono text-sm font-semibold text-slate-700">
-                      {item.codigo}
-                    </span>
-                  </TableCell>
-
-                  <TableCell className="font-semibold text-slate-700">
-                    {money(item.precio_por_empleado)}
-                    <span className="ml-1 font-normal text-slate-400">
-                      / empleado
-                    </span>
-                  </TableCell>
-
-                  <TableCell className="text-slate-600">
-                    {item.meses_duracion}{" "}
-                    {Number(item.meses_duracion) === 1
-                      ? "mes"
-                      : "meses"}
-                  </TableCell>
-
-                  <TableCell className="text-center text-slate-600">
-                    {item.usos || 0}
-                  </TableCell>
-
-                  <TableCell className="text-center">
-                    <Switch
-                      checked={Boolean(item.activo)}
-                      disabled={changingId === item.id}
-                      onCheckedChange={() => handleToggle(item)}
-                    />
-                  </TableCell>
-
-                  <TableCell className="text-center">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="text-slate-500 hover:bg-slate-100 hover:text-slate-700"
-                      onClick={() => abrirEditar(item)}
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
-
-      <div className="rounded-lg border border-blue-100 bg-blue-50 p-4 text-sm text-blue-800">
-        Los cambios realizados a un cupón solo afectan futuras
-        contrataciones. Las promociones que ya fueron aplicadas conservan
-        el precio y duración originales.
-      </div>
-
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-md">
+      <Dialog open={Boolean(usos)} onOpenChange={(v) => { if (!v) setUsos(null); }}>
+        <DialogContent className="sm:max-w-[720px]">
           <DialogHeader>
-            <DialogTitle>
-              {editItem ? "Editar cupón" : "Nuevo cupón"}
-            </DialogTitle>
+            <DialogTitle>Quién usó {usos?.cupon?.codigo}</DialogTitle>
+            <DialogDescription>Empresas, desde cuándo y cuánto les ha descontado en sus facturas.</DialogDescription>
           </DialogHeader>
-
-          <div className="space-y-4 py-2">
-            <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700">
-                Código *
-              </label>
-              <Input
-                value={form.codigo}
-                maxLength={50}
-                autoComplete="off"
-                placeholder="Ingresa el código del cupón"
-                onChange={(event) =>
-                  setForm((current) => ({
-                    ...current,
-                    codigo: event.target.value.toUpperCase(),
-                  }))
-                }
-              />
-              <p className="mt-1 text-xs text-slate-400">
-                El cliente ingresará este código al contratar.
-              </p>
-            </div>
-
-            <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700">
-                Precio por empleado *
-              </label>
-              <Input
-                type="number"
-                min="0"
-                step="0.01"
-                inputMode="decimal"
-                placeholder="Ingresa el precio mensual"
-                value={form.precio_por_empleado}
-                onChange={(event) =>
-                  setForm((current) => ({
-                    ...current,
-                    precio_por_empleado: event.target.value,
-                  }))
-                }
-              />
-              <p className="mt-1 text-xs text-slate-400">
-                Precio mensual por cada empleado durante la promoción.
-              </p>
-            </div>
-
-            <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700">
-                Duración *
-              </label>
-              <Input
-                type="number"
-                min="1"
-                step="1"
-                inputMode="numeric"
-                placeholder="Ingresa la cantidad de meses"
-                value={form.meses_duracion}
-                onChange={(event) =>
-                  setForm((current) => ({
-                    ...current,
-                    meses_duracion: event.target.value,
-                  }))
-                }
-              />
-              <p className="mt-1 text-xs text-slate-400">
-                Cantidad de meses durante los que se aplicará el precio
-                promocional.
-              </p>
-            </div>
-
-            <div className="flex items-center justify-between rounded-lg border p-3">
-              <div>
-                <p className="text-sm font-medium text-slate-700">
-                  Cupón activo
-                </p>
-                <p className="text-xs text-slate-400">
-                  Permite utilizarlo en nuevas contrataciones.
-                </p>
+          {usos?.cargando ? <p className="m-0 text-[13px]">Cargando…</p> : usos?.error ? <AvisoFicha tono="error">{usos.error}</AvisoFicha> : usos?.filas?.length ? (
+            <div className={TARJETA_TABLA} data-usos>
+              <div className={DESPLAZA_TABLA}>
+                <table className="w-full border-collapse" style={{ minWidth: 520 }}>
+                  <thead><tr className={FILA_ENCABEZADO}><th className={TH_NOMBRE}>Empresa</th><th className={TH}>Desde</th><th className={TH}>Hasta</th><th className={`${TH} text-right`}>Descontado</th></tr></thead>
+                  <tbody>
+                    {usos.filas.map((u, i) => (
+                      <tr key={`${u.contratacion_id}-${i}`} className={FILA}>
+                        <td className={CELDA_NOMBRE}>{u.nombre_empresa || `Contratación ${u.contratacion_id}`}</td>
+                        <td>{fechaCorta(u.fecha_inicio)}</td>
+                        <td>{u.fecha_fin ? fechaCorta(u.fecha_fin) : u.duracion === "una_factura" ? "Una factura" : "Siempre"}</td>
+                        <td className="text-right tabular-nums">{dinero(u.monto_descontado)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-
-              <Switch
-                checked={form.activo}
-                onCheckedChange={(checked) =>
-                  setForm((current) => ({
-                    ...current,
-                    activo: checked,
-                  }))
-                }
-              />
             </div>
-          </div>
-
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setDialogOpen(false)}
-              disabled={saving}
-            >
-              Cancelar
-            </Button>
-
-            <Button onClick={handleGuardar} disabled={saving}>
-              {saving
-                ? "Guardando..."
-                : editItem
-                  ? "Guardar cambios"
-                  : "Crear cupón"}
-            </Button>
-          </DialogFooter>
+          ) : <p className="m-0 text-[13px] text-slate-700">Nadie lo ha usado todavía.</p>}
         </DialogContent>
       </Dialog>
-    </div>
-  );
-}
-
-function MetricCard({ label, value, icon }) {
-  return (
-    <div className="rounded-lg border bg-white p-4">
-      <div className="mb-2 flex items-center justify-between text-slate-500">
-        <p className="text-xs font-medium uppercase">{label}</p>
-        {icon}
-      </div>
-      <p className="text-xl font-semibold text-slate-800">{value}</p>
     </div>
   );
 }

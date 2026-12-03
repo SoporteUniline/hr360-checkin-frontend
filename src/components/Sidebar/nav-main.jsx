@@ -58,6 +58,7 @@ import {
   SlidersHorizontal,
   ListPlus,
   ReceiptText,
+  BadgeDollarSign,
   CalendarClock,
   TriangleAlert,
   Package,
@@ -197,6 +198,13 @@ const dashboardItems = [
     url: "/dashboard/facturacion",
     rol: "Admin",
     icon: ReceiptText,
+  },
+  // (03/12/2026) Una sola lista de precios: la usan la facturación, Contratar plan, el cotizador y la página /precios.
+  {
+    title: "Precios",
+    url: "/dashboard/precios",
+    rol: "Admin",
+    icon: BadgeDollarSign,
   },
   {
     title: "Cupones",

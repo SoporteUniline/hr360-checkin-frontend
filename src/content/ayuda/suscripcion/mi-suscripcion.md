@@ -1,18 +1,18 @@
 ---
 titulo: Mi suscripción, facturas y pagos
-resumen: Consulta el estado de cuenta de tu empresa con ADAMIA, tu mensualidad, las facturas pendientes y pagadas y paga en línea.
+resumen: Consulta lo que pagas este mes y por qué (empleados, módulos, precio especial y cupón), tu estado de cuenta, las facturas pendientes y pagadas y paga en línea.
 modulo: suscripcion
 audiencia: [dueno]
 pantallas: [/panel/mi-suscripcion]
-palabras: [suscripción, suscripcion, mensualidad, factura, facturas, pagar, estado de cuenta, adeudo, saldo pendiente, plan, renovar, suspendido, stripe]
+palabras: [suscripción, suscripcion, mensualidad, factura, facturas, pagar, estado de cuenta, adeudo, saldo pendiente, plan, renovar, suspendido, stripe, desglose, precio, precio especial, cupón, cupon, descuento, módulos, próximo cobro]
 orden: 10
-actualizado: 2026-12-02
+actualizado: 2026-12-03
 fuentes: [src/app/panel/mi-suscripcion/page.jsx, src/components/SubscriptionRequiredView.jsx, src/app/panel/layout.jsx]
 ---
 
 ## Para qué sirve
 
-En **Mi suscripción** ves cuánto pagas por ADAMIA, si estás al corriente, tus facturas y tus pagos. Desde aquí puedes pagar en línea las facturas pendientes.
+En **Mi suscripción** ves cuánto pagas por ADAMIA este mes y por qué, si estás al corriente, tus facturas y tus pagos. Desde aquí puedes pagar en línea las facturas pendientes.
 
 ## Quién la usa
 
@@ -21,6 +21,27 @@ En **Mi suscripción** ves cuánto pagas por ADAMIA, si estás al corriente, tus
 ## Antes de empezar
 
 Entra por **Configuración › Cuenta › Mi suscripción**. Esta pantalla siempre está disponible, aunque la suscripción esté vencida.
+
+## Cómo leer lo que pagas este mes
+
+Arriba de todo está **Lo que pagas este mes**:
+
+| Dato | Qué significa |
+| --- | --- |
+| Total del mes | Lo que se cobra este mes con tus empleados de hoy |
+| Próximo cobro | El día de tu siguiente factura mensual (el día 1) |
+| Precio | **Lista general** o **Especial hasta** la fecha en que termina tu precio especial |
+| Cupón | El código que tienes y cuántos meses le quedan |
+
+Debajo, la tabla del desglose:
+
+- **Empleados activos** × su precio.
+- **Empleados archivados (Inactivo y Baja)** × su precio, que es menor: guardan su expediente e historial.
+- Cada **módulo con costo** que tienes activo (los incluidos no aparecen).
+- **Cupón** con el descuento en verde y el signo −.
+- **Total del mes**.
+
+> **Consejo:** Si das de alta a alguien a mitad de mes, se cobra solo la parte proporcional del mes. Los precios son en MXN, más IVA si aplica.
 
 ## Cómo leer tu estado de cuenta
 
@@ -68,6 +89,18 @@ En **Facturas** ves cada una con **Periodo**, **Concepto**, **Estado**, **Vencim
 En **Pagos registrados** ves **Fecha**, **Método**, **Referencia**, **Periodo** y **Monto** de cada pago.
 
 ## Preguntas frecuentes
+
+### ¿Qué es un precio especial?
+
+Un precio que ADAMIA acordó solo con tu empresa. Reemplaza el precio de la lista general mientras esté vigente; cuando termina, pagas la lista general. Las facturas que ya se hicieron no cambian.
+
+### ¿Cómo funciona un cupón?
+
+Se aplica encima de tu precio (el de la lista o tu precio especial) durante los meses que diga el cupón. En **Cupón** ves cuántos meses le quedan.
+
+### ¿Si cambian los precios, cambian mis facturas pasadas?
+
+No. Un precio nuevo se aplica desde su fecha y en la siguiente factura. Las facturas pasadas nunca cambian.
 
 ### ¿Dónde cambio mi plan o agrego módulos?
 
