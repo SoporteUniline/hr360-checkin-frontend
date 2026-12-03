@@ -17,10 +17,6 @@ if (demoBasePath && !/^\/demo\/[a-z0-9-]+$/.test(demoBasePath)) {
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: "standalone",
-  // (03/12/2026) Metadata en el <head> para todos (no transmitida al final del body). Con la transmitida, al ir de /blog
-  // a un artículo del lado del cliente a veces quedaba el <link rel="canonical"> de /blog junto al del artículo
-  // (dos canonical; lo detectó scripts/verify-landing.mjs en CI de Dev). Así cada página trae solo el suyo.
-  htmlLimitedBots: /.*/,
   ...(compartida ? {
     skipMiddlewareUrlNormalize: true,
     basePath: demoBasePath,
