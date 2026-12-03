@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/empleados, /panel/panel-empleado]
 palabras: [expediente, documentos, subir, cargar, ine, comprobante, vencimiento, por vencer, categorías, pdf, archivo]
 orden: 75
-actualizado: 2026-12-02
+actualizado: 2026-12-03
 fuentes: [src/app/panel/panel-empleado/components/PanelEmpleadoDocumentos.jsx, src/app/panel/empleados/FormularioEmpleado.jsx, src/lib/expedienteApi.js]
 ---
 
@@ -58,6 +58,7 @@ Arriba ves los contadores **Cargados**, **Vigentes**, **Por vencer**, **Vencidos
 1. Toca `Categorías`.
 2. Para crear una, escribe el **Nombre**, elige un **Color** y toca `Crear categoría`.
 3. Puedes editar o desactivar las tuyas. Las marcadas como **Sistema (no eliminable)** vienen con ADAMIA y no se pueden eliminar.
+4. Con **Ver catálogo** abres **Configuración › Catálogos › Categorías del expediente**, donde además cambias el orden. Ve [Categorías del expediente](/ayuda/catalogos/categorias-del-expediente).
 
 ## Estatus de un documento
 

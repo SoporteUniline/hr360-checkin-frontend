@@ -56,6 +56,8 @@ import {
   FilePlus2,
   FolderOpen,
   FolderCog,
+  FolderTree,
+  FileWarning,
   SlidersHorizontal,
   ListPlus,
   ReceiptText,
@@ -450,6 +452,9 @@ const menuGroups = [
         { title: "Tipos de registro", url: "/panel/catalogos/tipos-registro", rol: "Recruiter", icon: BookOpen },
         // (03/12/2026) Categorías de la Biblioteca documental: solo con el módulo Gestión documental (RUTAS_MODULO).
         { title: "Categorías de documentos", url: "/panel/catalogos/categorias-documentos", rol: "Recruiter", icon: FolderCog },
+        // (03/12/2026) Tipos de acta administrativa y categorías del expediente del empleado: módulo base Empleados.
+        { title: "Tipos de acta", url: "/panel/catalogos/tipos-acta", rol: "Recruiter", icon: FileWarning },
+        { title: "Categorías del expediente", url: "/panel/catalogos/categorias-expediente", rol: "Recruiter", icon: FolderTree },
       ]),
       ...conSeccion("Checador", [
         { title: "Config. checador", url: "/panel/configuracion-checador", rol: "Recruiter", icon: SlidersHorizontal },

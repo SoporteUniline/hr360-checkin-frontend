@@ -6,8 +6,8 @@ audiencia: [rh, dueno]
 pantallas: [/panel/reclutamiento/vacantes, /panel/reclutamiento/catalogos]
 palabras: [crear vacante, nueva vacante, puesto, sueldo, modalidad, sucursal, formulario de postulación, preguntas, borrador, catálogos, avisos]
 orden: 10
-actualizado: 2026-12-02
-fuentes: [src/components/reclutamiento/VacancyWizard.jsx, src/components/reclutamiento/QuestionBuilder.jsx, src/components/reclutamiento/VacanciesView.jsx, src/components/reclutamiento/CatalogDialog.jsx, src/lib/reclutamiento/model.js]
+actualizado: 2026-12-03
+fuentes: [src/components/reclutamiento/VacancyWizard.jsx, src/components/reclutamiento/QuestionBuilder.jsx, src/components/reclutamiento/VacanciesView.jsx, src/components/reclutamiento/CatalogDialog.jsx, src/components/reclutamiento/ModalidadDialogs.jsx, src/lib/reclutamiento/model.js]
 ---
 
 ## Para qué sirve
@@ -21,7 +21,7 @@ RH y el dueño.
 ## Antes de empezar
 
 - Entra a **Talento › Reclutamiento › Vacantes** y presiona **Nueva vacante** (o **Crear vacante** si aún no tienes).
-- Revisa tus **Catálogos** (**Configuración › Talento › Catálogos de reclutamiento**): las sucursales y las modalidades. Vienen Presencial, Híbrida y Remota; con **Agregar modalidad** creas otra (por ejemplo, «En campo») y decides si requiere sucursal.
+- Revisa tus **Catálogos** (**Configuración › Talento › Catálogos de reclutamiento**): las sucursales y las modalidades. Vienen Presencial, Híbrida y Remota; con **Agregar modalidad** creas otra (por ejemplo, «En campo») y decides si requiere sucursal. Las tuyas (marcadas **Propia**) se editan con el lápiz y se eliminan con el bote; si alguna vacante la usa no se puede eliminar y verás con cuántas. Las base no se cambian.
 
 ## Cómo crear una vacante
 

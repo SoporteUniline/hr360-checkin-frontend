@@ -13,6 +13,8 @@ import { isNativeClient } from "@/lib/native-app";
 import { SECCIONES_NOMINA } from "@/lib/nomina/secciones.mjs";
 import {
   FolderCog,
+  FolderTree,
+  FileWarning,
   Users,
   Building2,
   BriefcaseBusiness,
@@ -376,6 +378,22 @@ const ALL_NAV_ITEMS = [
     section: "Configuración › Catálogos",
     icon: FolderCog,
     palabras: "categorias biblioteca documental gestion documental carpetas",
+  },
+  {
+    title: "Tipos de acta",
+    url: "/panel/catalogos/tipos-acta",
+    rol: "Recruiter",
+    section: "Configuración › Catálogos",
+    icon: FileWarning,
+    palabras: "tipos de acta administrativa faltas sanciones gravedad catalogo",
+  },
+  {
+    title: "Categorías del expediente",
+    url: "/panel/catalogos/categorias-expediente",
+    rol: "Recruiter",
+    section: "Configuración › Catálogos",
+    icon: FolderTree,
+    palabras: "categorias expediente digital empleado documentos del empleado orden",
   },
   // Configuración
   {
