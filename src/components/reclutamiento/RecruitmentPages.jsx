@@ -129,8 +129,8 @@ export function CandidateRecord({ candidateId }) {
   );
 }
 export function CatalogsPage() {
-  const { data, addModality } = useRecruitment();
-  return <CatalogDialog embedded data={data} onSave={addModality} />;
+  const { data, addModality, updateModality, deleteModality } = useRecruitment();
+  return <CatalogDialog embedded data={data} onSave={addModality} onUpdate={updateModality} onDelete={deleteModality} />;
 }
 function MissingRecord({ href, label }) {
   return (

@@ -8,7 +8,7 @@
 "use client";
 
 import Link from "next/link";
-import { BookText, Briefcase, Building, FolderCog, Handshake, MapPin, Store, UserRound } from "lucide-react";
+import { BookText, Briefcase, Building, FileWarning, FolderCog, FolderTree, Handshake, MapPin, Store, UserRound } from "lucide-react";
 import { useModulosActivos } from "@/components/modulos/useModulos";
 import { rutaPermitida } from "@/lib/modulos/menu.mjs";
 import { EncabezadoPagina } from "@/components/formulario";
@@ -26,6 +26,9 @@ const catalogos = [
   { Icon: BookText, title: "Tipos de registro", path: "/panel/catalogos/tipos-registro" },
   { Icon: Handshake, title: "Estado civil", path: "/panel/catalogos/estado-civil" },
   { Icon: FolderCog, title: "Categorías de documentos", path: "/panel/catalogos/categorias-documentos" },
+  // (03/12/2026) Tipos de acta administrativa y categorías del expediente del empleado (módulo base Empleados).
+  { Icon: FileWarning, title: "Tipos de acta", path: "/panel/catalogos/tipos-acta" },
+  { Icon: FolderTree, title: "Categorías del expediente", path: "/panel/catalogos/categorias-expediente" },
   { Icon: UserRound, title: "Empleados", path: "/panel/empleados" },
 ];
 

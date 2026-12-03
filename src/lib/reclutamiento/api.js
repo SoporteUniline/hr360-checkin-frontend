@@ -17,6 +17,10 @@ export const actualizarVacante = (id, cuerpo) => axios.put(vacante(id), cuerpo).
 export const cambiarEstadoVacante = (id, accion) => axios.post(`${vacante(id)}/estado`, { accion }).then((r) => r.data.vacante);
 export const duplicarVacante = (id) => axios.post(`${vacante(id)}/duplicar`).then((r) => r.data.vacante);
 export const crearModalidad = (empresa, cuerpo) => axios.post(conEmpresa(`${RUTA_PANEL}/modalidades`, empresa), cuerpo).then((r) => r.data.modalidad);
+// (03/12/2026) Renombrar y eliminar modalidades propias. Eliminar: 409 { vacantes } si una vacante vigente la usa.
+const modalidad = (id) => `${RUTA_PANEL}/modalidades/${encodeURIComponent(id)}`;
+export const actualizarModalidad = (id, cuerpo) => axios.put(modalidad(id), cuerpo).then((r) => r.data.modalidad);
+export const eliminarModalidad = (id) => axios.delete(modalidad(id)).then((r) => r.data);
 // cuerpo: { etapa, motivo?, sugerencia? } (aCuerpoEtapa). Acepta también solo la etapa (texto).
 export const cambiarEtapa = (id, cuerpo) =>
   axios.put(`${postulacion(id)}/etapa`, typeof cuerpo === "string" ? { etapa: cuerpo } : cuerpo).then((r) => r.data.postulacion);

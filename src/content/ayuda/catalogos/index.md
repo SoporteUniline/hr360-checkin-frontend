@@ -4,7 +4,7 @@ resumen: Qué son los catálogos de departamentos, puestos, unidades de negocio,
 modulo: catalogos
 audiencia: [rh, dueno]
 pantallas: []
-palabras: [catálogos, catalogo, listas, departamentos, puestos, sucursales, unidades de negocio, estado civil, campos personalizados, configuración inicial]
+palabras: [catálogos, catalogo, listas, departamentos, puestos, sucursales, unidades de negocio, estado civil, campos personalizados, configuración inicial, tipos de acta, categorías del expediente]
 orden: 26
 actualizado: 2026-12-03
 fuentes: [src/app/panel/catalogos/page.jsx, src/components/Sidebar/nav-main.jsx]
@@ -32,7 +32,7 @@ Si manejas varias empresas, cada catálogo pertenece a una empresa: al crear una
 | [Estado civil](/ayuda/catalogos/estado-civil) | Configuración › Catálogos › Estado civil | Opciones del dato personal. |
 | [Campos personalizados](/ayuda/campos-personalizados/crear-campos-personalizados) | Configuración › Avisos y plantillas › Campos personalizados | Datos extra que tu empresa necesita en la ficha. |
 
-En **Configuración › Catálogos** también están [Áreas de Check](/ayuda/catalogos/areas-de-check) (dónde se puede checar con GPS) y [Tipos de registro](/ayuda/asistencias/tipos-de-registro), que pertenecen al control de asistencia, y, si tu empresa tiene Gestión documental, [Categorías de documentos](/ayuda/documentos/categorias-de-documentos) (las categorías de la Biblioteca documental).
+En **Configuración › Catálogos** también están [Áreas de Check](/ayuda/catalogos/areas-de-check) (dónde se puede checar con GPS) y [Tipos de registro](/ayuda/asistencias/tipos-de-registro), que pertenecen al control de asistencia, y, si tu empresa tiene Gestión documental, [Categorías de documentos](/ayuda/documentos/categorias-de-documentos) (las categorías de la Biblioteca documental). Además, [Tipos de acta](/ayuda/catalogos/tipos-de-acta) (los tipos con los que levantas un acta administrativa) y [Categorías del expediente](/ayuda/catalogos/categorias-del-expediente) (las del expediente de cada empleado).
 
 ## Cómo darlos de alta, en orden
 

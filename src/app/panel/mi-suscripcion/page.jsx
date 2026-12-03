@@ -6,9 +6,12 @@
 // EncabezadoPagina → fila compacta de cifras (FranjaDatos) → aviso de facturas pendientes (AvisoFicha, con «Pagar» de
 // cada una) → secciones planas a todo el ancho (13 px) → facturas y pagos en tablas del estándar; «Pagar/Ver» y «PDF» en
 // la columna fija de acciones (AccionesFila). Misma llamada, mismos enlaces de Stripe.
+// (03/12/2026, maqueta aprobada «Precios ADAMIA», pantalla 5) «Lo que pagas este mes y por qué»: desglose del mes
+// (activos × precio, archivados × precio, módulos con costo, cupón −, total), próximo cobro, precio especial con su
+// vigencia y cupón con los meses que le quedan. Viene en la misma respuesta (desglose); sin él, la página es la de antes.
 import useSWR from "swr";
 import { fetcherWithToken } from "@/lib/fetcher";
-import { CreditCard, ExternalLink, RefreshCw } from "lucide-react";
+import { CreditCard, ExternalLink, LayoutGrid, ReceiptText, RefreshCw } from "lucide-react";
 import LoadingTable from "@/components/LoadingTable";
 import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
 import { AvisoFicha, Campo, Campos, FranjaDatos, SeccionFicha } from "@/components/ficha/estandar/Ficha";
@@ -39,6 +42,52 @@ const TONO_FACTURA = { Pendiente: "aviso", Vencida: "error", "Pagada Stripe": "e
 const TONO_CUENTA = { "Al corriente": "exito", "Con adeudo": "aviso", "En segundo adeudo": "aviso", Suspendido: "error" };
 const estadoFacturaBadge = (estado) => <span className={etiqueta(TONO_FACTURA[estado] ?? "neutro")}>{estado || "Sin estado"}</span>;
 const estadoCuentaBadge = (estado) => <span className={etiqueta(TONO_CUENTA[estado] ?? "neutro")}>{estado || "Sin estado"}</span>;
+const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const fechaCorta = (iso) => (iso ? String(iso).slice(0, 10).split("-").reverse().join("/") : "—");
+const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+
+// Desglose del mes (GET /stripe/mi-suscripcion → desglose; hr360-checkin-backend/docs/precios-adamia.md).
+function Desglose({ d }) {
+  const mes = MESES[Number(String(d.periodo_inicio).slice(5, 7)) - 1] ?? "";
+  const precio = d.especial
+    ? `Especial${d.especial.vigencia_fin ? ` hasta ${fechaCorta(d.especial.vigencia_fin)}` : ""}`
+    : "Lista general";
+  const cupon = d.cupon
+    ? `${d.cupon.codigo || "Cupón"}${d.cupon.meses_restantes != null ? ` · ${d.cupon.meses_restantes === 0 ? "último mes" : `quedan ${plural(d.cupon.meses_restantes, "mes", "meses")}`}` : d.cupon.duracion === "siempre" ? " · para siempre" : ""}`
+    : "Sin cupón";
+  return (
+    <SeccionFicha primera titulo="Lo que pagas este mes" data-desglose>
+      <FranjaDatos data-cifras-desglose datos={[
+        { etiqueta: `Total de ${mes}`, valor: formatMXN(d.total), destacado: true, dato: "total-mes" },
+        { etiqueta: "Próximo cobro", valor: fechaCorta(d.proximo_cobro), dato: "proximo-cobro" },
+        { etiqueta: "Precio", valor: precio, dato: "precio" },
+        { etiqueta: "Cupón", valor: cupon, dato: "cupon" },
+      ]} />
+      <div className="mt-3">
+        <Tabla etiqueta="Desglose del mes" minimo={560} columnas={[{ titulo: "Concepto" }, { titulo: "Cantidad", clase: "text-right" }, { titulo: "Precio", clase: "text-right" }, { titulo: "Importe", clase: "text-right" }]}>
+          {d.lineas.map((l) => (
+            <tr key={l.clave} className={FILA} data-linea={l.clave}>
+              <td className={`${CELDA_NOMBRE} ${l.importe < 0 ? "!text-green-700" : ""}`}>{l.concepto}</td>
+              <td className="text-right tabular-nums">{l.cantidad ?? ""}</td>
+              <td className="text-right tabular-nums">{l.precio != null ? formatMXN(l.precio) : ""}</td>
+              <td className={`text-right tabular-nums ${l.importe < 0 ? "font-semibold text-green-700" : ""}`}>{l.importe < 0 ? `−${formatMXN(-l.importe)}` : formatMXN(l.importe)}</td>
+            </tr>
+          ))}
+          <tr className={`${FILA} border-t-2 border-slate-900`} data-linea="total">
+            <td className={`${CELDA_NOMBRE} !font-bold text-slate-900`}>Total del mes</td>
+            <td /><td />
+            <td className="text-right font-bold tabular-nums text-slate-900">{formatMXN(d.total)}</td>
+          </tr>
+        </Tabla>
+      </div>
+      <p className="mt-2 text-[13px] text-slate-700">
+        Un empleado archivado es quien está Inactivo o de Baja: guarda su expediente e historial, a menor precio. Precios en
+        MXN, más IVA si aplica. Si das de alta a alguien a mitad de mes, se cobra la parte proporcional.
+      </p>
+    </SeccionFicha>
+  );
+}
+
 const pendiente = (factura) => ["Pendiente", "Vencida"].includes(factura.estado);
 const externo = { target: "_blank", rel: "noreferrer" };
 
@@ -78,7 +127,7 @@ export default function MiSuscripcionPage() {
     );
   }
 
-  const { suscripcion, resumen = {}, facturas = [], pagos = [] } = data || {};
+  const { suscripcion, resumen = {}, facturas = [], pagos = [], desglose = null } = data || {};
 
   if (!suscripcion) {
     return (
@@ -119,7 +168,9 @@ export default function MiSuscripcionPage() {
         </AvisoFicha>
       )}
 
-      <SeccionFicha primera titulo="Resumen de suscripción">
+      {desglose?.lineas ? <Desglose d={desglose} /> : null}
+
+      <SeccionFicha primera={!desglose?.lineas} titulo="Resumen de suscripción">
         <Campos columnas={4}>
           <Campo etiqueta="Empresa" valor={suscripcion.nombre_empresa} vacio="—" />
           <Campo etiqueta="Contrato" valor={suscripcion.contrato_id} vacio="—" />
@@ -135,7 +186,7 @@ export default function MiSuscripcionPage() {
         </Campos>
       </SeccionFicha>
 
-      <SeccionFicha titulo="Facturas">
+      <SeccionFicha titulo="Facturas" id="facturas">
         {facturas.length === 0 ? (
           <p className="m-0 text-slate-500">Aún no tienes facturas registradas.</p>
         ) : (
@@ -184,8 +235,14 @@ function Header({ onRefresh }) {
   return (
     <EncabezadoPagina
       titulo="Mi suscripción"
-      subtitulo="Consulta tu estado de cuenta, facturas y pagos de Adamia."
-      acciones={<BotonTexto Icono={RefreshCw} onClick={() => onRefresh?.()}>Actualizar</BotonTexto>}
+      subtitulo="Lo que pagas este mes y por qué. Tu estado de cuenta, facturas y pagos de Adamia."
+      acciones={(
+        <div className="flex flex-wrap gap-2">
+          <BotonTexto Icono={ReceiptText} href="#facturas">Ver facturas</BotonTexto>
+          <BotonTexto Icono={LayoutGrid} href="/panel/modulos">Agregar módulos</BotonTexto>
+          <BotonTexto Icono={RefreshCw} onClick={() => onRefresh?.()}>Actualizar</BotonTexto>
+        </div>
+      )}
     />
   );
 }

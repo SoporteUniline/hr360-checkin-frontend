@@ -8,6 +8,8 @@ import DescargasAdamia from "@/components/landing/DescargasAdamia";
 import AceptoLegal from "@/components/legal/AceptoLegal";
 import { DOCS_AVISO, registrarAceptacion } from "@/lib/legal/aceptacion";
 import axios from "@/lib/axios";
+import usePreciosPublicos from "@/lib/precios/usePreciosPublicos";
+import { PRECIOS_OMISION } from "@/lib/precios/precios.mjs";
 import {
   Dialog,
   DialogContent,
@@ -147,10 +149,12 @@ function transformDescuentos(rows = []) {
   return result;
 }
 
-function calcularCotizacionLocal({ empleados, meses, descuentos }) {
+// (03/12/2026) El precio por empleado activo sale de la lista del Dashboard (GET /checador/precios/publico); sin
+// respuesta del servidor, $60 como siempre.
+function calcularCotizacionLocal({ empleados, meses, descuentos, costoPorEmpleado = PRECIOS_OMISION.precio_activo }) {
   const empleadosNum = Math.max(1, Number(empleados || 1));
 
-  const COSTO_POR_EMPLEADO = 60;
+  const COSTO_POR_EMPLEADO = Number(costoPorEmpleado) >= 0 ? Number(costoPorEmpleado) : PRECIOS_OMISION.precio_activo;
 
   const precioMensual = empleadosNum * COSTO_POR_EMPLEADO;
 
@@ -175,6 +179,7 @@ function calcularCotizacionLocal({ empleados, meses, descuentos }) {
 }
 
 export default function CotizaPage() {
+  const { precios } = usePreciosPublicos();
   const beneficios = [
     {
       icon: "👥",
@@ -298,9 +303,10 @@ export default function CotizaPage() {
         meses,
         planes,
         descuentos,
+        costoPorEmpleado: precios.precio_activo,
       }),
     );
-  }, [descuentos, empleados, planes]);
+  }, [descuentos, empleados, planes, precios.precio_activo]);
 
   const seleccion = useMemo(
     () =>

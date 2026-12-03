@@ -1242,6 +1242,14 @@ function ModalCategorias({ open, onClose, idEmpresa, onSuccess, onError }) {
           <DialogTitle className="flex items-center gap-2">
             <Settings2 className="w-4 h-4" /> Configurar categorías
           </DialogTitle>
+          {/* (03/12/2026) El catálogo completo (orden, editar, activar) vive en Configuración › Catálogos. */}
+          <Link
+            href="/panel/catalogos/categorias-expediente"
+            data-accion="ver-catalogo-expediente"
+            className="w-fit text-[13px] font-semibold text-brand underline-offset-2 hover:underline"
+          >
+            Ver catálogo
+          </Link>
         </DialogHeader>
 
         {/* Lista de categorías */}
