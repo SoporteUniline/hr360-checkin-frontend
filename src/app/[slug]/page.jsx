@@ -52,12 +52,21 @@ export default function ChecadorPage() {
     let vigente = true;
     // Consulta la empresa y su suscripción. Devuelve { id, nombre } si está activa; lanza si no se pudo consultar.
     const consultar = async () => {
-      const res = await axiosInstance.get(`/empresas/slug/${slug}`);
+      const res = await axiosInstance.get(`/empresas/slug/${slug}`, { timeout: 10000 });
       const id = res.data.id_empresa;
       const nombre = res.data.nombre || res.data.nombre_empresa || "";
-      const response = await fetch(`/api/empresas/check-subscription/${id}`, { cache: "no-store" });
-      const statusData = await response.json();
-      if (!statusData.hasActivePlan) return { id, nombre, activa: false };
+      // (04/12/2026) Con límite de 8 s; un error del servidor (503) no es «inactiva»: abre y el reloj revalida solo.
+      const control = new AbortController();
+      const limite = setTimeout(() => control.abort(), 8000);
+      let statusData = null;
+      try {
+        const response = await fetch(`/api/empresas/check-subscription/${id}`, { cache: "no-store", signal: control.signal });
+        if (response.ok) statusData = await response.json();
+      } catch { /* sin respuesta: se decide abajo */ } finally {
+        clearTimeout(limite);
+      }
+      if (statusData?.hasActivePlan === false) return { id, nombre, activa: false };
+      if (statusData?.hasActivePlan !== true) return { id, nombre, activa: true, sinConfirmar: true };
       guardarValidada(`slug:${slug}`, { idEmpresa: id, nombre });
       guardarValidada(`empresa:${id}`);
       return { id, nombre, activa: true };
