@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { validadaHoy, validadaReciente, guardarValidada, olvidarValidada } from "@/lib/reloj/suscripcionDia.mjs";
+import { validadaHoy, guardarValidada, olvidarValidada } from "@/lib/reloj/suscripcionDia.mjs";
 import useSWR from "swr";
 import { fetcher } from "@/lib/fetcher";
 import { demoCompartida } from "@/lib/demo-compartida.mjs";
@@ -134,8 +134,8 @@ export default function RelojChecador({
   const [pregunta, setPregunta] = useState(null);
   const [repitiendo, setRepitiendo] = useState(false);
   const [registrando, setRegistrando] = useState(false);
-  const [subscriptionLoading, setSubscriptionLoading] = useState(true);
-  const [subscriptionActive, setSubscriptionActive] = useState(false);
+  const [subscriptionLoading, setSubscriptionLoading] = useState(!idEmpresa && !demoCompartida);
+  const [subscriptionActive, setSubscriptionActive] = useState(true); // (04/12/2026) Abierto de inicio; solo se cierra si el servidor confirma inactiva.
   const { getCurrentLocation, loading: loadingGPS } = useGPS();
   // Todo se registra en línea: el servidor identifica a la persona. En el kiosco la cara se busca en la empresa
   // (o 1 a 1 si viene con código). En la app, `modo: "app"` hace que el servidor tome a la persona de la sesión y la
@@ -561,52 +561,43 @@ export default function RelojChecador({
         setSubscriptionLoading(false);
         return;
       }
-      // (02/12/2026) La validación no hace esperar: si este aparato la validó ACTIVA hoy, entra directo; si fue en los
-      // últimos 7 días, abre de inmediato y revalida en segundo plano (si resultó inactiva, se bloquea entonces).
-      // Solo sin validación reciente se espera al servidor, y nunca más de 8 s (antes no tenía límite).
+      // (04/12/2026) El reloj abre AL INSTANTE siempre y la suscripción se valida en segundo plano: solo se bloquea si el
+      // servidor CONFIRMA que la empresa está inactiva. Sin red, lento o con error del servidor (503) sigue abierto (el
+      // backend ya rechaza a las empresas suspendidas al registrar). Antes, sin validación de los últimos 7 días en el
+      // aparato, se esperaba al servidor y un día lento se quedaba en «Validando suscripción…» (22 s, reportado).
       const clave = `empresa:${idEmpresa}`;
+      // true = activa · false = inactiva confirmada · lanza = no se pudo saber.
       const consultar = async () => {
         const control = new AbortController();
         const limite = setTimeout(() => control.abort(), 8000);
         try {
           const response = await fetch(`/api/empresas/check-subscription/${idEmpresa}`, { cache: "no-store", signal: control.signal });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
           const data = await response.json();
-          return Boolean(data.hasActivePlan);
+          if (typeof data?.hasActivePlan !== "boolean") throw new Error("Respuesta sin estado");
+          return data.hasActivePlan;
         } finally {
           clearTimeout(limite);
         }
       };
-      if (validadaHoy(clave)) {
-        setSubscriptionActive(true);
-        setSubscriptionLoading(false);
-        return;
-      }
-      if (validadaReciente(clave)) {
-        setSubscriptionActive(true);
-        setSubscriptionLoading(false);
-        consultar().then((activa) => {
+      setSubscriptionActive(true);
+      setSubscriptionLoading(false);
+      if (validadaHoy(clave)) return;
+      globalThis.__adamiaDiag?.marca("suscripcion_inicio");
+      for (let intento = 0; intento < 2; intento += 1) {
+        try {
+          const activa = await consultar();
+          globalThis.__adamiaDiag?.marca("suscripcion_fin", { activa });
           if (activa) { guardarValidada(clave); return; }
           olvidarValidada(clave);
           setSubscriptionActive(false);
-        }).catch(() => {}); // Sin red o lento: sigue abierto con la validación reciente.
-        return;
+          return;
+        } catch (error) {
+          console.warn("No se pudo validar la suscripción (el reloj sigue abierto):", error?.message ?? error);
+          if (intento === 0) await new Promise((r) => setTimeout(r, 3000));
+        }
       }
-
-      try {
-        setSubscriptionLoading(true);
-        globalThis.__adamiaDiag?.marca("suscripcion_inicio");
-        const activa = await consultar();
-        setSubscriptionActive(activa);
-        if (activa) guardarValidada(clave);
-        else olvidarValidada(clave);
-        globalThis.__adamiaDiag?.marca("suscripcion_fin", { activa });
-      } catch (error) {
-        console.error("Error validando suscripción:", error);
-        globalThis.__adamiaDiag?.marca("suscripcion_fin", { error: true });
-        setSubscriptionActive(false);
-      } finally {
-        setSubscriptionLoading(false);
-      }
+      globalThis.__adamiaDiag?.marca("suscripcion_fin", { error: true });
     };
 
     validarSuscripcion();

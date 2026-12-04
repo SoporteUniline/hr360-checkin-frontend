@@ -384,6 +384,13 @@ jobs:
           mkdir -p capturas-empleado-rapido
           CAPTURAS=capturas-empleado-rapido node scripts/verify-empleado-rapido.mjs
 
+      # (04/12/2026) El reloj abre al instante aunque el aparato no tenga validación guardada y el servidor tarde;
+      # un error del servidor (503) no bloquea y solo «inactiva» confirmada bloquea (390 y 1280).
+      - name: Reloj — abre al instante sin esperar la suscripción (Playwright)
+        env:
+          NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
+        run: node scripts/verify-reloj-instantaneo.cjs
+
       # (27/11/2026) Préstamos «¿En cuántos pagos?» con el backend simulado (1440 y 390): registrar en su página (no
       # ventana), plan al centavo ($5,000 en 6 = 5 × $833.33 + $833.35), calendario, aviso del tope con «Usar N quincenas»,
       # modo «Prefiero poner cuánto por nómina», aprobar en N pagos y pedirlo desde Mi espacio; letra ≥ 16/17 px, botones
