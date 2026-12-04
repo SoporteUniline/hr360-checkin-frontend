@@ -158,8 +158,11 @@ try {
       return Boolean(c && r && c.parentElement === r.parentElement && c.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_FOLLOWING);
     });
     assert.ok(orden, "la campana va junto a «Reloj checador»");
+    // (04/12/2026) En escritorio mide igual que el botón de Ayuda (36 px); en celular, 44 px (abajo).
     const caja = await campana.boundingBox();
-    assert.ok(caja.width >= 44 && caja.height >= 44, `campana de ${caja.width}×${caja.height}`);
+    const ayuda = await page.locator("[data-boton-ayuda]").first().boundingBox();
+    assert.ok(caja.width >= 36 && caja.height >= 36, `campana de ${caja.width}×${caja.height}`);
+    assert.ok(ayuda && Math.abs(caja.height - ayuda.height) < 1 && Math.abs(caja.width - ayuda.width) < 1, `campana ${caja.width}×${caja.height} igual que Ayuda ${ayuda?.width}×${ayuda?.height}`);
     assert.ok(pedidos.some((x) => x.ruta === "/checador/avisos/proximos" && /empresa=10/.test(x.query)), "RH pide su empresa");
 
     const antes = pedidos.filter((x) => x.ruta === "/checador/avisos/proximos").length;
