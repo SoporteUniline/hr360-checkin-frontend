@@ -4,10 +4,10 @@ resumen: Crea la nómina de un periodo y deja que ADAMIA la calcule con la asist
 modulo: nomina
 audiencia: [rh, dueno]
 pantallas: [/panel/nomina, /panel/nomina/nominas]
-palabras: [nueva nómina, crear nómina, calcular nómina, periodo, semanal, quincenal, catorcenal, mensual, periodicidad, borrador, no entraron, quién no entró, falta un empleado, no aparece en la nómina]
+palabras: [nueva nómina, crear nómina, calcular nómina, periodo, semanal, quincenal, catorcenal, mensual, periodicidad, borrador, no entraron, quién no entró, falta un empleado, no aparece en la nómina, horas extra por autorizar, horas extra no pagadas]
 orden: 10
 actualizado: 2026-12-04
-fuentes: [src/app/panel/nomina/nominas/page.jsx, src/components/nomina/ModuloNomina.jsx, src/components/nomina/comun.jsx, src/lib/nomina/nomina.mjs, src/components/nomina/AvisoFueraDelPeriodo.jsx, src/lib/nomina/fuera.mjs]
+fuentes: [src/app/panel/nomina/nominas/page.jsx, src/components/nomina/ModuloNomina.jsx, src/components/nomina/comun.jsx, src/lib/nomina/nomina.mjs, src/components/nomina/AvisoFueraDelPeriodo.jsx, src/lib/nomina/fuera.mjs, src/components/nomina/AvisoExtraPorAutorizar.jsx, src/lib/nomina/extraPorAutorizar.mjs]
 ---
 
 ## Para qué sirve
@@ -89,6 +89,16 @@ Si alguien de la empresa quedó fuera, el detalle de la nómina lo dice con el a
 
 Cuando termines de corregir, regresa a la nómina y presiona **Recalcular para que entren** (o **Recalcular** en el menú «⋯»): las personas que ya cumplen entran solas y lo que ajustaste a mano en los demás recibos se conserva. El recálculo solo existe en **Borrador**: si la nómina está **Por autorizar**, primero regrésala a borrador; si ya está **Autorizada**, lo que corrijas aplica a la siguiente nómina.
 
+## Horas extra por autorizar
+
+Las horas extra solo se pagan si están **autorizadas** en Asistencias. Si en las fechas de la nómina hay horas de más que nadie ha decidido, el detalle lo dice con un aviso ámbar como «Hay 3 h 30 min de horas extra por autorizar (2 personas) en este periodo. No se pagan hasta que las autorices.». Se calcula con la misma regla de Asistencias (lo trabajado de más sobre la jornada del día, desde 30 minutos).
+
+1. Presiona **Ver quiénes** para ver a cada persona con sus horas y en cuántos días.
+2. Presiona **Revisar horas extra** (o **Revisar sus horas extra** junto a una persona): se abre Asistencias con las fechas de la nómina. Ahí autoriza o no cada día con el botón morado «por autorizar» de la columna **Horas extra**.
+3. Regresa a la nómina y presiona **Recalcular** (en el aviso o en el menú «⋯»): las horas que autorizaste entran a los recibos y el aviso se actualiza.
+
+El aviso sale en **Borrador** y en **Por autorizar**. Si la nómina ya está **Por autorizar**, primero regrésala a borrador (menú «⋯») para poder recalcular. En una nómina **Autorizada** o **Cancelada** ya no aparece.
+
 ## Qué sigue después de crearla
 
 1. Revisa cada recibo y corrige lo necesario: [Cómo revisar y ajustar los recibos](/ayuda/nomina/revisar-y-ajustar-recibos).
@@ -121,6 +131,7 @@ Todavía se está cargando la empresa de tu sesión. Espera unos segundos o reca
 
 - **…nadie entra en la nómina.** El detalle muestra «Nadie entra en esta nómina. Revisa que tus empleados tengan «Semanal» como periodo de pago y que no estén ya en otra nómina de esas fechas.». El aviso **No entraron N personas a esta nómina** dice el motivo de cada quien: corrige las fichas y presiona **Recalcular**.
 - **…solo entró una persona y todos tienen el mismo periodo de pago.** Abre **Ver quiénes y por qué**: lo más común es una **fecha de ingreso** posterior al periodo o otra nómina de las mismas fechas sin cancelar.
+- **…hay horas extra que no quieres pagar.** Márcalas como **No autorizar** en Asistencias: dejan de contar como «por autorizar» y el aviso desaparece al recalcular.
 - **…una persona no tiene horario.** Se le pagan todos sus días activos y su recibo muestra el aviso «No tiene horario: se pagaron todos sus días activos. Revísalo.».
 - **…una persona no tiene sueldo o cobra por comisión.** Su recibo sale con aviso «No tiene sueldo registrado: captúralo.» o «Cobra por comisión: captura su pago.»; captura el importe a mano en su recibo.
 - **…la fecha Al es anterior a Del.** El servidor responde «Revisa las fechas del periodo.».
