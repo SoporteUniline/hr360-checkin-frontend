@@ -319,10 +319,10 @@ export default function ImportarExcelPagina() {
                         </td>
                       ))}
                       <td data-l="Estado" className="px-3 py-2.5 sm:min-w-[190px] max-sm:flex max-sm:justify-between max-sm:gap-3 max-sm:px-0 max-sm:py-0.5 max-sm:before:text-[12px] max-sm:before:text-slate-500 max-sm:before:content-[attr(data-l)]">
-                        <span className="flex min-w-0 flex-col items-start gap-0.5 max-sm:items-end max-sm:text-right">
+                        <span className="flex min-w-0 flex-col items-start gap-0.5 sm:max-w-[260px] max-sm:items-end max-sm:text-right">
                           <span className={etiqueta(TONO_ESTADO[l.estado])}>{ETIQUETA_ESTADO[l.estado]}</span>
                           {l.mensajes.map((m, i) => (
-                            <span key={i} data-mensaje={m.tipo} className={`text-[12.5px] ${m.tipo === "error" ? "text-red-600" : "text-amber-700"}`}>{m.texto}</span>
+                            <span key={i} data-mensaje={m.tipo} className={`break-words text-[12.5px] ${m.tipo === "error" ? "text-red-600" : "text-amber-700"}`}>{m.texto}</span>
                           ))}
                         </span>
                       </td>
