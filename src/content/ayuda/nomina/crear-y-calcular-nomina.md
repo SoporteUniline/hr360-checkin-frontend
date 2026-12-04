@@ -4,10 +4,10 @@ resumen: Crea la nómina de un periodo y deja que ADAMIA la calcule con la asist
 modulo: nomina
 audiencia: [rh, dueno]
 pantallas: [/panel/nomina, /panel/nomina/nominas]
-palabras: [nueva nómina, crear nómina, calcular nómina, periodo, semanal, quincenal, catorcenal, mensual, periodicidad, borrador]
+palabras: [nueva nómina, crear nómina, calcular nómina, periodo, semanal, quincenal, catorcenal, mensual, periodicidad, borrador, no entraron, quién no entró, falta un empleado, no aparece en la nómina]
 orden: 10
-actualizado: 2026-12-02
-fuentes: [src/app/panel/nomina/nominas/page.jsx, src/components/nomina/ModuloNomina.jsx, src/components/nomina/comun.jsx, src/lib/nomina/nomina.mjs]
+actualizado: 2026-12-04
+fuentes: [src/app/panel/nomina/nominas/page.jsx, src/components/nomina/ModuloNomina.jsx, src/components/nomina/comun.jsx, src/lib/nomina/nomina.mjs, src/components/nomina/AvisoFueraDelPeriodo.jsx, src/lib/nomina/fuera.mjs]
 ---
 
 ## Para qué sirve
@@ -73,6 +73,22 @@ ADAMIA incluye automáticamente a las personas de la empresa que:
 
 Quien entra o sale a mitad del periodo aparece con un aviso como «Ingresó el 2026-11-18: se pagan solo sus días activos.».
 
+## Por qué alguien no entró
+
+Si alguien de la empresa quedó fuera, el detalle de la nómina lo dice con el aviso **No entraron N personas a esta nómina** (también verás un mensaje al crearla). Presiona **Ver quiénes y por qué**: cada persona aparece con su motivo y un enlace para arreglarlo.
+
+| Motivo | Qué significa | Cómo se arregla |
+| --- | --- | --- |
+| Sin datos de nómina | Su ficha no tiene periodo de pago (ni sueldo) | **Completar datos de nómina**: abre su ficha en la pestaña **Pago** |
+| Su periodo de pago es Semanal, no Quincenal | Su ficha dice otro periodo de pago | **Cambiar periodo de pago**: pestaña **Pago** de su ficha |
+| Su periodo de pago tiene un formato raro | El periodo se guardó con espacios u otra escritura (por ejemplo «quincenal ») y no empata | **Cambiar periodo de pago**: vuelve a elegirlo de la lista y guarda |
+| Ingresó el 04/12/2026, después del periodo | Su fecha de ingreso es posterior al último día de la nómina (pasa cuando se capturó la fecha de alta en el sistema en vez de la fecha real de ingreso) | **Corregir fecha de ingreso**: pestaña **Trabajo** de su ficha |
+| Ya está en la nómina #41 (…) sin cancelar | Ya tiene recibo en otra nómina que se cruza con estas fechas | **Abrir nómina #41**: revísala y cancélala si sobra |
+| Dado de baja antes del periodo | Su baja es anterior al primer día de la nómina | Nada que arreglar, salvo que la baja esté mal: **Ver ficha** |
+| Ya cumple las reglas de esta nómina | Ya lo corregiste, pero la nómina aún no se recalcula | **Recalcular** |
+
+Cuando termines de corregir, regresa a la nómina y presiona **Recalcular para que entren** (o **Recalcular** en el menú «⋯»): las personas que ya cumplen entran solas y lo que ajustaste a mano en los demás recibos se conserva. El recálculo solo existe en **Borrador**: si la nómina está **Por autorizar**, primero regrésala a borrador; si ya está **Autorizada**, lo que corrijas aplica a la siguiente nómina.
+
 ## Qué sigue después de crearla
 
 1. Revisa cada recibo y corrige lo necesario: [Cómo revisar y ajustar los recibos](/ayuda/nomina/revisar-y-ajustar-recibos).
@@ -103,7 +119,8 @@ Todavía se está cargando la empresa de tu sesión. Espera unos segundos o reca
 
 ## Qué pasa si…
 
-- **…nadie entra en la nómina.** El detalle muestra «Nadie entra en esta nómina. Revisa que tus empleados tengan «Semanal» como periodo de pago y que no estén ya en otra nómina de esas fechas.». Corrige las fichas y crea la nómina otra vez (o cancela la vacía).
+- **…nadie entra en la nómina.** El detalle muestra «Nadie entra en esta nómina. Revisa que tus empleados tengan «Semanal» como periodo de pago y que no estén ya en otra nómina de esas fechas.». El aviso **No entraron N personas a esta nómina** dice el motivo de cada quien: corrige las fichas y presiona **Recalcular**.
+- **…solo entró una persona y todos tienen el mismo periodo de pago.** Abre **Ver quiénes y por qué**: lo más común es una **fecha de ingreso** posterior al periodo o otra nómina de las mismas fechas sin cancelar.
 - **…una persona no tiene horario.** Se le pagan todos sus días activos y su recibo muestra el aviso «No tiene horario: se pagaron todos sus días activos. Revísalo.».
 - **…una persona no tiene sueldo o cobra por comisión.** Su recibo sale con aviso «No tiene sueldo registrado: captúralo.» o «Cobra por comisión: captura su pago.»; captura el importe a mano en su recibo.
 - **…la fecha Al es anterior a Del.** El servidor responde «Revisa las fechas del periodo.».

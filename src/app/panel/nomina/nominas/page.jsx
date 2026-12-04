@@ -47,6 +47,9 @@ export default function NominaPage() {
     setCreando(true);
     try {
       const r = await axios.post("/checador/nomina/periodos", { id_empresa: empresa.idEmpresa, periodicidad: nuevo.periodicidad, fecha_inicio: nuevo.inicio, fecha_fin: nuevo.fin });
+      // (04/12/2026) Si alguien de la empresa no entró, se avisa: el detalle dice quién y por qué.
+      const fuera = r.data.fuera_del_periodo?.length ?? 0;
+      if (fuera) enqueueSnackbar(`Nómina creada. ${fuera === 1 ? "No entró 1 persona" : `No entraron ${fuera} personas`}: revisa quién y por qué en el aviso.`, { variant: "warning" });
       router.push(`/panel/nomina/${r.data.id}`);
     } catch (err) {
       if (err?.response?.data?.codigo === "SUELDOS_POR_REVISAR") setPorRevisar(err.response.data.personas ?? []);
