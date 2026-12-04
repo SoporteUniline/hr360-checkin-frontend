@@ -163,6 +163,8 @@ export function validarFormulario(f, { modo = "nuevo", vacacionesLey = null, ori
     if (!f.periodicidad_pago) err("periodicidad_pago", "Elige cada cuándo se le paga.");
     if (!f.moneda) err("moneda", "Elige la moneda.");
   }
+  // (04/12/2026) El puesto es obligatorio: la base lo exige y el contrato debe decir qué trabajo hará (art. 25 LFT).
+  if (!texto(f.puesto).trim()) err("puesto", "Elige el puesto.");
   if (!f.tipo_contrato) err("tipo_contrato", "Elige el tipo de contrato.");
   if (!f.fecha_inicio) err("fecha_inicio", "Escribe la fecha de inicio.");
   if (pideFechaFin(f.tipo_contrato) && !f.fecha_fin) err("fecha_fin", "Este tipo de contrato necesita fecha de término.");
