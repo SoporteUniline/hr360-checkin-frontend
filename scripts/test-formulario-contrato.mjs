@@ -68,7 +68,7 @@ test("horario: solo se reconoce el formato de ADAMIA; se arma igual", () => {
 
 test("validación: lo que pide el servidor y los mínimos de ley, con la pestaña de cada error", () => {
   const vacio = validarFormulario(formularioVacio(), { modo: "nuevo" });
-  assert.deepEqual(vacio.map((e) => e.campo), ["id_empresa", "id_empleado", "salario_base", "periodicidad_pago", "tipo_contrato", "fecha_inicio"]);
+  assert.deepEqual(vacio.map((e) => e.campo), ["id_empresa", "id_empleado", "salario_base", "periodicidad_pago", "puesto", "tipo_contrato", "fecha_inicio"]);
   assert.deepEqual([...new Set(vacio.map((e) => pestanaDe(e.campo)))], ["persona", "sueldo", "documento"]);
   const f = { ...formularioDesdeContrato(CONTRATO), fecha_fin: "" };
   assert.deepEqual(validarFormulario(f, { modo: "editar" }).map((e) => e.campo), ["fecha_fin"], "temporal sin fecha de término");
@@ -114,8 +114,8 @@ test("qué se puede editar según el estado (las reglas del servidor)", () => {
 // (28/11/2026, mockup v3) Panel «Resumen» y pastillas «Falta»: solo ponen en palabras lo capturado o lo del servidor.
 test("resumen: lo que falta, sin repetir y en el orden de los pasos", () => {
   const errores = validarFormulario(formularioVacio(), { modo: "nuevo" });
-  assert.deepEqual(faltanTextos(errores), ["Empresa", "Persona", "Sueldo", "Cada cuándo se paga", "Tipo de contrato", "Fecha de inicio"]);
-  assert.deepEqual(faltanPorPaso(errores), { persona: 2, sueldo: 2, documento: 2 });
+  assert.deepEqual(faltanTextos(errores), ["Empresa", "Persona", "Puesto", "Sueldo", "Cada cuándo se paga", "Tipo de contrato", "Fecha de inicio"]);
+  assert.deepEqual(faltanPorPaso(errores), { persona: 3, sueldo: 2, documento: 2 });
   // Dos errores del mismo dato (horario) salen una sola vez.
   assert.deepEqual(faltanTextos([{ campo: "hora_entrada" }, { campo: "fecha_inicio" }, { campo: "hora_salida" }]), ["Horario", "Fecha de inicio"]);
   assert.deepEqual(faltanTextos([]), []);

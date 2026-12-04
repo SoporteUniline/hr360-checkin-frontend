@@ -542,11 +542,11 @@ try {
     assert.equal(await valorLista(page, "ct-id_empleado"), "", "y no cae en la lista de personas");
     await page.locator("#ct-notas").fill("");
     // TODOS los campos con error en rojo, el aviso arriba con un enlace por sección y el índice con «Falta N».
-    assert.deepEqual((await page.locator("[data-errores] button").allInnerTexts()).map((t) => t.trim()), ["Persona y puesto (1)", "Sueldo y pago (2)", "Documento (2)"]);
+    assert.deepEqual((await page.locator("[data-errores] button").allInnerTexts()).map((t) => t.trim()), ["Persona y puesto (2)", "Sueldo y pago (2)", "Documento (2)"]);
     assert.deepEqual(await page.locator("[aria-invalid='true']").evaluateAll((els) => els.map((e) => e.id)),
-      ["ct-id_empleado", "ct-periodicidad_pago", "ct-salario_base", "ct-tipo_contrato", "ct-fecha_inicio"], "se marcan en rojo todos los que faltan");
+      ["ct-id_empleado", "ct-puesto", "ct-periodicidad_pago", "ct-salario_base", "ct-tipo_contrato", "ct-fecha_inicio"], "se marcan en rojo todos los que faltan");
     await page.locator("#ct-id_empleado-error").waitFor();
-    assert.match(await page.locator("[data-barra-formulario] [data-estado-barra]").innerText(), /Faltan o hay que corregir 5 datos/);
+    assert.match(await page.locator("[data-barra-formulario] [data-estado-barra]").innerText(), /Faltan o hay que corregir 6 datos/);
     assert.equal(E.pedidos.crear.length, 0, "no se manda nada con datos faltantes");
     await revisarLectura(page, movil, `nuevo con errores ${sufijo}`);
     await captura(page, `nuevo-errores-${sufijo}`, true);
