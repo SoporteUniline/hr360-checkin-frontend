@@ -7,6 +7,7 @@
 // borrador, Reintentar envíos y Excel de pagos en «⋯»), FranjaDatos con los totales, AvisoFicha para lo pendiente,
 // PestanasFicha (Prenómina / Asistencia y pago) y secciones planas. La tabla de asistencia y pago usa las clases de las
 // listas, una línea por persona (puesto, horas y días en columnas propias) y «Ver recibo» en la columna de acciones.
+// (04/12/2026) AvisoFueraDelPeriodo: «No entraron N personas a esta nómina», con el motivo de cada una y su arreglo.
 import { NombreEmpleado } from "@/components/empleado/FichaEmpleado";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
@@ -25,6 +26,7 @@ import { Chip, FranjaCifras, descargar, mensajeError, tonoEstandar } from "@/com
 import EditorRecibo from "@/components/nomina/EditorRecibo";
 import AsistenciaRecibo from "@/components/nomina/AsistenciaRecibo";
 import AvisoSueldosPorRevisar from "@/components/nomina/AvisoSueldosPorRevisar";
+import AvisoFueraDelPeriodo from "@/components/nomina/AvisoFueraDelPeriodo";
 import EditarDiaAsistencia from "@/app/panel/registro-asistencia/EditarDiaAsistencia";
 import { ENVIOS, ESTADOS, acciones, dinero, fechaCorta, horas } from "@/lib/nomina/nomina.mjs";
 import { tarjetasFormal } from "@/lib/nomina/formal.mjs";
@@ -142,6 +144,10 @@ export default function DetalleNomina() {
       ) : null}
       {/* (27/11/2026) Ver la nómina se puede; autorizarla no, mientras haya sueldos por revisar. */}
       <AvisoSueldosPorRevisar personas={data.sueldos_por_revisar ?? []} accion="autorizar" />
+      {/* (04/12/2026) Quién de la empresa no entró a esta nómina y por qué, con el enlace para arreglarlo; después de
+          corregir, «Recalcular» (borrador) los mete. Las reglas son del backend (nominaDatos.fueraDelPeriodo). */}
+      <AvisoFueraDelPeriodo personas={data.fuera_del_periodo ?? []} estado={periodo.estado} dentro={recibos.length}
+        alRecalcular={a.recalcular ? recalcular : null} ocupado={ocupado} />
       {["borrador", "por_autorizar"].includes(periodo.estado) && data.formal_empresa != null && Boolean(data.formal_empresa) !== (Number(periodo.formal) === 1) ? (
         <AvisoFicha accion={a.recalcular ? { texto: "Recalcular", onClick: recalcular } : null}>
           {data.formal_empresa ? "La empresa encendió la nómina formal después de calcular esta nómina: recalcúlala para que lleve ISR e IMSS." : "La empresa apagó la nómina formal después de calcular esta nómina: recalcúlala."}
