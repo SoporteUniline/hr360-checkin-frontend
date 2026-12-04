@@ -14,6 +14,7 @@ export const metadata = {
     siteName: "ADAMIA",
     locale: "es_MX",
     type: "website",
+    images: [{ url: "/og/adamia-og.png", width: 1200, height: 630, alt: "ADAMIA, software de Recursos Humanos en México" }],
   },
 };
 

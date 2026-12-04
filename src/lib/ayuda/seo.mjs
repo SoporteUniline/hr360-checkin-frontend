@@ -57,13 +57,14 @@ export function datosGuia(g, { sitio, modulo }) {
 /** Metadatos de Next (title, description, canonical, OpenGraph, Twitter). */
 export function metadatos({ sitio, ruta, titulo, descripcion, imagen = null, tipo = "article", indexar = true, fecha = null }) {
   const url = absoluta(sitio, ruta);
-  const imagenes = imagen ? [{ url: absoluta(sitio, imagen) }] : undefined;
+  // (04/12/2026, SEO) Sin imagen propia, la de ADAMIA por omisión (1200×630): un openGraph propio no hereda la del layout.
+  const imagenes = [imagen ? { url: absoluta(sitio, imagen) } : { url: absoluta(sitio, "/og/adamia-og.png"), width: 1200, height: 630 }];
   return {
     title: titulo,
     description: descripcion,
     alternates: { canonical: url },
-    openGraph: { type: tipo, url, title: titulo, description: descripcion, locale: "es_MX", siteName: "ADAMIA", ...(imagenes ? { images: imagenes } : {}), ...(fecha && tipo === "article" ? { modifiedTime: fecha } : {}) },
-    twitter: { card: imagen ? "summary_large_image" : "summary", title: titulo, description: descripcion },
+    openGraph: { type: tipo, url, title: titulo, description: descripcion, locale: "es_MX", siteName: "ADAMIA", images: imagenes, ...(fecha && tipo === "article" ? { modifiedTime: fecha } : {}) },
+    twitter: { card: "summary_large_image", title: titulo, description: descripcion },
     ...(indexar ? {} : { robots: { index: false, follow: true } }),
   };
 }

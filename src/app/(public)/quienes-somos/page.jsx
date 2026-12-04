@@ -7,7 +7,7 @@ import "./nosotros.css";
 // Nosotros: mismo estilo que el inicio. Sin cifras que no se puedan comprobar (la versión anterior
 // decía «500+ empresas», «50K+ empleados» y «4.9/5» sin fuente); se usan hechos del producto.
 export const metadata = {
-  title: "Nosotros | ADAMIA, Recursos Humanos hecho en México",
+  title: { absolute: "Nosotros | ADAMIA, Recursos Humanos hecho en México" },
   description: "Conoce ADAMIA: software de Recursos Humanos hecho en Autlán de Navarro, Jalisco, para que las empresas mexicanas controlen asistencia, permisos y contratos sin papeles.",
   alternates: { canonical: "/quienes-somos" },
 };

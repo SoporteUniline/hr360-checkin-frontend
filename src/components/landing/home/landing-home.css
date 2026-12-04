@@ -635,6 +635,39 @@
 .lh .aviso { font-size: .9rem !important; color: var(--muted) !important; border-top: 1px solid var(--line); padding-top: 12px; }
 @media (max-width: 980px) { .lh .blog-lista.mini { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 600px) { .lh .blog-lista { grid-template-columns: minmax(0, 1fr); } .lh .post-cta { padding: 20px; } }
+/* (04/12/2026) Blog automático (docs/blog-automatico.md): imagen de portada, índice, compartir, ejemplo, nota, fuente
+   oficial, RSS y páginas. Mismos colores y radios que el resto del blog; sin degradados. */
+.lh .blog-rss { justify-self: start; font-weight: 700; color: #c2410c; text-decoration: underline; text-underline-offset: 3px; }
+.lh .post-card-img { width: 100%; height: auto; aspect-ratio: 1200 / 630; object-fit: cover; border-radius: 14px; background: var(--soft); }
+.lh .post-card.principal.con-imagen { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); column-gap: 32px; align-items: center; }
+.lh .post-card.principal.con-imagen .post-card-img { grid-row: 1 / span 6; grid-column: 2; }
+.lh .blog-paginas { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 80px; margin-top: -50px; }
+.lh .blog-paginas a { min-width: 44px; min-height: 44px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); font-weight: 700; text-decoration: none; }
+.lh .blog-paginas a[aria-current="page"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.lh .post-head time { color: inherit; }
+.lh .compartir { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: .9rem; color: var(--muted); }
+.lh .compartir a, .lh .compartir button { min-height: 40px; display: inline-flex; align-items: center; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--blue); font: 700 .88rem/1 var(--f); text-decoration: none; cursor: pointer; }
+.lh .compartir a:hover, .lh .compartir button:hover { border-color: var(--blue); }
+.lh .post-portada, .lh .post-figura { margin: 0; }
+.lh .post-portada img, .lh .post-figura img { width: 100%; height: auto; aspect-ratio: 1200 / 630; object-fit: cover; border-radius: 22px; background: var(--soft); display: block; }
+.lh .post-indice { border: 1px solid var(--line); border-radius: 16px; padding: 18px 22px; display: grid; gap: 8px; }
+.lh .post-indice b { color: var(--ink); }
+.lh .post-indice ol { margin: 0; padding-left: 22px; display: grid; gap: 6px; list-style: decimal; }
+.lh .post-indice a { color: var(--blue); text-decoration: none; } .lh .post-indice a:hover { text-decoration: underline; }
+.lh .post-sec { scroll-margin-top: 96px; }
+.lh .post-sec h3 { font-size: 1.22rem; line-height: 1.25; font-weight: 700; color: var(--ink); margin-top: 6px; }
+.lh .post-sec a { color: var(--blue); }
+.lh .post-sec strong { color: var(--ink); }
+.lh .post-nota { background: var(--soft); border-left: 4px solid var(--blue); border-radius: 0 14px 14px 0; padding: 14px 18px; font-size: 1.02rem; line-height: 1.6; color: #3d4463; }
+.lh .post-ejemplo { border: 1px solid #c9d3f5; background: #f5f8ff; border-radius: 16px; padding: 18px 20px; display: grid; gap: 6px; }
+.lh .post-ejemplo b { color: var(--ink); }
+.lh .post-cita { font-size: .9rem !important; color: var(--muted) !important; }
+.lh .post-adamia { border: 1px solid var(--line); border-radius: 22px; padding: 22px 24px; }
+.lh .post-cta-botones { display: flex; flex-wrap: wrap; gap: 10px; }
+.lh .post-cta .post-cta-sec { background: transparent; color: #fff; border: 2px solid rgba(255, 255, 255, .8); }
+.lh .fuentes li { scroll-margin-top: 96px; }
+.lh .fuente-oficial { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: #dcfce7; color: #166534; font: 700 .74rem/1.4 var(--f); vertical-align: middle; }
+@media (max-width: 860px) { .lh .post-card.principal.con-imagen { grid-template-columns: minmax(0, 1fr); } .lh .post-card.principal.con-imagen .post-card-img { grid-row: auto; grid-column: auto; } }
 
 /* Encabezado fijo en las páginas públicas que no son el inicio (el contenedor .lh solo envuelve el encabezado). */
 .lh.sitio-fijo { position: sticky; top: 0; z-index: 40; overflow: visible; background: transparent; }
