@@ -6,8 +6,8 @@ audiencia: [rh, dueno]
 pantallas: [/panel/nomina]
 palabras: [revisar nómina, recibo, ajustar importe, motivo, volver al sugerido, agregar bono, quitar bono, corregir asistencia, recalcular, transferencia, avisos, pdf]
 orden: 30
-actualizado: 2026-11-27
-fuentes: [src/components/nomina/EditorRecibo.jsx, src/components/nomina/AsistenciaRecibo.jsx, src/components/nomina/FormConcepto.jsx, src/lib/nomina/nomina.mjs]
+actualizado: 2026-12-04
+fuentes: [src/components/nomina/AvisoFueraDelPeriodo.jsx, src/components/nomina/EditorRecibo.jsx, src/components/nomina/AsistenciaRecibo.jsx, src/components/nomina/FormConcepto.jsx, src/lib/nomina/nomina.mjs]
 ---
 
 ## Para qué sirve
@@ -122,6 +122,7 @@ La nómina ya no está en borrador (está por autorizar, autorizada o cancelada)
 - **…un recibo queda con neto negativo.** Se marca en rojo y aparece «Hay 1 recibo(s) con neto negativo: corrígelos antes de enviar.». El botón **Enviar a autorizar** se desactiva hasta corregirlo.
 - **…otra persona cambió la nómina al mismo tiempo.** Verás «Alguien más cambió esta nómina. Recarga para ver la versión actual.» y la pantalla se actualiza. Vuelve a hacer tu cambio.
 - **…un recibo dice «Presiona «Recalcular» para ver la asistencia de este recibo.».** Ese recibo todavía no tiene el detalle de asistencia: presiona **Recalcular** (con la nómina en borrador).
+- **…falta alguien en la nómina.** Arriba del detalle aparece **No entraron N personas a esta nómina**: presiona **Ver quiénes y por qué**, corrige lo que dice cada motivo con su enlace y luego **Recalcular para que entren**. Ve [Por qué alguien no entró](/ayuda/nomina/crear-y-calcular-nomina#por-que-alguien-no-entro).
 - **…agregas un concepto sin nombre o sin tipo.** El servidor responde «Indica el nombre y si es percepción o descuento.».
 
 ## Relacionado

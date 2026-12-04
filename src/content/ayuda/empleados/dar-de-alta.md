@@ -104,7 +104,7 @@ Si tiene **Código de empleado** y tu empresa tiene relojes activos, se manda a 
 ## Relacionado
 
 - [La ficha del empleado: cómo verla y editarla](/ayuda/empleados/ficha-del-empleado)
-- [Cómo importar empleados desde Excel](/ayuda/empleados/importar-empleados)
+- [Cómo importar desde Excel](/ayuda/empleados/importar-empleados)
 - [Catálogos: departamentos, puestos y unidades de negocio](/ayuda/catalogos)
 - [Inducción digital](/ayuda/induccion)
 - [Cómo asignar empleados a un turno](/ayuda/turnos/asignar-empleados-a-un-turno)

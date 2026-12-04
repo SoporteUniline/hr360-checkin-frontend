@@ -38,7 +38,7 @@ Arriba, en una franja, ves cuántos **Empleados en plantilla** hay, con **Activo
 
 | Botón | Qué hace |
 | --- | --- |
-| `Importar empleados` | Da de alta a muchas personas con una plantilla de Excel. Ve [Cómo importar empleados desde Excel](/ayuda/empleados/importar-empleados). |
+| `Importar empleados` | Abre **Importar desde Excel**: alta de muchas personas, actualizar datos de muchos (sueldo, puesto, horario…) o cargar saldos de vacaciones, revisando cada fila antes de guardar. Ve [Cómo importar desde Excel](/ayuda/empleados/importar-empleados). |
 | `Sincronizar con reloj` | Manda a los relojes checadores a las personas activas con código. Ve [Cómo sincronizar empleados con el reloj](/ayuda/empleados/sincronizar-con-reloj). |
 | `Exportar Excel` (arriba de la tabla) | Baja un Excel con la lista que estás viendo (nombre, código, puesto, unidad, departamento, correo, teléfono, ingreso y estado). |
 | `Nuevo empleado` | Abre la página **Empleado nuevo** para registrar a alguien. Ve [Cómo dar de alta a un empleado](/ayuda/empleados/dar-de-alta). |

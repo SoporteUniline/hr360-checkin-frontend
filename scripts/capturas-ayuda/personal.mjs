@@ -242,10 +242,8 @@ GRUPOS.empleados = async () => {
     await page.getByRole("dialog").getByPlaceholder(/Renuncia voluntaria/).fill("Renuncia voluntaria");
     await guardar(page, "empleados", "dialogo-dar-de-baja", { zona: page.getByRole("dialog") });
     await page.keyboard.press("Escape");
-    await page.getByRole("button", { name: "Importar empleados" }).click();
-    await guardar(page, "empleados", "importar-empleados", { zona: page.getByRole("dialog") });
-    await page.keyboard.press("Escape");
-    await dormir(300);
+    // (04/12/2026) «Importar empleados» ya no es una ventana: abre /panel/empleados/importar. Sus capturas
+    // (importar-empleados, importar-actualizar e importar-vacaciones) las toma scripts/verify-importar-excel.mjs.
     await page.getByRole("button", { name: "Sincronizar con reloj" }).click();
     await guardar(page, "empleados", "sincronizar-con-reloj", { zona: page.getByRole("dialog") });
     await page.keyboard.press("Escape");
