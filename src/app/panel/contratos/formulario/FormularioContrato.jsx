@@ -207,7 +207,7 @@ export default function FormularioContrato({ modo, id = null, duplicar = null, i
           {empresas.length > 1 ? null : <Dato etiqueta="Empresa">{empresaNombre || "—"}</Dato>}
         </>
       )}
-      <Campo id="ct-puesto" etiqueta="Puesto" error={errorDe("puesto")}>
+      <Campo id="ct-puesto" etiqueta="Puesto" obligatorio error={errorDe("puesto")}>
         {listaCatalogo("puesto", "puesto", { vacio: "Elige el puesto", buscar: "Buscar puesto…" })}
       </Campo>
       <Campo id="ct-departamento" etiqueta="Departamento o área">
@@ -331,7 +331,7 @@ export default function FormularioContrato({ modo, id = null, duplicar = null, i
       <Campo id="ct-fecha_inicio" etiqueta="Inicia el" obligatorio error={errorDe("fecha_inicio")}>
         {(p) => <input {...p} type="date" value={valor("fecha_inicio")} onChange={alCambiar("fecha_inicio")} disabled={soloLectura} />}
       </Campo>
-      <Campo id="ct-fecha_fin" etiqueta="Termina el" error={errorDe("fecha_fin")} ayuda={pideFechaFin(form.tipo_contrato) ? null : "No aplica a este tipo de contrato."}>
+      <Campo id="ct-fecha_fin" etiqueta="Termina el" obligatorio={pideFechaFin(form.tipo_contrato)} error={errorDe("fecha_fin")} ayuda={pideFechaFin(form.tipo_contrato) ? null : "No aplica a este tipo de contrato."}>
         {(p) => <input {...p} type="date" min={form.fecha_inicio || undefined} value={valor("fecha_fin")} onChange={alCambiar("fecha_fin")} disabled={soloLectura || (!pideFechaFin(form.tipo_contrato) && !form.fecha_fin)} />}
       </Campo>
       <Campo id="ct-notas" etiqueta="Causa u obra, y notas" className={CUARTO_A_LO_ANCHO}
