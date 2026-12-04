@@ -8,8 +8,9 @@ import {
 } from "@/lib/integraciones/integraciones.mjs";
 
 export const metadata = {
-  title: "API para desarrolladores | ADAMIA",
+  title: { absolute: "API para desarrolladores | ADAMIA" },
   description: "API de integración de ADAMIA: empleados y asistencias por empresa, con llaves de API, límites y ejemplos curl.",
+  alternates: { canonical: "/desarrolladores" },
 };
 
 const BASE = urlBaseApi(process.env.NEXT_PUBLIC_RUTA_BACKEND);

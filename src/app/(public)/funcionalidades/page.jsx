@@ -6,7 +6,7 @@ import "./funciones.css";
 
 // Funciones: mismo estilo que el inicio — colores sólidos de la marca, franjas lado a lado.
 export const metadata = {
-  title: "Funciones de ADAMIA | Asistencia, permisos, contratos y más",
+  title: { absolute: "Funciones de ADAMIA | Asistencia, permisos, contratos y más" },
   description: `Las ${TOTAL_MODULOS} herramientas de ADAMIA para Recursos Humanos en México: reloj checador con rostro y GPS, horas extra, vacaciones, permisos por WhatsApp, contratos y firma en línea.`,
   alternates: { canonical: "/funcionalidades" },
 };

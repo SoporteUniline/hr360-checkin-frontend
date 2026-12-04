@@ -38,7 +38,7 @@ export async function generateMetadata({ params }) {
     title: `${titulo} | Bolsa de trabajo`,
     description: descripcion,
     alternates: { canonical: ruta },
-    openGraph: { title: `${titulo} | ADAMIA`, description: descripcion, url: ruta, siteName: "ADAMIA", locale: "es_MX", type: "website", ...(v.url_imagen ? { images: [{ url: v.url_imagen }] } : {}) },
+    openGraph: { title: `${titulo} | ADAMIA`, description: descripcion, url: ruta, siteName: "ADAMIA", locale: "es_MX", type: "website", images: [v.url_imagen ? { url: v.url_imagen } : { url: "/og/adamia-og.png", width: 1200, height: 630 }] },
   };
 }
 
