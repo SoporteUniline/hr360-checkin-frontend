@@ -3,7 +3,7 @@ import { TERMINOS, AVISO_PRIVACIDAD, AVISO_EMPLEADOS } from "@/lib/legal/documen
 
 // Documento legal. El texto vive en src/lib/legal/documentos.js con su versión.
 export const metadata = {
-  title: "Términos y condiciones | ADAMIA",
+  title: { absolute: "Términos y condiciones | ADAMIA" },
   description: "Condiciones de uso de la plataforma ADAMIA: servicio, precio y pago, cancelación, datos de los empleados y responsabilidad.",
   alternates: { canonical: "/terminos-condiciones" },
 };

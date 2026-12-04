@@ -228,6 +228,13 @@ const dashboardItems = [
     rol: "Admin",
     icon: Contact,
   },
+  // (04/12/2026) Blog automático: un artículo cada lunes con fuentes verificadas (docs/blog-automatico.md).
+  {
+    title: "Blog",
+    url: "/dashboard/blog",
+    rol: "Admin",
+    icon: Newspaper,
+  },
   {
     title: "Mensajes sistema",
     url: "/dashboard/mensajes-sistema",

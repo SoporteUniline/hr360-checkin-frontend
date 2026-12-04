@@ -222,7 +222,7 @@ export const detalleDe = (m) => ({
 export const OTRAS_VIDEO = MODULOS_VIDEO.map((m) => ({ href: `/funcionalidades/${m.slug}`, nombre: m.nombre, texto: m.resumen?.[0] || m.lead }));
 
 export const metadataDe = (m) => ({
-  title: `${m.nombre} | ADAMIA`,
+  title: { absolute: `${m.nombre} | ADAMIA` },
   description: m.lead.length > 158 ? `${m.lead.slice(0, 155).replace(/\s+\S*$/, "")}…` : m.lead,
   alternates: { canonical: `/funcionalidades/${m.slug}` },
 });

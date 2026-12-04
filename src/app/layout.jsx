@@ -7,6 +7,8 @@ import "./globals.css";
 import { ClientProviders } from "@/app/ClientProviders";
 import GlobalThirdPartyScripts from "@/components/GlobalThirdPartyScripts";
 import { NATIVE_PREPAINT_SCRIPT } from "@/lib/native-app";
+import { SITIO } from "@/lib/blog/articulos";
+import { IMAGEN_OG } from "@/lib/blog/publico.mjs";
 
 
 export const viewport = {
@@ -18,7 +20,9 @@ export const viewport = {
 };
 
 export const metadata = {
-  metadataBase: new URL("https://adamia.mx"),
+  // (04/12/2026, SEO) Las direcciones relativas (canonical «/precios», imágenes) se cuelgan del dominio real del sitio
+  // (adamia.com.mx; en Dev, NEXT_PUBLIC_RUTA_DOMAIN). Antes era adamia.mx y los canonical apuntaban a otro dominio.
+  metadataBase: new URL(SITIO),
   title: {
     default: "ADAMIA | Plataforma Empresarial de Recursos Humanos",
     template: "%s | ADAMIA",
@@ -37,16 +41,17 @@ export const metadata = {
     title: "ADAMIA | Plataforma Empresarial de Recursos Humanos",
     description:
       "Control de asistencia biométrico, gestión de personal y reportes en tiempo real.",
-    url: "https://adamia.mx",
     siteName: "ADAMIA",
     locale: "es_MX",
     type: "website",
+    images: [{ url: IMAGEN_OG.ruta, width: IMAGEN_OG.ancho, height: IMAGEN_OG.alto, alt: IMAGEN_OG.alt }],
   },
+  twitter: { card: "summary_large_image", images: [IMAGEN_OG.ruta] },
 };
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="es" suppressHydrationWarning>
+    <html lang="es-MX" suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{ __html: NATIVE_PREPAINT_SCRIPT }}

@@ -3,7 +3,7 @@ import { DETALLE } from "@/lib/sitio/detalles";
 
 // Mismo estilo que el inicio. El contenido vive en src/lib/sitio/detalles.js.
 export const metadata = {
-  title: "Avisos automáticos y aprobación por WhatsApp | ADAMIA",
+  title: { absolute: "Avisos automáticos y aprobación por WhatsApp | ADAMIA" },
   description: "Correos automáticos de retardos, faltas, contratos, cumpleaños y aniversarios, y aprobación de permisos desde WhatsApp.",
   alternates: { canonical: "/funcionalidades/notificaciones-reglas" },
 };

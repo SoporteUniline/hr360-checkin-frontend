@@ -33,6 +33,13 @@ const secciones = [
   },
 ];
 
+// (04/12/2026, SEO) Título, descripción y canonical propios.
+export const metadata = {
+  title: { absolute: "Política de privacidad | ADAMIA" },
+  description: "Política de privacidad de ADAMIA (Uniline Innovación en la Nube): datos que recabamos, finalidades, transferencias, seguridad, derechos ARCO y cookies.",
+  alternates: { canonical: "/politicas" },
+};
+
 export default function PoliticasPage() {
   return (
     <main className="bg-[var(--adamia-bg-light)] text-[var(--adamia-text-primary)]">

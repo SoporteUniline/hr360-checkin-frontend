@@ -129,6 +129,13 @@ const ALL_NAV_ITEMS = [
     icon: Gift,
   },
   {
+    title: "Blog",
+    url: "/dashboard/blog",
+    rol: "Admin",
+    section: "Admin",
+    icon: Newspaper,
+  },
+  {
     title: "Mensajes sistema",
     url: "/dashboard/mensajes-sistema",
     rol: "Admin",

@@ -1,13 +1,21 @@
-import { ARTICULOS, SITIO } from "@/lib/blog/articulos";
+import { connection } from "next/server";
+import { SITIO } from "@/lib/blog/articulos";
+import { todosLosArticulos } from "@/lib/blog/api";
+import { entradasSitemap } from "@/lib/blog/publico.mjs";
 import { cargarAyuda } from "@/lib/ayuda/contenido.mjs";
 
-// Mapa del sitio para buscadores: páginas públicas, artículos del blog y el Centro de ayuda (/ayuda, temas, guías y rutas).
-export default function sitemap() {
+// Mapa del sitio para buscadores: páginas públicas, artículos del blog (los fijos y los que publica el blog automático,
+// con su fecha de cambio; docs/blog-automatico.md) y el Centro de ayuda (/ayuda, temas, guías y rutas).
+// Se arma al pedirse; la lista del blog viene del API con caché de 1 h (si no responde, solo los fijos).
+export default async function sitemap() {
+  await connection();
   const ayuda = cargarAyuda();
+  const articulos = await todosLosArticulos();
   const publicas = ["", "/blog", "/contacto", "/precios", "/cotiza", "/contratar-plan", "/funcionalidades", "/quienes-somos", "/calculadora-aguinaldos", "/bolsa-de-trabajo", "/aviso-privacidad", "/terminos-condiciones", "/aviso-empleados", "/funcionalidades/reloj-checador", "/funcionalidades/colaboradores", "/funcionalidades/contratos", "/funcionalidades/notificaciones-reglas", "/funcionalidades/dashboard-empleados", "/funcionalidades/monitor-en-vivo", "/funcionalidades/horas-extra", "/funcionalidades/vacaciones", "/funcionalidades/permisos", "/funcionalidades/nomina", "/funcionalidades/firma-en-linea", "/funcionalidades/expediente-360", "/funcionalidades/reclutador-ia", "/funcionalidades/clima-laboral", "/funcionalidades/evaluacion-desempeno", "/funcionalidades/adamia-ai", "/desarrolladores"];
+  const ultimoBlog = articulos.map((a) => String(a.actualizado || a.publicado).slice(0, 10)).sort().at(-1);
   return [
-    ...publicas.map((p) => ({ url: `${SITIO}${p}`, changeFrequency: p === "/blog" ? "weekly" : "monthly", priority: p === "" ? 1 : p === "/blog" ? 0.9 : 0.6 })),
-    ...ARTICULOS.map((a) => ({ url: `${SITIO}/blog/${a.slug}`, lastModified: a.fecha, changeFrequency: "monthly", priority: 0.8 })),
+    ...publicas.map((p) => ({ url: `${SITIO}${p}`, ...(p === "/blog" && ultimoBlog ? { lastModified: ultimoBlog } : {}), changeFrequency: p === "/blog" ? "weekly" : "monthly", priority: p === "" ? 1 : p === "/blog" ? 0.9 : 0.6 })),
+    ...entradasSitemap(articulos, { sitio: SITIO }),
     { url: `${SITIO}/ayuda`, changeFrequency: "weekly", priority: 0.8 },
     ...ayuda.modulos.map((m) => ({ url: `${SITIO}${m.url}`, changeFrequency: "weekly", priority: 0.6 })),
     ...ayuda.guias.map((g) => ({ url: `${SITIO}${g.url}`, lastModified: g.actualizado, changeFrequency: "monthly", priority: 0.7 })),
