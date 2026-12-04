@@ -63,12 +63,16 @@ export default function CampanaAvisos({ variante = "panel" }) {
       aria-expanded={abierta}
       data-campana-avisos
       onClick={movil ? () => cambiar(true) : undefined}
+      // (04/12/2026) En la barra del panel, igual que el botón de Ayuda (36 px, borde gris); antes era de 44 px azul y se
+      // veía encimada. En celular y en la app del empleado mide 44 px (se toca con el dedo).
       className={cn(
-        "relative inline-flex size-11 shrink-0 items-center justify-center rounded-xl border border-brand/30 bg-brand/5 text-brand",
-        "hover:bg-brand/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
+        variante === "panel"
+          ? "relative inline-flex size-11 sm:size-9 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground hover:bg-muted hover:text-[#2563EB]"
+          : "relative inline-flex size-11 shrink-0 items-center justify-center rounded-xl border border-brand/30 bg-brand/5 text-brand hover:bg-brand/10",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
       )}
     >
-      <Bell aria-hidden="true" className="size-5" />
+      <Bell aria-hidden="true" className={variante === "panel" ? "size-4" : "size-5"} />
       {contador ? (
         <span aria-hidden="true" data-contador
           className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-red-600 px-1 text-[11px] font-bold leading-none text-white">
