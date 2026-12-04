@@ -68,7 +68,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import ImportarEmpleadosDialog from "./ImportarEmpleadosDialog";
 
 const LS_COLUMNAS_EMPLEADOS = "empleados-columnas-visibles";
 
@@ -93,7 +92,6 @@ export default function RegistroEmpleados() {
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [sincronizandoEmpleados, setSincronizandoEmpleados] = useState(false);
-  const [modalImportacionAbierto, setModalImportacionAbierto] = useState(false);
   const [modalSincronizacionAbierto, setModalSincronizacionAbierto] =
     useState(false);
   const [modalResultadoAbierto, setModalResultadoAbierto] = useState(false);
@@ -410,12 +408,12 @@ export default function RegistroEmpleados() {
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => setModalImportacionAbierto(true)}
+                  onClick={() => router.push(`/panel/empleados/importar?empresa=${encodeURIComponent(idEmpresa)}`)}
                   disabled={sinEmpresa}
                   title={
                     sinEmpresa
                       ? "Selecciona una empresa específica para importar empleados"
-                      : "Importar empleados desde Excel"
+                      : "Importar desde Excel"
                   }
                   className={BOTON_FILTRO}
                 >
@@ -740,15 +738,6 @@ export default function RegistroEmpleados() {
         </DialogContent>
       </Dialog>
 
-      <ImportarEmpleadosDialog
-        open={modalImportacionAbierto}
-        onOpenChange={setModalImportacionAbierto}
-        idEmpresa={idEmpresa}
-        onImported={async () => {
-          await mutate();
-          setRefreshSincronizacionToken((token) => token + 1);
-        }}
-      />
     </>
   );
 }
