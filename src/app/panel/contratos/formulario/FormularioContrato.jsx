@@ -32,6 +32,10 @@ import { useGuardiaSalida } from "@/components/cambios/CambiosPendientes";
 import { BotonAccion } from "@/components/detalle";
 import { Button } from "@/components/ui/button";
 import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
+  AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
   BarraAccionesFormulario, EncabezadoFormulario, ListaConBuscador, PaginaFormulario,
   SeccionFormulario, anclaSeccion, irASeccion, claseControl, CAMPO_ANCHO, CLASE_TEXTO_LARGO, RENGLON_COMPLETO,
 } from "@/components/formulario";
@@ -109,8 +113,12 @@ export default function FormularioContrato({ modo, id = null, duplicar = null, i
   // («__cambiosPendientes», CambiosPendientes.jsx); se REEMPLAZA en lugar de agregar otra encima (si se marcara «sin
   // cambios» antes de navegar, la guardia haría back() a la vez que este push y los dos recorridos se pisan en Next).
   const irTrasGuardar = (ruta) => (window.history.state?.__cambiosPendientes ? router.replace(ruta) : router.push(ruta));
-  const alGuardar = async () => {
+  // (04/12/2026, decisión del dueño) Sueldo menor al mínimo: se advierte y se pide confirmar; no se rechaza.
+  const [confirmaMinimo, setConfirmaMinimo] = useState(false);
+  const alGuardar = async (confirmado = false) => {
     if (guardando) return;
+    if (f.revisarMinimo && confirmado !== true) { setConfirmaMinimo(true); return; }
+    setConfirmaMinimo(false);
     const r = await guardar();
     if (!r.ok) return;
     if (editar) {
@@ -249,7 +257,7 @@ export default function FormularioContrato({ modo, id = null, duplicar = null, i
       <Campo id="ct-periodicidad_pago" etiqueta="¿Cada cuándo se le paga?" obligatorio error={errorDe("periodicidad_pago")}>
         {(p) => <Lista {...p} opciones={PERIODOS} valor={valor("periodicidad_pago")} onCambio={alCambiar("periodicidad_pago")} vacio="Elige una opción" />}
       </Campo>
-      <Campo id="ct-salario_base" obligatorio etiqueta={`Sueldo ${porPeriodo(form.periodicidad_pago) || "por periodo"}`} error={errorDe("salario_base") ?? f.revisarMinimo?.mensaje ?? null}
+      <Campo id="ct-salario_base" obligatorio etiqueta={`Sueldo ${porPeriodo(form.periodicidad_pago) || "por periodo"}`} error={errorDe("salario_base")} aviso={f.revisarMinimo ? `${f.revisarMinimo.mensaje} Puedes guardarlo; te pediremos confirmarlo.` : null}
         ayuda={`Lo que gana ${porPeriodo(form.periodicidad_pago) || "en cada periodo de pago"}, antes de impuestos.`}>
         {(p) => <input {...p} type="number" inputMode="decimal" min="0" step="0.01" placeholder="0.00" value={valor("salario_base")} onChange={alCambiar("salario_base")} />}
       </Campo>
@@ -424,6 +432,20 @@ export default function FormularioContrato({ modo, id = null, duplicar = null, i
             catalogos.refrescar(tipo, nombreNuevo);
             f.cambiar(alta?.idCampo?.slice(3) ?? "", nombreNuevo);
           }} />
+      <AlertDialog open={confirmaMinimo} onOpenChange={setConfirmaMinimo}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>El sueldo es menor al salario mínimo</AlertDialogTitle>
+            <AlertDialogDescription>
+              {f.revisarMinimo?.mensaje} ¿Deseas continuar y guardar el contrato así?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>No, lo corrijo</AlertDialogCancel>
+            <AlertDialogAction onClick={() => alGuardar(true)}>Sí, continuar</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       </PaginaFormulario>
     </>
   );
