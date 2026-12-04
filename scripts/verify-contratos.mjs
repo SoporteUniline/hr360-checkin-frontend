@@ -594,10 +594,22 @@ try {
     assert.match(await page.locator("#ct-dias_vacaciones-aviso").innerText(), /^Revisar: la ley pide al menos 16 días/);
     await page.locator("#ct-periodicidad_pago").selectOption("Mensual");
     await page.locator("#ct-salario_base").fill("1000");
-    assert.match(await page.locator("#ct-salario_base-error").innerText(), /Menor al salario mínimo general de 2026: \$9,451\.20 al mes/);
+    // (04/12/2026, decisión del dueño) Menor al mínimo: aviso ámbar (no error) y al guardar pide confirmar Sí/No.
+    assert.match(await page.locator("#ct-salario_base-aviso").innerText(), /Menor al salario mínimo general de 2026: \$9,451\.20 al mes/);
+    assert.equal(await page.locator("#ct-salario_base-error").count(), 0, "no es error: no se rechaza");
     await page.locator("#ct-tipo_contrato").selectOption("indefinido");
     await revisarLectura(page, movil, `nuevo con avisos ${sufijo}`);
     await captura(page, `nuevo-avisos-${sufijo}`, true);
+    {
+      const antes = E.pedidos.crear.length;
+      await page.locator("[data-barra-formulario] [data-accion='guardar']").click();
+      const dialogo = page.getByRole("alertdialog");
+      await dialogo.getByText("¿Deseas continuar y guardar el contrato así?").waitFor({ timeout: 10000 });
+      await captura(page, `confirmar-minimo-${sufijo}`, false);
+      await dialogo.getByRole("button", { name: "No, lo corrijo" }).click();
+      await dialogo.waitFor({ state: "hidden" });
+      assert.equal(E.pedidos.crear.length, antes, "con «No» no se guarda");
+    }
     // Quien entró en abril de 2026 está en su PRIMER año: 12 días.
     await elegirEnLista(page, "ct-id_empleado", "beto", "Beto Ríos Lara");
     await page.locator("#ct-dias_vacaciones-ayuda, #ct-dias_vacaciones-aviso").first().waitFor();
