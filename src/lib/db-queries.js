@@ -48,6 +48,13 @@ export async function checkEmpresaSubscription(idEmpresa) {
   }
 }
 
+// (04/12/2026) Igual que checkEmpresaSubscription pero sin tragarse el error: el reloj distingue «inactiva» (false)
+// de «no se pudo consultar» (lanza → 503) y en ese caso no bloquea a nadie.
+export async function empresaActivaEstricto(idEmpresa) {
+  const [rows] = await pool.query("SELECT id_empresa FROM empresas WHERE id_empresa = ? AND estado = 'Activo' LIMIT 1", [idEmpresa]);
+  return rows.length > 0;
+}
+
 export async function getEmpresaSlug(idEmpresa) {
   try {
     const [rows] = await pool.query(
