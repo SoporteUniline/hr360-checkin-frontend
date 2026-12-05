@@ -54,6 +54,9 @@ import {
   MessageSquareText,
   Fingerprint,
   Newspaper,
+  Contact,
+  Handshake,
+  UserPlus,
 } from "lucide-react";
 
 // ─── Nav items estáticos (espejo del sidebar) ────────────────────────────────
@@ -78,6 +81,12 @@ const ALL_NAV_ITEMS = [
     section: "Mi equipo",
     icon: ClipboardCheck,
   },
+  // Admin · Ventas (05/12/2026, docs/ventas-partners.md)
+  { title: "Prospectos", url: "/dashboard/prospectos", rol: "Admin", section: "Ventas", palabras: "crm clientes leads ventas", icon: Contact },
+  { title: "Tablero de prospectos", url: "/dashboard/prospectos?vista=tablero", rol: "Admin", section: "Ventas", palabras: "kanban etapas embudo", icon: Contact },
+  { title: "Seguimientos de hoy", url: "/dashboard/prospectos?vista=hoy", rol: "Admin", section: "Ventas", palabras: "pendientes vencidos tareas", icon: CalendarCheck2 },
+  { title: "Nuevo prospecto", url: "/dashboard/prospectos/nuevo", rol: "Admin", section: "Ventas", palabras: "alta lead", icon: UserPlus },
+  { title: "Partners", url: "/dashboard/partners", rol: "Admin", section: "Ventas", palabras: "contadores consultores comisiones referidos", icon: Handshake },
   // Admin
   {
     title: "Empresas",
