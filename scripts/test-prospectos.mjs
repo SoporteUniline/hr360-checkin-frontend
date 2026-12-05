@@ -114,7 +114,7 @@ const leer = (ruta) => readFileSync(new URL(`../${ruta}`, import.meta.url), "utf
 test("aviso 2026-11-28: párrafo de noticias y baja en las finalidades adicionales, con el texto exacto de la casilla", () => {
   const docs = leer("src/lib/legal/documentos.js");
   const aviso = docs.slice(docs.indexOf("export const AVISO_PRIVACIDAD = {"), docs.indexOf("export const AVISO_PRIVACIDAD_PROPUESTA"));
-  assert.match(aviso, /version: "2026-12-03",\n {2}fecha: "3 de diciembre de 2026",/);
+  assert.match(aviso, /version: "2026-12-05",\n {2}fecha: "5 de diciembre de 2026",/);
   const finalidades = aviso.slice(aviso.indexOf('id: "finalidades"'), aviso.indexOf('id: "transferencias"'));
   const despues = finalidades.slice(finalidades.indexOf("despues: ["));
   assert.ok(despues.indexOf("Finalidades adicionales") < despues.indexOf("Si marcas la casilla"), "va dentro de las finalidades adicionales, después de su introducción");

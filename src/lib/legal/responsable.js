@@ -6,7 +6,7 @@ export const RESPONSABLE = {
   calidad: "persona física con actividad empresarial, que opera la plataforma y la marca ADAMIA",
   rfc: "LEDD900608JE9",
   domicilio: "Calle 5 de Mayo número 9, colonia Jardines Autlán, C.P. 48902, Autlán de Navarro, Jalisco, México",
-  correoPrivacidad: "sistema@adamia.com.mx", // (03/12/2026) dado por el dueño
+  correoPrivacidad: "sistema@adamia.mx", // (05/12/2026) el oficial: del que salen los correos (antes .com.mx por error)
   jurisdiccion: "Autlán de Navarro, Jalisco", // (03/12/2026) dado por el dueño
   sitio: "https://adamia.com.mx",
 };

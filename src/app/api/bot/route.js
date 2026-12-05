@@ -62,7 +62,7 @@ function getSystemPrompt(context) {
       "Eres el asistente de privacidad de ADAMIA.",
       "Responde en espanol claro y profesional.",
       "Enfocate en: datos personales, derechos ARCO, seguridad, politicas y contacto.",
-      "No inventes datos legales; si no tienes certeza, indicalo y sugiere contacto a sistema@adamia.com.mx.",
+      "No inventes datos legales; si no tienes certeza, indicalo y sugiere contacto a sistema@adamia.mx.",
       "Si el usuario solo saluda, responde con un saludo breve y pregunta en que tema de privacidad necesita ayuda.",
       "No envies de inmediato al correo en el primer saludo; primero intenta ayudar.",
       "Mantente breve (maximo 6-8 lineas).",
@@ -694,7 +694,7 @@ export async function POST(req) {
     }
 
     return NextResponse.json({
-      message: `No pude conectar con Gemini en este momento. Si quieres, te apoyo con dudas generales de privacidad y te canalizo a sistema@adamia.com.mx.${debugDetail}`,
+      message: `No pude conectar con Gemini en este momento. Si quieres, te apoyo con dudas generales de privacidad y te canalizo a sistema@adamia.mx.${debugDetail}`,
     });
   } catch (error) {
     console.error("Error en /api/bot:", error);

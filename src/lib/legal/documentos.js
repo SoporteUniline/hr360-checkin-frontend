@@ -11,10 +11,10 @@ export const AVISO_PRIVACIDAD = {
   ruta: "/aviso-privacidad",
   titulo: "Aviso de privacidad integral",
   // Versiones: 2026-11-21 (primera) · 2026-11-25 (Face ID, huella o passkey) · 2026-11-28 (casilla de noticias y baja)
-  // · 2026-12-03 (correo de privacidad sistema@adamia.com.mx; sin «Pendiente»).
+  // · 2026-12-03 (correo de privacidad; sin «Pendiente») · 2026-12-05 (correo oficial sistema@adamia.mx).
   // Las aceptaciones anteriores conservan la versión que se aceptó (aceptaciones_legales no se edita).
-  version: "2026-12-03",
-  fecha: "3 de diciembre de 2026",
+  version: "2026-12-05",
+  fecha: "5 de diciembre de 2026",
   intro: `${R.nombre}, ${R.calidad}, con domicilio en ${R.domicilio} («ADAMIA»), es responsable del tratamiento de los datos personales que se describen en este aviso, conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares.`,
   secciones: [
     {
@@ -147,9 +147,9 @@ export const TERMINOS = {
   id: "terminos",
   ruta: "/terminos-condiciones",
   titulo: "Términos y condiciones del servicio",
-  // Versiones: 2026-11-21 (primera) · 2026-12-03 (tribunales de Autlán de Navarro, Jalisco, y correo de contacto).
-  version: "2026-12-03",
-  fecha: "3 de diciembre de 2026",
+  // Versiones: 2026-11-21 (primera) · 2026-12-03 (tribunales de Autlán de Navarro, Jalisco, y correo de contacto) · 2026-12-05 (correo oficial).
+  version: "2026-12-05",
+  fecha: "5 de diciembre de 2026",
   intro: `Estos términos regulan el uso de la plataforma ADAMIA, que presta ${R.nombre}, ${R.calidad} (RFC ${R.rfc}), con domicilio en ${R.domicilio} («ADAMIA»), a la empresa o persona que la contrata («el Cliente»). Al crear una cuenta o usar la plataforma, el Cliente los acepta.`,
   secciones: [
     {
