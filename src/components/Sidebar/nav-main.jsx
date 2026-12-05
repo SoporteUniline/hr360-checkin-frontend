@@ -17,7 +17,6 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { Capacitor } from "@capacitor/core";
 import {
-  MessageSquareText,
   UsersIcon,
   ClipboardCheck,
   CircleUserRoundIcon,
@@ -33,8 +32,6 @@ import {
   Wallet,
   Stamp,
   Megaphone,
-  Contact,
-  Handshake,
   HandCoins,
   MapPin,
   Route,
@@ -50,7 +47,6 @@ import {
   ShieldCheck,
   Plug,
   UserCog,
-  Monitor,
   CreditCard,
   Landmark,
   LayoutTemplate,
@@ -62,7 +58,6 @@ import {
   SlidersHorizontal,
   ListPlus,
   ReceiptText,
-  BadgeDollarSign,
   CalendarClock,
   TriangleAlert,
   Package,
@@ -106,6 +101,7 @@ import {
 import { VISTAS_RH } from "@/lib/evaluaciones/vistas.mjs";
 import { SECCIONES_NOMINA } from "@/lib/nomina/secciones.mjs";
 import { useMenuEvaluaciones } from "./useMenuEvaluaciones";
+import { menuGroupsAdmin } from "./menuSuperAdmin";
 import useMonitorEquipo from "@/hooks/useMonitorEquipo";
 import { ContadorEncuestas, useMisEncuestas } from "@/components/clima/AvisoEncuestas";
 import { RUTA_PANEL as RUTA_MIS_ENCUESTAS } from "@/lib/clima/pendientes.mjs";
@@ -172,132 +168,6 @@ const dashboardItems = [
     rol: "Empleado",
     icon: UsersIcon,
     soloJefe: true,
-  },
-  {
-    title: "Empresas",
-    url: "/dashboard/empresas",
-    rol: "Admin",
-    icon: Building,
-  },
-  {
-    title: "Usuarios",
-    url: "/dashboard/usuarios",
-    rol: "Admin",
-    icon: UsersIcon,
-  },
-  {
-    title: "Checadores",
-    url: "/dashboard/checadores",
-    rol: "Admin",
-    icon: Monitor,
-  },
-  // {
-  //   title: "Contrataciones",
-  //   url: "/dashboard/contrataciones",
-  //   rol: "Admin",
-  //   icon: CreditCard,
-  // },
-  {
-    title: "Facturación",
-    url: "/dashboard/facturacion",
-    rol: "Admin",
-    icon: ReceiptText,
-  },
-  // (03/12/2026) Una sola lista de precios: la usan la facturación, Contratar plan, el cotizador y la página /precios.
-  {
-    title: "Precios",
-    url: "/dashboard/precios",
-    rol: "Admin",
-    icon: BadgeDollarSign,
-  },
-  {
-    title: "Cupones",
-    url: "/dashboard/cupones",
-    rol: "Admin",
-    icon: Gift,
-  },
-  {
-    title: "Pop-ups de la página",
-    url: "/dashboard/popups",
-    rol: "Admin",
-    icon: Megaphone,
-  },
-  // (04/12/2026) Blog automático: un artículo cada lunes con fuentes verificadas (docs/blog-automatico.md).
-  {
-    title: "Blog",
-    url: "/dashboard/blog",
-    rol: "Admin",
-    icon: Newspaper,
-  },
-  {
-    title: "Mensajes sistema",
-    url: "/dashboard/mensajes-sistema",
-    rol: "Admin",
-    icon: BellRing,
-  },
-  {
-    title: "Cotizaciones",
-    url: "/dashboard/cotizaciones",
-    rol: "Admin",
-    icon: FileText,
-  },
-  {
-    title: "Cuentas bancarias",
-    url: "/dashboard/cuentas-bancarias",
-    rol: "Admin",
-    icon: Landmark,
-  },
-  {
-    title: "WhatsApp (reclutamiento)",
-    url: "/dashboard/whatsapp",
-    rol: "Admin",
-    icon: MessageCircle,
-  },
-  // (26/11/2026) Plantillas de WhatsApp de Meta (Zernio): crear, editar, enviar a aprobación y comparar con el sistema.
-  {
-    title: "Plantillas de WhatsApp",
-    url: "/dashboard/plantillas-whatsapp",
-    rol: "Admin",
-    icon: MessageSquareText,
-  },
-  // (25/11/2026) Créditos de Adamia AI: costo, cobro y ganancia por empresa; tipo de cambio, margen, regalos y paquetes.
-  {
-    title: "Créditos de Adamia AI",
-    url: "/dashboard/creditos-ia",
-    rol: "Admin",
-    icon: Wallet,
-  },
-  // (28/11/2026) Timbres de nómina por empresa y mes (CFDI con Facturama): dato para cobrar, sin cobro todavía.
-  {
-    title: "Timbres de nómina",
-    url: "/dashboard/timbres",
-    rol: "Admin",
-    icon: Stamp,
-  },
-  // Módulos por empresa: qué incluye cada plan (los extras de una empresa, en su detalle).
-  {
-    title: "Módulos por plan",
-    url: "/dashboard/modulos",
-    rol: "Admin",
-    icon: LayoutGrid,
-  },
-  // (27/11/2026) Prospectos: quienes dejaron sus datos en los pop-ups y en Contacto, con su permiso de noticias y CSV.
-  // (05/12/2026, docs/ventas-partners.md) Sección «Ventas»: el CRM de prospectos (lista, tablero, hoy, ficha, alta e
-  // importación) y los partners que recomiendan ADAMIA (su página /p/<slug>, link, QR y comisiones).
-  {
-    title: "Prospectos",
-    url: "/dashboard/prospectos",
-    matchPrefix: true,
-    rol: "Admin",
-    icon: Contact,
-    seccion: "Ventas",
-  },
-  {
-    title: "Partners",
-    url: "/dashboard/partners",
-    rol: "Admin",
-    icon: Handshake,
-    seccion: "Ventas",
   },
   {
     // (27/11/2026, pedido del dueño) El muro tipo Facebook del Centro de comunicados: primera entrada del menú y
@@ -693,6 +563,11 @@ export function NavMain({ consulta = "" } = {}) {
   const contadorDe = (item) => (item.url === RUTA_MIS_ENCUESTAS ? misEncuestas.pendientes : 0);
   const itemsInicio = dashboardItems.filter((item) =>
     (!demoCompartida || paginasDemo.has(item.url)) && rutaPermitida(item.url, activos, opcionesModulo) && rutaPermitidaAcceso(item.url, permisosSesion) && (!item.soloJefe || esJefe) && (!item.soloConFicha || misEncuestas.conFicha));
+  // (14/01/2027) Super Admin: sus 7 grupos, con los mismos filtros que tenían sus entradas sueltas (módulos y permisos).
+  const gruposAdmin = menuGroupsAdmin.map((g) => ({
+    ...g,
+    items: g.items.filter((item) => rutaPermitida(item.url, activos, opcionesModulo) && rutaPermitidaAcceso(item.url, permisosSesion)),
+  }));
   const vistasEvaluacion = useMenuEvaluaciones(dataUser, !demoCompartida && effectiveRole === "Recruiter" && rutaPermitida("/panel/evaluaciones", activos, opcionesModulo));
   // Rol, app nativa (sin «Mi suscripción») y, en Evaluaciones, los permisos del servidor. Mientras no se
   // saben se muestran por rol, salvo «Por responder», que solo aparece si hay evaluaciones asignadas.
@@ -745,15 +620,12 @@ export function NavMain({ consulta = "" } = {}) {
   };
   // ——— Modo rail: contraído en escritorio, un icono por módulo con flyout ———
   if (sidebarState === "collapsed" && !isMobile) {
-    const gruposVisibles =
-      effectiveRole !== "Admin"
-        ? grupos
-            .map((g) => ({
-              ...g,
-              items: g.items.filter(itemVisible),
-            }))
-            .filter((g) => g.items.length > 0)
-        : [];
+    const gruposVisibles = (effectiveRole === "Admin" ? gruposAdmin : grupos)
+      .map((g) => ({
+        ...g,
+        items: g.items.filter(itemVisible),
+      }))
+      .filter((g) => g.items.length > 0);
     return (
       <SidebarGroup>
         <SidebarGroupContent className="flex flex-col items-center gap-1 pt-1">
@@ -789,10 +661,10 @@ export function NavMain({ consulta = "" } = {}) {
       </SidebarGroup>
     );
   }
-  // Entradas sueltas de arriba (empleado y administrador) o, para RH y dueño, el grupo «Inicio» (Muro y Resumen).
+  // Entradas sueltas de arriba (empleado) o, para RH y dueño, el grupo «Inicio» (Muro y Resumen). Super Admin: sus grupos.
   const esRH = effectiveRole === "Recruiter";
   const sueltos = itemsInicio.filter((item) => !item.rol || item.rol === effectiveRole);
-  const gruposMenu = effectiveRole === "Admin" ? [] : [
+  const gruposMenu = effectiveRole === "Admin" ? gruposAdmin.map((g) => ({ ...g, items: g.items.filter(itemVisible) })) : [
     ...(esRH && sueltos.length ? [{ group: "Inicio", groupIcon: House, items: sueltos, abiertoSiempre: true }] : []),
     ...grupos,
   ];
@@ -860,7 +732,7 @@ export function NavMain({ consulta = "" } = {}) {
             </button>
           ) : null}
         </div>
-        {effectiveRole !== "Admin" && !buscando && (
+        {!buscando && (effectiveRole !== "Admin" || gruposRender.length > 1) && (
           <div className="flex justify-end px-1">
             <button
               type="button"
@@ -904,6 +776,7 @@ export function NavMain({ consulta = "" } = {}) {
                       grupoActivo ? "text-[#2563EB]" : "text-[#080d36]"
                     }`}
                     aria-expanded={abierto}
+                    data-menu-grupo={group.group}
                   >
                     {group.groupIcon ? (
                       <span className={`grid size-6 shrink-0 place-items-center rounded-md ${grupoActivo ? "bg-[#2563EB] text-white" : "bg-blue-50 text-[#2563EB]"}`}>

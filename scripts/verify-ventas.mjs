@@ -191,8 +191,8 @@ try {
     assert.equal(await vencido.evaluate((n) => getComputedStyle(n).color), "rgb(185, 28, 28)", "vencido en rojo");
     if (!movil) {
       assert.deepEqual(await pg.locator("table th").allTextContents(), ["Empresa", "Contacto", "Empleados", "Origen", "Etapa", "Siguiente acción", "Abrir"]);
-      // Menú del dashboard: sección «Ventas» con Prospectos y Partners.
-      assert.ok(await pg.locator("[data-menu-subtitulo]", { hasText: "Ventas" }).first().isVisible());
+      // Menú del dashboard: grupo «Ventas» con Prospectos y Partners (14/01/2027: el menú del Super Admin va por grupos).
+      assert.ok(await pg.locator("[data-menu-grupo='Ventas']").first().isVisible());
       assert.ok(await pg.getByRole("button", { name: "Partners", exact: true }).first().isVisible());
     }
     await pg.getByRole("button", { name: "Propuesta", exact: true }).click();

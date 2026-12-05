@@ -74,7 +74,8 @@ export function mensajeFalla(error, { plataforma = "escritorio", accion = "entra
 }
 
 // --- Sesión cerrada desde el servidor ---
-export const CODIGOS_SESION_CERRADA = ["SESION_REVOCADA", "SESION_EXPIRADA"];
+// (14/01/2027) AUTENTICADOR_REQUERIDO: sesión de Super Admin de antes del autenticador obligatorio; vuelve a entrar.
+export const CODIGOS_SESION_CERRADA = ["SESION_REVOCADA", "SESION_EXPIRADA", "AUTENTICADOR_REQUERIDO"];
 export function esSesionCerrada(status, datos) {
   return Number(status) === 401 && CODIGOS_SESION_CERRADA.includes(datos?.code);
 }

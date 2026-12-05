@@ -25,6 +25,8 @@ import { entrarConPasskey } from "@/lib/passkeys/api";
 import { CLAVE_OFRECER, marcarActivada, mensajeFalla, payloadDeToken, textoBotonEntrar } from "@/lib/passkeys/modelo.mjs";
 import usePlataforma, { passkeysEnApp } from "@/components/seguridad/usePlataforma";
 import { IconoMetodo } from "@/components/seguridad/OfertaPasskey";
+import PasoAutenticador from "@/components/autenticador/PasoAutenticador";
+import { pideAutenticador } from "@/lib/autenticador/modelo.mjs";
 
 const RUTAS_POR_TIPO = {
   User: "/panel",
@@ -51,6 +53,10 @@ export default function LoginClient({ initialIsNative = false, destino: destinoP
   const plataforma = usePlataforma();
   const [conPasskey, setConPasskey] = useState(false);
   const [errorPasskey, setErrorPasskey] = useState(null);
+  // (14/01/2027) Super Admin: la contraseña o Face ID correctos no bastan; el servidor pide el código del autenticador
+  // ({ requiere_autenticador, configurar, reto }) y aquí se muestra PasoAutenticador. Los demás entran como siempre.
+  const [autenticador, setAutenticador] = useState(null);
+  const [viaPasskey, setViaPasskey] = useState(false);
 
   useEffect(() => {
     if (isNativeClient()) {
@@ -93,7 +99,14 @@ export default function LoginClient({ initialIsNative = false, destino: destinoP
     setConPasskey(true);
     setErrorPasskey(null);
     try {
-      const { token, tipo_usuario } = await entrarConPasskey();
+      const sesion = await entrarConPasskey();
+      if (pideAutenticador(sesion)) {
+        setViaPasskey(true);
+        setAutenticador({ reto: sesion.reto, configurar: !!sesion.configurar });
+        setConPasskey(false);
+        return;
+      }
+      const { token, tipo_usuario } = sesion;
       guardarEnSesion(CLAVE_OFRECER, null);
       try { marcarActivada(window.localStorage, payloadDeToken(token)); } catch { /* sin almacenamiento */ }
       if (entrar(token, tipo_usuario)) return;
@@ -115,6 +128,12 @@ export default function LoginClient({ initialIsNative = false, destino: destinoP
           contrasenia: password,
         },
       );
+      if (pideAutenticador(response.data)) {
+        setViaPasskey(false);
+        setAutenticador({ reto: response.data.reto, configurar: !!response.data.configurar });
+        setLoading(false);
+        return;
+      }
       const { token, tipo_usuario } = response.data;
       // (25/11/2026) Recién entró con contraseña: se ofrece activar Face ID / huella (components/seguridad/OfertaPasskey).
       guardarEnSesion(CLAVE_OFRECER, "1");
@@ -133,22 +152,48 @@ export default function LoginClient({ initialIsNative = false, destino: destinoP
     }
   };
 
+  // Ya pasó la contraseña o Face ID: falta el autenticador. Al terminar se entra igual que siempre (entrar()).
+  const alSesionAutenticador = ({ token, tipo_usuario }) => {
+    if (viaPasskey) {
+      guardarEnSesion(CLAVE_OFRECER, null);
+      try { marcarActivada(window.localStorage, payloadDeToken(token)); } catch { /* sin almacenamiento */ }
+    } else {
+      guardarEnSesion(CLAVE_OFRECER, "1");
+    }
+    if (entrar(token, tipo_usuario)) return;
+    enqueueSnackbar("El tipo usuario de este usuario no existe", { variant: "error" });
+    setAutenticador(null);
+  };
+
+  const navegacion = !isNative && (
+    <nav className="flex justify-end p-4 adamia-web-only">
+      <Button
+        variant="ghost"
+        className="text-[var(--adamia-text-primary)] hover:bg-[var(--adamia-blue)]/10"
+        startIcon={<CircleArrowLeftIcon className="w-5 h-5" />}
+        onClick={handleBack}
+      >
+        Página principal
+      </Button>
+    </nav>
+  );
+
+  if (autenticador) {
+    return (
+      <PasoAutenticador
+        key={autenticador.reto}
+        nav={navegacion}
+        reto={autenticador.reto}
+        configurar={autenticador.configurar}
+        onSesion={alSesionAutenticador}
+        onVolver={() => { setAutenticador(null); form.setValue("password", ""); }}
+      />
+    );
+  }
+
   return (
     <AuthSplitShell
-      nav={
-        !isNative && (
-          <nav className="flex justify-end p-4 adamia-web-only">
-            <Button
-              variant="ghost"
-              className="text-[var(--adamia-text-primary)] hover:bg-[var(--adamia-blue)]/10"
-              startIcon={<CircleArrowLeftIcon className="w-5 h-5" />}
-              onClick={handleBack}
-            >
-              Página principal
-            </Button>
-          </nav>
-        )
-      }
+      nav={navegacion}
       title="Iniciar sesión"
       subtitle="Ingresa tus credenciales para acceder a la plataforma"
     >
