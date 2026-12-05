@@ -4,9 +4,9 @@ resumen: Consulta tus recibos de nómina desde el celular, descárgalos en PDF y
 modulo: nomina
 audiencia: [empleado]
 pantallas: [/empleado/panel/mis-recibos]
-palabras: [mis recibos, recibo de pago, recibo de nómina, firmar recibo, descargar recibo, pdf, mi espacio, cfdi]
+palabras: [mis recibos, recibo de pago, recibo de nómina, firmar recibo, descargar recibo, pdf, mi espacio, cfdi, mis días, faltas, retardo, se descuenta]
 orden: 50
-actualizado: 2026-11-27
+actualizado: 2026-12-05
 fuentes: [src/app/empleado/panel/mis-recibos/page.jsx, src/app/empleado/panel/mi-espacio/page.jsx, src/lib/nomina/nomina.mjs]
 ---
 
@@ -40,6 +40,18 @@ Cualquier empleado con acceso a **Mi espacio**, si su empresa usa el módulo de 
 1. En la tarjeta del recibo toca **Ver recibo**.
 2. Se abre el PDF. Desde ahí puedes guardarlo o compartirlo.
 
+## Cómo leer tu recibo
+
+Arriba están tu nombre, tu puesto y departamento, tu sueldo, tu sueldo diario y tu horario. Después viene **Tus días del periodo**: un renglón por cada día con tu **Entrada**, tu **Salida**, lo que **Trabajó** (sin la comida), lo que **Debía** según tu horario, tus horas **Extra** pagadas, lo que **Se descuenta** y **Qué pasó** ese día (Asistió, Falta, Incompleto, Hora extra o No laboral).
+
+- Las **faltas** se ven en rojo y descuentan **1 día**.
+- Un **descanso** de una semana con faltas se paga en parte (por ejemplo, se descuentan **0.4 días**), como marca la ley.
+- Los **retardos** y las **salidas antes** aparecen («Retardo de 42 min», «Salió 2 h 50 min antes»), pero **no** te descuentan sueldo.
+
+Abajo de la tabla está la cuenta de tus días pagados, por ejemplo «15 días − 4 faltas − 1.6 días de descanso no pagados = 9.4 días × $333.33 = $3,133.33», con los mismos números de tu recibo.
+
+> **Consejo:** Si algo no coincide con lo que trabajaste, pide a Recursos Humanos que lo revise **antes de firmar**.
+
 ## Cómo firmar tu recibo
 
 1. En la tarjeta con la etiqueta **Por firmar**, toca **Firmar**.
@@ -53,6 +65,10 @@ Cualquier empleado con acceso a **Mi espacio**, si su empresa usa el módulo de 
 ### ¿Mi recibo es una factura o CFDI?
 
 No. Abajo de la lista dice: «Tus recibos de pago no son comprobantes fiscales (CFDI).». Es un comprobante interno de lo que te pagó tu empresa.
+
+### ¿Por qué mi recibo no trae la tabla de mis días?
+
+Los recibos que se calcularon antes de que existiera la tabla salen como siempre: con tus días pagados, percepciones y descuentos. Los nuevos ya la traen.
 
 ### ¿Por qué no veo el recibo de esta semana?
 

@@ -4,10 +4,10 @@ resumen: Revisa la nómina renglón por renglón, corrige asistencias, cambia im
 modulo: nomina
 audiencia: [rh, dueno]
 pantallas: [/panel/nomina]
-palabras: [revisar nómina, recibo, ajustar importe, motivo, volver al sugerido, agregar bono, quitar bono, corregir asistencia, recalcular, transferencia, avisos, pdf, horas extra por autorizar, puesto]
+palabras: [revisar nómina, recibo, ajustar importe, motivo, volver al sugerido, agregar bono, quitar bono, corregir asistencia, recalcular, transferencia, avisos, pdf, horas extra por autorizar, puesto, tus días del periodo, se descuenta, debía]
 orden: 30
-actualizado: 2026-12-04
-fuentes: [src/components/nomina/AvisoFueraDelPeriodo.jsx, src/components/nomina/AvisoExtraPorAutorizar.jsx, src/components/nomina/EditorRecibo.jsx, src/components/nomina/AsistenciaRecibo.jsx, src/components/nomina/FormConcepto.jsx, src/lib/nomina/nomina.mjs]
+actualizado: 2026-12-05
+fuentes: [src/components/nomina/AvisoFueraDelPeriodo.jsx, src/components/nomina/AvisoExtraPorAutorizar.jsx, src/components/nomina/EditorRecibo.jsx, src/components/nomina/AsistenciaRecibo.jsx, src/components/nomina/FormConcepto.jsx, src/components/nomina/DiasDelRecibo.jsx, src/lib/nomina/nomina.mjs]
 ---
 
 ## Para qué sirve
@@ -97,9 +97,28 @@ Abajo del recibo están los totales (**Percepciones**, **Descuentos**, **Neto** 
 
 Para volver a lo que dice su ficha, deja el campo vacío y presiona **Aplicar**. La transferencia nunca puede ser mayor que el neto.
 
+## Cómo revisar «Tus días del periodo» (lo que verá la persona en su recibo)
+
+En el recibo, abajo de **Descuentos**, está **Tus días del periodo · así sale en el recibo**: la misma tabla que lleva el PDF. En la computadora se ve abierta; en el celular toca **Ver sus días** para abrirla (la tabla se desliza a los lados).
+
+Cada renglón es un día con:
+
+- **Entrada** y **Salida**: la primera entrada y la última salida del día, en la hora de tu empresa.
+- **Trabajó**: las horas trabajadas sin la comida.
+- **Debía**: lo que marca su horario ese día (nada en descanso o festivo).
+- **Extra**: las horas extra autorizadas que se le pagan.
+- **Se descuenta**: «1 día» en una falta o un permiso sin goce; una parte del día en el descanso de una semana con faltas (por ejemplo «0.4 días»), y horas cuando un permiso por horas se descuenta.
+- **Qué pasó**: Asistió, Falta, Incompleto (retardo o salió antes), Hora extra o No laboral, con una explicación corta («Retardo de 42 min», «Salió 2 h 50 min antes», «Festivo (Revolución): se paga», «Vacaciones: se paga»…).
+
+Las faltas se ven en rojo y los descansos y festivos en gris. Abajo está el renglón **Total** y la cuenta, por ejemplo «15 días − 4 faltas − 1.6 días de descanso no pagados = 9.4 días × $333.33 = $3,133.33», con los mismos números del recibo.
+
+> **Importante:** Los retardos y las salidas antes se explican, pero no descuentan sueldo: solo quitan los bonos de puntualidad. Si cambias el sueldo a mano, la cuenta lo dice («Recursos Humanos ajustó el sueldo a …»).
+
+Si un recibo se calculó antes de esta función, no trae la tabla: presiona **Recalcular** (solo en borrador) para que aparezca. Los recibos de nóminas ya autorizadas no cambian.
+
 ## Cómo ver el recibo en PDF
 
-En el recibo presiona **Ver recibo en PDF**. Se abre en otra pestaña tal como lo recibirá la persona.
+En el recibo presiona **Ver recibo en PDF**. Se abre en otra pestaña tal como lo recibirá la persona: con sus datos (puesto, departamento, sueldo, diario y horario), **Tus días del periodo**, la cuenta, las percepciones y los descuentos, el neto y la firma. Una quincena cabe en una hoja; un mes o una nómina formal pueden pasar a una segunda hoja.
 
 ## Preguntas frecuentes
 

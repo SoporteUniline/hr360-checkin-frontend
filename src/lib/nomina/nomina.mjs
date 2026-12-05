@@ -85,6 +85,18 @@ export const DIA = {
   inactivo: { texto: "No activo", tono: "gris" },
 };
 
+// (05/12/2026) «Tus días del periodo» del recibo (datos.desglose_dias, lo arma el backend al calcular). Lo que se
+// descontó ese día: «1 día», «0.4 días», «2 h» o «1 día + 2 h»; «—» si nada.
+const numeroCorto = (n) => Number(Math.round(Number(n) * 100) / 100).toLocaleString("es-MX", { maximumFractionDigits: 2 });
+export function descuentoDia(f) {
+  const partes = [];
+  if (Number(f?.desc_dias) > 0) partes.push(`${numeroCorto(f.desc_dias)} día${Number(f.desc_dias) === 1 ? "" : "s"}`);
+  if (Number(f?.desc_min) > 0) partes.push(horas(f.desc_min));
+  return partes.join(" + ") || "—";
+}
+// Tono de la etiqueta de cada renglón (mismos tonos que el PDF: falta en rojo, extra en verde, descanso en gris).
+export const TONO_DIA_RECIBO = { ok: "gris", falta: "rojo", incompleto: "ambar", extra: "verde", gris: "gris", permiso: "azul" };
+
 // Fecha → "lun 16".
 export function diaCorto(fecha) {
   const d = new Date(`${fecha}T12:00:00Z`);
