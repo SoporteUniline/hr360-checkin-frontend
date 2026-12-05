@@ -30,7 +30,7 @@ const firmar = () => {
   const payload = Buffer.from(JSON.stringify({ tipo_usuario: "Admin", id_usuario: 1, exp: Math.floor(Date.now() / 1000) + 3600 })).toString("base64url");
   return `${head}.${payload}.${createHmac("sha256", secret).update(`${head}.${payload}`).digest("base64url")}`;
 };
-const admin = { id_usuario: 1, tipo_usuario: "Admin", nombre: "Equipo ADAMIA", correo: "admin@adamia.mx" };
+const admin = { id_usuario: 1, tipo_usuario: "Admin", nombre: "Equipo ADAMIA", correo: "admin@adamia.com.mx" };
 
 const plantilla = (o) => ({ id: "1", idioma: "es_MX", categoria: "UTILITY", estado: "aprobada", estado_meta: "APPROVED", motivo_rechazo: null, calidad: null, encabezado: null,
   cuerpo: "", ejemplos: [], pie: "", botones: [], variables: 0, soportada: true, editable: true, ...o });
@@ -40,7 +40,7 @@ const RECORDATORIO = "Hola {{1}}, te recordamos tu entrevista para la vacante {{
 const cat = (o) => ({ encabezado: null, pie: "", botones: [], sugerida: false, version: "2026-11-26.1", doc: "docs/x.md", ...o });
 const CATALOGO = [
   cat({ nombre: "adamia_felicitacion_cumpleanos", categoria: "MARKETING", idioma: "es_MX", cuenta: "notificaciones", modulo: "Avisos y felicitaciones", descripcion: "Felicitación automática de cumpleaños", cuerpo: CUMPLE, variables: ["nombre", "empresa"], ejemplos: ["Ana", "Uniline"] }),
-  cat({ nombre: "adamia_clima_recordatorio", categoria: "UTILITY", idioma: "es_MX", cuenta: "notificaciones", modulo: "Clima y NOM-035", descripcion: "Recordatorio de la encuesta", cuerpo: "Hola {{1}}, todavía puedes contestar la encuesta «{{2}}» de {{3}}. Cierra el {{4}}. Tu liga personal: {{5}} Es anónima. No respondas en este chat; aquí no se guardan respuestas.", variables: ["nombre", "encuesta", "empresa", "fecha de cierre", "liga personal"], ejemplos: ["Ana", "Pulso de noviembre", "Uniline", "5 de diciembre", "https://adamia.mx/encuesta/AbCd"] }),
+  cat({ nombre: "adamia_clima_recordatorio", categoria: "UTILITY", idioma: "es_MX", cuenta: "notificaciones", modulo: "Clima y NOM-035", descripcion: "Recordatorio de la encuesta", cuerpo: "Hola {{1}}, todavía puedes contestar la encuesta «{{2}}» de {{3}}. Cierra el {{4}}. Tu liga personal: {{5}} Es anónima. No respondas en este chat; aquí no se guardan respuestas.", variables: ["nombre", "encuesta", "empresa", "fecha de cierre", "liga personal"], ejemplos: ["Ana", "Pulso de noviembre", "Uniline", "5 de diciembre", "https://adamia.com.mx/encuesta/AbCd"] }),
   cat({ nombre: "adamia_evaluacion_resultado", categoria: "UTILITY", idioma: "es_MX", cuenta: "notificaciones", modulo: "Evaluación del desempeño", descripcion: "Resultado de la evaluación publicado", cuerpo: RESULTADO, variables: ["nombre", "campaña", "empresa"], ejemplos: ["Ana", "Evaluación anual 2026", "Uniline"] }),
   cat({ nombre: "recordatorio_entrevista", categoria: "UTILITY", idioma: "es_MX", cuenta: "reclutamiento", modulo: "Reclutamiento por WhatsApp", descripcion: "Recordatorio de entrevista (ajuste «plantilla_recordatorio»)", sugerida: true, version: null, cuerpo: RECORDATORIO,
     variables: ["nombre", "vacante", "fecha", "hora", "lugar"], ejemplos: ["Sofía", "Chofer", "miércoles 2 de diciembre", "3:00 p. m.", "Av. Reforma 100, Monterrey"], botones: [{ tipo: "QUICK_REPLY", texto: "Confirmo" }, { tipo: "QUICK_REPLY", texto: "Necesito cambiar" }] }),

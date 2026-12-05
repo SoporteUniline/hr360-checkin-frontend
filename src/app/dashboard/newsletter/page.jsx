@@ -12,6 +12,10 @@ import { enCurso, estadoBoletin, fechaLarga, semanaDe, textoEnvio, validarCorreo
 import { Aviso, CAMPO, Insignia, PRIMARIO, SECUNDARIO, TARJETA, pedir } from "./ui";
 import Boletin from "./Boletin";
 import Guia from "./Guia";
+// (05/12/2026, docs/marketing-rh.md) «Gente que Suma» (edición mensual) e importación de contactos, en pestañas.
+import GenteQueSuma from "./GenteQueSuma";
+import Contactos from "./Contactos";
+import { VISTAS, vistaDe } from "@/lib/newsletter/marketing.mjs";
 
 function Ajustes({ ajustes, alGuardar }) {
   const [requerir, setRequerir] = useState(Boolean(ajustes?.requerir_aprobacion));
@@ -66,7 +70,36 @@ function Ajustes({ ajustes, alGuardar }) {
   );
 }
 
+// Pestañas del panel: el boletín semanal (lo de siempre), Gente que Suma y la importación de contactos. ?vista= en la URL.
 export default function NewsletterPage() {
+  const [vista, setVista] = useState("semanal");
+  useEffect(() => { setVista(vistaDe(new URLSearchParams(window.location.search).get("vista"))); }, []);
+  const elegir = (id) => {
+    setVista(id);
+    const u = new URL(window.location.href);
+    if (id === "semanal") u.searchParams.delete("vista"); else u.searchParams.set("vista", id);
+    window.history.replaceState(null, "", u);
+  };
+  return (
+    <div data-pagina="newsletter" className="grid min-w-0 gap-6 text-base text-[#0B1033] [&>*]:min-w-0">
+      <header className="grid gap-2">
+        <h1 className="text-[1.75rem] font-bold leading-tight">Newsletter</h1>
+        <p><Link href="/dashboard/prospectos" className="inline-flex min-h-12 items-center font-bold text-[#1E40C4] underline underline-offset-4">Ver prospectos y quién acepta noticias</Link></p>
+      </header>
+      <div role="tablist" aria-label="Secciones del newsletter" className="flex flex-wrap gap-2">
+        {VISTAS.map((v) => (
+          <button key={v.id} type="button" role="tab" id={`pestana-${v.id}`} aria-selected={vista === v.id} aria-controls={`panel-${v.id}`} onClick={() => elegir(v.id)}
+            className={`inline-flex min-h-12 items-center rounded-full border-2 px-5 font-bold ${vista === v.id ? "border-[#2C56E8] bg-[#2C56E8] text-white" : "border-[#C7CEDD] bg-white text-[#0B1033] hover:border-[#2C56E8]"}`}>{v.texto}</button>
+        ))}
+      </div>
+      <div role="tabpanel" id={`panel-${vista}`} aria-labelledby={`pestana-${vista}`} className="grid min-w-0 gap-6">
+        {vista === "semanal" ? <Semanal /> : vista === "gente-que-suma" ? <GenteQueSuma /> : <Contactos />}
+      </div>
+    </div>
+  );
+}
+
+function Semanal() {
   const { data, error, isLoading, mutate } = useSWR("/checador/newsletter", fetcherWithToken, {
     refreshInterval: (d) => ((d?.boletines ?? []).some(enCurso) ? 5000 : 0),
   });
@@ -91,11 +124,10 @@ export default function NewsletterPage() {
   };
 
   return (
-    <div data-pagina="newsletter" className="grid min-w-0 gap-6 text-base text-[#0B1033] [&>*]:min-w-0">
+    <div className="grid min-w-0 gap-6 [&>*]:min-w-0">
       <header className="grid gap-2">
-        <h1 className="text-[1.75rem] font-bold leading-tight">Newsletter semanal</h1>
+        <h2 className="text-[1.5rem] font-bold leading-tight">Newsletter semanal</h2>
         <p className="text-[#4B5563]">Cada lunes a las 8:00 se prepara un boletín con las novedades de la reforma laboral, con su fuente. Sale el martes a las 9:00 (hora de la Ciudad de México) a quienes aceptaron recibir noticias.</p>
-        <p><Link href="/dashboard/prospectos" className="inline-flex min-h-12 items-center font-bold text-[#1E40C4] underline underline-offset-4">Ver prospectos y quién acepta noticias</Link></p>
       </header>
 
       {isLoading && !data ? (

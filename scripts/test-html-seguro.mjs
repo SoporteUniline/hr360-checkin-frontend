@@ -55,7 +55,7 @@ test("quita scripts, eventos y etiquetas no permitidas", { skip: !s && "falta sr
 
 test("enlaces: solo http, https y mailto, con rel y target fijos", { skip: !s && "falta src/lib/htmlSeguro.mjs" }, () => {
   const a = (href) => `<a href="${href}" rel="noopener noreferrer nofollow" target="_blank">`;
-  assert.equal(s('<a href="https://adamia.mx/x?a=1&b=2" onclick="x()" target="_self">sitio</a>'), `${a("https://adamia.mx/x?a=1&amp;b=2")}sitio</a>`);
+  assert.equal(s('<a href="https://adamia.com.mx/x?a=1&b=2" onclick="x()" target="_self">sitio</a>'), `${a("https://adamia.com.mx/x?a=1&amp;b=2")}sitio</a>`);
   assert.equal(s("<a href='mailto:rh@x.mx'>correo</a>"), `${a("mailto:rh@x.mx")}correo</a>`);
   assert.equal(s('<a href="javascript:alert(1)">x</a>'), "x");
   assert.equal(s('<a href="JaVaScRiPt:alert(1)">x</a>'), "x");

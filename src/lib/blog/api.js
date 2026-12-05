@@ -4,6 +4,7 @@
 // BLOG_API_URL (opcional, solo servidor): dirección interna del backend para estas lecturas; si no, NEXT_PUBLIC_RUTA_BACKEND.
 // Las imágenes van con NEXT_PUBLIC_RUTA_BACKEND (las pide el navegador).
 import { ARTICULOS, AVISO_LEGAL, SITIO } from "./articulos";
+import { AVISO_RECURSOS, CATEGORIA_RECURSOS } from "./guiasRecursos";
 import { deApi, deEstatico, mezclar } from "./publico.mjs";
 
 const REVALIDAR = 3600;
@@ -23,7 +24,8 @@ async function pedir(ruta) {
   }
 }
 
-export const FIJOS = ARTICULOS.map((a) => deEstatico({ ...a, aviso_legal: AVISO_LEGAL }));
+// Las guías de «Recursos RH» llevan su propio aviso (no hablan de la reforma de 2026).
+export const FIJOS = ARTICULOS.map((a) => deEstatico({ ...a, aviso_legal: a.aviso_legal ?? (a.categoria === CATEGORIA_RECURSOS ? AVISO_RECURSOS : AVISO_LEGAL) }));
 const SLUGS_FIJOS = new Set(FIJOS.map((a) => a.slug));
 
 /** Publicados en la base (lista mínima). Sin backend: []. */

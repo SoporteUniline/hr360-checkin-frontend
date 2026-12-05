@@ -143,7 +143,7 @@ test("sueldo estructurado solo cuando es inequívoco", () => {
 });
 
 test("JobPosting con los datos de la vacante", () => {
-  const ld = jobPostingLd(VACANTE, "https://adamia.mx/vacante/chofer");
+  const ld = jobPostingLd(VACANTE, "https://adamia.com.mx/vacante/chofer");
   assert.equal(ld["@type"], "JobPosting");
   assert.equal(ld.title, "Chofer repartidor");
   assert.equal(ld.description, "Reparte pedidos en la zona centro. Cargar unidad");
@@ -152,7 +152,7 @@ test("JobPosting con los datos de la vacante", () => {
   assert.deepEqual(ld.hiringOrganization, { "@type": "Organization", name: "Empacadora del Norte", logo: VACANTE.url_imagen });
   assert.deepEqual(ld.jobLocation.address, { "@type": "PostalAddress", streetAddress: "Av. Constitución 100", addressLocality: "Monterrey", addressRegion: "Nuevo León", addressCountry: "MX" });
   assert.equal(ld.baseSalary.value.unitText, "MONTH");
-  assert.equal(ld.url, "https://adamia.mx/vacante/chofer");
+  assert.equal(ld.url, "https://adamia.com.mx/vacante/chofer");
   assert.equal(ld.jobLocationType, undefined);
   const remota = jobPostingLd({ ...VACANTE, modalidad: "Remoto", tipo_contratacion: "Becario", salario: "A convenir" });
   assert.equal(remota.jobLocationType, "TELECOMMUTE");
@@ -260,7 +260,7 @@ test("v2: distancia, iniciales, color, WhatsApp con asistente, experiencia, jorn
 });
 
 test("v2: JobPosting con sueldo publicado, jornada del panel y validThrough (campos que pide Google)", () => {
-  const ld = jobPostingLd({ ...VACANTE, salario: "", sueldo_desde: "9500.00", sueldo_hasta: "11000.00", tipo_jornada: "Medio tiempo", tipo_contratacion: "Medio tiempo", tipo_contrato: "", cierra_el: "2026-12-15" }, "https://adamia.mx/vacante/x");
+  const ld = jobPostingLd({ ...VACANTE, salario: "", sueldo_desde: "9500.00", sueldo_hasta: "11000.00", tipo_jornada: "Medio tiempo", tipo_contratacion: "Medio tiempo", tipo_contrato: "", cierra_el: "2026-12-15" }, "https://adamia.com.mx/vacante/x");
   for (const campo of ["title", "description", "datePosted", "hiringOrganization", "jobLocation"]) assert.ok(ld[campo], `falta ${campo}`);
   assert.deepEqual(ld.baseSalary, { "@type": "MonetaryAmount", currency: "MXN", value: { "@type": "QuantitativeValue", minValue: 9500, maxValue: 11000, unitText: "MONTH" } });
   assert.equal(ld.employmentType, "PART_TIME");
