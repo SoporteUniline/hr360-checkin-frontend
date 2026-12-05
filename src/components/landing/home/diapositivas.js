@@ -1,10 +1,11 @@
 // Diapositivas del carrusel de la portada. Fotos ilustrativas (generadas con IA, personas ficticias).
-// `marca`: parte de la última línea que lleva el subrayado animado. `fondo`: color sólido de la marca de cada diapositiva.
+// `escena`: animación sobre la foto (EscenaBanner.jsx). `marca`: parte de la última línea que lleva el subrayado animado. `fondo`: color sólido de la marca de cada diapositiva.
 // total: número de herramientas (TOTAL_MODULOS de src/lib/sitio/modulos.js, llega desde el servidor).
 export const diapositivasPortada = (total) => [
   {
     fondo: "#2c56e8",
     foto: "/landing/planta.webp",
+    escena: "checada",
     alt: "Trabajadora de una planta empacadora checando su entrada desde el celular",
     etiqueta: "Recursos Humanos para empresas en México",
     titulo: ["Tu gente checa.", "Tú tienes el control."],
@@ -15,6 +16,7 @@ export const diapositivasPortada = (total) => [
   {
     fondo: "#0b1033",
     foto: "/landing/rh.webp",
+    escena: "ley",
     alt: "Encargada de Recursos Humanos revisando contratos en su oficina",
     etiqueta: "Reforma LFT · DOF 1 de mayo de 2026",
     titulo: ["Registro digital de la jornada:", "obligatorio en 2027."],
@@ -25,6 +27,7 @@ export const diapositivasPortada = (total) => [
   {
     fondo: "#5a3cf4",
     foto: "/landing/campo.webp",
+    escena: "rostro",
     alt: "Técnico en obra registrando su llegada desde el celular",
     etiqueta: "Checador con rostro y GPS",
     titulo: ["Checa donde", "trabaja tu equipo."],
@@ -35,6 +38,7 @@ export const diapositivasPortada = (total) => [
   {
     fondo: "#1f44c8",
     foto: "/landing/supervisor.webp",
+    escena: "permiso",
     alt: "Supervisor de almacén aprobando un permiso desde su celular",
     etiqueta: "Vacaciones y permisos",
     titulo: ["Un permiso.", "Una decisión desde WhatsApp."],
@@ -45,6 +49,7 @@ export const diapositivasPortada = (total) => [
   {
     fondo: "#0b1033",
     foto: "/landing/equipo.webp",
+    escena: "modulos",
     alt: "Equipo de trabajo de una planta con uniforme azul",
     etiqueta: "Todo tu personal",
     titulo: [`${total} herramientas.`, "Una sola cuenta."],

@@ -4,10 +4,12 @@
 // en la mitad derecha fundiéndose con el fondo. Pasa solo cada 6 s, se pausa al pasar el cursor o con el
 // botón (WCAG 2.2.2) y se mueve con las flechas, el teclado o deslizando el dedo. Con «reducir movimiento» no avanza solo.
 // Lo usa la portada (diapositivasPortada, cambio con fundido); `desliza` (la bolsa de trabajo anterior a la v2) hace que las diapositivas se recorran
-// de lado a lado. Cada diapositiva puede traer `secundario` (botón claro); `null` lo quita.
+// de lado a lado. Cada diapositiva puede traer `secundario` (botón claro); `null` lo quita, y `escena` (EscenaBanner.jsx):
+// piezas de la app animadas sobre la foto.
 /* eslint-disable @next/next/no-img-element -- fotos ya optimizadas (webp) con efecto de acercamiento */
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import EscenaBanner from "./EscenaBanner";
 
 const CADA_MS = 6000;
 const SECUNDARIO = { texto: "Ver cómo funciona", href: "#producto" };
@@ -108,6 +110,7 @@ export default function HeroCarrusel({
                 loading={i === 0 ? "eager" : "lazy"}
               />
             </div>
+            {d.escena ? <div className="slide-escena"><EscenaBanner tipo={d.escena} /></div> : null}
             <div className="slide-in">
               <div className="slide-txt">
                 <span className="eyebrow">{d.etiqueta}</span>
