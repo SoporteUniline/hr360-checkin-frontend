@@ -13,6 +13,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Chip, descargar, mensajeError } from "./comun";
 import { dinero } from "@/lib/nomina/nomina.mjs";
 import AsistenciaRecibo from "./AsistenciaRecibo";
+import DiasDelRecibo from "./DiasDelRecibo";
 import FormConcepto, { VACIO } from "./FormConcepto";
 import DesgloseFiscal from "./DesgloseFiscal";
 import { esFiscal } from "@/lib/nomina/formal.mjs";
@@ -150,6 +151,8 @@ export default function EditorRecibo({ recibo, periodo, editable, idEmpresa, alC
           </Seccion>
           <Seccion titulo="Percepciones"><ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">{percepciones.map(fila)}</ul></Seccion>
           <Seccion titulo="Descuentos">{descuentos.length ? <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">{descuentos.map(fila)}</ul> : <p className="text-slate-500">Sin descuentos.</p>}</Seccion>
+          {/* (05/12/2026) La tabla de días y la cuenta tal como salen en el recibo en PDF (datos.desglose_dias). */}
+          <DiasDelRecibo recibo={recibo} />
           <DesgloseFiscal fiscal={d.fiscal} idEmpleado={recibo.id_empleado} />
           {editable && lineasCambiadas.length ? (
             <Button disabled={guardando} onClick={() => enviar({ lineas: lineasCambiadas }, "Cambios guardados.")}>Guardar cambios ({lineasCambiadas.length})</Button>
