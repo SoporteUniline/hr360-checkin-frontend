@@ -25,6 +25,15 @@ test("formatos", () => {
   assert.equal(fechaCorta("2026-11-16"), "16/11/2026");
 });
 
+test("(05/12/2026) lo descontado de un día en «Tus días del periodo»", async () => {
+  const { descuentoDia } = await import("../src/lib/nomina/nomina.mjs");
+  assert.equal(descuentoDia({ desc_dias: 1, desc_min: 0 }), "1 día");
+  assert.equal(descuentoDia({ desc_dias: 0.4, desc_min: 0 }), "0.4 días");
+  assert.equal(descuentoDia({ desc_dias: 0, desc_min: 170 }), "2 h 50 min");
+  assert.equal(descuentoDia({ desc_dias: 5.6, desc_min: 120 }), "5.6 días + 2 h");
+  assert.equal(descuentoDia({ desc_dias: 0, desc_min: 0 }), "—");
+});
+
 test("horas y días cortos", async () => {
   const { horas, diaCorto } = await import("../src/lib/nomina/nomina.mjs");
   assert.equal(horas(510), "8 h 30 min");

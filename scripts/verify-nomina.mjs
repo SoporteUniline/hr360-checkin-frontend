@@ -32,7 +32,9 @@ const estado = { periodos: [], ediciones: [], posts: [], asistencias: [], person
 const recibo = () => ({
   id: 11, id_empleado: 15, estado: "vigente", envio_estado: null, transferencia_editada: null,
   datos: { empleado: { nombre: "Ana Torres", puesto: "Empacadora", medio_pago: "Mixto", monto_transferencia: 1000 }, resumen: { diasPagados: 4.67, diasRango: 7, diasTrabajados: 4, minTrabajados: 2040, minExtra: 120, minDobles: 120, minTriples: 0, faltas: 2, sinGoce: 0, retardos: 1, domingos: 0, festivosTrab: 0, sueldo: 210000, diario: 30000, periodoPago: "Semanal" }, alertas: [],
-    dias: [["2026-11-16", "trabajado", 600, 120, false], ["2026-11-17", "trabajado", 480, 0, false], ["2026-11-18", "trabajado", 480, 0, true], ["2026-11-19", "trabajado", 480, 0, false], ["2026-11-20", "falta", 0, 0, false], ["2026-11-21", "falta", 0, 0, false], ["2026-11-22", "descanso", 0, 0, false]].map(([fecha, estado, min, extra, retardo]) => ({ fecha, estado, min, extra, retardo, programado: estado === "descanso" ? 0 : 480, entrada: min ? (retardo ? "09:10" : "09:00") : null, salida: min ? (extra ? "19:00" : "17:00") : null, pagos: extra ? [{ texto: "2 h extra al doble", importe: 15000 }] : fecha === "2026-11-17" ? [{ texto: "2 h no trabajadas · se descuentan", importe: -12000 }] : undefined })) },
+    dias: [["2026-11-16", "trabajado", 600, 120, false], ["2026-11-17", "trabajado", 480, 0, false], ["2026-11-18", "trabajado", 480, 0, true], ["2026-11-19", "trabajado", 480, 0, false], ["2026-11-20", "falta", 0, 0, false], ["2026-11-21", "falta", 0, 0, false], ["2026-11-22", "descanso", 0, 0, false]].map(([fecha, estado, min, extra, retardo]) => ({ fecha, estado, min, extra, retardo, programado: estado === "descanso" ? 0 : 480, entrada: min ? (retardo ? "09:10" : "09:00") : null, salida: min ? (extra ? "19:00" : "17:00") : null, pagos: extra ? [{ texto: "2 h extra al doble", importe: 15000 }] : fecha === "2026-11-17" ? [{ texto: "2 h no trabajadas · se descuentan", importe: -12000 }] : undefined })),
+    // (05/12/2026) «Tus días del periodo» como lo guarda el backend al calcular (services/nominaReciboDias.js).
+    desglose_dias: DESGLOSE },
   total_percepciones: 1600, total_descuentos: 0, neto: 1600, transferencia: 1000, efectivo: 600,
   lineas: [
     { clave: "sueldo", concepto: "Sueldo (días pagados)", tipo: "percepcion", cantidad: 4.67, importe: 1400, importe_sugerido: 1400, editado: 0, origen: "calculo" },
@@ -40,6 +42,23 @@ const recibo = () => ({
     { clave: "concepto:2", concepto: "Puntualidad", tipo: "percepcion", cantidad: null, importe: 0, importe_sugerido: 0, editado: 0, origen: "concepto", nota: "No cumple: 1 retardo" },
   ],
 });
+const filaDia = (fecha, dia, entrada, salida, trabajado, debia, extra, desc_dias, desc_min, tipo, etiqueta, texto, o = {}) => ({ fecha, dia, entrada, salida, trabajado, debia, extra, desc_dias, desc_min, tipo, etiqueta, texto, ...o });
+const DESGLOSE = {
+  version: 1,
+  filas: [
+    filaDia("2026-11-16", "Lun 16/11", "9:00", "19:00", 600, 480, 120, 0, 0, "extra", "Hora extra", "2 h extra autorizadas"),
+    filaDia("2026-11-17", "Mar 17/11", "9:00", "15:00", 360, 480, 0, 0, 120, "incompleto", "Incompleto", "Permiso por horas sin goce: 2 h"),
+    filaDia("2026-11-18", "Mié 18/11", "9:10", "17:00", 470, 480, 0, 0, 0, "incompleto", "Incompleto", "Retardo de 10 min", { sin_descuento: "retardo" }),
+    filaDia("2026-11-19", "Jue 19/11", "9:00", "17:00", 480, 480, 0, 0, 0, "ok", "Asistió", "Completo"),
+    filaDia("2026-11-20", "Vie 20/11", null, null, 0, 480, 0, 1, 0, "falta", "Falta", "Falta: sin checadas ni permiso"),
+    filaDia("2026-11-21", "Sáb 21/11", null, null, 0, 480, 0, 1, 0, "falta", "Falta", "Falta: sin checadas ni permiso"),
+    filaDia("2026-11-22", "Dom 22/11", null, null, 0, 0, 0, 0.3333, 0, "gris", "No laboral", "Descanso: se paga 4/6 del día (art. 72)"),
+  ],
+  totales: { trabajado: 1910, debia: 2880, extra: 120, faltas: 2, sin_goce: 0, inactivos: 0, desc_dias: 2.33, desc_min: 120 },
+  cuenta: { modo: "periodo", diasRango: 7, restas: [{ dias: 2, texto: "2 faltas" }, { dias: 0.33, texto: "0.33 días de descanso no pagados" }], diasPagados: 4.67, divisor: 7, cantidad: 4.67, diario: 30000,
+    texto: "7 días − 2 faltas − 0.33 días de descanso no pagados = 4.67 días × $300.00 = $1,400.00", importe: 140000,
+    extras: [{ clave: "horas_dobles", texto: "Horas extra: 2 h al doble ($37.50 la hora × 2) = $150.00", importe: 15000 }] },
+};
 let rol = "rh";
 async function rutas(ctx, usuario) {
   const cors = { "Access-Control-Allow-Origin": base, "Access-Control-Allow-Credentials": "true", "Access-Control-Allow-Headers": "authorization,content-type", "Access-Control-Allow-Methods": "GET,POST,PUT,OPTIONS" };
@@ -200,6 +219,21 @@ try {
   await page.getByLabel("Entrada").waitFor({ state: "detached" });
   assert.equal(estado.posts.length, posts, "cancelar no recalcula");
   await captura(page, "nomina-recibo");
+  // (05/12/2026) «Tus días del periodo» en el panel del recibo, igual que el PDF: abierta en escritorio, totales y cuenta.
+  const diasRecibo = page.getByRole("dialog").locator("[data-dias-recibo]");
+  await diasRecibo.locator("[data-dias-tabla]").waitFor();
+  assert.equal(await diasRecibo.locator("tbody tr[data-dia]").count(), 7);
+  const viernes = await diasRecibo.locator("tr[data-dia='2026-11-20']").innerText();
+  for (const x of ["Vie 20/11", "8 h", "1 día", "Falta: sin checadas ni permiso"]) assert.ok(viernes.includes(x), `viernes con ${x}: ${viernes}`);
+  assert.match(await diasRecibo.locator("tr[data-dia='2026-11-20']").getAttribute("class"), /bg-rose-50/);
+  assert.ok((await diasRecibo.locator("tr[data-dia='2026-11-18']").innerText()).includes("Retardo de 10 min"));
+  assert.ok((await diasRecibo.locator("tr[data-dia='2026-11-16']").innerText()).includes("2 h extra autorizadas"));
+  const total = await diasRecibo.locator("[data-dias-total]").innerText();
+  for (const x of ["31 h 50 min", "48 h", "2 h", "2.33 días + 2 h"]) assert.ok(total.includes(x), `total con ${x}: ${total}`);
+  await diasRecibo.getByText("7 días − 2 faltas − 0.33 días de descanso no pagados = 4.67 días × $300.00 = $1,400.00").waitFor();
+  await diasRecibo.getByText(/pide a Recursos Humanos que lo revise antes de firmar/).waitFor();
+  await diasRecibo.scrollIntoViewIfNeeded();
+  await captura(page, "nomina-recibo-dias-1440");
   assert.deepEqual(estado.ediciones[0], { version: 2, lineas: [{ clave: "concepto:1", importe: 250, motivo: "Ajuste acordado" }] });
   // Desde el recibo: crear un bono nuevo (se agrega y se le asigna para las próximas nóminas) y quitar uno para siempre.
   const panelRecibo = page.getByRole("dialog").first();
@@ -272,6 +306,25 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await dormir(400);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 390), "sin desborde en celular");
+  // (05/12/2026) En el celular «Tus días del periodo» empieza cerrada; abierta, la tabla se desliza sin desbordar la hoja.
+  await page.getByRole("tab", { name: /Asistencia y pago/ }).click();
+  await page.getByRole("button", { name: "Ver asistencia de Ana Torres" }).click();
+  await page.getByRole("region", { name: "Asistencia de Ana Torres" }).getByRole("button", { name: "Revisar recibo y ajustar importes" }).click();
+  const diasCel = page.getByRole("dialog").locator("[data-dias-recibo]");
+  await diasCel.waitFor();
+  assert.equal(await diasCel.locator("[data-dias-tabla]").count(), 0, "cerrada en el celular");
+  await diasCel.locator("[data-dias-cuenta]").waitFor(); // la cuenta se ve siempre
+  await diasCel.getByRole("button", { name: /Ver sus días/ }).click();
+  await diasCel.locator("[data-dias-tabla]").waitFor();
+  assert.ok(await diasCel.locator("[data-dias-tabla]").evaluate((el) => el.scrollWidth > el.clientWidth), "la tabla se desliza a lo ancho");
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 390), "sin desborde con la tabla abierta");
+  // La sección cabe en el panel: el borde derecho de la tabla no se sale de la hoja (la tabla se desliza por dentro).
+  const caja = await diasCel.boundingBox();
+  const hoja = await page.getByRole("dialog").first().boundingBox();
+  assert.ok(caja.x + caja.width <= hoja.x + hoja.width + 0.5, `la sección no se sale de la hoja (${caja.x + caja.width} > ${hoja.x + hoja.width})`);
+  assert.ok(caja.x + caja.width <= 390, "la sección cabe en el celular");
+  await diasCel.scrollIntoViewIfNeeded();
+  await captura(page, "nomina-recibo-dias-390");
   await ctx.close();
 
   // 6) Empleado: Mis recibos → Firmar lleva al enlace de firma de SU recibo.
