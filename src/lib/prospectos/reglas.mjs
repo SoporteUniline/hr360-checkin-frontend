@@ -63,9 +63,14 @@ export function fechaCorta(v) {
   return `${Number(m[3])} ${MESES[Number(m[2]) - 1]} ${m[1]}, ${m[4]}:${m[5]}`;
 }
 
+// (05/12/2026, docs/marketing-rh.md) «recurso»: descargó una plantilla o usó «Hazlo con IA» en /blog/recursos;
+// «importado»: contacto importado en el panel del newsletter (sin permiso de noticias hasta que confirme).
 export const textoOrigen = (p) =>
-  p?.origen_tipo === "contacto" ? "Página de contacto" : `Pop-up: ${p?.origen_titulo || `#${p?.origen_id ?? "?"}`}`;
-export const valorOrigen = (o) => (o.origen_tipo === "contacto" ? "contacto" : `popup:${o.origen_id}`);
+  p?.origen_tipo === "contacto" ? "Página de contacto"
+    : p?.origen_tipo === "recurso" ? (p?.origen_titulo || "Recursos RH")
+      : p?.origen_tipo === "importado" ? (p?.origen_titulo || "Importado")
+        : `Pop-up: ${p?.origen_titulo || `#${p?.origen_id ?? "?"}`}`;
+export const valorOrigen = (o) => (o.origen_tipo === "contacto" || o.origen_tipo === "recurso" || o.origen_tipo === "importado" ? o.origen_tipo : `popup:${o.origen_id}`);
 
 // "+525512345678" → "+52 55 1234 5678" (México); otras ladas se dejan como vienen.
 export function celularLegible(v) {

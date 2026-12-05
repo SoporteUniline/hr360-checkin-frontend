@@ -6,6 +6,7 @@ import Compartir from "@/components/landing/blog/Compartir";
 import { SITIO } from "@/lib/blog/articulos";
 import { FIJOS, articuloPorSlug, todosLosArticulos } from "@/lib/blog/api";
 import { IMAGEN_OG, fechaIso, fechaLarga, indice, jsonLdArticulo, jsonSeguro, partesTexto, relacionados } from "@/lib/blog/publico.mjs";
+import { TIPOS, accionDe, recursoPorSlug } from "@/lib/recursos/catalogo.mjs";
 import "@/components/landing/home/landing-home.css";
 
 // Artículo del blog: los fijos se generan al compilar; los del blog automático (docs/blog-automatico.md) se arman al
@@ -63,7 +64,7 @@ export default async function ArticuloPage({ params }) {
       <SitioEncabezado />
       <main className="blog">
         <article className="wrap post" data-origen={a.origen}>
-          <nav className="migas" aria-label="Ruta"><Link href="/">Inicio</Link> / <Link href="/blog">Blog</Link> / <span>{a.categoria}</span></nav>
+          <nav className="migas" aria-label="Ruta"><Link href="/">Inicio</Link> / <Link href="/blog">Blog</Link> / {a.categoria === "Recursos RH" ? <Link href="/blog/recursos">Recursos RH</Link> : <span>{a.categoria}</span>}</nav>
           <header className="post-head">
             <span className="cat">{a.categoria}</span>
             <h1>{a.titulo}</h1>
@@ -103,6 +104,20 @@ export default async function ArticuloPage({ params }) {
               ) : null}
             </section>
           ))}
+          {a.recursos?.length ? (
+            <section className="post-sec post-recursos" aria-labelledby="titulo-recursos">
+              <h2 id="titulo-recursos">Hazlo tú: plantillas y Hazlo con IA</h2>
+              <div className="rec-mini">
+                {a.recursos.map(recursoPorSlug).filter(Boolean).map((r) => (
+                  <Link key={r.slug} className="rec-mini-item" href={r.ruta}>
+                    <span className="rec-tipo">{TIPOS[r.tipo].etiqueta}</span>
+                    <b>{r.titulo}</b>
+                    <span className="rec-accion">{accionDe(r)} →</span>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          ) : null}
           {a.adamia ? (
             <section id="como-te-ayuda-adamia" className="post-sec post-adamia">
               <h2>Cómo te ayuda ADAMIA</h2>

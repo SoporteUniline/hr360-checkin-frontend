@@ -3,6 +3,8 @@
 // así; nada de asesoría legal. Revisar cuando la STPS publique las disposiciones del registro electrónico.
 // Última revisión de fuentes: 21/11/2026.
 
+import { GUIAS_RECURSOS } from "./guiasRecursos";
+
 const F = {
   diputados: { titulo: "Cámara de Diputados · Reforma 52 a la LFT (DOF 01/05/2026)", url: "https://www.diputados.gob.mx/LeyesBiblio/ref/lft/LFT_ref52_01may26.pdf" },
   lexlatin: { titulo: "LexLatin · Registro electrónico de jornada en México: obligaciones, sanciones y riesgos", url: "https://lexlatin.com/reportajes/registro-electronico-jornada-mexico-obligaciones-sanciones-riesgos-legales" },
@@ -272,6 +274,8 @@ export const ARTICULOS = [
     ],
     fuentes: [F.diputados, F.lexlatin, F.publimetro],
   },
+  // (05/12/2026, docs/marketing-rh.md) Guías de «Recursos RH» (también se listan en /blog/recursos).
+  ...GUIAS_RECURSOS,
 ];
 
 export function articuloPorSlug(slug) {

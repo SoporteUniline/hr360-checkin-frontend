@@ -1,0 +1,80 @@
+/* Recursos RH del blog (05/12/2026, docs/marketing-rh.md; maqueta aprobada «Recursos RH»): azul ADAMIA dominante, tarjetas
+   blancas en rejilla de 3 (2 en tableta, 1 en teléfono), generador a dos columnas, letra ≥ 16 px en lo que se lee. */
+.lh .rec { padding-block: 28px 90px; display: grid; gap: 22px; }
+.lh .rec-hero { background: var(--blue); color: #fff; border-radius: 22px; padding: clamp(24px, 4vw, 40px); display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 24px; align-items: center; }
+.lh .rec-hero h1 { color: #fff; font-size: clamp(2rem, 4.4vw, 3rem); line-height: 1.05; font-weight: 800; }
+.lh .rec-hero p { color: rgba(255, 255, 255, .92); font-size: 1.08rem; margin-top: 8px; }
+.lh .rec-hero .eyebrow { color: #ffd84a; }
+.lh .rec-busca { display: grid; gap: 6px; }
+.lh .rec-busca label { font-weight: 700; color: #fff; }
+.lh .rec-busca input { width: 100%; min-height: 52px; border: 0; border-radius: 14px; padding: 0 16px; font: 500 1rem var(--f); color: var(--ink); }
+.lh .rec-busca input:focus-visible { outline: 3px solid #ffd84a; outline-offset: 2px; }
+.lh .rec-filtros { display: flex; flex-wrap: wrap; gap: 8px; }
+.lh .rec-filtros button { min-height: 48px; border: 1.5px solid var(--line); background: #fff; color: var(--ink); border-radius: 999px; padding: 0 18px; font: 600 1rem var(--f); cursor: pointer; }
+.lh .rec-filtros button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.lh .rec-filtros button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.lh .rec-conteo { color: var(--muted); font-size: 1rem; margin: 0; }
+.lh .rec-rej { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; list-style: none; margin: 0; padding: 0; }
+.lh .rec-card { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 8px; height: 100%; }
+.lh .rec-card h2, .lh .rec-card h3 { font-size: 1.18rem; line-height: 1.25; font-weight: 800; }
+.lh .rec-card p { color: var(--body); font-size: 1rem; flex: 1; margin: 0; }
+.lh .rec-card img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; object-position: left top; border-radius: 10px; border: 1px solid var(--line); }
+.lh .rec-tipo { font: 700 .8rem/1 var(--f); letter-spacing: .06em; text-transform: uppercase; color: var(--blue); }
+.lh .rec-acc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.lh .rec-acc .btn { min-height: 46px; padding: 0 18px; }
+.lh .rec-vacio { background: var(--soft); border-radius: 16px; padding: 20px; }
+.lh .rec-banda { margin-top: 36px; background: var(--blue-soft); border: 1px solid #d3ddff; border-radius: 22px; padding: clamp(20px, 3vw, 32px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; align-items: center; }
+.lh .rec-banda-txt { display: grid; gap: 10px; justify-items: start; }
+.lh .rec-banda h2 { font-size: clamp(1.5rem, 3vw, 2rem); line-height: 1.1; font-weight: 800; }
+.lh .rec-banda .eyebrow { color: var(--blue); }
+.lh .rec-banda-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.lh .rec-banda-lista a { display: grid; gap: 4px; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; text-decoration: none; color: var(--ink); min-height: 48px; }
+.lh .rec-banda-lista a:hover { border-color: var(--blue); }
+.lh .rec-mini { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.lh .rec-mini-item { display: grid; gap: 6px; border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; text-decoration: none; color: var(--ink); background: #fff; }
+.lh .rec-mini-item:hover { border-color: var(--blue); }
+.lh .rec-accion { color: var(--blue); font-weight: 700; }
+/* Página de una plantilla o generador */
+.lh .rec-pag { padding-block: 28px 90px; display: grid; gap: 26px; }
+.lh .rec-cab { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 26px; align-items: start; }
+.lh .rec-cab h1 { font-size: clamp(2rem, 4.4vw, 3rem); line-height: 1.05; font-weight: 800; }
+.lh .rec-cab .post-desc { margin-top: 10px; }
+.lh .rec-incluye { margin: 0; padding-left: 22px; display: grid; gap: 6px; font-size: 1.04rem; }
+.lh .rec-incluye li::marker { color: var(--blue); }
+.lh .rec-vista { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: #fff; }
+.lh .rec-vista img { display: block; width: 100%; height: auto; }
+/* Formulario de descarga (lead) */
+.lh .rec-lead { border: 1.5px dashed var(--blue); background: var(--blue-soft); border-radius: 18px; padding: 18px; display: grid; gap: 12px; }
+.lh .rec-lead h2 { font-size: 1.3rem; font-weight: 800; }
+.lh .rec-campo { display: grid; gap: 6px; }
+.lh .rec-campo label { font-weight: 700; color: var(--ink); }
+.lh .rec-campo input, .lh .rec-campo select, .lh .rec-campo textarea { width: 100%; min-height: 50px; border: 1.5px solid #c9cde0; border-radius: 12px; padding: 10px 14px; font: 500 1rem var(--f); color: var(--ink); background: #fff; }
+.lh .rec-campo textarea { min-height: 90px; resize: vertical; }
+.lh .rec-campo input:focus-visible, .lh .rec-campo select:focus-visible, .lh .rec-campo textarea:focus-visible { outline: 3px solid var(--blue); outline-offset: 1px; }
+.lh .rec-campo [aria-invalid="true"] { border-color: var(--red); }
+.lh .rec-error { color: #b91c1c; font-weight: 600; font-size: 1rem; }
+.lh .rec-chk { display: flex; gap: 10px; align-items: flex-start; font-size: 1rem; color: var(--ink); }
+.lh .rec-chk input { width: 22px; height: 22px; margin-top: 2px; accent-color: var(--blue); flex: none; }
+.lh .rec-chk a { color: var(--blue); font-weight: 700; }
+.lh .rec-nota { color: var(--body); font-size: 1rem; margin: 0; }
+.lh .rec-ok { background: var(--green-soft); border-left: 4px solid var(--green); border-radius: 0 14px 14px 0; padding: 14px 16px; color: #14532d; display: grid; gap: 6px; }
+.lh .rec-alerta { background: #fff7ed; border-left: 4px solid var(--amber); border-radius: 0 14px 14px 0; padding: 14px 16px; color: #7c2d12; display: grid; gap: 8px; }
+.lh .rec-trampa { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+/* Generador */
+.lh .rec-gen { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 18px; align-items: start; }
+.lh .rec-panel { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 20px; display: grid; gap: 12px; }
+.lh .rec-panel h2 { font-size: 1.45rem; font-weight: 800; }
+.lh .rec-doc { background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 16px; padding: 22px 24px; font-size: 1rem; display: grid; gap: 8px; box-shadow: 0 18px 40px -30px rgba(11, 16, 51, .45); }
+.lh .rec-doc h3 { font-size: 1.35rem; font-weight: 800; }
+.lh .rec-doc h4 { font: 800 1.08rem/1.3 var(--fh); color: var(--ink); margin: 10px 0 0; }
+.lh .rec-doc p, .lh .rec-doc li { color: #334155; line-height: 1.6; }
+.lh .rec-doc ul, .lh .rec-doc ol { margin: 0; padding-left: 22px; display: grid; gap: 4px; }
+.lh .rec-doc .mini { color: var(--muted); font-size: 1rem; }
+.lh .rec-doc table { width: 100%; border-collapse: collapse; font-size: 1rem; }
+.lh .rec-doc th, .lh .rec-doc td { font-size: 1rem; border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+.lh .rec-doc th { background: var(--blue-soft); color: var(--ink); }
+.lh .rec-doc .campo { border-bottom: 1px solid #94a3b8; padding-bottom: 4px; }
+.lh .rec-doc-scroll { max-height: 640px; overflow: auto; }
+@media (max-width: 980px) { .lh .rec-rej { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lh .rec-hero, .lh .rec-cab, .lh .rec-gen, .lh .rec-banda { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) { .lh .rec-rej { grid-template-columns: minmax(0, 1fr); } .lh .rec-doc { padding: 16px; } }
+.lh .rec-sub { font-size: 1.2rem; font-weight: 800; margin-top: 8px; }
