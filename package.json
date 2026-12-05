@@ -97,7 +97,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@capacitor/assets": "^3.0.5",
+    "@capacitor/assets": "^4.0.0",
     "@eslint/eslintrc": "^3",
     "@iconify/react": "^6.0.0",
     "@netlify/plugin-nextjs": "^5.15.1",
@@ -113,6 +113,9 @@
     "@radix-ui/react-dismissable-layer": "1.1.10",
     "next": {
       "postcss": "^8.5.34"
+    },
+    "@tensorflow/tfjs-core": {
+      "node-fetch": "^2.7.0"
     }
   }
 }
