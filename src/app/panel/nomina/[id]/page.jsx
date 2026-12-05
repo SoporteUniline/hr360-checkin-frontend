@@ -8,6 +8,8 @@
 // PestanasFicha (Prenómina / Asistencia y pago) y secciones planas. La tabla de asistencia y pago usa las clases de las
 // listas, una línea por persona (puesto, horas y días en columnas propias) y «Ver recibo» en la columna de acciones.
 // (04/12/2026) AvisoFueraDelPeriodo: «No entraron N personas a esta nómina», con el motivo de cada una y su arreglo.
+// (04/12/2026) AvisoExtraPorAutorizar: horas extra del periodo sin decidir (no se pagan hasta autorizarlas en Asistencias;
+// luego «Recalcular»). Puesto: si el recibo se guardó sin puesto, el de hoy de la ficha (`puesto_actual`, solo se muestra).
 import { NombreEmpleado } from "@/components/empleado/FichaEmpleado";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
@@ -27,6 +29,7 @@ import EditorRecibo from "@/components/nomina/EditorRecibo";
 import AsistenciaRecibo from "@/components/nomina/AsistenciaRecibo";
 import AvisoSueldosPorRevisar from "@/components/nomina/AvisoSueldosPorRevisar";
 import AvisoFueraDelPeriodo from "@/components/nomina/AvisoFueraDelPeriodo";
+import AvisoExtraPorAutorizar from "@/components/nomina/AvisoExtraPorAutorizar";
 import EditarDiaAsistencia from "@/app/panel/registro-asistencia/EditarDiaAsistencia";
 import { ENVIOS, ESTADOS, acciones, dinero, fechaCorta, horas } from "@/lib/nomina/nomina.mjs";
 import { tarjetasFormal } from "@/lib/nomina/formal.mjs";
@@ -148,6 +151,7 @@ export default function DetalleNomina() {
           corregir, «Recalcular» (borrador) los mete. Las reglas son del backend (nominaDatos.fueraDelPeriodo). */}
       <AvisoFueraDelPeriodo personas={data.fuera_del_periodo ?? []} estado={periodo.estado} dentro={recibos.length}
         alRecalcular={a.recalcular ? recalcular : null} ocupado={ocupado} />
+      <AvisoExtraPorAutorizar extra={data.extra_por_autorizar} periodo={periodo} alRecalcular={a.recalcular ? recalcular : null} ocupado={ocupado} />
       {["borrador", "por_autorizar"].includes(periodo.estado) && data.formal_empresa != null && Boolean(data.formal_empresa) !== (Number(periodo.formal) === 1) ? (
         <AvisoFicha accion={a.recalcular ? { texto: "Recalcular", onClick: recalcular } : null}>
           {data.formal_empresa ? "La empresa encendió la nómina formal después de calcular esta nómina: recalcúlala para que lleve ISR e IMSS." : "La empresa apagó la nómina formal después de calcular esta nómina: recalcúlala."}
@@ -230,7 +234,7 @@ export default function DetalleNomina() {
                               <NombreEmpleado id={r.id_empleado}>{r.datos?.empleado?.nombre ?? r.id_empleado}</NombreEmpleado>
                             </span>
                           </td>
-                          <td>{r.datos?.empleado?.puesto ?? <span className={SECUNDARIO}>—</span>}</td>
+                          <td>{r.datos?.empleado?.puesto || r.puesto_actual || <span className={SECUNDARIO}>—</span>}</td>
                           <td>{res.diasTrabajados == null ? "—" : `${res.diasTrabajados} d`}</td>
                           <td>{res.minTrabajados ? horas(res.minTrabajados) : <span className={SECUNDARIO}>—</span>}</td>
                           <td className={res.faltas ? "font-semibold text-red-700" : SECUNDARIO}>{res.faltas ?? "—"}</td>
