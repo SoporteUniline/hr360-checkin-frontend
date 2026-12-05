@@ -154,8 +154,11 @@ try {
   // (29/11/2026) La lista de nóminas está en /panel/nomina/nominas (la entrada del módulo es el dashboard).
   await page.goto(base + "/panel/nomina/nominas", { waitUntil: "domcontentloaded" });
   await page.getByText("Aún no hay nóminas.").waitFor({ timeout: 20000 });
-  await page.getByRole("button", { name: "Nueva nómina" }).first().click();
-  await page.getByRole("button", { name: "Crear y calcular" }).click();
+  // (05/12/2026) «Nueva nómina» abre el asistente en 3 pasos (/panel/nomina/nueva): se va al paso 3 y se genera.
+  await page.getByRole("link", { name: "Nueva nómina" }).first().click();
+  await page.waitForURL(/\/panel\/nomina\/nueva/);
+  await page.locator("[data-ir-paso='3']").click();
+  await page.locator("[data-generar]:not([disabled])").click();
   await page.waitForURL("**/panel/nomina/5");
   await page.getByRole("heading", { name: /Nómina del/ }).waitFor();
   await page.getByText("$1,600.00").first().waitFor();

@@ -3,7 +3,7 @@ import { demoCompartida, demoCookie } from "@/lib/demo-compartida.mjs";
 import { datosVisita } from "@/lib/demo-servidor.mjs";
 import { AuthVisita } from "@/context/AuthContext";
 import VisitaDemo from "@/app/demo/VisitaDemo";
-import { cache } from "react";
+import { Suspense, cache } from "react";
 import { AppSidebar } from "../../components/Sidebar/app-sidebar";
 import { SiteHeader } from "../../components/Sidebar/site-header";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
@@ -19,6 +19,8 @@ import CuerpoDesbloqueado from "@/components/auth/CuerpoDesbloqueado";
 import AvisoSinCreditos from "@/components/ia/AvisoSinCreditos";
 // (27/11/2026) Centro de comunicados: aviso emergente pendiente del usuario del panel (si está ligado a un empleado).
 import AvisoEmergente from "@/components/comunicados/AvisoEmergente";
+// (05/12/2026) «← Volver a la nómina» en cualquier pantalla abierta desde la nómina con ?volver= (lib/nomina/volver.mjs).
+import VolverNomina from "@/components/nomina/VolverNomina";
 
 // Rutas del panel que siempre se muestran aunque no haya suscripción activa
 // (25/11/2026) Seguridad: cerrar sesiones o quitar un dispositivo debe poderse siempre, con o sin plan.
@@ -97,6 +99,7 @@ export default async function LayoutPanel({ children }) {
 
         <div className="panel-modules-content flex flex-1 flex-col p-5 text-sm text-gray-900">
           <div className="hoja-panel" data-hoja-panel>
+            <Suspense fallback={null}><VolverNomina /></Suspense>
             {!hasActivePlan ? <SubscriptionRequiredView /> : <FichaEmpleadoProvider><GuardaPermiso><GuardaModulo>{children}</GuardaModulo></GuardaPermiso></FichaEmpleadoProvider>}
           </div>
         </div>

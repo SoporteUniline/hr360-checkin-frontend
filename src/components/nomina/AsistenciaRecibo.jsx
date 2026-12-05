@@ -4,7 +4,9 @@
 // festivos, domingos y el sueldo), día por día con lo que se pagó de más o se descontó cada día. Misma tipografía que Asistencias.
 // `modo="tabla"`: desplegable de la tabla de la nómina; `modo="compacto"`: dentro del panel del recibo (menos columnas).
 // `onCorregir(fecha)`: abre la ventana de edición de Asistencias de ese día (solo con la nómina en borrador).
-import { Pencil } from "lucide-react";
+// (05/12/2026) `onAjustar(fecha, estado)`: nómina ya autorizada (pagada): en los días de falta o permiso, «Ajustar» abre el
+// ajuste que se paga en la siguiente nómina (el recibo firmado no cambia; components/nomina/AjusteNomina.jsx).
+import { Pencil, Scale } from "lucide-react";
 import { DIA, diaCorto, dinero, horas } from "@/lib/nomina/nomina.mjs";
 import { Chip } from "./comun";
 
@@ -57,7 +59,9 @@ function PagosDia({ pagos }) {
   );
 }
 
-export default function AsistenciaRecibo({ recibo, modo = "tabla", onEditar, onCorregir }) {
+const AJUSTABLES = ["falta", "permiso_sin_goce", "permiso_con_goce"];
+
+export default function AsistenciaRecibo({ recibo, modo = "tabla", onEditar, onCorregir, onAjustar }) {
   const d = recibo.datos ?? {};
   const r = d.resumen ?? {};
   const dias = d.dias ?? [];
@@ -69,7 +73,7 @@ export default function AsistenciaRecibo({ recibo, modo = "tabla", onEditar, onC
   const columnas = compacto
     ? ["Día", "Qué pasó", "Entrada · salida", "Trabajó", "Pagos y descuentos"]
     : ["Día", "Qué pasó", "Entrada", "Salida", "Trabajó", "Su jornada", "Pagos y descuentos"];
-  if (onCorregir) columnas.push("");
+  if (onCorregir || onAjustar) columnas.push("");
   const th = "px-3 py-2 text-[10.5px] font-semibold uppercase tracking-[0.07em] text-slate-500";
   const td = "px-3 py-2";
 
@@ -123,6 +127,15 @@ export default function AsistenciaRecibo({ recibo, modo = "tabla", onEditar, onC
                         <button type="button" onClick={() => onCorregir(x.fecha)} title="Corregir asistencia" className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[12px] font-semibold text-[#2c56e8] hover:bg-blue-50" aria-label={`Corregir asistencia del ${diaCorto(x.fecha)}`}>
                           <Pencil className="size-3.5" />{compacto ? null : " Corregir"}
                         </button>
+                      </td>
+                    ) : onAjustar ? (
+                      <td className={`${td} text-right`}>
+                        {AJUSTABLES.includes(x.estado) ? (
+                          <button type="button" onClick={() => onAjustar(x.fecha, x.estado)} title="Ajustar en la siguiente nómina" data-ajustar-dia={x.fecha}
+                            className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[12px] font-semibold text-[#2563eb] hover:bg-blue-50" aria-label={`Ajustar el ${diaCorto(x.fecha)} en la siguiente nómina`}>
+                            <Scale className="size-3.5" />{compacto ? null : " Ajustar"}
+                          </button>
+                        ) : null}
                       </td>
                     ) : null}
                   </tr>
