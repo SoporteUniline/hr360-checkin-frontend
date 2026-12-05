@@ -104,6 +104,22 @@ async function contexto(browser, opciones = {}) {
         resumen: { total: 2, con_noticias: 1 },
       } });
     }
+    // (05/12/2026, docs/ventas-partners.md) La lista del panel sale de Ventas (mismos filtros + datos de venta).
+    if (p === "/api/checador/ventas/prospectos" && req.method() === "GET") {
+      assert.ok(req.headers().authorization?.startsWith("Bearer "));
+      estado.listados.push(url.search);
+      const q = url.searchParams;
+      let filas = filasPanel.map((f, i) => ({ ...f, etapa: i ? "contactado" : "nuevo", canal: "formulario_web", empresa: i ? null : "Empacadora del Norte", siguiente_accion: i ? "Llamar" : null, siguiente_fecha: i ? "2026-11-26 10:00:00" : null }));
+      if (q.get("noticias") === "1") filas = filas.filter((f) => f.acepta_noticias);
+      if (q.get("origen") === "contacto") filas = filas.filter((f) => f.origen_tipo === "contacto");
+      if (q.get("buscar")) filas = filas.filter((f) => f.nombre.toLowerCase().includes(q.get("buscar").toLowerCase()));
+      const total = q.get("buscar") === "muchos" ? 120 : filas.length;
+      return responde({ json: {
+        ok: true, crm_disponible: true, ahora: "2026-11-27 12:00:00", prospectos: q.get("buscar") === "muchos" ? filasPanel.map((f) => ({ ...f, etapa: "nuevo" })) : filas, total, pagina: Number(q.get("pagina") || 1), por_pagina: 50,
+        kpis: { nuevos_semana: 2, sin_contactar: 1, vencidos: 1, por_partners_mes: 0, total: 2, con_noticias: 1 }, resumen: { total: 2, con_noticias: 1 }, partners: [],
+        origenes: [{ origen_tipo: "popup", origen_id: 7, origen_titulo: "Buen Fin: 30 % de descuento", total: 1 }, { origen_tipo: "contacto", origen_id: null, origen_titulo: "Página de contacto", total: 1 }],
+      } });
+    }
     if (p === "/api/checador/prospectos/csv") {
       estado.csv.push(url.search);
       return responde({ status: 200, headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": 'attachment; filename="prospectos-2026-11-27.csv"' }, body: "\uFEFF\"Nombre\"\r\n\"Ana\"\r\n" });
@@ -359,11 +375,12 @@ try {
       const menuProspectos = pp.getByRole("button", { name: "Prospectos", exact: true }).first();
       assert.ok(await menuProspectos.isVisible(), "en el menú del dashboard");
       assert.ok((await menuProspectos.boundingBox()).y > (await menuPopups.boundingBox()).y, "debajo de los pop-ups");
+      // (05/12/2026) Columnas de la maqueta de Ventas: empresa, contacto, empleados, origen, etapa y siguiente acción.
       const encabezados = await pp.locator("table th").allTextContents();
-      assert.deepEqual(encabezados, ["Nombre", "Celular", "Correo", "Origen", "Fecha", "Noticias"]);
-      assert.ok(await pp.getByRole("cell", { name: "+52 55 1234 5678" }).isVisible());
+      assert.deepEqual(encabezados, ["Empresa", "Contacto", "Empleados", "Origen", "Etapa", "Siguiente acción", "Abrir"]);
+      assert.ok(await pp.getByRole("cell", { name: "Empacadora del Norte", exact: true }).isVisible());
       assert.ok(await pp.getByRole("cell", { name: "Pop-up: Buen Fin: 30 % de descuento" }).isVisible());
-      assert.ok(await pp.getByRole("cell", { name: "27 nov 2026, 10:15" }).isVisible());
+      assert.ok(await pp.getByRole("cell", { name: "Llamar · venció ayer 10:00" }).isVisible());
     } else {
       assert.equal(await pp.locator("table").isVisible(), false, "en celular, tarjetas en lugar de tabla");
       assert.equal(await pp.getByRole("list", { name: "Prospectos" }).getByRole("listitem").count(), 2);
