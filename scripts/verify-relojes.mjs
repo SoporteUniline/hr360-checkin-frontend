@@ -51,7 +51,7 @@ const DUENA = {
   id_usuario: 1, tipo_usuario: "Recruiter", nombre: "Diana Robles", correo: "diana@panaderia.mx", id_empresa: 7, empresas: [7, 9],
   empresas_detalle: [{ id_empresa: 7, nombre: "Panadería La Espiga" }, { id_empresa: 9, nombre: "Espiga Norte" }], zona_horaria: "America/Mexico_City",
 };
-const ADMIN = { id_usuario: 2, tipo_usuario: "Admin", nombre: "Soporte ADAMIA", correo: "soporte@adamia.mx", id_empresa: 1, empresas: [], empresas_detalle: [] };
+const ADMIN = { id_usuario: 2, tipo_usuario: "Admin", nombre: "Soporte ADAMIA", correo: "soporte@adamia.com.mx", id_empresa: 1, empresas: [], empresas_detalle: [] };
 const EMPRESAS = { 7: "Panadería La Espiga", 9: "Espiga Norte", 12: "Taller Ruiz" };
 const CRED = { username: "hik_21_9f3a2b1c", password: "4e8d1a0c7b2f9e63" };
 

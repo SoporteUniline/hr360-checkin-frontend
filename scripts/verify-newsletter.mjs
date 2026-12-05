@@ -76,7 +76,7 @@ async function contexto(browser, opciones = {}) {
     if (p === "/api/checador/newsletter" && m === "GET") {
       return responde({ json: {
         ok: true, configuracion: { resend: estado.resend ? { configurado: true, motivo: null } : { configurado: false, motivo: "Falta configurar Resend (RESEND_API_KEY y NEWSLETTER_REMITENTE)." }, correo_bienvenida: "gmail", ia: true, cron: true },
-        ajustes: { disponible: true, requerir_aprobacion: false, correos_aviso: ["dueno@adamia.mx"] }, suscriptores: 230,
+        ajustes: { disponible: true, requerir_aprobacion: false, correos_aviso: ["dueno@adamia.com.mx"] }, suscriptores: 230,
         boletines: [{ ...estado.boletin, contenido: undefined, html: undefined }, anterior],
       } });
     }
@@ -97,7 +97,7 @@ async function contexto(browser, opciones = {}) {
     }
     if (p === "/api/checador/newsletter/1/cancelar") {
       estado.cancelar++;
-      estado.boletin = { ...estado.boletin, estado: "cancelado", cancelado_en: "2026-11-30 10:05:00", cancelado_por: "equipo@adamia.mx" };
+      estado.boletin = { ...estado.boletin, estado: "cancelado", cancelado_en: "2026-11-30 10:05:00", cancelado_por: "equipo@adamia.com.mx" };
       return responde({ json: { ok: true, boletin: estado.boletin } });
     }
     if (p === "/api/checador/newsletter/ajustes") { estado.ajustes.push(req.postDataJSON()); return responde({ json: { ok: true, ajustes: req.postDataJSON() } }); }
@@ -236,12 +236,12 @@ try {
     await page.getByRole("button", { name: "Guardar ajustes" }).click();
     await page.getByText("«no-es-correo» no es un correo válido.").waitFor({ timeout: 3000 });
     assert.equal(estado.ajustes.length, 0);
-    await page.getByLabel("Correo 1").fill("Dueno@Adamia.mx");
+    await page.getByLabel("Correo 1").fill("Dueno@Adamia.com.mx");
     await page.getByRole("button", { name: "Agregar otro correo" }).click();
-    await page.getByLabel("Correo 2").fill("luis@adamia.mx");
+    await page.getByLabel("Correo 2").fill("luis@adamia.com.mx");
     await page.getByRole("button", { name: "Guardar ajustes" }).click();
     await page.getByText("Ajustes guardados.").waitFor({ timeout: 5000 });
-    assert.deepEqual(estado.ajustes.at(-1), { requerir_aprobacion: true, correos_aviso: ["dueno@adamia.mx", "luis@adamia.mx"] });
+    assert.deepEqual(estado.ajustes.at(-1), { requerir_aprobacion: true, correos_aviso: ["dueno@adamia.com.mx", "luis@adamia.com.mx"] });
 
     // Guía 2027: confirmar la ley silla con su fuente.
     const silla = page.locator("[data-punto=ley_silla]");

@@ -4,6 +4,8 @@ import SitioPie from "@/components/landing/home/SitioPie";
 import { SITIO } from "@/lib/blog/articulos";
 import { todosLosArticulos } from "@/lib/blog/api";
 import { IMAGEN_OG, fechaLarga, jsonLdBlog, jsonSeguro, paginar } from "@/lib/blog/publico.mjs";
+import { CATEGORIA_RECURSOS } from "@/lib/blog/guiasRecursos";
+import { RECURSOS, TIPOS } from "@/lib/recursos/catalogo.mjs";
 import "@/components/landing/home/landing-home.css";
 
 // Blog: los artículos fijos del código + los que publica el blog automático cada lunes (docs/blog-automatico.md).
@@ -40,7 +42,9 @@ function Tarjeta({ a, principal = false }) {
 
 export default async function BlogPage({ searchParams }) {
   const todos = await todosLosArticulos();
-  const { articulos, pagina, paginas } = paginar(todos, (await searchParams)?.pagina);
+  // (05/12/2026) Las guías de «Recursos RH» van en su banda y en /blog/recursos, no en la lista cronológica.
+  const { articulos, pagina, paginas } = paginar(todos.filter((a) => a.categoria !== CATEGORIA_RECURSOS), (await searchParams)?.pagina);
+  const destacados = ["como-redactar-una-politica-de-empresa", "excel-indicadores-de-rh", "plantilla-descripcion-de-puesto", "ia-politica"].map((s) => RECURSOS.find((r) => r.slug === s)).filter(Boolean);
   const [principal, ...resto] = articulos;
   return (
     <div className="lh">
@@ -54,6 +58,21 @@ export default async function BlogPage({ searchParams }) {
             <a className="blog-rss" href="/blog/rss.xml">Suscríbete por RSS</a>
           </div>
         </section>
+        {pagina === 1 ? (
+          <section className="wrap rec-banda" aria-labelledby="titulo-recursos-rh">
+            <div className="rec-banda-txt">
+              <span className="eyebrow">Recursos RH</span>
+              <h2 id="titulo-recursos-rh">Guías, plantillas y «Hazlo con IA», gratis</h2>
+              <p>Para quien está armando el área de Recursos Humanos: políticas, perfiles y descripciones de puesto, reglamento interior y plantillas de Excel listas para usar.</p>
+              <Link className="btn btn-primary" href="/blog/recursos">Ver todos los recursos</Link>
+            </div>
+            <ul className="rec-banda-lista">
+              {destacados.map((r) => (
+                <li key={r.slug}><Link href={r.ruta}><span className="rec-tipo">{TIPOS[r.tipo].etiqueta}</span><b>{r.titulo}</b></Link></li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
         <section className="wrap blog-lista" aria-label="Artículos">
           {principal ? <Tarjeta a={principal} principal={pagina === 1} /> : null}
           {resto.map((a) => <Tarjeta key={a.slug} a={a} />)}

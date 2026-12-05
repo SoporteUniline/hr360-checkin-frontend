@@ -81,7 +81,7 @@ const URL_OPTIONS = [
   { value: "/contacto", label: "Contacto" },
   { value: "/login", label: "Iniciar sesión" },
   {
-    value: "mailto:sistema@adamia.mx",
+    value: "mailto:sistema@adamia.com.mx",
     label: "Enviar correo a soporte",
   },
 ];
@@ -628,7 +628,7 @@ export default function MensajesSistemaPage() {
                 <p className="text-xs text-gray-500">
                   Tip: usa{" "}
                   <code className="rounded bg-gray-100 px-1 py-0.5">
-                    mailto:sistema@adamia.mx
+                    mailto:sistema@adamia.com.mx
                   </code>{" "}
                   para abrir el correo a soporte.
                 </p>

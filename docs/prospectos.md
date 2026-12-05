@@ -40,3 +40,7 @@ Aprobado por el dueño (el correo es **opcional**). Reglas de datos y API: `docs
   única en los formularios y el correo opcional de /contacto. `scripts/verify-legal.mjs` revisa la página del aviso.
 - `scripts/verify-prospectos.mjs` y `scripts/verify-popups.mjs` (Playwright, 1440 y 390; paso «Pop-ups y prospectos» de
   `ci-dev.yml`).
+
+## Ventas y partners (05/12/2026)
+`/dashboard/prospectos` es ahora Dashboard › Ventas › Prospectos (Lista, Tablero y Hoy, alta, ficha e importación) y
+conserva todo lo de arriba (buscador, filtros de noticias y origen, CSV, «Avisar por WhatsApp a»). Ver `docs/ventas-partners.md`.
