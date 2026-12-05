@@ -3,12 +3,28 @@
 // limpiarHtml) y se resaltan las variables en el editor de plantillas. Puro; lo prueba scripts/test-contratos.mjs.
 import { ETIQUETA_VARIABLE } from "./variablesContrato.mjs";
 
+// (05/12/2026, auditoría de entradas) Más casos: manejadores pegados a «/» o a una comilla (<img/onerror=…>), svg/math
+// (llevan sus propios manejadores), base/meta/link/form, y javascript:/vbscript:/data: escritos con entidades o espacios
+// (jav&#x61;script:). Sigue sin tocar estilos, tablas ni el formato del documento.
+const ESQUEMA_PELIGROSO = /^(javascript|vbscript|data):/;
+function urlPeligrosa(valor) {
+  const decodificado = String(valor ?? "")
+    .replace(/&#x([0-9a-f]+);?/gi, (_, h) => String.fromCodePoint(Number.parseInt(h, 16) || 32))
+    .replace(/&#(\d+);?/g, (_, d) => String.fromCodePoint(Number(d) || 32))
+    .replace(/&colon;/gi, ":").replace(/&tab;|&newline;/gi, "")
+    // eslint-disable-next-line no-control-regex -- quitar espacios y caracteres de control es el propósito
+    .replace(/[\s\u0000-\u001f]+/g, "")
+    .toLowerCase();
+  return ESQUEMA_PELIGROSO.test(decodificado) && !decodificado.startsWith("data:image/");
+}
+
 export function limpiarHtmlContrato(html) {
   return String(html ?? "")
-    .replace(/<\s*(script|style|iframe|object|embed)\b[\s\S]*?<\s*\/\s*\1\s*>/gi, "")
-    .replace(/<\s*(script|iframe|object|embed)\b[^>]*>/gi, "")
-    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
-    .replace(/(href|src)\s*=\s*(["'])\s*javascript:[^"']*\2/gi, "$1=$2#$2");
+    .replace(/<\s*(script|style|iframe|object|embed|svg|math|template|noscript)\b[\s\S]*?<\s*\/\s*\1\s*>/gi, "")
+    .replace(/<\s*\/?\s*(script|iframe|object|embed|svg|math|template|noscript|base|meta|link|form|frame|frameset)\b[^>]*>/gi, "")
+    .replace(/([\s/"'])on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "$1")
+    .replace(/((?:xlink:)?href|src|action|formaction|background|poster)\s*=\s*("([^"]*)"|'([^']*)'|([^\s>]+))/gi,
+      (todo, atributo, _v, doble, simple, suelto) => (urlPeligrosa(doble ?? simple ?? suelto) ? `${atributo}="#"` : todo));
 }
 
 const escapar = (v) => String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

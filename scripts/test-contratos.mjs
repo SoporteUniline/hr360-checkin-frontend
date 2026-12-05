@@ -83,6 +83,26 @@ test("HTML del contrato: sin scripts ni manejadores; variables resaltadas con su
   assert.deepEqual(variablesUsadas("{{a.b}} {{ a.b }} {{c.d}}"), ["a.b", "c.d"]);
 });
 
+test("HTML del contrato y de documentos: sin las variantes conocidas para colar script (05/12/2026, auditoría de entradas)", () => {
+  const casos = [
+    "<img/onerror=alert(1) src=x>",
+    '<div title="x"onmouseover="alert(1)">t</div>',
+    '<a href="jav&#x61;script:alert(1)">a</a>',
+    '<a href="&#106;avascript:alert(1)">a</a>',
+    '<a href=" java\tscript:alert(1)">a</a>',
+    "<a href=javascript:alert(1)>a</a>",
+    '<a href="data:text/html,x">a</a>',
+    '<svg onload="alert(1)"><circle/></svg>',
+    "<math><mi xlink:href=\"javascript:alert(1)\">x</mi></math>",
+    '<base href="https://mal.example/">',
+    '<form action="javascript:alert(1)"><button>x</button></form>',
+  ];
+  for (const c of casos) assert.doesNotMatch(limpiarHtmlContrato(c), /\son[a-z]+=|[/"']on[a-z]+=|javascript|data:text|<svg|<math|<base|<form/i, c);
+  // El formato del documento se queda igual.
+  const doc = '<h2 style="text-align:center">CONTRATO</h2><p class="x">Sueldo: <b>$1,000</b></p><table><tr><td>1</td></tr></table><a href="https://adamia.com.mx">sitio</a><img src="data:image/png;base64,AAA" alt="">';
+  assert.equal(limpiarHtmlContrato(doc), doc);
+});
+
 test("catálogo de variables (copia del backend): grupos, etiquetas y accesos rápidos válidos", () => {
   assert.deepEqual(VARIABLES_CONTRATO.map((g) => g.grupo), ["Contrato", "Persona", "Empresa", "Fecha"]);
   assert.equal(new Set(CLAVES_CONTRATO).size, CLAVES_CONTRATO.length);

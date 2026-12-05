@@ -23,7 +23,7 @@ import { useSnackbar } from "notistack";
 import { motion, AnimatePresence } from "framer-motion";
 import { PanelContrato, VistaPreviaContrato } from "@/components/documentos/EditorContrato";
 import { TIPOS_OPCIONES } from "@/lib/contratos/detalleContrato.mjs";
-import { resaltarVariables } from "@/lib/contratos/htmlContrato.mjs";
+import { limpiarHtmlContrato, resaltarVariables } from "@/lib/contratos/htmlContrato.mjs";
 
 /* ─── Variables disponibles del sistema ─── */
 const VARIABLES_SISTEMA = [
@@ -296,7 +296,7 @@ function PanelIA({ onApply, categoria, nombre }) {
                       </p>
                       <div
                         className="prose prose-xs max-w-none text-[13px] text-slate-700"
-                        dangerouslySetInnerHTML={{ __html: resultado.html }}
+                        dangerouslySetInnerHTML={{ __html: limpiarHtmlContrato(resultado.html) }}
                       />
                     </div>
                     <BotonTexto variante="secundario" Icono={Wand2} onClick={handleAplicar} className="w-full">
@@ -613,7 +613,7 @@ export default function EditorPlantillaPage() {
                   className="flex-1 p-4 sm:p-8 text-sm text-gray-800 leading-relaxed prose prose-sm max-w-none"
                   style={{ fontFamily: "Georgia, serif" }}
                   dangerouslySetInnerHTML={{
-                    __html: esContrato ? resaltarVariables(form.contenido_html) : form.contenido_html.replace(
+                    __html: esContrato ? resaltarVariables(form.contenido_html) : limpiarHtmlContrato(form.contenido_html).replace(
                       /\{\{([^}]+)\}\}/g,
                       '<span class="bg-blue-100 text-blue-700 px-1 rounded font-mono text-xs border border-blue-200">{{$1}}</span>',
                     ),
