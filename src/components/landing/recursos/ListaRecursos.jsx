@@ -43,6 +43,7 @@ export default function ListaRecursos({ recursos }) {
           {lista.map((r) => (
             <li key={r.slug}>
               <article className="rec-card" data-tipo={r.tipo}>
+                {r.portada ? <img className="rec-portada" src={r.portada} alt={`Portada del ebook ${r.titulo}`} width={495} height={640} loading="lazy" decoding="async" /> : null}
                 {r.vista ? <img src={r.vista} alt={`Vista previa de la plantilla de Excel ${r.titulo}`} width={1200} height={675} loading="lazy" decoding="async" /> : null}
                 <span className="rec-tipo">{TIPOS[r.tipo].etiqueta}</span>
                 <h2>{r.titulo}</h2>

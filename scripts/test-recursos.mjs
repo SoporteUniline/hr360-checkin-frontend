@@ -29,24 +29,25 @@ const BACKEND = [
 test("catálogo: slugs únicos, rutas, archivos y la misma lista que el backend", () => {
   const slugs = C.RECURSOS.map((r) => r.slug);
   assert.equal(new Set(slugs).size, slugs.length);
-  assert.deepEqual(C.RECURSOS.filter((r) => r.tipo !== "guia").map((r) => r.slug).sort(), [...BACKEND].sort());
+  assert.deepEqual(C.RECURSOS.filter((r) => r.tipo !== "guia" && r.tipo !== "ebook").map((r) => r.slug).sort(), [...BACKEND].sort());
   for (const r of C.RECURSOS) {
     assert.match(r.slug, /^[a-z0-9-]{3,80}$/);
     assert.ok(r.titulo && r.descripcion.length > 30, r.slug);
     if (r.tipo === "guia") assert.equal(r.ruta, `/blog/${r.slug}`);
+    else if (r.tipo === "ebook") assert.equal(r.ruta, `/recursos/${r.slug}`);
     else assert.equal(r.ruta, `/blog/recursos/${r.slug}`);
     if (r.archivo) assert.ok(existsSync(new URL(`../public${r.archivo}`, import.meta.url)), `falta ${r.archivo} (corre node scripts/generar-recursos.mjs)`);
     if (r.vista) assert.ok(existsSync(new URL(`../public${r.vista}`, import.meta.url)), `falta ${r.vista}`);
     for (const x of [r.guia, r.plantilla, r.generador].filter(Boolean)) assert.ok(C.recursoPorSlug(x), `${r.slug} → ${x}`);
   }
-  assert.deepEqual(C.FILTROS.map((f) => f.id), ["todos", "guia", "word", "excel", "ia"]);
+  assert.deepEqual(C.FILTROS.map((f) => f.id), ["todos", "ebook", "guia", "word", "excel", "ia"]);
   assert.equal(C.RECURSOS.filter((r) => r.tipo === "excel").length, 7);
 });
 
 test("filtros y buscador sin acentos", () => {
   assert.equal(C.filtrarRecursos(C.RECURSOS, { filtro: "excel" }).length, 7);
   assert.ok(C.filtrarRecursos(C.RECURSOS, { filtro: "ia" }).every((r) => r.tipo === "ia"));
-  assert.deepEqual(C.filtrarRecursos(C.RECURSOS, { buscar: "politica" }).map((r) => r.slug).sort(), ["como-redactar-una-politica-de-empresa", "ia-politica", "plantilla-politica-de-empresa"].sort());
+  assert.deepEqual(C.filtrarRecursos(C.RECURSOS.filter((r) => r.tipo !== "ebook"), { buscar: "politica" }).map((r) => r.slug).sort(), ["como-redactar-una-politica-de-empresa", "ia-politica", "plantilla-politica-de-empresa"].sort());
   assert.ok(C.filtrarRecursos(C.RECURSOS, { buscar: "DESCRIPCIÓN puesto" }).length >= 3);
   assert.equal(C.filtrarRecursos(C.RECURSOS, { buscar: "zzz" }).length, 0);
 });
@@ -129,7 +130,7 @@ test("plantillas de Word: se generan con su estructura; el XML es válido y esca
 });
 
 // Artículos de la LFT que se citan en Recursos RH, revisados contra el texto de la Cámara de Diputados.
-const VERIFICADOS = new Set(["25", "58", "76", "77", "78", "79", "80", "81", "132", "133", "134", "153", "330", "422", "423", "424", "425"]);
+const VERIFICADOS = new Set(["24", "25", "58", "76", "77", "78", "79", "80", "81", "132", "133", "134", "153", "330", "422", "423", "424", "425"]);
 test("citas de la LFT: solo artículos de la lista revisada (plantillas, guías y catálogo)", () => {
   const textos = [JSON.stringify(PLANTILLAS_WORD), JSON.stringify(GUIAS_RECURSOS), JSON.stringify(C.RECURSOS), readFileSync(new URL("../src/lib/recursos/excel.mjs", import.meta.url), "utf8")];
   for (const t of textos) {

@@ -136,7 +136,7 @@ async function contexto(browser, opciones = {}) {
     if (p.startsWith("/api/checador/blog/publico/imagen/")) return responde({ status: 200, body: ILUSTRACION, headers: { "content-type": "image/svg+xml" } });
     if (p.endsWith("/users/verify/token")) return responde({ json: { user: { id_usuario: 1, tipo_usuario: "Admin", nombre: "Equipo ADAMIA", empresas: [], empresas_detalle: [] } } });
     if (p === "/api/checador/blog" && m === "GET") {
-      return responde({ json: { ok: true, configuracion: { ia: true, imagenes: { modelo: "gemini-2.5-flash-image", almacen: true, cuerpo: false }, cron: false }, ajustes: { disponible: true, requerir_aprobacion: false, correos_aviso: ["dueno@adamia.mx"], dia: 1, hora_generar: 7, hora_publicar: 9 }, articulos: Object.values(panel.articulos).map(resumen) } });
+      return responde({ json: { ok: true, configuracion: { ia: true, imagenes: { modelo: "gemini-2.5-flash-image", almacen: true, cuerpo: false }, cron: false }, ajustes: { disponible: true, requerir_aprobacion: false, correos_aviso: ["dueno@adamia.com.mx"], dia: 1, hora_generar: 7, hora_publicar: 9 }, articulos: Object.values(panel.articulos).map(resumen) } });
     }
     if (p === "/api/checador/blog/generar") { panel.posts.push("generar"); return responde({ status: 202, json: { ok: true, mensaje: "Generando el artículo de esta semana. Tarda de uno a tres minutos." } }); }
     if (p === "/api/checador/blog/ajustes") { panel.ajustes.push(req.postDataJSON()); return responde({ json: { ok: true, ajustes: req.postDataJSON() } }); }
@@ -294,7 +294,7 @@ try {
     await pg.locator("#requerir").check();
     await pg.getByRole("button", { name: "Guardar ajustes" }).click();
     await pg.getByText("Ajustes guardados.").waitFor({ timeout: 5000 });
-    assert.deepEqual(panel.ajustes.at(-1), { requerir_aprobacion: true, correos_aviso: ["dueno@adamia.mx"], dia: 1, hora_generar: 7, hora_publicar: 9 });
+    assert.deepEqual(panel.ajustes.at(-1), { requerir_aprobacion: true, correos_aviso: ["dueno@adamia.com.mx"], dia: 1, hora_generar: 7, hora_publicar: 9 });
     await sinDesborde(pg, `/dashboard/blog ${nombre}`);
     await pg.evaluate(() => window.scrollTo(0, 0));
     await capturar(pg, `dashboard-blog-lista-${nombre}`, { fullPage: true });

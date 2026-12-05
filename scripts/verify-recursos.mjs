@@ -16,6 +16,7 @@ import { createServer } from "node:net";
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import crypto from "node:crypto";
+import { EBOOKS } from "../src/lib/ebooks/catalogo.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || "playwright");
@@ -93,7 +94,7 @@ async function contexto(browser, opciones = {}) {
         ok: true, configuracion: { resend: { configurado: true, motivo: null }, ia: true, cron: false, enlaces_firmados: true, encuesta: true },
         listas: LISTAS, suscriptores: 230, proxima: { mes: "2026-12", martes: "2026-12-01" },
         ediciones: [{ ...estado.edicion, contenido: undefined, html: undefined }],
-        contactos: { disponible: true, confirmaciones: { total: 4, pendientes: estado.importar ? 4 : 0, enviadas: 0, confirmadas: 0, fallidas: 0, omitidas: 0 }, importaciones: estado.importar ? [{ id: 1, archivo: "expo-rh.csv", origen: "evento", por: "equipo@adamia.mx", total: 6, nuevos: 3, existentes: 1, suscritos: 1, bajas: 1, invalidos: 0, repetidos: 0, creado_en: "2026-12-05 10:00:00" }] : [] },
+        contactos: { disponible: true, confirmaciones: { total: 4, pendientes: estado.importar ? 4 : 0, enviadas: 0, confirmadas: 0, fallidas: 0, omitidas: 0 }, importaciones: estado.importar ? [{ id: 1, archivo: "expo-rh.csv", origen: "evento", por: "equipo@adamia.com.mx", total: 6, nuevos: 3, existentes: 1, suscritos: 1, bajas: 1, invalidos: 0, repetidos: 0, creado_en: "2026-12-05 10:00:00" }] : [] },
       } });
     }
     if (p === "/api/checador/newsletter/marketing/9" && m === "GET") return responde({ json: { ok: true, edicion: estado.edicion, resultados: { pregunta: CONTENIDO.encuesta.pregunta, total: 0, opciones: CONTENIDO.encuesta.opciones.map((texto) => ({ texto, votos: 0, porcentaje: 0 })) } } });
@@ -155,6 +156,18 @@ try {
 
   const mapa = await (await fetch(base + "/sitemap.xml")).text();
   for (const r of ["/blog/recursos", "/blog/recursos/excel-indicadores-de-rh", "/blog/recursos/ia-politica", "/blog/como-redactar-una-politica-de-empresa", "/blog/reglamento-interior-de-trabajo-lft"]) assert.ok(mapa.includes(`https://adamia.com.mx${r}<`), `sitemap: ${r}`);
+  // Cada ebook tiene su página corta con OG (1200×630), Book con sus páginas reales, canonical y está en el sitemap.
+  for (const e of EBOOKS) {
+    const r = await fetch(`${base}/recursos/${e.slug}?utm_source=google&utm_medium=cpc&utm_campaign=${e.slug}`);
+    assert.equal(r.status, 200, e.slug);
+    const html = await r.text();
+    assert.ok(html.includes(`property="og:image" content="https://adamia.com.mx${e.archivos.og}"`), `${e.slug}: og:image`);
+    assert.ok(html.includes(`"numberOfPages":${e.paginas}`), `${e.slug}: Book con ${e.paginas} páginas`);
+    assert.ok(html.includes(`rel="canonical" href="https://adamia.com.mx/recursos/${e.slug}"`), `${e.slug}: canonical`);
+    assert.match(html, new RegExp(`${e.paginas}(<!-- -->)? páginas`), `${e.slug}: páginas visibles`);
+    if (e.excel) assert.ok(html.includes(e.excel.texto), `${e.slug}: menciona el Excel`);
+    assert.ok(mapa.includes(`https://adamia.com.mx/recursos/${e.slug}<`), `${e.slug}: sitemap`);
+  }
   const rss = await (await fetch(base + "/blog/rss.xml")).text();
   assert.match(rss, /\/blog\/sistema-de-gestion-de-calidad-iso-9001</);
 
@@ -180,16 +193,16 @@ try {
     await page.getByRole("heading", { name: "Recursos RH para empezar bien" }).waitFor({ timeout: 15000 });
     assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"), "https://adamia.com.mx/blog/recursos");
     const ld = await jsonLd(page);
-    assert.ok(ld.some((d) => d["@type"] === "CollectionPage" && d.mainEntity.itemListElement.length === 17), "CollectionPage con 17 recursos");
+    assert.ok(ld.some((d) => d["@type"] === "CollectionPage" && d.mainEntity.itemListElement.length === 17 + EBOOKS.length), "CollectionPage con los 17 recursos y los ebooks");
     assert.ok(ld.some((d) => d["@type"] === "BreadcrumbList"));
-    assert.equal(await page.locator(".rec-card").count(), 17);
+    assert.equal(await page.locator(".rec-card").count(), 17 + EBOOKS.length);
     await page.getByRole("button", { name: "Plantillas Excel" }).click();
     assert.equal(await page.locator(".rec-card").count(), 7, "7 plantillas de Excel");
     assert.equal(await page.locator(".rec-card img").count(), 7, "cada Excel con su vista previa");
     assert.match(page.url(), /\?tipo=excel/);
     await page.getByRole("button", { name: "Todos" }).click();
     await page.getByLabel("Busca un recurso").fill("reglamento");
-    assert.equal(await page.locator(".rec-card").count(), 2);
+    assert.ok(await page.locator(".rec-card", { hasText: "Reglamento interior de trabajo" }).count() >= 2, "busca el reglamento (guía y plantilla)");
     await page.getByLabel("Busca un recurso").fill("");
     await page.evaluate(() => document.fonts.ready);
     await legible(page, ".rec", { ancho, nombre: `/blog/recursos ${nombre}` });
@@ -269,6 +282,69 @@ try {
     await gen.locator("[data-resultado=sin_ia]").waitFor({ timeout: 8000 });
     assert.equal(await gen.getByRole("link", { name: "Descargar la plantilla en Word" }).getAttribute("href"), "/blog/recursos/plantilla-politica-de-empresa");
     await capturar(page, `ia-sin-llave-${nombre}`);
+
+    // 5b) Ebook para anuncios: /recursos/ley-2027 con UTM → formulario → botón de descarga; OG, Book y la sesión guarda la UTM.
+    await page.goto(base + "/recursos/ley-2027?utm_source=meta&utm_medium=paid&utm_campaign=ley2027", { waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { level: 1, name: "Ley 2027 sin sustos" }).waitFor({ timeout: 15000 });
+    await sinCookies(page);
+    const meta = (sel) => page.locator(sel).first().getAttribute("content");
+    assert.equal(await meta('meta[property="og:image"]'), "https://adamia.com.mx/descargas/ebooks/ley-2027/og-1200x630.png");
+    assert.equal(await meta('meta[name="twitter:card"]'), "summary_large_image");
+    assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"), "https://adamia.com.mx/recursos/ley-2027");
+    const ldb = await jsonLd(page);
+    assert.ok(ldb.some((d) => d["@type"] === "Book" && d.numberOfPages === 17), "Book con 17 páginas");
+    assert.ok(ldb.some((d) => d["@type"] === "BreadcrumbList"));
+    assert.ok(await page.getByText("17 páginas").first().isVisible(), "páginas reales");
+    assert.ok(await page.getByText(/PDF de 1\.0 MB/).first().isVisible(), "peso real");
+    assert.equal(await page.locator(".eb-bullets li").count(), 5);
+    await capturar(page, `ebook-${nombre}`);
+    await hidratado(page, "form.eb-form");
+    const fe = page.locator("form.eb-form");
+    await fe.getByLabel("Nombre", { exact: true }).fill("Luis Pérez");
+    await fe.getByLabel("Correo", { exact: true }).fill("luis@empresa.mx");
+    await fe.getByLabel(/WhatsApp/).fill("33 1234 5678");
+    await fe.getByLabel(/Cuántas personas/).selectOption("11-50");
+    await fe.getByRole("button", { name: "Descargar gratis" }).click();
+    assert.ok(await page.getByText("Para continuar acepta el Aviso de privacidad.").isVisible(), "sin aviso no descarga");
+    assert.equal(await fe.getByLabel(/Quiero recibir noticias sobre reformas laborales/).isChecked(), false, "noticias desmarcada");
+    await fe.getByLabel(/He leído y acepto el/).check();
+    await fe.getByRole("button", { name: "Descargar gratis" }).click();
+    const boton = page.getByRole("link", { name: "Descargar el ebook (PDF)" });
+    await boton.waitFor({ timeout: 8000 });
+    const cuerpoEb = estado.prospectos.at(-1);
+    assert.deepEqual(cuerpoEb.origen, { tipo: "ebook", slug: "ley-2027", utm_source: "meta", utm_medium: "paid", utm_campaign: "ley2027" });
+    assert.deepEqual([cuerpoEb.celular, cuerpoEb.empleados, cuerpoEb.acepta_noticias], ["+523312345678", "11-50", false]);
+    const [dEb] = await Promise.all([page.waitForEvent("download", { timeout: 10000 }), boton.click()]);
+    assert.equal(dEb.suggestedFilename(), "adamia-ley-2027.pdf");
+    await legible(page, ".eb", { ancho, nombre: `ebook ${nombre}` });
+    await capturar(page, `ebook-descarga-${nombre}`);
+    // Sin UTM en la URL (misma sesión): se usan las guardadas.
+    await page.goto(base + "/recursos/ley-2027", { waitUntil: "domcontentloaded" });
+    await hidratado(page, "form.eb-form");
+    await page.locator("form.eb-form").getByLabel("Nombre", { exact: true }).fill("Luis Pérez");
+    await page.locator("form.eb-form").getByLabel("Correo", { exact: true }).fill("luis@empresa.mx");
+    await page.locator("form.eb-form").getByLabel(/He leído y acepto el/).check();
+    await page.locator("form.eb-form").getByRole("button", { name: "Descargar gratis" }).click();
+    await page.getByRole("link", { name: "Descargar el ebook (PDF)" }).waitFor({ timeout: 8000 });
+    assert.equal(estado.prospectos.at(-1).origen.utm_campaign, "ley2027", "la UTM sobrevive en la sesión");
+    for (const fuente of ["google", "linkedin", "whatsapp"]) {
+      const pg = await ctx.newPage();
+      await pg.goto(base + `/recursos/ley-2027?utm_source=${fuente}&utm_medium=cpc&utm_campaign=ley2027`, { waitUntil: "domcontentloaded" });
+      await hidratado(pg, "form.eb-form");
+      const f2 = pg.locator("form.eb-form");
+      await f2.getByLabel("Nombre", { exact: true }).fill("Prueba");
+      await f2.getByLabel("Correo", { exact: true }).fill(`${fuente}@empresa.mx`);
+      await f2.getByLabel(/He leído y acepto el/).check();
+      await f2.getByRole("button", { name: "Descargar gratis" }).click();
+      await pg.getByRole("link", { name: "Descargar el ebook (PDF)" }).waitFor({ timeout: 8000 });
+      assert.equal(estado.prospectos.at(-1).origen.utm_source, fuente);
+      await pg.close();
+    }
+    await page.goto(base + "/recursos", { waitUntil: "domcontentloaded" });
+    await page.waitForURL(/\/blog\/recursos\?tipo=ebook/, { timeout: 10000 });
+    await page.locator(".rec-card[data-tipo=ebook]").first().waitFor({ timeout: 8000 });
+    await page.waitForFunction(() => document.querySelectorAll(".rec-card").length === document.querySelectorAll(".rec-card[data-tipo=ebook]").length, null, { timeout: 8000 });
+    await capturar(page, `ebook-en-recursos-${nombre}`);
 
     // 6) Gente que Suma público
     await page.goto(base + "/gente-que-suma/confirmar?token=c.16.5ab.abcdefghijABCDEFGHIJ_-", { waitUntil: "domcontentloaded" });

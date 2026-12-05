@@ -29,7 +29,7 @@ const respuestasFallback = [
   },
   {
     match: /contacto|soporte|whatsapp/i,
-    text: "Te apoyamos en sistema@adamia.mx o WhatsApp +52 317 128 8029.",
+    text: "Te apoyamos en sistema@adamia.com.mx o WhatsApp +52 317 128 8029.",
   },
 ];
 
@@ -95,7 +95,7 @@ export default function BotPage() {
         ...prev,
         {
           role: "bot",
-          text: "No pude conectar con el servicio en este momento. Puedes escribir a sistema@adamia.mx.",
+          text: "No pude conectar con el servicio en este momento. Puedes escribir a sistema@adamia.com.mx.",
         },
       ]);
     } finally {

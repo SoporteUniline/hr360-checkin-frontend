@@ -43,6 +43,28 @@ por SEO. Reglas del backend, API, migración y variables: `docs/marketing-rh.md`
 - **SEO:** metadatos, canonical, Open Graph (las de Excel con su vista previa), JSON-LD (CollectionPage + ItemList en la
   lista; DigitalDocument o WebApplication + BreadcrumbList en cada recurso) y sitemap. El menú «Blog» no cambia.
 
+## Ebooks para anuncios (`/recursos/<slug>`)
+- 11 ebooks (archivos en `public/descargas/ebooks/<slug>/`, de la rama `claude/ebooks-recursos`): ley-2027,
+  vacaciones-dignas, aguinaldo-ptu, nom-035, horas-extra-2027, calendario-2027, ley-silla, contratar-sin-errores,
+  despidos-y-bajas, expediente-laboral, primer-ano-en-rh. URL para anuncios: `https://adamia.com.mx/recursos/<slug>`
+  (con `?utm_source=…&utm_medium=…&utm_campaign=…&utm_content=…`). `/recursos` redirige a `/blog/recursos?tipo=ebook`;
+  `/blog/recursos` es el centro y trae el filtro «Ebooks».
+- Página (`src/app/(public)/recursos/[slug]`, estática, encabezado y pie del sitio): portada, título, 3 a 5 viñetas,
+  páginas y peso REALES (se leen del PDF al compilar: `src/lib/ebooks/pdf.mjs`), y el formulario.
+- Formulario (`src/components/landing/recursos/FormularioEbook.jsx`): nombre, correo, WhatsApp y empleados (opcionales),
+  `AceptoLegal` + `registrarAceptacion`, y la casilla de noticias aparte y desmarcada (`NOTICIAS`; la descarga no
+  depende de ella). Manda `origen: { tipo: "ebook", slug, utm_* }`; las UTM se leen de la URL y se guardan en
+  `sessionStorage` (`adamia-utm`). Al enviar aparece «Descargar el ebook (PDF)» (y el Excel si lo trae) aunque el backend
+  falle; el backend manda el enlace por correo. Con cookies de publicidad aceptadas y el Pixel cargado:
+  `fbq("trackCustom", "descarga_ebook", { slug })`. El sitio no tiene Google Analytics.
+- SEO: título y descripción por ebook, canonical, Open Graph (`og:type=book`) y Twitter con `og-1200x630.png`, JSON-LD
+  Book (páginas, gratis) + BreadcrumbList, sitemap.
+- **Agregar un ebook:** 1) carpeta `public/descargas/ebooks/<slug>/` con `adamia-<slug>.pdf`, `portada.webp`,
+  `og-1200x630.png`, `social-1080x1350.png` (y el `.xlsx` si trae); 2) un objeto en `DATOS` de
+  `src/lib/ebooks/catalogo.mjs` (slug, título, descripción, 3 a 5 viñetas, páginas, peso_bytes, `excel` opcional; la
+  prueba dice los valores reales si no coinciden); 3) el slug y título en `modules/recursos/ebooks.js` del backend.
+  Página, tarjeta, sitemap y validación salen solos. `scripts/test-ebooks.mjs` falla si hay una carpeta sin entrada.
+
 ## Gente que Suma (panel)
 - Pestaña «Gente que Suma»: avisos de configuración, edición del mes con estado («Espera tu aprobación» — nunca sale
   sola), tendencia con su fuente (el dato no se edita, solo se quita), «Lo que viene en la ley» (quitar puntos), recurso
@@ -54,7 +76,7 @@ por SEO. Reglas del backend, API, migración y variables: `docs/marketing-rh.md`
   (guarda la respuesta al abrir y muestra los resultados). No se indexan.
 
 ## Pruebas
-- `scripts/test-recursos.mjs` y `scripts/test-gente-que-suma.mjs` (línea de pruebas unitarias de `ci-dev.yml`).
+- `scripts/test-recursos.mjs`, `scripts/test-ebooks.mjs` y `scripts/test-gente-que-suma.mjs` (línea de pruebas unitarias de `ci-dev.yml`).
 - `scripts/verify-recursos.mjs` (Playwright, 1440 y 390; paso «Recursos RH y Gente que Suma»).
 
 ## ❓ Pendientes

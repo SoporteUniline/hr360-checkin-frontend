@@ -325,7 +325,7 @@ try {
     const n = estado.bajas.length;
     await pb.goto(`${base}/baja`, { waitUntil: "domcontentloaded" });
     await pb.getByRole("heading", { name: "No encontramos este enlace" }).waitFor({ timeout: 8000 });
-    assert.ok(await pb.getByRole("link", { name: "sistema@adamia.mx" }).isVisible());
+    assert.ok(await pb.getByRole("link", { name: "sistema@adamia.com.mx" }).isVisible());
     assert.equal(estado.bajas.length, n);
     await legible(pb, "main section", { ancho, minLetra: ancho < 500 ? 17 : 16, nombre: `/baja ${nombre} sin token` });
     await capturar(pb, `baja-${nombre}-sin-token`);

@@ -4,7 +4,10 @@
 // La lista de plantillas y generadores debe coincidir con la del backend (modules/recursos/catalogo.js): el formulario de
 // descarga manda origen { tipo: "recurso", slug } y el backend la valida.
 
+import { EBOOKS } from "../ebooks/catalogo.mjs";
+
 export const TIPOS = Object.freeze({
+  ebook: { etiqueta: "Ebook", filtro: "Ebooks" },
   guia: { etiqueta: "Guía", filtro: "Guías" },
   word: { etiqueta: "Plantilla Word", filtro: "Plantillas Word" },
   excel: { etiqueta: "Plantilla Excel", filtro: "Plantillas Excel" },
@@ -77,11 +80,13 @@ export const RECURSOS = Object.freeze([
     incluye: ["Capítulos con los temas del art. 423 LFT", "Disposiciones disciplinarias (suspensión de máximo 8 días y derecho a ser oído)", "Hoja de firmas de la comisión mixta", "Pasos para depositarlo y difundirlo (arts. 424 y 425)"],
   }),
   G("reglamento-interior-de-trabajo-lft", "Cómo armar el reglamento interior de trabajo", "Qué es, qué temas debe tener según el artículo 423 de la LFT, quién lo hace y cómo se deposita.", { plantilla: "plantilla-reglamento-interior-de-trabajo" }),
+  // (05/12/2026) Ebooks: su página corta para anuncios es /recursos/<slug> (src/lib/ebooks/catalogo.mjs).
+  ...EBOOKS.map((e) => ({ tipo: "ebook", slug: e.slug, titulo: e.titulo, descripcion: e.descripcion, ruta: `/recursos/${e.slug}`, portada: e.archivos.portada, palabras_clave: ["ebook", "guía gratis", ...e.bullets] })),
 ].map(Object.freeze));
 
 export const recursoPorSlug = (slug) => RECURSOS.find((r) => r.slug === slug) ?? null;
 /** Recursos con página propia en /blog/recursos/<slug> (plantillas y generadores; las guías viven en /blog/<slug>). */
-export const PAGINAS = RECURSOS.filter((r) => r.tipo !== "guia");
+export const PAGINAS = RECURSOS.filter((r) => r.tipo !== "guia" && r.tipo !== "ebook");
 export const DESCARGABLES = RECURSOS.filter((r) => r.archivo);
 
 const sinAcentos = (t) => String(t ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -104,4 +109,4 @@ export function tocaExcluido(texto) {
 }
 
 /** Texto del botón de cada tarjeta. */
-export const accionDe = (r) => (r.tipo === "guia" ? "Leer la guía" : r.tipo === "ia" ? "Generar" : "Descargar");
+export const accionDe = (r) => (r.tipo === "guia" ? "Leer la guía" : r.tipo === "ia" ? "Generar" : r.tipo === "ebook" ? "Descargar el ebook" : "Descargar");

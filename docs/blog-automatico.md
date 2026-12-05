@@ -29,7 +29,7 @@ SEO». Reglas, API, estados, migración y variables: `docs/blog-automatico.md` d
   `next/image`) para no abrir `remotePatterns` al dominio del API.
 
 ## SEO (cambios)
-- `metadataBase` = dominio real (`SITIO`, antes `adamia.mx`: los canonical relativos apuntaban a otro dominio).
+- `metadataBase` = dominio real (`SITIO`, antes el dominio viejo: los canonical relativos apuntaban a otro dominio).
 - `<html lang="es-MX">`; imagen OG por omisión 1200×630 y `twitter: summary_large_image` en el layout; `og:url` ya no se
   hereda del inicio a todas las páginas.
 - Inicio: título y descripción propios, canonical y JSON-LD Organization + WebSite.

@@ -112,9 +112,9 @@ export default function PoliticasPage() {
                 Soporte:{" "}
                 <a
                   className="font-semibold text-[var(--adamia-blue)]"
-                  href="mailto:sistema@adamia.mx"
+                  href="mailto:sistema@adamia.com.mx"
                 >
-                  sistema@adamia.mx
+                  sistema@adamia.com.mx
                 </a>
               </li>
               <li>Teléfono: +52 317 128 8029</li>
