@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 const SALES_KNOWLEDGE_BASE = `
 ADAMIA es un sistema de Recursos Humanos en la nube.
-Contacto comercial: sistema@adamia.mx y WhatsApp +52 317 128 8029.
+Contacto comercial: sistema@adamia.com.mx y WhatsApp +52 317 128 8029.
 Funciones clave: reloj checador facial + GPS, gestion de empleados, asistencias, vacaciones y permisos, reportes, contratos digitales, actas, notificaciones y portal web empresarial.
 Planes: mensual (0%), semestral (10% off), anual (20% off).
 Contratacion: disponible en linea.
@@ -308,7 +308,7 @@ function getSalesFAQReply(text) {
   }
 
   if (/soporte|ayuda|atencion|atenci[oó]n|contacto|whatsapp/.test(t)) {
-    return "Claro. Te atendemos en sistema@adamia.mx y WhatsApp +52 317 128 8029.";
+    return "Claro. Te atendemos en sistema@adamia.com.mx y WhatsApp +52 317 128 8029.";
   }
 
   if (/seguridad|datos|privacidad|protecci[oó]n/.test(t)) {
