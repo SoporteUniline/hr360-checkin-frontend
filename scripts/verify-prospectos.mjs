@@ -369,12 +369,15 @@ try {
     await pp.getByText("Ana María López Hernández").filter({ visible: true }).first().waitFor({ timeout: 8000 });
     await pp.evaluate(() => document.fonts.ready);
     if (ancho > 1000) {
-      // En el menú del dashboard, junto a «Pop-ups de la página» (los elementos del menú son botones).
-      const menuPopups = pp.getByRole("button", { name: "Pop-ups de la página" }).first();
-      await menuPopups.waitFor({ timeout: 8000 });
+      // En el menú del dashboard (los elementos del menú son botones). (14/01/2027) El menú del Super Admin va por grupos:
+      // Prospectos en «Ventas» (abierto por ser la pantalla actual) y Pop-ups de la página en «Marketing».
+      const grupoVentas = pp.locator("[data-menu-grupo='Ventas']").first();
+      await grupoVentas.waitFor({ timeout: 8000 });
+      assert.equal(await grupoVentas.getAttribute("aria-expanded"), "true", "Ventas abierto");
       const menuProspectos = pp.getByRole("button", { name: "Prospectos", exact: true }).first();
       assert.ok(await menuProspectos.isVisible(), "en el menú del dashboard");
-      assert.ok((await menuProspectos.boundingBox()).y > (await menuPopups.boundingBox()).y, "debajo de los pop-ups");
+      await pp.locator("[data-menu-grupo='Marketing']").first().click();
+      assert.ok(await pp.getByRole("button", { name: "Pop-ups de la página" }).first().isVisible(), "Pop-ups en Marketing");
       // (05/12/2026) Columnas de la maqueta de Ventas: empresa, contacto, empleados, origen, etapa y siguiente acción.
       const encabezados = await pp.locator("table th").allTextContents();
       assert.deepEqual(encabezados, ["Empresa", "Contacto", "Empleados", "Origen", "Etapa", "Siguiente acción", "Abrir"]);

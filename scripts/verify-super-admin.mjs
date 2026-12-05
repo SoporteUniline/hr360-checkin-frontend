@@ -225,7 +225,7 @@ try {
     const pl = await ctxL.newPage();
     vigilar(pl);
     const entrarConContrasena = async () => {
-      await pl.goto(base + "/login", { waitUntil: "domcontentloaded" });
+      await pl.goto(base + "/login", { waitUntil: "networkidle" });
       await pl.getByPlaceholder("ejemplo@empresa.com").fill("diego@adamia.com.mx");
       await pl.getByPlaceholder("Ingresa tu contraseña").fill("Clave2026");
       await pl.getByRole("button", { name: "Ingresar", exact: true }).click();
@@ -265,7 +265,7 @@ try {
     vigilar(pv);
     const pl2 = pv;
     const entrar2 = async () => {
-      await pl2.goto(base + "/login", { waitUntil: "domcontentloaded" });
+      await pl2.goto(base + "/login", { waitUntil: "networkidle" });
       await pl2.getByPlaceholder("ejemplo@empresa.com").fill("diego@adamia.com.mx");
       await pl2.getByPlaceholder("Ingresa tu contraseña").fill("Clave2026");
       await pl2.getByRole("button", { name: "Ingresar", exact: true }).click();
@@ -299,7 +299,7 @@ try {
     const ctxB = await contexto(browser, opciones);
     const pb = await ctxB.newPage();
     vigilar(pb);
-    await pb.goto(base + "/login", { waitUntil: "domcontentloaded" });
+    await pb.goto(base + "/login", { waitUntil: "networkidle" });
     await pb.getByPlaceholder("ejemplo@empresa.com").fill("diego@adamia.com.mx");
     await pb.getByPlaceholder("Ingresa tu contraseña").fill("Clave2026");
     await pb.getByRole("button", { name: "Ingresar", exact: true }).click();
