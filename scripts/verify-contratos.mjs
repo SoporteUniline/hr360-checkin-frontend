@@ -693,7 +693,9 @@ try {
     assert.equal(await page.getByRole("button", { name: "Autorizar y enviar recibos" }).isDisabled(), true, "no se autoriza con sueldos por revisar");
     await captura(page, `nomina-bloqueada-${sufijo}`);
     await page.locator("[data-aviso='sueldos-por-revisar']").getByRole("link", { name: "Revisar sueldos" }).click();
-    await page.waitForURL(/\/panel\/contratos\/revisar-sueldos$/, { timeout: 30000 });
+    // (05/12/2026) Desde la nómina se abre con ?volver= para regresar con «← Volver a la nómina».
+    await page.waitForURL(/\/panel\/contratos\/revisar-sueldos\?volver=%2Fpanel%2Fnomina%2F\d+$/, { timeout: 30000 });
+    await page.getByRole("link", { name: /Volver a la nómina/ }).or(page.getByRole("button", { name: /Volver a la nómina/ })).first().waitFor({ timeout: 15000 });
     await page.locator("[data-diferencia='17']").waitFor({ timeout: 30000 });
     await page.locator("[data-diferencia='17']").getByText("$6,000.00 a la quincena").waitFor();
     // Periodicidad por confirmar: cómo se paga hoy y cómo quedaría como dice.
