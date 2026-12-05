@@ -106,8 +106,6 @@ const ALL_NAV_ITEMS = [
   { title: "Cuentas bancarias", url: "/dashboard/cuentas-bancarias", rol: "Admin", section: "Cobranza", icon: Landmark },
   { title: "Timbres de nómina", url: "/dashboard/timbres", rol: "Admin", section: "Cobranza", palabras: "timbrado cfdi facturama", icon: Stamp },
   { title: "Créditos de Adamia AI", url: "/dashboard/creditos-ia", rol: "Admin", section: "Cobranza", palabras: "ia creditos", icon: CreditCard },
-  // (sin pantalla) «Planes» apunta a /dashboard/planes, que no existe; se deja como estaba.
-  { title: "Planes", url: "/dashboard/planes", rol: "Admin", section: "Cobranza", icon: CreditCard },
   { title: "Blog", url: "/dashboard/blog", rol: "Admin", section: "Marketing", icon: Newspaper },
   { title: "Newsletter", url: "/dashboard/newsletter", rol: "Admin", section: "Marketing", palabras: "boletin correo", icon: Mail },
   { title: "Pop-ups de la página", url: "/dashboard/popups", rol: "Admin", section: "Marketing", palabras: "popups ventanas", icon: Megaphone },

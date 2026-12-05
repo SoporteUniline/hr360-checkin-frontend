@@ -595,6 +595,23 @@ export function NavMain({ consulta = "" } = {}) {
   useEffect(() => {
     setGruposAbiertos({});
   }, [path]);
+  // (14/01/2027) Super Admin: al cargar o cambiar de pantalla el menú empieza arriba; solo si la entrada activa queda
+  // fuera de la vista se desplaza lo necesario (block: "nearest"). Los demás roles no cambian.
+  const anclaMenuRef = useRef(null);
+  useEffect(() => {
+    if (effectiveRole !== "Admin") return undefined;
+    const id = requestAnimationFrame(() => {
+      const contenedor = anclaMenuRef.current?.closest('[data-sidebar="content"]');
+      if (!contenedor) return;
+      contenedor.scrollTop = 0;
+      const activo = contenedor.querySelector('[aria-current="page"]');
+      if (!activo) return;
+      const caja = contenedor.getBoundingClientRect();
+      const item = activo.getBoundingClientRect();
+      if (item.top < caja.top || item.bottom > caja.bottom) activo.scrollIntoView({ block: "nearest" });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [path, effectiveRole]);
   const q = normalizar(busqueda.trim());
   const buscando = q.length > 0;
   // Un item coincide si su título (o el del grupo, o su subtítulo) contiene la búsqueda;
@@ -710,6 +727,7 @@ export function NavMain({ consulta = "" } = {}) {
   return (
     <SidebarGroup>
       <SidebarGroupContent className="flex flex-col gap-2">
+        <span ref={anclaMenuRef} hidden />
         <div className="relative px-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-gray-400" />
           <SidebarInput

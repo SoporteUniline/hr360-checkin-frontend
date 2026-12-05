@@ -162,21 +162,42 @@ try {
     }
     const grupos = await pg.locator("[data-menu-grupo]").evaluateAll((n) => n.filter((x) => x.offsetParent).map((x) => x.dataset.menuGrupo));
     assert.deepEqual(grupos, ["Resumen", "Clientes", "Ventas", "Cobranza", "Marketing", "WhatsApp", "Sistema"]);
-    // Abiertos: Resumen (siempre) y el de la pantalla; los demás se abren con clic y muestran sus pantallas.
+    // Por omisión solo está abierto el grupo de la pantalla (en /dashboard, Resumen) y el menú empieza arriba.
+    const abiertos = async () => pg.locator("[data-menu-grupo]").evaluateAll((n) => n.filter((x) => x.offsetParent && x.getAttribute("aria-expanded") === "true").map((x) => x.dataset.menuGrupo));
+    const scrollMenu = async () => pg.locator('[data-sidebar="content"]').evaluateAll((n) => n.filter((x) => x.offsetParent).map((x) => x.scrollTop));
+    assert.deepEqual(await abiertos(), ["Resumen"], "en /dashboard solo Resumen abierto");
+    await dormir(200);
+    assert.deepEqual(await scrollMenu(), [0], "el menú no se desplaza solo");
+    assert.ok(await pg.getByRole("button", { name: "Resumen", exact: true }).first().isVisible(), "Resumen visible, no tapado");
+    if (movil) await capturar(pg, `menu-${nombre}`);
+    else {
+      await sinDesborde(pg, ancho, `resumen ${nombre}`);
+      await capturar(pg, `resumen-menu-${nombre}`);
+    }
+    // Los demás se abren con clic y muestran sus pantallas.
     for (const g of ["Clientes", "Ventas", "Cobranza"]) await pg.locator(`[data-menu-grupo='${g}']`).click();
     for (const t of ["Empresas", "Usuarios", "Checadores", "Módulos por plan", "Prospectos", "Partners", "Cotizaciones", "Cupones", "Facturación", "Precios", "Cuentas bancarias", "Timbres de nómina", "Créditos de Adamia AI"]) {
       assert.ok(await pg.getByRole("button", { name: t, exact: true }).first().isVisible(), `menú: ${t}`);
     }
-    if (movil) await capturar(pg, `menu-${nombre}`);
     await pg.locator("[data-menu-grupo='Sistema']").click();
     for (const t of ["Tablas fiscales", "Seguridad y autenticador", "Mi cuenta"]) assert.ok(await pg.getByRole("button", { name: t, exact: true }).first().isVisible(), `menú: ${t}`);
-    if (movil) await pg.keyboard.press("Escape");
-    await sinDesborde(pg, ancho, `resumen ${nombre}`);
-    await capturar(pg, `resumen-menu-${nombre}`);
+    if (movil) {
+      await pg.keyboard.press("Escape");
+      await sinDesborde(pg, ancho, `resumen ${nombre}`);
+      await capturar(pg, `resumen-menu-${nombre}`);
+    }
 
     // 6) Seguridad y autenticador.
     await pg.goto(base + "/dashboard/seguridad", { waitUntil: "domcontentloaded" });
     await pg.getByRole("heading", { name: "Seguridad y autenticador" }).waitFor({ timeout: 15000 });
+    if (!movil) {
+      // Al cambiar de pantalla: solo «Sistema» abierto y «Seguridad y autenticador» a la vista.
+      assert.deepEqual(await abiertos(), ["Sistema"], "en Seguridad solo Sistema abierto");
+      const activo = pg.locator('[data-sidebar="content"] [aria-current="page"]').first();
+      await dormir(200);
+      const [caja, item] = await Promise.all([pg.locator('[data-sidebar="content"]').first().boundingBox(), activo.boundingBox()]);
+      assert.ok(item.y >= caja.y && item.y + item.height <= caja.y + caja.height, "entrada activa a la vista");
+    }
     const seccion = pg.locator("[data-seccion-autenticador]");
     await seccion.locator("[data-estado-autenticador=activo]").waitFor({ timeout: 8000 });
     assert.match(await seccion.innerText(), /Activo\s*desde el 05\/12\/2026/);

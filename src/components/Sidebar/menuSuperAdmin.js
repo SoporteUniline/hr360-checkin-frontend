@@ -18,13 +18,13 @@ import {
 // (25/11/2026) Créditos de Adamia AI: costo, cobro y ganancia por empresa; tipo de cambio, margen, regalos y paquetes.
 // (28/11/2026) Timbres de nómina por empresa y mes (CFDI con Facturama): dato para cobrar, sin cobro todavía.
 // Módulos por plan: qué incluye cada plan (los extras de una empresa, en su detalle).
+// Por omisión solo se abre el grupo de la pantalla actual (en /dashboard, Resumen); los demás, cerrados.
 // `corto`: el nombre en los accesos rápidos del Resumen (src/app/dashboard/page.jsx).
 const itemAdmin = (title, url, icon, extra = {}) => ({ title, url, icon, rol: "Admin", ...extra });
 export const menuGroupsAdmin = [
   {
     group: "Resumen",
     groupIcon: LayoutDashboard,
-    abiertoSiempre: true,
     items: [itemAdmin("Resumen", "/dashboard", LayoutDashboard)],
   },
   {
