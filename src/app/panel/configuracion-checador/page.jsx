@@ -61,17 +61,17 @@ const ID_FORM = "form-config-checador";
 ───────────────────────────────────────────── */
 const schema = z.object({
   tolerancia_entrada_min: z.coerce
-    .number({ invalid_type_error: "Debe ser un número" })
+    .number({ error: (iss) => (iss.input === undefined ? undefined : "Debe ser un número") })
     .int("Debe ser un número entero")
     .min(0, "El valor mínimo es 0")
     .max(120, "El valor máximo es 120 minutos"),
   tolerancia_salida_min: z.coerce
-    .number({ invalid_type_error: "Debe ser un número" })
+    .number({ error: (iss) => (iss.input === undefined ? undefined : "Debe ser un número") })
     .int("Debe ser un número entero")
     .min(0, "El valor mínimo es 0")
     .max(120, "El valor máximo es 120 minutos"),
   jornada_minima_horas: z.coerce
-    .number({ invalid_type_error: "Debe ser un número" })
+    .number({ error: (iss) => (iss.input === undefined ? undefined : "Debe ser un número") })
     .min(0, "El valor mínimo es 0")
     .max(24, "El valor máximo es 24 horas"),
 });

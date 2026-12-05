@@ -34,6 +34,7 @@ import FormularioFormatoRRHH from "@/components/documentos/FormularioFormatoRRHH
 import { obtenerFormatoRRHH, detectarFormatoBase, completarDatosFormato, validarDatosFormato, renderFormatoRRHH, prepararBaseFormato } from "@/lib/documentos/formatosRRHH";
 import { empresasDocumentales, escapeDocumentText, guardarCopiaPlantilla } from "@/lib/plantillasAdamia";
 import { ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
+import { limpiarHtmlContrato } from "@/lib/contratos/htmlContrato.mjs";
 
 /* ─── Constantes ─── */
 const PASOS = ["Plantilla", "Empleado", "Vista previa", "Listo"];
@@ -597,7 +598,7 @@ function GenerarDocumentoContent({ empresa, selectorEmpresa = null, plantillaIni
                 <div
                   className="p-4 sm:p-8 text-sm text-gray-800 leading-relaxed min-h-[300px] max-h-[720px] overflow-auto prose prose-sm max-w-none"
                   style={{ fontFamily: "Georgia, serif" }}
-                  dangerouslySetInnerHTML={{ __html: htmlPreview }}
+                  dangerouslySetInnerHTML={{ __html: limpiarHtmlContrato(htmlPreview) }}
                 />
               )}
               </div>
@@ -630,7 +631,7 @@ function GenerarDocumentoContent({ empresa, selectorEmpresa = null, plantillaIni
                 ref={previewRef}
                 className="p-4 sm:p-10 text-sm text-gray-800 leading-relaxed prose prose-sm max-w-none max-h-96 overflow-auto"
                 style={{ fontFamily: "Georgia, serif" }}
-                dangerouslySetInnerHTML={{ __html: docGuardado.contenido_html }}
+                dangerouslySetInnerHTML={{ __html: limpiarHtmlContrato(docGuardado.contenido_html) }}
               />
             </div>
 

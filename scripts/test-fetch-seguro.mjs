@@ -8,9 +8,11 @@ import { fetchSeguro, errorNormal } from "../src/lib/fetchSeguro.mjs";
 
 const rechazaCon = (e) => () => Promise.reject(e);
 
-test("sin la corrección, axios truena con el DOMException (así se reproducía)", async () => {
+// (05/12/2026) Hasta axios 1.12 esto tronaba con «The DOMException.message getter…». axios 1.22 (actualización de
+// seguridad) ya copia bien el DOMException; fetchSeguro se queda como protección por si vuelve a pasar.
+test("con axios 1.22 el DOMException ya no truena aun sin la corrección", async () => {
   const cliente = axios.create({ adapter: "fetch", env: { fetch: rechazaCon(new DOMException("Bloqueado por el navegador", "SecurityError")) } });
-  await assert.rejects(cliente.get("http://ejemplo.invalid/x"), (e) => /DOMException/.test(e.message) && !/Bloqueado/.test(e.message));
+  await assert.rejects(cliente.get("http://ejemplo.invalid/x"), (e) => e.message === "Bloqueado por el navegador" && e.name === "SecurityError");
 });
 
 test("con fetchSeguro el error conserva su mensaje y nombre", async () => {
