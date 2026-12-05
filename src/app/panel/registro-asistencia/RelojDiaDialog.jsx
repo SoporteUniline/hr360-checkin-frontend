@@ -34,6 +34,9 @@ import CeldaEstadoDia from "./CeldaEstadoDia";
 import useTiposPermisoData from "@/hooks/useTiposPermisoData";
 import { avisosRespuesta } from "@/lib/actasEstatus.mjs";
 import { ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
+// (05/12/2026) Día de una nómina ya autorizada: el candado sigue; se ofrece el ajuste en la siguiente nómina.
+import { enlaceAjuste } from "@/lib/nomina/ajustes.mjs";
+import Link from "next/link";
 
 const CAMPO = "h-9 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 text-[13.5px] text-slate-900 "
   + "focus:outline-none focus:ring-2 focus:ring-blue-500/30 disabled:bg-slate-50 disabled:text-slate-400 max-sm:h-11 max-sm:text-base";
@@ -258,7 +261,8 @@ export default function RelojDiaDialog({ registro, onCerrar, onGuardado }) {
       return true;
     } catch (e) {
       const cuerpo = e?.response?.data;
-      setServidor({ general: cuerpo?.error || cuerpo?.message || "No se pudo guardar el reloj. Intenta de nuevo.", renglones: erroresPorRenglon(cuerpo, orden) });
+      setServidor({ general: cuerpo?.error || cuerpo?.message || "No se pudo guardar el reloj. Intenta de nuevo.", renglones: erroresPorRenglon(cuerpo, orden),
+        ajuste: enlaceAjuste(cuerpo, registro?.id_empleado ?? data?.asistencia?.id_empleado, fecha) });
       return false;
     } finally {
       setGuardando(false);
@@ -482,6 +486,11 @@ export default function RelojDiaDialog({ registro, onCerrar, onGuardado }) {
         <div className="flex shrink-0 items-center gap-2.5 border-t border-slate-200 px-5 py-3 max-sm:flex-wrap max-sm:px-4 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <div className="min-w-0 flex-1 max-sm:basis-full">
             {mensajeError ? <p role="alert" className="text-[13px] font-medium text-rose-700">{mensajeError}</p> : null}
+            {servidor.ajuste ? (
+              <Link href={servidor.ajuste} className="text-[13px] font-semibold text-[#2563eb] hover:underline" data-ir-ajuste>
+                Esta nómina ya se pagó: aplica un ajuste en la siguiente →
+              </Link>
+            ) : null}
             <p className={cn("text-[12px] leading-snug text-slate-500 max-sm:hidden", mensajeError ? "hidden" : "")}>{nota}</p>
           </div>
           <button type="button" onClick={cerrar} disabled={guardando} className={cn(BOTON, "px-4 max-sm:h-12 max-sm:flex-1 max-sm:justify-center")}>Cancelar</button>
