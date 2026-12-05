@@ -6,8 +6,8 @@ audiencia: [rh, dueno]
 pantallas: [/panel/nomina, /panel/nomina/nominas]
 palabras: [cálculo, calculo, días pagados, sueldo, sueldo del contrato, revisar sueldos, sin contrato vigente, horas extra, dobles, triples, prima dominical, festivo, descanso trabajado, faltas, retardos, permiso con goce, sin goce, transferencia, efectivo, mixto]
 orden: 20
-actualizado: 2026-12-02
-fuentes: [src/components/nomina/AsistenciaRecibo.jsx, src/components/nomina/EditorRecibo.jsx, src/lib/nomina/nomina.mjs, src/components/nomina/AvisoSueldosPorRevisar.jsx, src/app/panel/nomina/[id]/page.jsx]
+actualizado: 2026-12-05
+fuentes: [src/components/nomina/AsistenciaRecibo.jsx, src/components/nomina/DiasDelRecibo.jsx, src/components/nomina/EditorRecibo.jsx, src/lib/nomina/nomina.mjs, src/components/nomina/AvisoSueldosPorRevisar.jsx, src/app/panel/nomina/[id]/page.jsx]
 ---
 
 ## Para qué sirve
@@ -58,6 +58,8 @@ ADAMIA revisa cada día del periodo, solo dentro de las fechas en que la persona
 **Descansos pagados en proporción.** Por cada semana, los días de descanso se pagan según los días laborables que sí se pagaron: descansos × días pagados ÷ días laborables. Por ejemplo, si trabaja de lunes a sábado (6 días), descansa el domingo y tuvo 1 falta, se le pagan 5 días + 1 × 5 ÷ 6 = **5.83 días**.
 
 > **Ojo:** Si la persona no tiene ningún horario capturado, ADAMIA le paga todos sus días activos y te avisa «No tiene horario: se pagaron todos sus días activos. Revísalo.».
+
+**Así lo ve la persona.** El recibo trae **Tus días del periodo**: cada falta descuenta «1 día», cada descanso de una semana con faltas descuenta su parte (en el ejemplo, 1 − 5 ÷ 6 = 0.17 días) y la cuenta lo junta: «7 días − 1 falta − 0.17 días de descanso no pagados = 5.83 días × $300.00 = $1,750.00». La suma de lo descontado siempre es igual a los días de la nómina menos los días pagados. Ver [Cómo revisar y ajustar los recibos](/ayuda/nomina/revisar-y-ajustar-recibos).
 
 ### Paso 2. El sueldo
 
