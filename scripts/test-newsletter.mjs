@@ -43,7 +43,7 @@ test("fechas y cuándo sale", () => {
   assert.equal(textoEnvio(boletin), "Se enviará solo el martes 1 de diciembre de 2026, 9:00 si no lo cancelas.");
   assert.match(textoEnvio(boletin, { requerirAprobacion: true }), /Espera tu aprobación/);
   assert.equal(textoEnvio({ estado: "enviado", enviado_en: "2026-12-01 09:01:00", enviados: 229, destinatarios: 230, fallidos: 1 }), "Enviado el martes 1 de diciembre de 2026, 9:01 a 229 de 230 personas (1 con error).");
-  assert.match(textoEnvio({ estado: "cancelado", cancelado_en: "2026-11-30 10:00:00", cancelado_por: "dueno@adamia.mx" }), /No se envió/);
+  assert.match(textoEnvio({ estado: "cancelado", cancelado_en: "2026-11-30 10:00:00", cancelado_por: "dueno@adamia.com.mx" }), /No se envió/);
   assert.equal(totalNotas(contenido), 2);
 });
 
@@ -72,7 +72,7 @@ test("«Avisar por WhatsApp a» y «Avisar por correo a»: mismo criterio que el
   assert.deepEqual(validarCelulares(["55 1234 5678", "+525512345678", "", "+14155550100"]), { lista: ["+525512345678", "+14155550100"], error: null });
   assert.match(validarCelulares(["12"]).error, /no es un celular válido/);
   assert.match(validarCelulares(Array.from({ length: MAX_AVISOS + 1 }, (_, i) => `55123456${10 + i}`)).error, /5 celulares/);
-  assert.deepEqual(validarCorreos([" Dueno@Adamia.mx ", "dueno@adamia.mx", ""]), { lista: ["dueno@adamia.mx"], error: null });
+  assert.deepEqual(validarCorreos([" Dueno@Adamia.com.mx ", "dueno@adamia.com.mx", ""]), { lista: ["dueno@adamia.com.mx"], error: null });
   assert.match(validarCorreos(["no-es-correo"]).error, /no es un correo/);
 });
 

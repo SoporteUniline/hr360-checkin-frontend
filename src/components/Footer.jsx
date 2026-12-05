@@ -32,9 +32,9 @@ export default function Footer() {
                   <p className="font-medium text-white">Email</p>
                   <a
                     className="transition hover:text-white"
-                    href="mailto:sistema@adamia.mx"
+                    href="mailto:sistema@adamia.com.mx"
                   >
-                    sistema@adamia.mx
+                    sistema@adamia.com.mx
                   </a>
                 </div>
               </div>

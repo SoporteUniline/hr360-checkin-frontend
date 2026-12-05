@@ -3,6 +3,8 @@ import { SITIO } from "@/lib/blog/articulos";
 import { todosLosArticulos } from "@/lib/blog/api";
 import { entradasSitemap } from "@/lib/blog/publico.mjs";
 import { cargarAyuda } from "@/lib/ayuda/contenido.mjs";
+import { PAGINAS } from "@/lib/recursos/catalogo.mjs";
+import { EBOOKS } from "@/lib/ebooks/catalogo.mjs";
 
 // Mapa del sitio para buscadores: páginas públicas, artículos del blog (los fijos y los que publica el blog automático,
 // con su fecha de cambio; docs/blog-automatico.md) y el Centro de ayuda (/ayuda, temas, guías y rutas).
@@ -16,6 +18,10 @@ export default async function sitemap() {
   return [
     ...publicas.map((p) => ({ url: `${SITIO}${p}`, ...(p === "/blog" && ultimoBlog ? { lastModified: ultimoBlog } : {}), changeFrequency: p === "/blog" ? "weekly" : "monthly", priority: p === "" ? 1 : p === "/blog" ? 0.9 : 0.6 })),
     ...entradasSitemap(articulos, { sitio: SITIO }),
+    // (05/12/2026, docs/marketing-rh.md) Recursos RH: la lista, cada plantilla y cada «Hazlo con IA» (las guías ya van arriba).
+    { url: `${SITIO}/blog/recursos`, lastModified: "2026-12-05", changeFrequency: "weekly", priority: 0.9 },
+    ...PAGINAS.map((r) => ({ url: `${SITIO}${r.ruta}`, lastModified: "2026-12-05", changeFrequency: "monthly", priority: 0.7 })),
+    ...EBOOKS.map((e) => ({ url: `${SITIO}/recursos/${e.slug}`, lastModified: e.publicado, changeFrequency: "monthly", priority: 0.8 })),
     { url: `${SITIO}/ayuda`, changeFrequency: "weekly", priority: 0.8 },
     ...ayuda.modulos.map((m) => ({ url: `${SITIO}${m.url}`, changeFrequency: "weekly", priority: 0.6 })),
     ...ayuda.guias.map((g) => ({ url: `${SITIO}${g.url}`, lastModified: g.actualizado, changeFrequency: "monthly", priority: 0.7 })),

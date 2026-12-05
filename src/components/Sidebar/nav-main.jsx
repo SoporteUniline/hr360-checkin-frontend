@@ -34,6 +34,7 @@ import {
   Stamp,
   Megaphone,
   Contact,
+  Handshake,
   HandCoins,
   MapPin,
   Route,
@@ -221,13 +222,6 @@ const dashboardItems = [
     rol: "Admin",
     icon: Megaphone,
   },
-  // (27/11/2026) Quienes dejaron sus datos en los pop-ups y en Contacto, con su permiso de noticias y CSV.
-  {
-    title: "Prospectos",
-    url: "/dashboard/prospectos",
-    rol: "Admin",
-    icon: Contact,
-  },
   // (04/12/2026) Blog automático: un artículo cada lunes con fuentes verificadas (docs/blog-automatico.md).
   {
     title: "Blog",
@@ -286,6 +280,24 @@ const dashboardItems = [
     url: "/dashboard/modulos",
     rol: "Admin",
     icon: LayoutGrid,
+  },
+  // (27/11/2026) Prospectos: quienes dejaron sus datos en los pop-ups y en Contacto, con su permiso de noticias y CSV.
+  // (05/12/2026, docs/ventas-partners.md) Sección «Ventas»: el CRM de prospectos (lista, tablero, hoy, ficha, alta e
+  // importación) y los partners que recomiendan ADAMIA (su página /p/<slug>, link, QR y comisiones).
+  {
+    title: "Prospectos",
+    url: "/dashboard/prospectos",
+    matchPrefix: true,
+    rol: "Admin",
+    icon: Contact,
+    seccion: "Ventas",
+  },
+  {
+    title: "Partners",
+    url: "/dashboard/partners",
+    rol: "Admin",
+    icon: Handshake,
+    seccion: "Ventas",
   },
   {
     // (27/11/2026, pedido del dueño) El muro tipo Facebook del Centro de comunicados: primera entrada del menú y
@@ -868,12 +880,17 @@ export function NavMain({ consulta = "" } = {}) {
           </div>
         )}
         <SidebarMenu>
-          {!esRH && sueltos.map((item) => {
-            if (buscando && !normalizar(item.title).includes(q)) return null;
+          {!esRH && sueltos.map((item, i) => {
+            if (buscando && !normalizar(item.title).includes(q) && !normalizar(item.seccion).includes(q)) return null;
+            // (05/12/2026) Subtítulo de sección (p. ej. «Ventas» del administrador): antes de la primera entrada.
+            const subtitulo = item.seccion && item.seccion !== sueltos[i - 1]?.seccion && !buscando;
             return (
-              <SidebarMenuItem key={item.title}>
-                {boton(item, { conContador: true })}
-              </SidebarMenuItem>
+              <Fragment key={item.title}>
+                {subtitulo ? <div className={SUBTITULO} data-menu-subtitulo="">{item.seccion}</div> : null}
+                <SidebarMenuItem>
+                  {boton(item, { conContador: true })}
+                </SidebarMenuItem>
+              </Fragment>
             );
           })}
           {gruposRender.map(({ group, items: itemsVisibles, grupoCoincide, activo: grupoActivo, abierto }) => (

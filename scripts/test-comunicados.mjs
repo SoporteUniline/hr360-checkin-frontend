@@ -232,7 +232,7 @@ test("service worker de push: muestra texto plano y solo abre rutas de ADAMIA", 
   const mostradas = [];
   const abiertas = [];
   const self = {
-    location: { origin: "https://adamia.mx" },
+    location: { origin: "https://adamia.com.mx" },
     addEventListener: (n, h) => manejadores.set(n, h),
     skipWaiting: async () => {},
     registration: { showNotification: async (t, o) => mostradas.push([t, o]) },
@@ -243,13 +243,13 @@ test("service worker de push: muestra texto plano y solo abre rutas de ADAMIA", 
   await esperar("push", { data: { json: () => ({ titulo: "<b>Auditoría</b>", cuerpo: "Confirma de leído", url: "/empleado/panel/muro/5", id: 5 }) } });
   assert.equal(mostradas[0][0], "<b>Auditoría</b>", "texto tal cual (las notificaciones no interpretan HTML)");
   assert.equal(mostradas[0][1].body, "Confirma de leído");
-  assert.equal(mostradas[0][1].data.url, "https://adamia.mx/empleado/panel/muro/5");
+  assert.equal(mostradas[0][1].data.url, "https://adamia.com.mx/empleado/panel/muro/5");
   await esperar("push", { data: { json: () => ({ titulo: "x", url: "https://evil.com/phish" }) } });
-  assert.equal(mostradas[1][1].data.url, "https://adamia.mx/empleado/panel/muro", "otro dominio → al muro");
+  assert.equal(mostradas[1][1].data.url, "https://adamia.com.mx/empleado/panel/muro", "otro dominio → al muro");
   await esperar("push", { data: { json: () => { throw new Error("no json"); }, text: () => "Hola" } });
   assert.equal(mostradas[2][0], "ADAMIA");
-  await esperar("notificationclick", { notification: { close: () => {}, data: { url: "https://adamia.mx/empleado/panel/muro/5" } } });
-  assert.deepEqual(abiertas, ["https://adamia.mx/empleado/panel/muro/5"]);
+  await esperar("notificationclick", { notification: { close: () => {}, data: { url: "https://adamia.com.mx/empleado/panel/muro/5" } } });
+  assert.deepEqual(abiertas, ["https://adamia.com.mx/empleado/panel/muro/5"]);
 });
 
 test("muro del panel: rutas, pestañas de Comunicados y primera pantalla del panel", () => {

@@ -74,14 +74,14 @@ test("copiarValores no comparte referencias", () => {
 });
 
 test("qué enlaces detiene la guardia", () => {
-  const comun = { origen: "https://app.adamia.mx", actual: "https://app.adamia.mx/panel/empleados" };
+  const comun = { origen: "https://app.adamia.com.mx", actual: "https://app.adamia.com.mx/panel/empleados" };
   assert.equal(debeDetenerEnlace({ ...comun, href: "/panel/nomina" }), true);
-  assert.equal(debeDetenerEnlace({ ...comun, href: "https://app.adamia.mx/panel/nomina?x=1" }), true);
+  assert.equal(debeDetenerEnlace({ ...comun, href: "https://app.adamia.com.mx/panel/nomina?x=1" }), true);
   assert.equal(debeDetenerEnlace({ ...comun, href: "/panel/empleados?id=5" }), true, "otra ficha de la misma pantalla también");
   assert.equal(debeDetenerEnlace({ ...comun, href: "https://otro.mx/x" }), false, "otro origen");
   assert.equal(debeDetenerEnlace({ ...comun, href: "mailto:a@b.mx" }), false);
   assert.equal(debeDetenerEnlace({ ...comun, href: "tel:5555555555" }), false);
-  assert.equal(debeDetenerEnlace({ ...comun, href: "blob:https://app.adamia.mx/abc" }), false);
+  assert.equal(debeDetenerEnlace({ ...comun, href: "blob:https://app.adamia.com.mx/abc" }), false);
   assert.equal(debeDetenerEnlace({ ...comun, href: "#seccion" }), false, "ancla de la misma página");
   assert.equal(debeDetenerEnlace({ ...comun, href: "/panel/nomina", target: "_blank" }), false);
   assert.equal(debeDetenerEnlace({ ...comun, href: "/panel/nomina", target: "_self" }), true);
@@ -93,8 +93,8 @@ test("qué enlaces detiene la guardia", () => {
 });
 
 test("rutaInterna y decisión tras guardar", () => {
-  assert.equal(rutaInterna("https://app.adamia.mx/panel/nomina?a=1#b", "https://app.adamia.mx/panel"), "/panel/nomina?a=1#b");
-  assert.equal(rutaInterna("/panel/x", "https://app.adamia.mx/panel"), "/panel/x");
+  assert.equal(rutaInterna("https://app.adamia.com.mx/panel/nomina?a=1#b", "https://app.adamia.com.mx/panel"), "/panel/nomina?a=1#b");
+  assert.equal(rutaInterna("/panel/x", "https://app.adamia.com.mx/panel"), "/panel/x");
   assert.equal(decidirTrasGuardar(true), "salir");
   assert.equal(decidirTrasGuardar(false), "quedarse", "si falla la validación o el servidor, se queda");
   assert.equal(decidirTrasGuardar(undefined), "quedarse");

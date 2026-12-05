@@ -60,6 +60,8 @@ export function deEstatico(a) {
       bloques: [...(s.parrafos ?? []).map((t) => ({ tipo: "p", texto: t })), ...(s.lista ? [{ tipo: "lista", items: s.lista }] : []), ...(s.cierre ? [{ tipo: "p", texto: s.cierre }] : [])],
     })),
     adamia: null,
+    // (05/12/2026) Guías de «Recursos RH»: plantillas y generadores relacionados, y pasos para el dato HowTo.
+    recursos: a.recursos ?? [], pasos: a.pasos ?? [],
     faq: a.faq ?? [],
     fuentes: (a.fuentes ?? []).map((f, i) => ({ n: i + 1, url: f.url, nombre: f.titulo, fecha: null, oficial: esOficial(f.url) })),
     aviso_legal: a.aviso_legal ?? null, portada: null, cuerpo: null,
@@ -168,10 +170,19 @@ export function jsonLdArticulo(a, { sitio }) {
       "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
         { "@type": "ListItem", position: 1, name: "Inicio", item: sitio },
         { "@type": "ListItem", position: 2, name: "Blog", item: `${sitio}/blog` },
-        { "@type": "ListItem", position: 3, name: a.titulo, item: url },
+        // (05/12/2026) Las guías de «Recursos RH» cuelgan de /blog/recursos.
+        ...(a.categoria === "Recursos RH" ? [{ "@type": "ListItem", position: 3, name: "Recursos RH", item: `${sitio}/blog/recursos` }] : []),
+        { "@type": "ListItem", position: a.categoria === "Recursos RH" ? 4 : 3, name: a.titulo, item: url },
       ],
     },
   ];
+  // HowTo: guías con pasos (Recursos RH).
+  if (a.pasos?.length) {
+    lista.push({
+      "@context": "https://schema.org", "@type": "HowTo", name: a.titulo.slice(0, 110), description: a.descripcion, inLanguage: "es-MX",
+      step: a.pasos.map((p, i) => ({ "@type": "HowToStep", position: i + 1, name: textoPlano(p), text: textoPlano(p) })),
+    });
+  }
   if (a.faq.length) lista.splice(1, 0, { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: a.faq.map((f) => ({ "@type": "Question", name: textoPlano(f.p), acceptedAnswer: { "@type": "Answer", text: textoPlano(f.r) } })) });
   return lista;
 }
