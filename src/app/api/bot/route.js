@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { crearLimitador, ipDe, recortarEntrada } from "@/lib/bot/limites.mjs";
 
 const SALES_KNOWLEDGE_BASE = `
 ADAMIA es un sistema de Recursos Humanos en la nube.
@@ -531,9 +532,15 @@ async function requestGemini({ apiKey, model, systemPrompt, contents }) {
   return answer;
 }
 
+// (05/12/2026, auditoría de entradas) Límite por IP y total, y tamaño máximo de lo que se manda (src/lib/bot/limites.mjs).
+const permitirBot = crearLimitador();
+
 export async function POST(req) {
   try {
-    const { message, history = [], context = "sales" } = await req.json();
+    if (!permitirBot(ipDe(req.headers))) {
+      return NextResponse.json({ message: "Recibimos muchos mensajes seguidos. Espera unos minutos e intenta de nuevo." }, { status: 429 });
+    }
+    const { message, history, context } = recortarEntrada(await req.json());
     const cleanMessage = String(message || "").trim();
     if (!cleanMessage) {
       return NextResponse.json({ message: "Mensaje vacio." }, { status: 400 });

@@ -66,6 +66,7 @@ import { useSnackbar } from "notistack";
 import { htmlToPdf } from "@/lib/htmlToPdf";
 import { nombreArchivoPdf } from "@/lib/nombreArchivo.mjs";
 import { empresasDocumentales } from "@/lib/plantillasAdamia";
+import { limpiarHtmlContrato } from "@/lib/contratos/htmlContrato.mjs";
 
 /* ─── Constantes ─── */
 // Estatus con el tono de la etiqueta estándar y el color de su segmento en la franja (colores de Asistencias).
@@ -454,7 +455,7 @@ function DocumentosContent({ empresa }) {
             <div
               className="p-8 text-sm text-gray-800 leading-relaxed prose prose-sm max-w-none"
               style={{ fontFamily: "Georgia, serif" }}
-              dangerouslySetInnerHTML={{ __html: viewingDoc?.contenido_html || "" }}
+              dangerouslySetInnerHTML={{ __html: limpiarHtmlContrato(viewingDoc?.contenido_html || "") }}
             />
           </div>
           {(consultandoFirma ||

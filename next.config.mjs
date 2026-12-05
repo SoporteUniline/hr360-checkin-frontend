@@ -122,6 +122,19 @@ const nextConfig = {
   async headers() {
     return [
       {
+        // (05/12/2026, auditoría de entradas) Cabeceras de seguridad en todo el sitio. Van PRIMERO: si una regla de abajo
+        // pone la misma cabecera (p. ej. /firmar con X-Frame-Options DENY), gana la de abajo. Sin CSP de scripts por ahora
+        // (podría romper el reloj, los mapas o los pagos): la propuesta está en el reporte de la auditoría del backend.
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Strict-Transport-Security", value: "max-age=31536000" },
+        ],
+      },
+      {
         source: '/offline-clock-sw.js',
         headers: [{ key: 'Cache-Control', value: 'no-cache' }],
       },
