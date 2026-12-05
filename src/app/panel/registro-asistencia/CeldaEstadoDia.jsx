@@ -35,6 +35,8 @@ import { leerPar, ponerPar, suscribir } from "@/lib/asistencia/parFila.mjs";
 import CampoMotivo from "@/components/asistencia/CampoMotivo";
 import { SUGERENCIAS, camposMotivo, errorMotivo, errorMotivoServidor } from "@/lib/asistencia/motivoCorreccion.mjs";
 import EtiquetaPermisoHoras from "./EtiquetaPermisoHoras";
+// (05/12/2026) Día de una nómina ya autorizada: se ofrece el ajuste en la siguiente nómina.
+import { enlaceAjuste } from "@/lib/nomina/ajustes.mjs";
 
 const CLAVE_MOTIVOS = "/checador/motivos-permiso";
 
@@ -141,7 +143,11 @@ export default function CeldaEstadoDia({ registro, tiposPermiso, readOnly = fals
     } catch (e) {
       const faltaMotivo = errorMotivoServidor(e);
       if (faltaMotivo) { setErrorC(faltaMotivo); return; }
-      enqueueSnackbar(e?.response?.data?.error || e?.response?.data?.message || "No se pudo guardar el estado del día.", { variant: "error" });
+      const ajuste = enlaceAjuste(e?.response?.data, registro?.id_empleado, registro?.fecha);
+      enqueueSnackbar(e?.response?.data?.error || e?.response?.data?.message || "No se pudo guardar el estado del día.", {
+        variant: "error",
+        ...(ajuste ? { autoHideDuration: 12000, action: () => <Link href={ajuste} className="font-semibold text-white underline" data-ir-ajuste>Aplicar ajuste</Link> } : {}),
+      });
     } finally {
       setGuardando(false);
     }

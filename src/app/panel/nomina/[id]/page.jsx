@@ -10,6 +10,10 @@
 // (04/12/2026) AvisoFueraDelPeriodo: «No entraron N personas a esta nómina», con el motivo de cada una y su arreglo.
 // (04/12/2026) AvisoExtraPorAutorizar: horas extra del periodo sin decidir (no se pagan hasta autorizarlas en Asistencias;
 // luego «Recalcular»). Puesto: si el recibo se guardó sin puesto, el de hoy de la ficha (`puesto_actual`, solo se muestra).
+// (05/12/2026) Los enlaces que salen de aquí (avisos, «Revisar sueldos») llevan ?volver=/panel/nomina/<id>: esa pantalla
+// muestra «← Volver a la nómina». Nómina autorizada: «Ajustar» en un día de falta o permiso (Asistencia y pago) guarda un
+// ajuste que se paga en la siguiente nómina (components/nomina/AjusteNomina.jsx) y aquí queda su nota. ?ajuste=<id>:<fecha>
+// (desde Asistencias, cuando el día ya está en una nómina autorizada) abre ese ajuste.
 import { NombreEmpleado } from "@/components/empleado/FichaEmpleado";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
@@ -31,6 +35,7 @@ import AvisoSueldosPorRevisar from "@/components/nomina/AvisoSueldosPorRevisar";
 import AvisoFueraDelPeriodo from "@/components/nomina/AvisoFueraDelPeriodo";
 import AvisoExtraPorAutorizar from "@/components/nomina/AvisoExtraPorAutorizar";
 import EditarDiaAsistencia from "@/app/panel/registro-asistencia/EditarDiaAsistencia";
+import { AvisoAjustes, DialogoAjuste } from "@/components/nomina/AjusteNomina";
 import { ENVIOS, ESTADOS, acciones, dinero, fechaCorta, horas } from "@/lib/nomina/nomina.mjs";
 import { tarjetasFormal } from "@/lib/nomina/formal.mjs";
 import Prenomina from "@/components/nomina/Prenomina";
@@ -60,6 +65,17 @@ export default function DetalleNomina() {
   const params = useSearchParams();
   const [vistaDetalle, setVistaDetalle] = useState("prenomina");
   const pasoHecho = useRef(false);
+  // (05/12/2026) Ajuste de la nómina pagada: { idEmpleado, nombre, fecha, estadoDia }.
+  const [ajuste, setAjuste] = useState(null);
+  const ajusteHecho = useRef(false);
+  useEffect(() => {
+    const m = /^(\d+):(\d{4}-\d{2}-\d{2})$/.exec(params.get("ajuste") ?? "");
+    if (ajusteHecho.current || !m || !data?.periodo || data.periodo.estado !== "autorizado" || !data.ajustes_disponible) return;
+    ajusteHecho.current = true;
+    const r = (data.recibos ?? []).find((x) => Number(x.id_empleado) === Number(m[1]));
+    const dia = (r?.datos?.dias ?? []).find((x) => x.fecha === m[2]);
+    if (r) setAjuste({ idEmpleado: r.id_empleado, nombre: r.datos?.empleado?.nombre ?? "", fecha: m[2], estadoDia: dia?.estado ?? "falta" });
+  }, [data, params]);
   useEffect(() => {
     if (pasoHecho.current || params.get("paso") !== "autorizar" || !data?.periodo) return;
     pasoHecho.current = true;
@@ -80,6 +96,10 @@ export default function DetalleNomina() {
   const recibo = recibos.find((r) => r.id === abierto) ?? null;
   const sueldosPorRevisar = (data.sueldos_por_revisar ?? []).length > 0;
 
+  const volverAqui = `/panel/nomina/${id}`;
+  const ajustar = periodo.estado === "autorizado" && data.ajustes_disponible
+    ? (r) => (fecha, estadoDia) => setAjuste({ idEmpleado: r.id_empleado, nombre: r.datos?.empleado?.nombre ?? "", fecha, estadoDia })
+    : null;
   const corregir = a.recalcular
     ? (r) => (fecha) => setEditarDia({ idEmpleado: r.id_empleado, nombre: r.datos?.empleado?.nombre ?? "", fecha })
     : null;
@@ -146,12 +166,13 @@ export default function DetalleNomina() {
         <AvisoFicha tono="error">Cancelada por {periodo.cancelado_por_nombre ?? "—"}: {periodo.motivo_cancelacion}</AvisoFicha>
       ) : null}
       {/* (27/11/2026) Ver la nómina se puede; autorizarla no, mientras haya sueldos por revisar. */}
-      <AvisoSueldosPorRevisar personas={data.sueldos_por_revisar ?? []} accion="autorizar" />
+      <AvisoSueldosPorRevisar personas={data.sueldos_por_revisar ?? []} accion="autorizar" volver={volverAqui} />
       {/* (04/12/2026) Quién de la empresa no entró a esta nómina y por qué, con el enlace para arreglarlo; después de
           corregir, «Recalcular» (borrador) los mete. Las reglas son del backend (nominaDatos.fueraDelPeriodo). */}
       <AvisoFueraDelPeriodo personas={data.fuera_del_periodo ?? []} estado={periodo.estado} dentro={recibos.length}
-        alRecalcular={a.recalcular ? recalcular : null} ocupado={ocupado} />
-      <AvisoExtraPorAutorizar extra={data.extra_por_autorizar} periodo={periodo} alRecalcular={a.recalcular ? recalcular : null} ocupado={ocupado} />
+        alRecalcular={a.recalcular ? recalcular : null} ocupado={ocupado} volver={volverAqui} />
+      <AvisoExtraPorAutorizar extra={data.extra_por_autorizar} periodo={periodo} alRecalcular={a.recalcular ? recalcular : null} ocupado={ocupado} volver={volverAqui} />
+      <AvisoAjustes ajustes={data.ajustes ?? []} alCambiar={() => mutate()} />
       {["borrador", "por_autorizar"].includes(periodo.estado) && data.formal_empresa != null && Boolean(data.formal_empresa) !== (Number(periodo.formal) === 1) ? (
         <AvisoFicha accion={a.recalcular ? { texto: "Recalcular", onClick: recalcular } : null}>
           {data.formal_empresa ? "La empresa encendió la nómina formal después de calcular esta nómina: recalcúlala para que lleve ISR e IMSS." : "La empresa apagó la nómina formal después de calcular esta nómina: recalcúlala."}
@@ -256,7 +277,7 @@ export default function DetalleNomina() {
                         {abiertoFila ? (
                           <tr className="bg-blue-50/30">
                             <td colSpan={15} className="px-3 pb-4 pt-1">
-                              <AsistenciaRecibo recibo={r} onEditar={() => setAbierto(r.id)} onCorregir={corregir?.(r)} />
+                              <AsistenciaRecibo recibo={r} onEditar={() => setAbierto(r.id)} onCorregir={corregir?.(r)} onAjustar={ajustar?.(r)} />
                             </td>
                           </tr>
                         ) : null}
@@ -281,6 +302,7 @@ export default function DetalleNomina() {
           }}
         />
       ) : null}
+      {ajuste ? <DialogoAjuste periodo={periodo} {...ajuste} alCerrar={() => setAjuste(null)} alCreado={() => mutate()} /> : null}
       {recibo ? <EditorRecibo recibo={recibo} periodo={periodo} editable={a.editar} idEmpresa={periodo.id_empresa} alCambiar={() => mutate()} alCerrar={() => setAbierto(null)} onCorregir={corregir?.(recibo)} /> : null}
 
       <Dialog open={Boolean(confirmar)} onOpenChange={(v) => !v && setConfirmar(null)}>

@@ -5,68 +5,45 @@
 // (01/12/2026, homologación: docs/estandar-listas.md) Las 4 tarjetas de números pasaron a una ResumenFranja (sus
 // segmentos filtran por estado; «Última autorizada» va en la leyenda) y la tabla es la del estándar con la BarraTabla
 // arriba y «Ver» en la columna de acciones.
+// (05/12/2026) «Nueva nómina» abre el asistente en tres pasos (/panel/nomina/nueva: Fechas → Revisar asistencia →
+// Generar) en lugar de la ventana de antes; la creación, sus validaciones y «Revisar sueldos» viven ahí.
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import useSWR from "swr";
-import { useSnackbar } from "notistack";
 import { Plus } from "lucide-react";
 import axios from "@/lib/axios";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import ResumenFranja from "@/components/tabla/estandar/ResumenFranja";
 import BarraTabla from "@/components/tabla/estandar/BarraTabla";
 import { BotonTexto } from "@/components/tabla/estandar/Acciones";
-import { Chip, SelectorEmpresa, mensajeError, useEmpresaNomina } from "@/components/nomina/comun";
+import { Chip, SelectorEmpresa, useEmpresaNomina } from "@/components/nomina/comun";
 import { ModuloNomina, Tabla, FilaEnlace, CeldaEnlace, CeldaAcciones, Cargando, ErrorCarga, Vacio, usePaginacion } from "@/components/nomina/ModuloNomina";
-import { ESTADOS, PERIODICIDADES, dinero, fechaCorta, periodoSugerido } from "@/lib/nomina/nomina.mjs";
-import AvisoSueldosPorRevisar from "@/components/nomina/AvisoSueldosPorRevisar";
+import { ESTADOS, dinero, fechaCorta } from "@/lib/nomina/nomina.mjs";
+import { urlAsistente } from "@/lib/nomina/asistente.mjs";
 
 const get = (url) => axios.get(url).then((r) => r.data);
 const COLOR = { por_autorizar: "#f59e0b", borrador: "#94a3b8", autorizado: "#16a34a", cancelado: "#ef4444" };
 const SEGMENTOS = [["por_autorizar", "Por autorizar"], ["borrador", "En borrador"], ["autorizado", "Autorizadas"], ["cancelado", "Canceladas"]];
-const hoy = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
 
 export default function NominaPage() {
-  const router = useRouter();
-  const { enqueueSnackbar } = useSnackbar();
   const empresa = useEmpresaNomina();
   const { data, error, isLoading } = useSWR(empresa.idEmpresa ? `/checador/nomina/periodos?empresa=${empresa.idEmpresa}` : null, get);
-  const [nuevo, setNuevo] = useState(null);
-  const [creando, setCreando] = useState(false);
-  // (27/11/2026) Personas con el sueldo de la ficha distinto al de su contrato vigente: la nómina no se crea.
-  const [porRevisar, setPorRevisar] = useState([]);
   const periodos = useMemo(() => data?.periodos ?? [], [data]);
   // Filtro por estado desde la franja (en el navegador; la lista ya viene completa).
   const [estado, setEstado] = useState("");
   const lista = useMemo(() => (estado ? periodos.filter((p) => p.estado === estado) : periodos), [periodos, estado]);
   const pag = usePaginacion(lista);
 
-  const abrirNuevo = () => { setPorRevisar([]); setNuevo({ periodicidad: "Semanal", ...periodoSugerido("Semanal", hoy()) }); };
-  const crear = async (e) => {
-    e.preventDefault();
-    setCreando(true);
-    try {
-      const r = await axios.post("/checador/nomina/periodos", { id_empresa: empresa.idEmpresa, periodicidad: nuevo.periodicidad, fecha_inicio: nuevo.inicio, fecha_fin: nuevo.fin });
-      // (04/12/2026) Si alguien de la empresa no entró, se avisa: el detalle dice quién y por qué.
-      const fuera = r.data.fuera_del_periodo?.length ?? 0;
-      if (fuera) enqueueSnackbar(`Nómina creada. ${fuera === 1 ? "No entró 1 persona" : `No entraron ${fuera} personas`}: revisa quién y por qué en el aviso.`, { variant: "warning" });
-      router.push(`/panel/nomina/${r.data.id}`);
-    } catch (err) {
-      if (err?.response?.data?.codigo === "SUELDOS_POR_REVISAR") setPorRevisar(err.response.data.personas ?? []);
-      else enqueueSnackbar(mensajeError(err, "No se pudo crear la nómina."), { variant: "error" });
-      setCreando(false);
-    }
-  };
+  // El asistente se abre con la empresa elegida (la periodicidad y las fechas las propone él).
+  const nueva = empresa.idEmpresa ? `${urlAsistente({ paso: 1 })}&empresa=${empresa.idEmpresa}` : urlAsistente({ paso: 1 });
 
   return (
-    <ModuloNomina acciones={<><SelectorEmpresa {...empresa} /><BotonTexto variante="primario" Icono={Plus} onClick={abrirNuevo} disabled={!empresa.idEmpresa}>Nueva nómina</BotonTexto></>}>
+    <ModuloNomina acciones={<><SelectorEmpresa {...empresa} /><BotonTexto variante="primario" Icono={Plus} href={nueva} disabled={!empresa.idEmpresa} data-nueva-nomina>Nueva nómina</BotonTexto></>}>
       {error ? (
         <ErrorCarga error={error} texto="No se pudieron cargar las nóminas." />
       ) : isLoading || !empresa.idEmpresa ? (
         <Cargando />
       ) : periodos.length === 0 ? (
         <Vacio titulo="Aún no hay nóminas." texto="Crea la primera: ADAMIA calcula días, horas extra, bonos y descuentos con la asistencia y tú revisas antes de autorizar.">
-          <BotonTexto variante="primario" Icono={Plus} onClick={abrirNuevo}>Nueva nómina</BotonTexto>
+          <BotonTexto variante="primario" Icono={Plus} href={nueva}>Nueva nómina</BotonTexto>
         </Vacio>
       ) : (
         <>
@@ -104,31 +81,6 @@ export default function NominaPage() {
         </>
       )}
 
-      <Dialog open={Boolean(nuevo)} onOpenChange={(v) => !v && setNuevo(null)}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader><DialogTitle>Nueva nómina</DialogTitle></DialogHeader>
-          {nuevo ? (
-            <form onSubmit={crear} className="grid gap-4">
-              <label className="grid gap-1.5 text-sm font-medium">
-                Periodicidad
-                <select className="h-10 rounded-lg border border-gray-300 px-2" value={nuevo.periodicidad} onChange={(e) => { setPorRevisar([]); setNuevo({ periodicidad: e.target.value, ...periodoSugerido(e.target.value, hoy()) }); }}>
-                  {PERIODICIDADES.map((p) => <option key={p}>{p}</option>)}
-                </select>
-                <span className="text-xs font-normal text-gray-500">Entran las personas con este periodo de pago en su ficha.</span>
-              </label>
-              <div className="grid grid-cols-2 gap-3">
-                <label className="grid gap-1.5 text-sm font-medium">Del<input type="date" required className="h-10 rounded-lg border border-gray-300 px-2" value={nuevo.inicio} onChange={(e) => setNuevo({ ...nuevo, inicio: e.target.value })} /></label>
-                <label className="grid gap-1.5 text-sm font-medium">Al<input type="date" required className="h-10 rounded-lg border border-gray-300 px-2" value={nuevo.fin} min={nuevo.inicio} onChange={(e) => setNuevo({ ...nuevo, fin: e.target.value })} /></label>
-              </div>
-              <AvisoSueldosPorRevisar personas={porRevisar} accion="crear" />
-              <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => setNuevo(null)}>Cancelar</Button>
-                <Button type="submit" disabled={creando}>{creando ? "Calculando…" : "Crear y calcular"}</Button>
-              </DialogFooter>
-            </form>
-          ) : null}
-        </DialogContent>
-      </Dialog>
     </ModuloNomina>
   );
 }

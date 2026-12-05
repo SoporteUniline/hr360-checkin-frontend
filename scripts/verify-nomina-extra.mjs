@@ -96,7 +96,7 @@ try {
   const aviso = page.locator("[data-aviso='extra-por-autorizar']");
   await aviso.getByText("Hay 3 h 30 min de horas extra por autorizar (2 personas) en este periodo. No se pagan hasta que las autorices.").waitFor();
   await aviso.getByText(/usa «Recalcular» para que entren/).waitFor();
-  assert.equal(await aviso.locator("[data-revisar-extra]").getAttribute("href"), "/panel/registro-asistencia?desde=2026-11-16&hasta=2026-11-30");
+  assert.equal(await aviso.locator("[data-revisar-extra]").getAttribute("href"), "/panel/registro-asistencia?desde=2026-11-16&hasta=2026-11-30&volver=%2Fpanel%2Fnomina%2F5");
   assert.equal(await aviso.locator("[data-ver-extra]").getAttribute("aria-expanded"), "false");
 
   // 2) La lista por persona: horas, días y su enlace.
@@ -104,8 +104,8 @@ try {
   await aviso.locator("[data-lista-extra]").waitFor();
   assert.match(await aviso.locator("[data-extra='20']").innerText(), /Luis Ángel Gómez · 2 h 30 min en 2 días/);
   assert.match(await aviso.locator("[data-extra='21']").innerText(), /María López · 1 h en 1 día/);
-  assert.equal(await aviso.locator("[data-extra='21'] [data-revisar-persona]").getAttribute("href"), "/panel/registro-asistencia?desde=2026-11-16&hasta=2026-11-30&empleado=Mar%C3%ADa+L%C3%B3pez");
-  assert.equal(await aviso.locator("[data-extra='20']").getByRole("link", { name: "Luis Ángel Gómez" }).getAttribute("href"), "/panel/empleados/20");
+  assert.equal(await aviso.locator("[data-extra='21'] [data-revisar-persona]").getAttribute("href"), "/panel/registro-asistencia?desde=2026-11-16&hasta=2026-11-30&empleado=Mar%C3%ADa+L%C3%B3pez&volver=%2Fpanel%2Fnomina%2F5");
+  assert.equal(await aviso.locator("[data-extra='20']").getByRole("link", { name: "Luis Ángel Gómez" }).getAttribute("href"), "/panel/empleados/20?volver=%2Fpanel%2Fnomina%2F5");
 
   // 3) Puesto: en la prenómina y en «Asistencia y pago» (el de hoy si el recibo se guardó sin puesto).
   const filaPre = page.locator("table[data-tabla-prenomina] tr[data-fila-prenomina='20']");

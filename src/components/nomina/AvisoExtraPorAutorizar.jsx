@@ -9,12 +9,14 @@ import Link from "next/link";
 import { AlertTriangle, ChevronDown, Clock, RefreshCw } from "lucide-react";
 import { BotonTexto } from "@/components/tabla/estandar/Acciones";
 import { diasTexto, duracion, enlaceRevisar, mostrarExtra, pasoExtra, tituloExtra } from "@/lib/nomina/extraPorAutorizar.mjs";
+import { conVolver } from "@/lib/nomina/volver.mjs";
 
 /**
  * extra: { minutos, personas: [{ id_empleado, nombre, minutos, dias }] } · periodo: { estado, fecha_inicio, fecha_fin }
  * alRecalcular: () => void (solo en borrador)
+ * (05/12/2026) volver: ruta de la nómina; los enlaces a Asistencias y a la ficha la llevan para «← Volver a la nómina».
  */
-export default function AvisoExtraPorAutorizar({ extra, periodo, alRecalcular = null, ocupado = false }) {
+export default function AvisoExtraPorAutorizar({ extra, periodo, alRecalcular = null, ocupado = false, volver = null }) {
   const [abierto, setAbierto] = useState(false);
   if (!mostrarExtra(extra, periodo?.estado)) return null;
   const paso = pasoExtra(periodo.estado);
@@ -37,10 +39,10 @@ export default function AvisoExtraPorAutorizar({ extra, periodo, alRecalcular = 
               {extra.personas.map((p) => (
                 <li key={p.id_empleado} className="flex flex-col gap-1 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4" data-extra={p.id_empleado}>
                   <span className="min-w-0">
-                    <Link href={`/panel/empleados/${p.id_empleado}`} className="font-semibold text-slate-900 hover:text-[#2563eb] hover:underline">{p.nombre}</Link>
+                    <Link href={conVolver(`/panel/empleados/${p.id_empleado}`, volver)} className="font-semibold text-slate-900 hover:text-[#2563eb] hover:underline">{p.nombre}</Link>
                     <span className="text-slate-700"> · {duracion(p.minutos)} en {diasTexto(p.dias)}</span>
                   </span>
-                  <Link href={enlaceRevisar(periodo, p)} className="shrink-0 font-semibold text-[#2563eb] hover:underline" data-revisar-persona>
+                  <Link href={conVolver(enlaceRevisar(periodo, p), volver)} className="shrink-0 font-semibold text-[#2563eb] hover:underline" data-revisar-persona>
                     Revisar sus horas extra
                   </Link>
                 </li>
@@ -48,7 +50,7 @@ export default function AvisoExtraPorAutorizar({ extra, periodo, alRecalcular = 
             </ul>
           ) : null}
           <div className="mt-2 flex flex-wrap gap-2">
-            <BotonTexto variante="primario" Icono={Clock} href={enlaceRevisar(periodo)} data-revisar-extra>Revisar horas extra</BotonTexto>
+            <BotonTexto variante="primario" Icono={Clock} href={conVolver(enlaceRevisar(periodo), volver)} data-revisar-extra>Revisar horas extra</BotonTexto>
             {alRecalcular ? (
               <BotonTexto Icono={RefreshCw} disabled={ocupado} onClick={alRecalcular} data-recalcular-extra>Recalcular</BotonTexto>
             ) : null}

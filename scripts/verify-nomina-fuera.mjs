@@ -99,9 +99,12 @@ try {
   // 1) Crear una nómina quincenal: el mensaje al crear avisa que no entraron 5.
   await page.goto(base + "/panel/nomina/nominas", { waitUntil: "domcontentloaded" });
   await page.getByText("Aún no hay nóminas.").waitFor({ timeout: 20000 });
-  await page.getByRole("button", { name: "Nueva nómina" }).first().click();
-  await page.getByRole("button", { name: "Crear y calcular" }).click();
-  await page.getByText("Nómina creada. No entraron 5 personas: revisa quién y por qué en el aviso.").waitFor();
+  // (05/12/2026) «Nueva nómina» abre el asistente en 3 pasos (/panel/nomina/nueva): se va al paso 3 y se genera.
+  await page.getByRole("link", { name: "Nueva nómina" }).first().click();
+  await page.waitForURL(/\/panel\/nomina\/nueva/);
+  await page.locator("[data-ir-paso='3']").click();
+  await page.locator("[data-generar]:not([disabled])").click();
+  await page.getByText("Nómina creada en borrador. No entraron 5 personas: revisa quién y por qué en el aviso.").waitFor();
   await page.waitForURL("**/panel/nomina/5");
   await page.getByRole("heading", { name: /Nómina del/ }).waitFor();
 
@@ -112,11 +115,11 @@ try {
   await aviso.getByText(/recalcula la nómina y entran solos/).waitFor();
   const enlace = async (id, arreglo) => aviso.locator(`[data-fuera='${id}'] [data-arreglo='${arreglo}']`);
   const esperado = [
-    [21, "trabajo", "Corregir fecha de ingreso", "/panel/empleados/21/editar?pestana=trabajo", "Ingresó el 03/12/2026, después del periodo."],
+    [21, "trabajo", "Corregir fecha de ingreso", "/panel/empleados/21/editar?pestana=trabajo&volver=%2Fpanel%2Fnomina%2F5", "Ingresó el 03/12/2026, después del periodo."],
     [22, "nomina", "Abrir nómina #4", "/panel/nomina/4", "Ya está en la nómina #4 (16/11/2026 al 30/11/2026) sin cancelar."],
-    [23, "pago", "Cambiar periodo de pago", "/panel/empleados/23/editar?pestana=pago", "formato raro («quincenal »)"],
-    [24, "pago", "Completar datos de nómina", "/panel/empleados/24/editar?pestana=pago", "Sin datos de nómina"],
-    [25, "pago", "Cambiar periodo de pago", "/panel/empleados/25/editar?pestana=pago", "Su periodo de pago es Semanal, no Quincenal."],
+    [23, "pago", "Cambiar periodo de pago", "/panel/empleados/23/editar?pestana=pago&volver=%2Fpanel%2Fnomina%2F5", "formato raro («quincenal »)"],
+    [24, "pago", "Completar datos de nómina", "/panel/empleados/24/editar?pestana=pago&volver=%2Fpanel%2Fnomina%2F5", "Sin datos de nómina"],
+    [25, "pago", "Cambiar periodo de pago", "/panel/empleados/25/editar?pestana=pago&volver=%2Fpanel%2Fnomina%2F5", "Su periodo de pago es Semanal, no Quincenal."],
   ];
   for (const [id, arreglo, texto, href, motivo] of esperado) {
     const a = await enlace(id, arreglo);
@@ -125,7 +128,7 @@ try {
     assert.ok((await aviso.locator(`[data-fuera='${id}']`).innerText()).includes(motivo), `motivo de ${id}`);
   }
   // El nombre lleva a su ficha.
-  assert.equal(await aviso.locator("[data-fuera='21']").getByRole("link", { name: "María López" }).getAttribute("href"), "/panel/empleados/21");
+  assert.equal(await aviso.locator("[data-fuera='21']").getByRole("link", { name: "María López" }).getAttribute("href"), "/panel/empleados/21?volver=%2Fpanel%2Fnomina%2F5");
   await captura(page, "nomina-fuera-1440");
 
   // 3) Se puede plegar y volver a abrir.

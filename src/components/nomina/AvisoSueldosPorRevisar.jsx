@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
 import { dinero } from "@/lib/nomina/nomina.mjs";
+import { conVolver } from "@/lib/nomina/volver.mjs";
 
 const POR = { Mensual: "al mes", Quincenal: "a la quincena", Catorcenal: "a la catorcena", Semanal: "a la semana", Diario: "al día", "Por hora": "por hora" };
 
@@ -11,8 +12,10 @@ const POR = { Mensual: "al mes", Quincenal: "a la quincena", Catorcenal: "a la c
  * personas: [{ motivo, id_empleado, nombre, folio, … }]. motivo «diferencia»: sueldo_ficha, periodo_ficha,
  * contrato_en_periodo_ficha. motivo «periodicidad_por_confirmar» (27/11/2026): periodicidad_guardada (el contrato se paga
  * como mensual hasta que RH la confirme). accion: «crear» | «autorizar».
+ * (05/12/2026) `onRevisar`: «Revisar sueldos» abre la revisión aquí mismo (el asistente «Nueva nómina», sin salir);
+ * sin él es un enlace a la página con `volver` (la ruta de la nómina) para regresar con «← Volver a la nómina».
  */
-export default function AvisoSueldosPorRevisar({ personas = [], accion = "autorizar" }) {
+export default function AvisoSueldosPorRevisar({ personas = [], accion = "autorizar", volver = null, onRevisar = null }) {
   if (!personas.length) return null;
   const periodicidad = personas.filter((p) => p.motivo === "periodicidad_por_confirmar");
   const diferencia = personas.filter((p) => p.motivo !== "periodicidad_por_confirmar");
@@ -45,9 +48,15 @@ export default function AvisoSueldosPorRevisar({ personas = [], accion = "autori
           </ul>
         </>
       ) : null}
-      <Link href="/panel/contratos/revisar-sueldos" className="mt-2 inline-flex h-9 items-center rounded-xl bg-[#2563eb] px-3.5 text-[13px] font-semibold text-white no-underline hover:bg-[#1d4ed8]">
-        Revisar sueldos
-      </Link>
+      {onRevisar ? (
+        <button type="button" onClick={onRevisar} data-revisar-sueldos-aqui className="mt-2 inline-flex h-9 items-center rounded-xl bg-[#2563eb] px-3.5 text-[13px] font-semibold text-white hover:bg-[#1d4ed8]">
+          Revisar sueldos
+        </button>
+      ) : (
+        <Link href={conVolver("/panel/contratos/revisar-sueldos", volver)} className="mt-2 inline-flex h-9 items-center rounded-xl bg-[#2563eb] px-3.5 text-[13px] font-semibold text-white no-underline hover:bg-[#1d4ed8]">
+          Revisar sueldos
+        </Link>
+      )}
       </div>
     </div>
   );
