@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { resultadoBaja, tokenBajaValido } from "@/lib/prospectos/reglas.mjs";
 
 const API = `${process.env.NEXT_PUBLIC_RUTA_BACKEND ?? ""}/checador/prospectos/publico/baja`;
-const CORREO_SOPORTE = "sistema@adamia.mx";
+const CORREO_SOPORTE = "sistema@adamia.com.mx";
 
 // Se da de baja con un botón (no al abrir la página): los revisores de enlaces de algunos correos abren las ligas solos
 // y darían de baja a alguien sin que lo pidiera. Letra grande, botón de 56 px y sin degradados (para todas las edades).

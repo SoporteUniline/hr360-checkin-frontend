@@ -13,10 +13,10 @@
 mercado mexicano. Su núcleo es el **control de asistencia biométrico** (reconocimiento
 facial + validación por GPS) integrado con un **sistema completo de gestión de personal**.
 
-- **Marca / dominios:** ADAMIA (`adamia.mx`). El producto también opera bajo el nombre
+- **Marca / dominios:** ADAMIA (`adamia.com.mx`). El producto también opera bajo el nombre
   técnico/legacy **HR360** (`hr360.mx`, `planes.hr360.mx`). *Nota estratégica: hay una
   transición de marca HR360 → ADAMIA; conviene unificar el discurso comercial.*
-- **Contacto comercial actual:** `sistema@adamia.mx` · WhatsApp **+52 317 128 8029**.
+- **Contacto comercial actual:** `sistema@adamia.com.mx` · WhatsApp **+52 317 128 8029**.
 - **App móvil:** app móvil (Capacitor, `ADAMIA`, `mx.com.adamia.app`)
   para el reloj checador en campo, además del portal web empresarial.
 
@@ -129,7 +129,7 @@ integradas, (3) implementación en ~5 min, (4) app móvil para campo/rutas, (5) 
 documental y asistente comercial, (6) soporte en vivo.
 
 ### Canales de adquisición (actuales, inferidos del repo)
-- **Landing / web** con CTA "prueba gratis" (`adamia.mx`, `planes.hr360.mx`).
+- **Landing / web** con CTA "prueba gratis" (`adamia.com.mx`, `planes.hr360.mx`).
 - **Chatbot comercial con IA** en la landing (ya en producción).
 - **WhatsApp** comercial (+52 317 128 8029).
 - **Cotizador self-service** (`/cotiza`) y **contratación self-service** (`/contratar-plan`).
@@ -165,4 +165,4 @@ prueba→pago, ticket promedio (= empleados × $60), MRR/ARR, churn, LTV por sec
 > mexicanas con personal operativo/de campo + administrativo que hoy usan métodos manuales
 > o checadores evadibles; decisor = Gerencia de RH / Administración / Dirección. **Dolor
 > central:** fraude en asistencias, procesos manuales y cumplimiento legal laboral.
-> **Contacto:** sistema@adamia.mx / WhatsApp +52 317 128 8029.
+> **Contacto:** sistema@adamia.com.mx / WhatsApp +52 317 128 8029.

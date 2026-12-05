@@ -190,7 +190,7 @@ async function instalarMocks(ctx) {
     if (ruta === "/procesos" && req.method() === "GET") return json({ hoy: HOY, resumen: { preingreso: 2, por_revisar: 1, entran_semana: 2, tareas_atrasadas: 1 }, procesos: S.procesos });
     if (ruta === "/procesos" && req.method() === "POST") {
       if (!cuerpo?.nombre) return json({ codigo: "VALIDACION", error: "Revisa", campos: { nombre: "Escribe el nombre." } }, 422);
-      return json({ proceso: { id: 9 }, liga: `https://adamia.mx/ingreso/${TOKEN}`, envio: { canal: "correo", estado: "respaldo" } }, 201);
+      return json({ proceso: { id: 9 }, liga: `https://adamia.com.mx/ingreso/${TOKEN}`, envio: { canal: "correo", estado: "respaldo" } }, 201);
     }
     if ((m = ruta.match(/^\/procesos\/(\d+)$/))) return json({ proceso: detalle(Number(m[1])) });
     if ((m = ruta.match(/^\/procesos\/(\d+)\/tareas\/(\d+)$/))) {
@@ -364,7 +364,7 @@ async function recorrido(browser, { ancho, alto, sufijo }) {
   const post = S.pedidos.find((x) => x.metodo === "POST" && x.ruta === "/procesos");
   assert.deepEqual([post.cuerpo.empresa, post.cuerpo.nombre, post.cuerpo.id_jefe, post.cuerpo.sucursal, post.cuerpo.hora_ingreso], [7, "María", 60, "Centro", "09:00"]);
   assert.match(await lista.innerText(), /le mandamos la invitación por correo/);
-  assert.equal(await lista.locator("[data-liga]").innerText(), `https://adamia.mx/ingreso/${TOKEN}`);
+  assert.equal(await lista.locator("[data-liga]").innerText(), `https://adamia.com.mx/ingreso/${TOKEN}`);
   await captura(page, `3b-invitacion-lista-${sufijo}`, false);
   await lista.getByRole("button", { name: "Listo" }).click();
   assert.ok(!(await page.evaluate(() => JSON.stringify(localStorage) + JSON.stringify(sessionStorage))).includes(TOKEN), "la liga no se guarda en el navegador");

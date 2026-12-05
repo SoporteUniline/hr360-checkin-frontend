@@ -10,8 +10,8 @@ import { guardarProspecto } from "@/lib/prospectos/guardar";
 const canales = [
   {
     title: "Email",
-    value: "sistema@adamia.mx",
-    href: "mailto:sistema@adamia.mx",
+    value: "sistema@adamia.com.mx",
+    href: "mailto:sistema@adamia.com.mx",
     description: "Consultas generales y soporte técnico.",
     icon: "📧",
   },

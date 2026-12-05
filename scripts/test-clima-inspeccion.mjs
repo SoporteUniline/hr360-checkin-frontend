@@ -23,8 +23,8 @@ test("difusión de resultados pide la aplicación; la de política no", () => {
 test("buzón: relato de 20 caracteres o más, liga para compartir y WhatsApp sin plantilla de Meta", () => {
   assert.deepEqual(Object.keys(I.erroresQueja({ tipo: "x", relato: "corto" })).sort(), ["relato", "tipo"]);
   assert.deepEqual(I.erroresQueja({ tipo: "violencia", relato: "Me gritan frente a los clientes." }), {});
-  const url = I.urlBuzon("https://app.adamia.mx/", "/buzon/7.abc");
-  assert.equal(url, "https://app.adamia.mx/buzon/7.abc");
+  const url = I.urlBuzon("https://app.adamia.com.mx/", "/buzon/7.abc");
+  assert.equal(url, "https://app.adamia.com.mx/buzon/7.abc");
   const t = I.textoCompartirBuzon("Tienda", url);
   assert.match(t, /sin dar tu nombre/);
   assert.ok(I.ligaWhatsapp(t).startsWith("https://wa.me/?text=Buz%C3%B3n%20confidencial"));

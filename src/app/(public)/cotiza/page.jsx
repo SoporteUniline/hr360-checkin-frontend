@@ -685,7 +685,7 @@ export default function CotizaPage() {
       doc.setFontSize(9);
       doc.setTextColor(...ADAMIA.text2);
       doc.text(
-        "WhatsApp: +52 317 128 8029 | Correo: sistema@adamia.mx",
+        "WhatsApp: +52 317 128 8029 | Correo: sistema@adamia.com.mx",
         left + 6,
         183,
       );
@@ -705,7 +705,7 @@ export default function CotizaPage() {
         252.5,
       );
       doc.text(
-        "https://adamia.com.mx/ | sistema@adamia.mx | +52 317 128 8029",
+        "https://adamia.com.mx/ | sistema@adamia.com.mx | +52 317 128 8029",
         left,
         257,
       );

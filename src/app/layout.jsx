@@ -21,7 +21,7 @@ export const viewport = {
 
 export const metadata = {
   // (04/12/2026, SEO) Las direcciones relativas (canonical «/precios», imágenes) se cuelgan del dominio real del sitio
-  // (adamia.com.mx; en Dev, NEXT_PUBLIC_RUTA_DOMAIN). Antes era adamia.mx y los canonical apuntaban a otro dominio.
+  // (adamia.com.mx; en Dev, NEXT_PUBLIC_RUTA_DOMAIN). Antes era adamia.com.mx y los canonical apuntaban a otro dominio.
   metadataBase: new URL(SITIO),
   title: {
     default: "ADAMIA | Plataforma Empresarial de Recursos Humanos",

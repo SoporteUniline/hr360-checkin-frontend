@@ -43,7 +43,7 @@ function token(tipo) {
 const usuarios = {
   Recruiter: { id_usuario: -1, tipo_usuario: "Recruiter", id_empresa: 10, nombre: "Diego Dueño", correo: "dueno@x.mx", empresas: [10],
     empresas_detalle: [{ id_empresa: 10, nombre: "Uniline", estado: "Activo", zona_horaria: "America/Mexico_City" }], zona_horaria: "America/Mexico_City" },
-  Admin: { id_usuario: -1, tipo_usuario: "Admin", nombre: "Admin ADAMIA", correo: "admin@adamia.mx" },
+  Admin: { id_usuario: -1, tipo_usuario: "Admin", nombre: "Admin ADAMIA", correo: "admin@adamia.com.mx" },
 };
 const paquetes = [{ id: 1, monto_mxn: 200, iva_mxn: 32, total_mxn: 232 }, { id: 2, monto_mxn: 500, iva_mxn: 80, total_mxn: 580 }, { id: 3, monto_mxn: 1000, iva_mxn: 160, total_mxn: 1160 }];
 const movimientos = [

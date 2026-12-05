@@ -12,7 +12,7 @@ const valida = (extra = {}) => ({
 const msg = (f) => P.validar(f).map((e) => e.mensaje).join(" | ");
 
 test("una plantilla válida no tiene errores", () => {
-  assert.deepEqual(P.validar(valida({ encabezado: { texto: "Aviso para {{1}}", ejemplo: "Ana" }, botones: [{ tipo: "QUICK_REPLY", texto: "Enterado" }, { tipo: "URL", texto: "Abrir", url: "https://adamia.mx/x/{{1}}", ejemplo: "https://adamia.mx/x/abc" }] })), []);
+  assert.deepEqual(P.validar(valida({ encabezado: { texto: "Aviso para {{1}}", ejemplo: "Ana" }, botones: [{ tipo: "QUICK_REPLY", texto: "Enterado" }, { tipo: "URL", texto: "Abrir", url: "https://adamia.com.mx/x/{{1}}", ejemplo: "https://adamia.com.mx/x/abc" }] })), []);
 });
 
 test("nombre en minúsculas_con_guiones_bajos", () => {
