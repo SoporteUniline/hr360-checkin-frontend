@@ -74,6 +74,19 @@ export const MIGRADOS = [
   "src/app/panel/reporte-horas/TablaResumen.jsx",
   "src/app/panel/reporte-horas/HojaDiaPorDia.jsx",
   "src/app/panel/reporte-horas/SelectorPersonas.jsx",
+  // (05/12/2026, estándar del panel) Ventas: prospectos (lista, tablero, Hoy, ficha, alta, importar) y partners.
+  "src/app/dashboard/prospectos/page.jsx",
+  "src/app/dashboard/prospectos/piezas.jsx",
+  "src/app/dashboard/prospectos/Tablero.jsx",
+  "src/app/dashboard/prospectos/AvisosWhatsapp.jsx",
+  "src/app/dashboard/prospectos/[id]/page.jsx",
+  "src/app/dashboard/prospectos/nuevo/page.jsx",
+  "src/app/dashboard/prospectos/importar/page.jsx",
+  "src/app/dashboard/partners/page.jsx",
+  "src/app/dashboard/partners/FormularioPartner.jsx",
+  "src/app/dashboard/partners/[id]/page.jsx",
+  "src/app/dashboard/partners/nuevo/page.jsx",
+  "src/app/dashboard/partners/[id]/editar/page.jsx",
 ];
 const esMigrado = (ruta) => MIGRADOS.includes(ruta) || ruta.startsWith("src/components/formulario/");
 

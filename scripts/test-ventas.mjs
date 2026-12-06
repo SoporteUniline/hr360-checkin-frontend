@@ -11,6 +11,19 @@ test("lista: consulta al API (lo vacío no se manda; Origen = canal o formulario
   assert.equal(V.consultaVentas({ origen: "canal:partner", etapa: "propuesta" }), "?etapa=propuesta&canal=partner");
   assert.equal(V.consultaVentas({ buscar: "muchos", pagina: 2 }), "?buscar=muchos&pagina=2");
   assert.equal(V.consultaVentas({ porPagina: 500 }), "?por_pagina=500");
+  // (05/12/2026, estándar del panel) «No contactar» (lo filtra el backend) y etiqueta (se manda; hoy la filtra el navegador).
+  assert.equal(V.consultaVentas({ etapa: "nuevo", noContactar: "0" }), "?etapa=nuevo&no_contactar=0");
+  assert.equal(V.consultaVentas({ noContactar: "x", etiqueta: "  zona centro " }), "?etiqueta=zona+centro");
+});
+
+test("lista: nuevos de la semana y etiquetas por uso", () => {
+  const ahora = "2026-12-05 12:00:00";
+  assert.equal(V.llegoHaceMenos("2026-11-28 12:00:00", ahora), true);
+  assert.equal(V.llegoHaceMenos("2026-11-28 11:59:00", ahora), false);
+  assert.equal(V.llegoHaceMenos("2026-12-05 09:00:00", ahora), true);
+  assert.equal(V.llegoHaceMenos(null, ahora), false);
+  assert.deepEqual(V.etiquetasDe([{ etiquetas: ["zona norte", "contador"] }, { etiquetas: ["contador", " contador "] }, { etiquetas: [] }, {}]),
+    [{ etiqueta: "contador", n: 2 }, { etiqueta: "zona norte", n: 1 }]);
 });
 
 test("origen y siguiente acción como en la maqueta", () => {

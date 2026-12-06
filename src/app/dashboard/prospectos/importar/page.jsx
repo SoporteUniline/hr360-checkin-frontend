@@ -4,15 +4,23 @@
 // servidor revisa cada fila (empresa, WhatsApp o correo, duplicados con la base y dentro del archivo) y muestra la
 // vista previa; al confirmar crea solo las filas «Lista». Pide confirmar que esas personas dieron sus datos para que
 // las contacten (constancia por fila). Mismo flujo que /panel/empleados/importar: plantilla → revisar → importar.
+// (05/12/2026, estándar de editar: docs/estandar-editar.md) PaginaFormulario con secciones planas de 13 px, la vista
+// previa con las clases de las listas (TH, FILA, etiqueta()) y «Importar» en la barra de abajo. Mismas llamadas.
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { enqueueSnackbar } from "notistack";
+import { Download } from "lucide-react";
 import { CANALES, leerCsv } from "@/lib/ventas/reglas.mjs";
 import { pedir } from "@/lib/ventas/api";
-import { CAMPO, Campo, Etiqueta, PRIMARIO, SECUNDARIO, TARJETA } from "../piezas";
+import { BarraAccionesFormulario, CampoFormulario, Dato, EncabezadoFormulario, PaginaFormulario, SeccionFormulario } from "@/components/formulario";
+import { BotonTexto } from "@/components/tabla/estandar/Acciones";
+import { CELDA_NOMBRE, DESPLAZA_TABLA, FILA, FILA_ENCABEZADO, TARJETA_TABLA, TH, TH_NOMBRE } from "@/components/tabla/estandar/estilos";
+import { ENLACE, Etiqueta } from "../piezas";
 
 const ENCABEZADOS = ["Empresa", "Contacto", "Puesto", "WhatsApp", "Correo", "Empleados", "Ciudad", "Giro", "Notas"];
 const ESTADO = { ok: ["exito", "Lista"], duplicado: ["aviso", "Ya existe"], error: ["error", "Con error"] };
+const ARCHIVO = "block w-full text-[13px] text-slate-700 file:mr-3 file:h-9 file:cursor-pointer file:rounded-xl file:border file:border-solid file:border-slate-200 file:bg-white file:px-3.5 file:text-[13px] file:font-semibold file:text-slate-700 hover:file:bg-slate-50 disabled:opacity-60";
 
 async function leerArchivo(archivo) {
   if (/\.csv$/i.test(archivo.name) || archivo.type === "text/csv") return leerCsv(await archivo.text());
@@ -39,6 +47,7 @@ async function leerArchivo(archivo) {
 }
 
 export default function ImportarProspectos() {
+  const router = useRouter();
   const [filas, setFilas] = useState(null);
   const [revision, setRevision] = useState(null);
   const [canal, setCanal] = useState("otro");
@@ -79,77 +88,76 @@ export default function ImportarProspectos() {
       enqueueSnackbar(err.message, { variant: "error" });
     } finally { setTrabajando(false); }
   };
+  const listas = revision?.resumen?.ok ?? 0;
 
   return (
-    <div data-pagina="importar-prospectos" className="grid min-w-0 gap-6 text-base text-[#0B1033]">
-      <header className="grid gap-1">
-        <p><Link href="/dashboard/prospectos" className="inline-flex min-h-12 items-center font-bold text-[#1E40C4] underline underline-offset-4">← Prospectos</Link></p>
-        <h1 className="text-[1.75rem] font-bold leading-tight">Importar prospectos</h1>
-        <p className="text-[#4B5563]">Sube un Excel (.xlsx) o CSV. Cada fila necesita la empresa y un WhatsApp o correo. Los que ya existen no se duplican.</p>
-      </header>
-
-      <section className={`${TARJETA} grid gap-4 p-5 md:grid-cols-3`} aria-label="Pasos">
-        <div className="grid content-start gap-2">
-          <h2 className="text-[1.2rem] font-bold">1. Plantilla</h2>
-          <p className="text-[#4B5563]">{`Columnas: ${ENCABEZADOS.join(", ")}. También reconoce «Teléfono», «Email» o «Nombre».`}</p>
-          <button type="button" className={SECUNDARIO} onClick={plantilla}>Descargar plantilla</button>
-        </div>
-        <div className="grid content-start gap-2">
-          <h2 className="text-[1.2rem] font-bold">2. Origen</h2>
-          <Campo etiqueta="¿De dónde salieron?" id="importar-canal">
-            <select id="importar-canal" className={CAMPO} value={canal} onChange={(e) => setCanal(e.target.value)}>
-              {CANALES.filter((c) => c.clave !== "partner").map((c) => <option key={c.clave} value={c.clave}>{c.nombre}</option>)}
+    <PaginaFormulario data-pagina="importar-prospectos"
+      encabezado={<EncabezadoFormulario volver={{ href: "/dashboard/prospectos", texto: "Prospectos" }} migas="Importar" titulo="Importar prospectos"
+        subtitulo="Sube un Excel (.xlsx) o CSV. Cada fila necesita la empresa y un WhatsApp o correo. Los que ya existen no se duplican." />}
+      barra={<BarraAccionesFormulario cancelar={{ texto: resultado ? "Volver a prospectos" : "Cancelar", onClick: () => router.push("/dashboard/prospectos") }}
+        principal={revision && listas && !resultado ? { texto: trabajando ? "Importando…" : `Importar ${listas} prospectos`, onClick: importar, cargando: trabajando, deshabilitado: !consentimiento, clave: "importar" } : null}
+        aviso={revision && listas && !resultado && !consentimiento ? "Confirma abajo que te dieron sus datos para poder importar." : null} />}>
+      <SeccionFormulario titulo="Archivo" descripcion={`Columnas: ${ENCABEZADOS.join(", ")}. También reconoce «Teléfono», «Email» o «Nombre».`} columnas={3}>
+        <Dato etiqueta="1. Plantilla">
+          <BotonTexto variante="secundario" Icono={Download} onClick={plantilla}>Descargar plantilla</BotonTexto>
+        </Dato>
+        <CampoFormulario id="importar-canal" etiqueta="2. ¿De dónde salieron?">
+          {(c) => (
+            <select {...c} value={canal} onChange={(e) => setCanal(e.target.value)}>
+              {CANALES.filter((x) => x.clave !== "partner").map((x) => <option key={x.clave} value={x.clave}>{x.nombre}</option>)}
             </select>
-          </Campo>
+          )}
+        </CampoFormulario>
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <label htmlFor="importar-archivo" className="text-[13px] font-semibold text-slate-900">3. Elegir archivo</label>
+          <input id="importar-archivo" type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={elegir} className={ARCHIVO} disabled={trabajando} />
         </div>
-        <div className="grid content-start gap-2">
-          <h2 className="text-[1.2rem] font-bold">3. Archivo</h2>
-          <label htmlFor="importar-archivo" className="font-bold">Elegir archivo</label>
-          <input id="importar-archivo" type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={elegir} className="min-h-12 text-base" disabled={trabajando} />
-        </div>
-      </section>
+      </SeccionFormulario>
 
-      {trabajando && !revision ? <p role="status" className={`${TARJETA} p-5 text-[#4B5563]`}>Revisando el archivo…</p> : null}
+      {trabajando && !revision ? <p role="status" className="m-0 text-[13px] text-slate-700">Revisando el archivo…</p> : null}
 
       {revision ? (
-        <section className="grid gap-4" aria-label="Vista previa">
-          <p className="font-bold">{`${revision.resumen.ok} listas · ${revision.resumen.duplicados} ya existen · ${revision.resumen.errores} con error`}</p>
-          <div className={`${TARJETA} overflow-x-auto`}>
-            <table className="w-full text-left text-base">
-              <thead className="bg-[#F5F7FB] text-[#374151]">
-                <tr>{["Fila", "Empresa", "Contacto", "Estado", "Detalle"].map((t) => <th key={t} className="px-4 py-3 font-bold" style={{ fontSize: 16 }}>{t}</th>)}</tr>
-              </thead>
-              <tbody>
-                {revision.filas.slice(0, 500).map((r) => (
-                  <tr key={r.fila} className="border-t border-[#E5E9F2]">
-                    <td className="px-4 py-3">{r.fila}</td>
-                    <td className="px-4 py-3 font-bold break-words">{r.datos?.empresa || "—"}</td>
-                    <td className="px-4 py-3 break-words">{r.datos?.contacto || r.datos?.correo || r.datos?.celular || "—"}</td>
-                    <td className="px-4 py-3"><Etiqueta tono={ESTADO[r.estado][0]}>{ESTADO[r.estado][1]}</Etiqueta></td>
-                    <td className="px-4 py-3 break-words">{r.mensaje || "—"}</td>
+        <SeccionFormulario titulo="Vista previa" columnas={1}
+          descripcion={`${revision.resumen.ok} listas · ${revision.resumen.duplicados} ya existen · ${revision.resumen.errores} con error`}>
+          <div className={TARJETA_TABLA}>
+            <div className={`${DESPLAZA_TABLA} max-h-[480px] overflow-y-auto`}>
+              <table className="w-full border-collapse">
+                <thead>
+                  <tr className={FILA_ENCABEZADO}>
+                    <th scope="col" className={TH_NOMBRE}>Fila</th>
+                    <th scope="col" className={TH}>Empresa</th>
+                    <th scope="col" className={TH}>Contacto</th>
+                    <th scope="col" className={TH}>Estado</th>
+                    <th scope="col" className={TH}>Detalle</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {revision.filas.slice(0, 500).map((r) => (
+                    <tr key={r.fila} className={FILA}>
+                      <td className={`${CELDA_NOMBRE} tabular-nums`}>{r.fila}</td>
+                      <td className="max-w-[240px] truncate font-semibold text-slate-800">{r.datos?.empresa || "—"}</td>
+                      <td className="max-w-[240px] truncate">{r.datos?.contacto || r.datos?.correo || r.datos?.celular || "—"}</td>
+                      <td><Etiqueta tono={ESTADO[r.estado][0]}>{ESTADO[r.estado][1]}</Etiqueta></td>
+                      <td className="max-w-[360px] truncate" title={r.mensaje || undefined}>{r.mensaje || "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
           {resultado ? (
-            <div role="status" className="grid gap-2 rounded-2xl border border-[#BBF7D0] bg-[#F0FDF4] p-4 text-[#166534]">
-              <p className="font-bold">{`Listo: ${resultado.creados} prospectos nuevos. ${resultado.omitidos.length} filas no se importaron.`}</p>
-              <Link href="/dashboard/prospectos" className={`${PRIMARIO} justify-self-start`}>Ver prospectos</Link>
+            <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-green-200 bg-estado-exito px-4 py-2.5 text-[13px] text-green-800">
+              <span className="font-semibold">{`Listo: ${resultado.creados} prospectos nuevos. ${resultado.omitidos.length} filas no se importaron.`}</span>
+              <Link href="/dashboard/prospectos" className={ENLACE}>Ver prospectos</Link>
             </div>
-          ) : revision.resumen.ok ? (
-            <div className={`${TARJETA} grid gap-3 p-5`}>
-              <label htmlFor="importar-consentimiento" className="flex cursor-pointer items-start gap-3">
-                <input id="importar-consentimiento" type="checkbox" className="mt-0.5 size-5 shrink-0 accent-[#2C56E8]" checked={consentimiento} onChange={(e) => setConsentimiento(e.target.checked)} />
-                <span>Estas personas me dieron sus datos para que las contacte (llamada, WhatsApp, evento). No las inscribe a noticias.</span>
-              </label>
-              <button type="button" className={`${PRIMARIO} justify-self-start`} disabled={!consentimiento || trabajando} onClick={importar}>
-                {trabajando ? "Importando…" : `Importar ${revision.resumen.ok} prospectos`}
-              </button>
-            </div>
+          ) : listas ? (
+            <label htmlFor="importar-consentimiento" className="flex cursor-pointer items-start gap-2.5 text-[13px] text-slate-900">
+              <input id="importar-consentimiento" type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-brand" checked={consentimiento} onChange={(e) => setConsentimiento(e.target.checked)} />
+              <span>Estas personas me dieron sus datos para que las contacte (llamada, WhatsApp, evento). No las inscribe a noticias.</span>
+            </label>
           ) : null}
-        </section>
+        </SeccionFormulario>
       ) : null}
-    </div>
+    </PaginaFormulario>
   );
 }

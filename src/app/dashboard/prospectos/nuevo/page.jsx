@@ -4,6 +4,8 @@
 // demás se completa después. Si ya existe por WhatsApp o correo avisa antes de guardar y ofrece abrir el existente.
 // Consentimiento capturado a mano: «Me dio sus datos para que lo contacte» y, aparte, noticias (constancias en el
 // backend con fecha, versión y quién lo capturó). docs/ventas-partners.md.
+// (05/12/2026, estándar de editar: docs/estandar-editar.md) PaginaFormulario + EncabezadoFormulario + secciones planas
+// con CampoFormulario (13 px, campos en línea de 36 px) y la barra de Guardar/Cancelar abajo. Mismas reglas y llamada.
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -12,21 +14,25 @@ import { enqueueSnackbar } from "notistack";
 import { NOTICIAS } from "@/lib/prospectos/reglas.mjs";
 import { CANALES, CONTACTO_MANUAL, ETAPAS, RANGOS, celularVenta, correoVenta, cuerpoAlta, erroresAlta } from "@/lib/ventas/reglas.mjs";
 import { lector, pedir } from "@/lib/ventas/api";
-import { AREA, CAMPO, Campo, PRIMARIO, SECUNDARIO, TARJETA } from "../piezas";
+import {
+  BarraAccionesFormulario, CampoFormulario, CLASE_TEXTO_LARGO_LINEA, EncabezadoFormulario, Nota, PaginaFormulario, RENGLON_COMPLETO, SeccionFormulario,
+} from "@/components/formulario";
+import { ENLACE } from "../piezas";
 
 const INICIAL = {
   empresa: "", contacto: "", puesto: "", whatsapp: "", correo: "", empleados_rango: "", ubicacion: "", giro: "", canal: "otro", partner_id: "",
   siguiente_accion: "", siguiente_fecha: "", monto_estimado: "", responsable: "", notas: "", etiquetas: "", etapa: "nuevo", motivo_perdido: "",
   utm_source: "", utm_medium: "", utm_campaign: "", consentimiento_contacto: true, acepta_noticias: false,
 };
+const DOS = "md:col-span-2";
+const CASILLA = "mt-0.5 h-4 w-4 shrink-0 accent-brand";
 
 function AvisoDuplicado({ dup }) {
   if (!dup) return null;
   return (
-    <div role="alert" className="grid gap-2 rounded-2xl border border-[#FDE68A] bg-[#FFFBEB] p-4 text-[#92400E]">
-      <p className="font-bold">{`Ya existe: ${dup.empresa || dup.nombre} (mismo ${dup.por === "correo" ? "correo" : "WhatsApp"}).`}</p>
-      <p>Para no duplicarlo, abre el existente y agrega ahí lo nuevo.</p>
-      <Link href={`/dashboard/prospectos/${dup.id}`} className={`${PRIMARIO} justify-self-start`}>Abrir el existente</Link>
+    <div role="alert" className={`${RENGLON_COMPLETO} flex flex-col gap-1 rounded-xl border border-amber-200 bg-estado-aviso px-4 py-2.5 text-[13px] text-amber-900`}>
+      <p className="m-0 font-semibold">{`Ya existe: ${dup.empresa || dup.nombre} (mismo ${dup.por === "correo" ? "correo" : "WhatsApp"}).`}</p>
+      <p className="m-0">Para no duplicarlo, abre el existente y agrega ahí lo nuevo. <Link href={`/dashboard/prospectos/${dup.id}`} className={ENLACE}>Abrir el existente</Link></p>
     </div>
   );
 }
@@ -82,93 +88,86 @@ export default function NuevoProspecto() {
     }
   };
 
-  const campo = (k, etiqueta, props = {}) => (
-    <Campo etiqueta={etiqueta} id={`alta-${k}`} error={errores[k]}>
-      <input id={`alta-${k}`} className={CAMPO} value={f[k]} onChange={set(k)} aria-invalid={errores[k] ? true : undefined} {...props} />
-    </Campo>
+  const campo = (k, etiqueta, props = {}, { obligatorio = false, className = "" } = {}) => (
+    <CampoFormulario id={`alta-${k}`} etiqueta={etiqueta} obligatorio={obligatorio} error={errores[k] || null} className={className}>
+      {(c) => <input {...c} value={f[k]} onChange={set(k)} {...props} />}
+    </CampoFormulario>
   );
+  const nErrores = Object.values(errores).filter(Boolean).length;
 
   return (
-    <form data-pagina="nuevo-prospecto" onSubmit={guardar} noValidate className="grid min-w-0 gap-6 text-base text-[#0B1033]">
-      <header className="grid gap-1">
-        <p><Link href="/dashboard/prospectos" className="inline-flex min-h-12 items-center font-bold text-[#1E40C4] underline underline-offset-4">← Prospectos</Link></p>
-        <h1 className="text-[1.75rem] font-bold leading-tight">Nuevo prospecto</h1>
-        <p className="text-[#4B5563]">Solo empresa y un medio de contacto son obligatorios. Lo demás lo completas después.</p>
-      </header>
-      {data && data.crm_disponible === false ? <p role="status" className="rounded-2xl border border-[#FDE68A] bg-[#FFFBEB] p-4 font-bold text-[#92400E]">{data.aviso}</p> : null}
-
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <section className={`${TARJETA} grid gap-4 p-5 sm:grid-cols-2`} aria-label="Datos del prospecto">
-          <div className="sm:col-span-2">{campo("empresa", "Empresa *", { maxLength: 150, autoComplete: "organization" })}</div>
+    <PaginaFormulario data-pagina="nuevo-prospecto"
+      encabezado={<EncabezadoFormulario volver={{ href: "/dashboard/prospectos", texto: "Prospectos" }} migas="Nuevo" titulo="Nuevo prospecto"
+        subtitulo="Solo empresa y un medio de contacto son obligatorios. Lo demás lo completas después." />}
+      barra={<BarraAccionesFormulario cancelar={{ onClick: () => router.push("/dashboard/prospectos") }}
+        principal={{ texto: "Guardar", type: "submit", form: "form-nuevo-prospecto", cargando: guardando }}
+        aviso={nErrores ? <span className="font-medium text-red-600">{`Faltan o hay que corregir ${nErrores} ${nErrores === 1 ? "dato" : "datos"}`}</span> : null} />}>
+      {data && data.crm_disponible === false ? <Nota tono="aviso" role="status">{data.aviso}</Nota> : null}
+      <form id="form-nuevo-prospecto" onSubmit={guardar} noValidate className="flex flex-col gap-6">
+        <SeccionFormulario titulo="Empresa y contacto" descripcion="Si ya existe por WhatsApp o correo, te avisa antes de duplicarlo." columnas={3}>
+          {campo("empresa", "Empresa", { maxLength: 150, autoComplete: "organization" }, { obligatorio: true })}
           {campo("contacto", "Contacto", { maxLength: 150, autoComplete: "name" })}
           {campo("puesto", "Puesto", { maxLength: 100 })}
-          {campo("whatsapp", "WhatsApp *", { inputMode: "tel", autoComplete: "tel", onBlur: revisarDuplicado, placeholder: "33 1111 2233" })}
+          {campo("whatsapp", "WhatsApp", { inputMode: "tel", autoComplete: "tel", onBlur: revisarDuplicado, placeholder: "33 1111 2233" }, { obligatorio: true })}
           {campo("correo", "Correo", { type: "email", inputMode: "email", autoComplete: "email", onBlur: revisarDuplicado })}
-          <div className="sm:col-span-2"><AvisoDuplicado dup={dup} /></div>
-          <Campo etiqueta="Empleados" id="alta-empleados_rango">
-            <select id="alta-empleados_rango" className={CAMPO} value={f.empleados_rango} onChange={set("empleados_rango")}>
-              <option value="">Sin dato</option>
-              {RANGOS.map((r) => <option key={r.clave} value={r.clave}>{r.nombre}</option>)}
-            </select>
-          </Campo>
+          <CampoFormulario id="alta-empleados_rango" etiqueta="Empleados">
+            {(c) => (
+              <select {...c} value={f.empleados_rango} onChange={set("empleados_rango")}>
+                <option value="">Sin dato</option>
+                {RANGOS.map((r) => <option key={r.clave} value={r.clave}>{r.nombre}</option>)}
+              </select>
+            )}
+          </CampoFormulario>
+          <AvisoDuplicado dup={dup} />
           {campo("ubicacion", "Ciudad / estado", { maxLength: 150, placeholder: "Zapopan, Jalisco" })}
-          {campo("giro", "Giro", { maxLength: 100, placeholder: "Taller mecánico, restaurante…" })}
-          <Campo etiqueta="Origen" id="alta-canal">
-            <select id="alta-canal" className={CAMPO} value={f.canal} onChange={set("canal")}>
-              {CANALES.map((c) => <option key={c.clave} value={c.clave}>{c.nombre}</option>)}
-            </select>
-          </Campo>
-          <Campo etiqueta="Partner que lo refirió" id="alta-partner_id" error={errores.partner_id}>
-            <select id="alta-partner_id" className={CAMPO} value={f.partner_id} onChange={set("partner_id")} aria-invalid={errores.partner_id ? true : undefined}>
-              <option value="">—</option>
-              {partners.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
-            </select>
-          </Campo>
-          {campo("monto_estimado", "Monto estimado al mes (MXN)", { inputMode: "decimal", placeholder: "1800" })}
-          {campo("siguiente_accion", "Siguiente acción", { maxLength: 200, placeholder: "Llamar para agendar diagnóstico" })}
-          {campo("siguiente_fecha", "Fecha", { type: "datetime-local" })}
-          {campo("responsable", "Responsable", { maxLength: 150 })}
-          <Campo etiqueta="Etapa" id="alta-etapa">
-            <select id="alta-etapa" className={CAMPO} value={f.etapa} onChange={set("etapa")}>
-              {ETAPAS.map((x) => <option key={x.clave} value={x.clave}>{x.nombre}</option>)}
-            </select>
-          </Campo>
-          {f.etapa === "perdido" ? campo("motivo_perdido", "Motivo de pérdida *", { maxLength: 300 }) : null}
-          <div className="sm:col-span-2">{campo("etiquetas", "Etiquetas (separadas por coma)", { maxLength: 300, placeholder: "ley 2027, nómina" })}</div>
-          <div className="sm:col-span-2">
-            <Campo etiqueta="Notas" id="alta-notas">
-              <textarea id="alta-notas" className={AREA} maxLength={5000} value={f.notas} onChange={set("notas")} placeholder="Usa tarjetas de papel; le preocupa la Ley 2027." />
-            </Campo>
-          </div>
-          <details className="sm:col-span-2">
-            <summary className="inline-flex min-h-12 cursor-pointer items-center font-bold text-[#1F44C8]">UTM (campaña)</summary>
-            <div className="grid gap-4 pt-2 sm:grid-cols-3">
-              {campo("utm_source", "utm_source", { maxLength: 100 })}
-              {campo("utm_medium", "utm_medium", { maxLength: 100 })}
-              {campo("utm_campaign", "utm_campaign", { maxLength: 150 })}
-            </div>
-          </details>
-        </section>
+          {campo("giro", "Giro", { maxLength: 100, placeholder: "Taller mecánico, restaurante…" }, { className: DOS })}
+        </SeccionFormulario>
 
-        <aside className={`${TARJETA} grid content-start gap-3 p-5`} aria-label="Consentimiento">
-          <h2 className="text-[1.25rem] font-bold">Consentimiento</h2>
-          <p className="text-[#4B5563]">Capturado a mano: marca cómo te dio sus datos. Los que llegan por formulario o link de partner ya traen su aceptación con fecha y versión del aviso.</p>
-          <label htmlFor="alta-consentimiento" className="flex cursor-pointer items-start gap-3">
-            <input id="alta-consentimiento" type="checkbox" className="mt-0.5 size-5 shrink-0 accent-[#2C56E8]" checked={f.consentimiento_contacto} onChange={set("consentimiento_contacto")} />
+        <SeccionFormulario titulo="Venta" descripcion="De dónde llegó, en qué etapa va y qué sigue." columnas={3}>
+          <CampoFormulario id="alta-canal" etiqueta="Origen">
+            {(c) => <select {...c} value={f.canal} onChange={set("canal")}>{CANALES.map((x) => <option key={x.clave} value={x.clave}>{x.nombre}</option>)}</select>}
+          </CampoFormulario>
+          <CampoFormulario id="alta-partner_id" etiqueta="Partner que lo refirió" error={errores.partner_id || null}>
+            {(c) => (
+              <select {...c} value={f.partner_id} onChange={set("partner_id")}>
+                <option value="">—</option>
+                {partners.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+              </select>
+            )}
+          </CampoFormulario>
+          <CampoFormulario id="alta-etapa" etiqueta="Etapa">
+            {(c) => <select {...c} value={f.etapa} onChange={set("etapa")}>{ETAPAS.map((x) => <option key={x.clave} value={x.clave}>{x.nombre}</option>)}</select>}
+          </CampoFormulario>
+          {f.etapa === "perdido" ? campo("motivo_perdido", "Motivo de pérdida", { maxLength: 300 }, { obligatorio: true, className: RENGLON_COMPLETO }) : null}
+          {campo("siguiente_accion", "Siguiente acción", { maxLength: 200, placeholder: "Llamar para agendar diagnóstico" }, { className: DOS })}
+          {campo("siguiente_fecha", "Fecha", { type: "datetime-local" })}
+          {campo("monto_estimado", "Monto estimado al mes (MXN)", { inputMode: "decimal", placeholder: "1800" })}
+          {campo("responsable", "Responsable", { maxLength: 150 })}
+          {campo("etiquetas", "Etiquetas (separadas por coma)", { maxLength: 300, placeholder: "ley 2027, nómina" })}
+          <CampoFormulario id="alta-notas" etiqueta="Notas" className={RENGLON_COMPLETO}>
+            {(c) => <textarea {...c} className={`${c.className} ${CLASE_TEXTO_LARGO_LINEA}`} maxLength={5000} value={f.notas} onChange={set("notas")} placeholder="Usa tarjetas de papel; le preocupa la Ley 2027." />}
+          </CampoFormulario>
+        </SeccionFormulario>
+
+        <SeccionFormulario titulo="Campaña (UTM)" descripcion="Opcional: de qué anuncio o campaña llegó." columnas={3}>
+          {campo("utm_source", "utm_source", { maxLength: 100 })}
+          {campo("utm_medium", "utm_medium", { maxLength: 100 })}
+          {campo("utm_campaign", "utm_campaign", { maxLength: 150 })}
+        </SeccionFormulario>
+
+        <SeccionFormulario titulo="Consentimiento" columnas={1}
+          descripcion="Capturado a mano: marca cómo te dio sus datos. Los que llegan por formulario o link de partner ya traen su aceptación con fecha y versión del aviso.">
+          <label htmlFor="alta-consentimiento" className="flex cursor-pointer items-start gap-2.5 text-[13px] text-slate-900">
+            <input id="alta-consentimiento" type="checkbox" className={CASILLA} checked={f.consentimiento_contacto} onChange={set("consentimiento_contacto")} />
             <span>{CONTACTO_MANUAL.texto}</span>
           </label>
-          <label htmlFor="alta-noticias" className="flex cursor-pointer items-start gap-3">
-            <input id="alta-noticias" type="checkbox" className="mt-0.5 size-5 shrink-0 accent-[#2C56E8]" checked={f.acepta_noticias} onChange={set("acepta_noticias")} />
+          <label htmlFor="alta-noticias" className="flex cursor-pointer items-start gap-2.5 text-[13px] text-slate-900">
+            <input id="alta-noticias" type="checkbox" className={CASILLA} checked={f.acepta_noticias} onChange={set("acepta_noticias")} />
             <span>Aceptó recibir noticias y promociones (newsletter). Solo si te lo dijo; pide su correo.</span>
           </label>
-          <p className="text-[#4B5563]">Si ya existe por teléfono o correo, te avisa antes de duplicarlo.</p>
-        </aside>
-      </div>
-
-      <div className="flex flex-wrap justify-end gap-3">
-        <Link href="/dashboard/prospectos" className={SECUNDARIO}>Cancelar</Link>
-        <button type="submit" className={PRIMARIO} disabled={guardando}>{guardando ? "Guardando…" : "Guardar"}</button>
-      </div>
-    </form>
+          {errores.correo && f.acepta_noticias ? <p data-chico className="m-0 text-[12.5px] font-medium text-red-600">{errores.correo}</p> : null}
+        </SeccionFormulario>
+      </form>
+    </PaginaFormulario>
   );
 }
