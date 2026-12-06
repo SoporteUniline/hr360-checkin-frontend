@@ -42,7 +42,7 @@ export const menuGroupsAdmin = [
     groupIcon: Handshake,
     items: [
       itemAdmin("Prospectos", "/dashboard/prospectos", Contact, { matchPrefix: true }),
-      itemAdmin("Partners", "/dashboard/partners", Handshake),
+      itemAdmin("Partners", "/dashboard/partners", Handshake, { matchPrefix: true }),
       itemAdmin("Cotizaciones", "/dashboard/cotizaciones", FileText),
       itemAdmin("Cupones", "/dashboard/cupones", Gift),
     ],

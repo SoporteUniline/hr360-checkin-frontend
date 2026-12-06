@@ -48,7 +48,9 @@ export const CONTACTO_MANUAL = {
 
 // ── Lista ────────────────────────────────────────────────────────────────────────────────────────────────────────
 /** Valor del filtro «Origen»: canal:<clave> (origen de venta) o el formulario (popup:<id> | contacto). */
-export function consultaVentas({ buscar = "", etapa = "", origen = "", noticias = "", vista = "", partner = "", pagina = 1, porPagina = 0 } = {}) {
+// (05/12/2026) noContactar ("1" | "0") ya lo filtra el backend (no_contactar). etiqueta: el backend todavía no la filtra
+// (la lista la filtra en el navegador sobre la página de 500); se manda para cuando lo haga.
+export function consultaVentas({ buscar = "", etapa = "", origen = "", noticias = "", vista = "", partner = "", noContactar = "", etiqueta = "", pagina = 1, porPagina = 0 } = {}) {
   const q = new URLSearchParams();
   if (String(buscar).trim()) q.set("buscar", String(buscar).trim().slice(0, 100));
   if (etapa) q.set("etapa", etapa);
@@ -57,10 +59,28 @@ export function consultaVentas({ buscar = "", etapa = "", origen = "", noticias 
   else if (origen) q.set("origen", origen);
   if (partner) q.set("partner", String(partner));
   if (vista) q.set("vista", vista);
+  if (noContactar === "1" || noContactar === "0") q.set("no_contactar", noContactar);
+  if (String(etiqueta).trim()) q.set("etiqueta", String(etiqueta).trim().slice(0, 60));
   if (porPagina) q.set("por_pagina", String(porPagina));
   if (pagina > 1) q.set("pagina", String(pagina));
   const t = q.toString();
   return t ? `?${t}` : "";
+}
+
+/** ¿Llegó en los últimos `dias` días? (KPI «Nuevos de la semana»: creado_en >= ahora − 7 días, como el backend). */
+export function llegoHaceMenos(creado, ahora, dias = 7) {
+  const c = partesFecha(creado);
+  const a = partesFecha(ahora);
+  if (!c || !a) return false;
+  const ms = (m) => Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] ?? 0), +(m[5] ?? 0));
+  return ms(a) - ms(c) <= dias * 86400000;
+}
+
+/** Etiquetas de los prospectos, de la más usada a la menos: [{ etiqueta, n }]. */
+export function etiquetasDe(prospectos = []) {
+  const n = new Map();
+  for (const p of prospectos) for (const e of new Set((p?.etiquetas ?? []).map((x) => String(x).trim()).filter(Boolean))) n.set(e, (n.get(e) ?? 0) + 1);
+  return [...n].map(([etiqueta, total]) => ({ etiqueta, n: total })).sort((a, b) => b.n - a.n || a.etiqueta.localeCompare(b.etiqueta, "es"));
 }
 
 /** Texto del origen de un prospecto: «Partner · Laura Méndez», «WhatsApp», «Pop-up: Buen Fin»… */
@@ -221,6 +241,8 @@ export function slugDe(texto) {
     .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 70).replace(/-+$/g, "");
 }
 export const dinero = (n) => `$${Number(n ?? 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+/** Lo que se le debe a un partner: «$727.50» o, si su comisión es en meses gratis, «1 mes». */
+export const textoPorPagar = (p = {}) => (p.comision_tipo === "meses_gratis" ? `${p.meses_gratis_por_dar ?? 0} ${p.meses_gratis_por_dar === 1 ? "mes" : "meses"}` : dinero(p.por_pagar));
 export function textoComision(p = {}) {
   if (p.comision_tipo === "pago_unico") return `Pago único ${dinero(p.comision_monto)}`;
   if (p.comision_tipo === "meses_gratis") { const m = Number(p.comision_meses) || 1; return `${m} ${m === 1 ? "mes" : "meses"} gratis por cliente`; }
