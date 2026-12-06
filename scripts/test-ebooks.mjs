@@ -3,15 +3,18 @@
 // node --test scripts/test-ebooks.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { EBOOKS, ebookPorSlug, rutaEbook, pesoTexto, utmDe, utmFinal, cuerpoEbook, EMPLEADOS } from "../src/lib/ebooks/catalogo.mjs";
+import { EBOOKS, ebookPorSlug, rutaEbook, pesoTexto, utmDe, utmFinal, cuerpoEbook, EMPLEADOS, textoExtras } from "../src/lib/ebooks/catalogo.mjs";
 import { contarPaginasPdf, infoEbook } from "../src/lib/ebooks/pdf.mjs";
 import { NOTICIAS } from "../src/lib/prospectos/reglas.mjs";
 
 const PUBLICO = fileURLToPath(new URL("../public", import.meta.url));
 // Misma lista que el backend (modules/recursos/ebooks.js).
-const BACKEND = ["ley-2027", "vacaciones-dignas", "aguinaldo-ptu", "nom-035", "horas-extra-2027", "calendario-2027", "ley-silla", "contratar-sin-errores", "despidos-y-bajas", "expediente-laboral", "primer-ano-en-rh"];
+const BACKEND = ["ley-2027", "vacaciones-dignas", "aguinaldo-ptu", "nom-035", "horas-extra-2027", "calendario-2027", "ley-silla", "contratar-sin-errores", "despidos-y-bajas", "expediente-laboral", "primer-ano-en-rh",
+  "reglamento-interior", "salario-minimo-2027", "finiquito-y-liquidacion", "salario-diario-integrado", "incapacidades-imss", "teletrabajo-nom-037"];
+const CONTENIDO = fileURLToPath(new URL("../src/content/recursos", import.meta.url));
 
 test("catálogo: slugs únicos, misma lista que el backend, archivos que existen y textos completos", () => {
   assert.deepEqual(EBOOKS.map((e) => e.slug).sort(), [...BACKEND].sort());
@@ -25,8 +28,57 @@ test("catálogo: slugs únicos, misma lista que el backend, archivos que existen
     assert.equal(e.archivos.pdf, `/descargas/ebooks/${e.slug}/adamia-${e.slug}.pdf`);
     assert.ok(ebookPorSlug(e.slug));
     if (e.excel) assert.equal(e.archivos.xlsx, `/descargas/ebooks/${e.slug}/${e.excel.archivo}`);
+    // Descargas extra (.xlsx / .docx): existen y se anuncian en la página.
+    for (const x of e.extras) {
+      assert.ok(["xlsx", "docx"].includes(x.tipo), `${e.slug}: ${x.archivo} debe ser .xlsx o .docx`);
+      assert.equal(x.ruta, `/descargas/ebooks/${e.slug}/${x.archivo}`);
+      assert.ok(existsSync(`${PUBLICO}${x.ruta}`), `${e.slug}: falta ${x.ruta}`);
+      assert.ok(textoExtras(e).includes(x.texto));
+    }
   }
   assert.equal(ebookPorSlug("no-existe"), null);
+});
+
+test("descargas extra: cada .xlsx o .docx de la carpeta está en el catálogo (teletrabajo y reglamento traen Word)", () => {
+  for (const e of EBOOKS) {
+    const enCarpeta = readdirSync(`${PUBLICO}/descargas/ebooks/${e.slug}`).filter((f) => /\.(xlsx|docx)$/i.test(f)).sort();
+    assert.deepEqual(e.extras.map((x) => x.archivo).sort(), enCarpeta, `${e.slug}: extras del catálogo = archivos de la carpeta`);
+  }
+  assert.equal(ebookPorSlug("teletrabajo-nom-037").archivos.docx, "/descargas/ebooks/teletrabajo-nom-037/politica-teletrabajo.docx");
+  assert.equal(ebookPorSlug("reglamento-interior").archivos.docx, "/descargas/ebooks/reglamento-interior/plantilla-reglamento-interior.docx");
+  assert.equal(ebookPorSlug("vacaciones-dignas").excel.archivo, "calculadora-vacaciones.xlsx", "el `excel` de antes sigue");
+  assert.equal(textoExtras(ebookPorSlug("ley-2027")), "");
+  assert.equal(textoExtras({ extras: [{ texto: "A" }, { texto: "B" }, { texto: "C" }] }), "incluye A, B y C");
+});
+
+test("cache-busting: portada, og y social llevan ?v=<hash> y el hash es el de las imágenes de hoy", () => {
+  for (const e of EBOOKS) {
+    const real = createHash("sha256").update(Buffer.concat(["portada", "og", "social"].map((k) => readFileSync(`${PUBLICO}${e.archivos[k]}`)))).digest("hex").slice(0, 8);
+    assert.equal(e.v_img, real, `${e.slug}: cambió una imagen; pon v_img: "${real}" en el catálogo`);
+    for (const k of ["portada", "og", "social"]) assert.equal(e.imagenes[k], `${e.archivos[k]}?v=${real}`);
+  }
+});
+
+test("seo.md: ya no está en public/ (no se sirve crudo) y cada ebook tiene src/content/recursos/<slug>.md", () => {
+  for (const e of EBOOKS) {
+    assert.ok(!existsSync(`${PUBLICO}/descargas/ebooks/${e.slug}/seo.md`), `${e.slug}: seo.md sigue en public/`);
+    assert.ok(existsSync(`${CONTENIDO}/${e.slug}.md`), `${e.slug}: falta src/content/recursos/${e.slug}.md`);
+  }
+  assert.deepEqual(readdirSync(CONTENIDO).filter((f) => f.endsWith(".md")).map((f) => f.slice(0, -3)).sort(), EBOOKS.map((e) => e.slug).sort());
+});
+
+test("«X páginas» en el seo.md y en compartir.md = las páginas reales del PDF", () => {
+  for (const e of EBOOKS) {
+    for (const archivo of [`${CONTENIDO}/${e.slug}.md`, `${PUBLICO}/descargas/ebooks/${e.slug}/compartir.md`]) {
+      if (!existsSync(archivo)) continue;
+      for (const m of readFileSync(archivo, "utf8").matchAll(/(\d+)\s+páginas/g)) assert.equal(Number(m[1]), e.paginas, `${e.slug}: dice ${m[0]} en ${archivo.split("/").slice(-2).join("/")}`);
+    }
+  }
+});
+
+test("salario-minimo-2027: el catálogo no trae un monto (la cifra oficial 2027 no ha salido)", () => {
+  const e = ebookPorSlug("salario-minimo-2027");
+  assert.doesNotMatch([e.titulo, e.titulo_seo, e.descripcion, ...e.bullets].join(" "), /\$\s?\d/);
 });
 
 test("cada carpeta de public/descargas/ebooks tiene su entrada en el catálogo (o está en la lista de pendientes)", async () => {

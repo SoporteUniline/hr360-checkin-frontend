@@ -81,7 +81,7 @@ export const RECURSOS = Object.freeze([
   }),
   G("reglamento-interior-de-trabajo-lft", "Cómo armar el reglamento interior de trabajo", "Qué es, qué temas debe tener según el artículo 423 de la LFT, quién lo hace y cómo se deposita.", { plantilla: "plantilla-reglamento-interior-de-trabajo" }),
   // (05/12/2026) Ebooks: su página corta para anuncios es /recursos/<slug> (src/lib/ebooks/catalogo.mjs).
-  ...EBOOKS.map((e) => ({ tipo: "ebook", slug: e.slug, titulo: e.titulo, descripcion: e.descripcion, ruta: `/recursos/${e.slug}`, portada: e.archivos.portada, palabras_clave: ["ebook", "guía gratis", ...e.bullets] })),
+  ...EBOOKS.map((e) => ({ tipo: "ebook", slug: e.slug, titulo: e.titulo, descripcion: e.descripcion, ruta: `/recursos/${e.slug}`, portada: e.imagenes.portada, palabras_clave: ["ebook", "guía gratis", ...e.bullets] })),
 ].map(Object.freeze));
 
 export const recursoPorSlug = (slug) => RECURSOS.find((r) => r.slug === slug) ?? null;

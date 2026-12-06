@@ -1,4 +1,6 @@
-// Verificación en navegador de Recursos RH y Gente que Suma (05/12/2026, docs/marketing-rh.md), con el backend simulado,
+// Verificación en navegador de Recursos RH y Gente que Suma (05/12/2026, docs/marketing-rh.md), con el backend simulado.
+// (06/12/2026) Antes del navegador: HTML del servidor (sin JS) de los 17 ebooks (H1, migas, artículo, FAQ, JSON-LD,
+// canonical, og:image), sitemap con lastmod y robots. En el navegador,
 // a 1440 y 390:
 //  1) /blog: banda «Recursos RH» y la lista cronológica sin las guías (backend caído: los 5 fijos).
 //  2) /blog/recursos: filtros (Plantillas Excel = 7), buscador sin acentos, JSON-LD (CollectionPage + BreadcrumbList).
@@ -16,7 +18,14 @@ import { createServer } from "node:net";
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import crypto from "node:crypto";
-import { EBOOKS } from "../src/lib/ebooks/catalogo.mjs";
+import { EBOOKS, ebookPorSlug } from "../src/lib/ebooks/catalogo.mjs";
+import { parsearSeo, textoArticulo } from "../src/lib/ebooks/seo.mjs";
+
+const SEO = Object.fromEntries(EBOOKS.map((e) => [e.slug, parsearSeo(readFileSync(new URL(`../src/content/recursos/${e.slug}.md`, import.meta.url), "utf8"))]));
+// HTML del servidor → texto (sin etiquetas, con las entidades de React decodificadas) para buscar fragmentos.
+const entidades = (t) => t.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/&amp;/g, "&");
+const textoHtml = (html) => entidades(html.replace(/<!-- -->/g, "").replace(/<script[\s\S]*?<\/script>/g, " ").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ");
+const plano = (t) => t.replace(/\s+/g, " ").trim();
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || "playwright");
@@ -156,13 +165,71 @@ try {
 
   const mapa = await (await fetch(base + "/sitemap.xml")).text();
   for (const r of ["/blog/recursos", "/blog/recursos/excel-indicadores-de-rh", "/blog/recursos/ia-politica", "/blog/como-redactar-una-politica-de-empresa", "/blog/reglamento-interior-de-trabajo-lft"]) assert.ok(mapa.includes(`https://adamia.com.mx${r}<`), `sitemap: ${r}`);
-  // Cada ebook tiene su página corta con OG (1200×630), Book con sus páginas reales, canonical y está en el sitemap.
+  // (06/12/2026) HTML DEL SERVIDOR (fetch, sin JS) de los 17: un solo H1 (el del seo.md), migas, un fragmento del artículo
+  // y sus H2, la FAQ en <details>, JSON-LD válido (Article con la imagen OG + FAQPage + BreadcrumbList), canonical,
+  // og:image con ?v=, guías relacionadas, y en el sitemap con lastmod. Además robots y el seo.md ya no se sirve.
+  assert.equal(EBOOKS.length, 17);
+  for (const e of EBOOKS) {
+    const seo = SEO[e.slug];
+    const html = await (await fetch(`${base}/recursos/${e.slug}`)).text();
+    const h1s = [...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)];
+    assert.equal(h1s.length, 1, `${e.slug}: un solo H1`);
+    assert.equal(plano(textoHtml(h1s[0][1])), seo.h1, `${e.slug}: H1 del seo.md`);
+    const migas = /<nav[^>]*aria-label="Migas de pan"[^>]*>([\s\S]*?)<\/nav>/.exec(html);
+    assert.ok(migas, `${e.slug}: migas`);
+    assert.equal(plano(textoHtml(migas[1])), `Inicio Recursos ${e.titulo}`, `${e.slug}: migas Inicio › Recursos › Título`);
+    assert.ok(migas[1].includes('href="/"') && migas[1].includes('href="/blog/recursos"'), `${e.slug}: migas con enlaces`);
+    const art = /<article[^>]*class="wrap eb-articulo"[^>]*>([\s\S]*?)<\/article>/.exec(html);
+    assert.ok(art, `${e.slug}: artículo en el HTML del servidor`);
+    const txtArt = textoHtml(art[1]);
+    const parrafo = seo.articulo.bloques.find((b) => b.t === "p" && textoArticulo([b]).length > 60);
+    assert.ok(txtArt.includes(plano(textoArticulo([parrafo])).slice(0, 80)), `${e.slug}: fragmento del artículo`);
+    const h2s = seo.articulo.bloques.filter((b) => b.t === "h2").map((b) => b.texto);
+    assert.equal((art[1].match(/<h2\b/g) ?? []).length, h2s.length, `${e.slug}: H2 del artículo`);
+    assert.ok(txtArt.includes(h2s[0]), `${e.slug}: primer H2`);
+    const faq = /<section[^>]*class="wrap eb-faq"[^>]*>([\s\S]*?)<\/section>/.exec(html);
+    assert.ok(faq, `${e.slug}: FAQ`);
+    assert.equal((faq[1].match(/<details\b/g) ?? []).length, seo.faq.length, `${e.slug}: FAQ en <details>`);
+    assert.ok(textoHtml(faq[1]).includes(seo.faq[0].p), `${e.slug}: primera pregunta`);
+    const ld = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+    assert.deepEqual(ld.map((d) => d["@type"]), ["Article", "FAQPage", "BreadcrumbList"], `${e.slug}: JSON-LD`);
+    assert.equal(ld[0].image, `https://adamia.com.mx/descargas/ebooks/${e.slug}/og-1200x630.png`);
+    assert.equal(ld[0].about.numberOfPages, e.paginas, `${e.slug}: páginas en el JSON-LD`);
+    assert.equal(ld[1].mainEntity.length, seo.faq.length);
+    assert.equal(ld[2].itemListElement.at(-1).item, `https://adamia.com.mx/recursos/${e.slug}`);
+    assert.equal((html.match(/rel="canonical"/g) ?? []).length, 1, `${e.slug}: un canonical`);
+    assert.ok(html.includes(`<link rel="canonical" href="https://adamia.com.mx/recursos/${e.slug}"/>`), `${e.slug}: canonical absoluto`);
+    assert.ok(html.includes(`hrefLang="es-MX" href="https://adamia.com.mx/recursos/${e.slug}"`), `${e.slug}: alternate es-MX`);
+    assert.ok(html.includes(`<meta property="og:image" content="https://adamia.com.mx${e.imagenes.og}"/>`), `${e.slug}: og:image con ?v=`);
+    assert.ok(html.includes(`<meta name="twitter:image" content="https://adamia.com.mx${e.imagenes.og}"/>`), `${e.slug}: twitter:image`);
+    assert.ok(html.includes(`<title>${seo.title.replace(/&/g, "&amp;")}</title>`), `${e.slug}: title del seo.md`);
+    assert.ok(html.includes(`<meta name="description" content="${seo.description.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}"/>`), `${e.slug}: description`);
+    const rel = /<section[^>]*class="wrap eb-relacionadas"[^>]*>([\s\S]*?)<\/section>/.exec(html);
+    assert.equal((rel?.[1].match(/href="\/recursos\/[a-z0-9-]+"/g) ?? []).length, 3, `${e.slug}: 3 guías relacionadas`);
+    assert.ok(!rel[1].includes(`href="/recursos/${e.slug}"`));
+    assert.equal((rel[1].match(/loading="lazy"/g) ?? []).length, 3, `${e.slug}: portadas de abajo con lazy`);
+    assert.match(html, /<img[^>]*class="eb-portada"[^>]*fetchPriority="high"|<img[^>]*fetchPriority="high"[^>]*class="eb-portada"/, `${e.slug}: portada con prioridad`);
+    assert.match(html, new RegExp(`<link rel="preload"[^>]*href="${e.imagenes.portada.replace(/[?.]/g, "\\$&")}"`), `${e.slug}: portada precargada`);
+    assert.match(html, new RegExp(`${e.paginas}(<!-- -->)? páginas`), `${e.slug}: páginas visibles`);
+    for (const x of e.extras) assert.ok(html.includes(x.texto), `${e.slug}: menciona ${x.texto}`);
+    const lastmod = new RegExp(`<loc>https://adamia.com.mx/recursos/${e.slug}</loc>\\s*<lastmod>(\\d{4}-\\d{2}-\\d{2})`).exec(mapa);
+    assert.ok(lastmod, `${e.slug}: sitemap con lastmod`);
+  }
+  const salario = textoHtml(await (await fetch(`${base}/recursos/salario-minimo-2027`)).text());
+  assert.match(salario, /todavía no es oficial/, "salario mínimo 2027: la página dice que la cifra no es oficial");
+  const robots = await (await fetch(base + "/robots.txt")).text();
+  if (/Sitemap: https:\/\/adamia\.com\.mx\//.test(robots)) {
+    for (const r of ["/recursos/", "/descargas/ebooks/"]) assert.match(robots, new RegExp(`^Allow: ${r}$`, "m"), `robots permite ${r}`);
+    assert.doesNotMatch(robots, /^Disallow: \/(recursos|descargas)/m);
+  }
+  assert.equal((await fetch(`${base}/descargas/ebooks/ley-silla/seo.md`)).status, 404, "el seo.md ya no se sirve crudo");
+  // Cada ebook tiene su página corta con OG (1200×630), páginas reales, canonical y está en el sitemap.
   for (const e of EBOOKS) {
     const r = await fetch(`${base}/recursos/${e.slug}?utm_source=google&utm_medium=cpc&utm_campaign=${e.slug}`);
     assert.equal(r.status, 200, e.slug);
     const html = await r.text();
-    assert.ok(html.includes(`property="og:image" content="https://adamia.com.mx${e.archivos.og}"`), `${e.slug}: og:image`);
-    assert.ok(html.includes(`"numberOfPages":${e.paginas}`), `${e.slug}: Book con ${e.paginas} páginas`);
+    assert.ok(html.includes(`property="og:image" content="https://adamia.com.mx${e.imagenes.og}"`), `${e.slug}: og:image`);
+    assert.ok(html.includes(`"numberOfPages":${e.paginas}`), `${e.slug}: el libro (about del Article) con ${e.paginas} páginas`);
     assert.ok(html.includes(`rel="canonical" href="https://adamia.com.mx/recursos/${e.slug}"`), `${e.slug}: canonical`);
     assert.match(html, new RegExp(`${e.paginas}(<!-- -->)? páginas`), `${e.slug}: páginas visibles`);
     if (e.excel) assert.ok(html.includes(e.excel.texto), `${e.slug}: menciona el Excel`);
@@ -283,16 +350,29 @@ try {
     assert.equal(await gen.getByRole("link", { name: "Descargar la plantilla en Word" }).getAttribute("href"), "/blog/recursos/plantilla-politica-de-empresa");
     await capturar(page, `ia-sin-llave-${nombre}`);
 
-    // 5b) Ebook para anuncios: /recursos/ley-2027 con UTM → formulario → botón de descarga; OG, Book y la sesión guarda la UTM.
+    // 5b) Ebook para anuncios: /recursos/ley-2027 con UTM → formulario → botón de descarga; OG, JSON-LD y la sesión guarda la UTM.
     await page.goto(base + "/recursos/ley-2027?utm_source=meta&utm_medium=paid&utm_campaign=ley2027", { waitUntil: "domcontentloaded" });
-    await page.getByRole("heading", { level: 1, name: "Ley 2027 sin sustos" }).waitFor({ timeout: 15000 });
+    await page.getByRole("heading", { level: 1, name: SEO["ley-2027"].h1 }).waitFor({ timeout: 15000 });
     await sinCookies(page);
     const meta = (sel) => page.locator(sel).first().getAttribute("content");
-    assert.equal(await meta('meta[property="og:image"]'), "https://adamia.com.mx/descargas/ebooks/ley-2027/og-1200x630.png");
+    assert.equal(await meta('meta[property="og:image"]'), `https://adamia.com.mx/descargas/ebooks/ley-2027/og-1200x630.png?v=${ebookPorSlug("ley-2027").v_img}`);
     assert.equal(await meta('meta[name="twitter:card"]'), "summary_large_image");
     assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"), "https://adamia.com.mx/recursos/ley-2027");
     const ldb = await jsonLd(page);
-    assert.ok(ldb.some((d) => d["@type"] === "Book" && d.numberOfPages === 17), "Book con 17 páginas");
+    assert.ok(ldb.some((d) => d["@type"] === "Article" && d.about?.["@type"] === "Book" && d.about.numberOfPages === 17), "Article con el libro de 17 páginas");
+    assert.ok(!ldb.some((d) => d["@type"] === "Book"), "sin Book suelto");
+    assert.equal(await page.locator("h1").count(), 1, "un solo H1");
+    // Abajo: artículo, FAQ en acordeón y guías relacionadas, con letra ≥ 16 px y sin desborde.
+    assert.ok(await page.locator(".eb-articulo h2").first().isVisible(), "artículo con sus H2");
+    const pregunta = page.locator(".eb-faq details").first();
+    await pregunta.locator("summary").click();
+    assert.equal(await pregunta.getAttribute("open"), "", "la FAQ abre");
+    assert.equal(await page.locator(".eb-relacionadas .eb-rel").count(), 3);
+    const enlaceInterno = page.locator('.eb-articulo a[href^="/recursos/"]').first();
+    assert.ok(await enlaceInterno.count(), "enlaces internos a otros ebooks");
+    for (const sel of [".eb-articulo", ".eb-faq", ".eb-relacionadas"]) await legible(page, sel, { ancho, nombre: `ebook ${sel} ${nombre}` });
+    await page.evaluate(() => document.fonts.ready);
+    await capturar(page, `ebook-completo-${nombre}`);
     assert.ok(ldb.some((d) => d["@type"] === "BreadcrumbList"));
     assert.ok(await page.getByText("17 páginas").first().isVisible(), "páginas reales");
     assert.ok(await page.getByText(/PDF de 1\.0 MB/).first().isVisible(), "peso real");
@@ -340,6 +420,25 @@ try {
       assert.equal(estado.prospectos.at(-1).origen.utm_source, fuente);
       await pg.close();
     }
+    // Descargas extra en Word: teletrabajo-nom-037 trae su política (.docx) junto al PDF.
+    await page.goto(base + "/recursos/teletrabajo-nom-037", { waitUntil: "domcontentloaded" });
+    await hidratado(page, "form.eb-form");
+    await page.locator("form.eb-form").getByLabel("Nombre", { exact: true }).fill("Luis Pérez");
+    await page.locator("form.eb-form").getByLabel("Correo", { exact: true }).fill("luis@empresa.mx");
+    await page.locator("form.eb-form").getByLabel(/He leído y acepto el/).check();
+    await page.locator("form.eb-form").getByRole("button", { name: "Descargar gratis" }).click();
+    const word = page.getByRole("link", { name: "Descargar Política de teletrabajo (Word)" });
+    await word.waitFor({ timeout: 8000 });
+    assert.equal(await word.getAttribute("href"), "/descargas/ebooks/teletrabajo-nom-037/politica-teletrabajo.docx");
+    // Un artículo del blog con su «Guía gratis relacionada».
+    await page.goto(base + "/blog/reglamento-interior-de-trabajo-lft", { waitUntil: "domcontentloaded" });
+    const tarjeta = page.locator(".post-ebook");
+    await tarjeta.waitFor({ timeout: 15000 });
+    assert.equal(await tarjeta.getAttribute("href"), "/recursos/reglamento-interior");
+    assert.ok(await page.getByText("Guía gratis relacionada").isVisible());
+    await legible(page, ".post-guia", { ancho, nombre: `blog guía relacionada ${nombre}` });
+    await tarjeta.scrollIntoViewIfNeeded();
+    await capturar(page, `blog-guia-relacionada-${nombre}`);
     await page.goto(base + "/recursos", { waitUntil: "domcontentloaded" });
     await page.waitForURL(/\/blog\/recursos\?tipo=ebook/, { timeout: 10000 });
     await page.locator(".rec-card[data-tipo=ebook]").first().waitFor({ timeout: 8000 });
