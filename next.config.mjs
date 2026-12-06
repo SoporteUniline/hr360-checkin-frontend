@@ -20,7 +20,9 @@ const nextConfig = {
   // (06/12/2026) El sitemap y los artículos del blog (tarjeta «Guía gratis relacionada») leen al pedirse los seo.md de
   // los ebooks (src/content/recursos): que viajen con el servidor. Las páginas /recursos/<slug> ya salen al compilar.
   outputFileTracingIncludes: {
-    "/sitemap.xml": ["./src/content/recursos/**/*"],
+    // (06/12/2026) También el Centro de ayuda: sin esto el sitemap de producción salía sin /ayuda (71 en vez de ~270).
+    "/sitemap.xml": ["./src/content/recursos/**/*", "./src/content/ayuda/**/*"],
+    "/ayuda": ["./src/content/ayuda/**/*"],
     "/blog": ["./src/content/recursos/**/*"],
   },
   ...(compartida ? {
