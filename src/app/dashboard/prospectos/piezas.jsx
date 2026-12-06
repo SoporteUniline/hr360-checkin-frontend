@@ -11,8 +11,8 @@ import { ETAPAS, NOMBRE_ETAPA, TONO_ETAPA } from "@/lib/ventas/reglas.mjs";
 
 // Filtros de la fila de filtros (mismo alto y radio que los de Asistencias): select nativo de 36 px y 13 px (16 px en
 // celular, para que iOS no acerque la pantalla al tocarlo).
-// En celular van dos por renglón; en escritorio miden lo que su texto, con tope (los orígenes pueden ser largos).
-export const SELECT_NATIVO = "h-9 w-[calc(50%-5px)] min-w-0 truncate rounded-xl border border-slate-200 bg-white pl-3 pr-8 text-[16px] font-semibold text-slate-700 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 sm:w-auto sm:max-w-[200px] lg:text-[13px]";
+// En celular van dos por renglón; en escritorio, 128 px cada uno para que la fila de filtros quepa en un renglón.
+export const SELECT_NATIVO = "h-9 w-[calc(50%-5px)] min-w-0 truncate rounded-xl border border-slate-200 bg-white pl-3 pr-7 text-[16px] font-semibold text-slate-700 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 sm:w-[128px] lg:text-[13px]";
 // Select compacto de 32 px (tarjeta del tablero).
 export const SELECT_CHICO = "h-8 min-w-0 rounded-lg border border-slate-200 bg-white px-2 text-[16px] text-slate-700 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 lg:text-[13px]";
 // Enlace de texto azul de 13 px.
@@ -20,10 +20,14 @@ export const ENLACE = "font-semibold text-brand hover:underline";
 
 const TONO = { partner: "violeta" };
 /** Etiqueta de estado (píldora de 12 px de las tablas). tono: exito | aviso | error | info | neutro | violeta | partner. */
-export function Etiqueta({ tono = "neutro", children, className = "" }) {
-  return <span data-chico className={`${clasesEtiqueta(TONO[tono] ?? tono)} ${className}`}>{children}</span>;
+// El texto va en su propio <span> para que un tope de ancho (className="max-w-[…]") lo corte con «…».
+export function Etiqueta({ tono = "neutro", children, className = "", ...resto }) {
+  return <span data-chico className={`${clasesEtiqueta(TONO[tono] ?? tono)} ${className}`} {...resto}><span className="min-w-0 truncate">{children}</span></span>;
 }
-export const EtiquetaEtapa = ({ etapa }) => <Etiqueta tono={TONO_ETAPA[etapa] ?? "neutro"}>{NOMBRE_ETAPA[etapa] ?? "Nuevo"}</Etiqueta>;
+export const EtiquetaEtapa = ({ etapa, className = "" }) => {
+  const texto = NOMBRE_ETAPA[etapa] ?? "Nuevo";
+  return <Etiqueta tono={TONO_ETAPA[etapa] ?? "neutro"} className={className} title={texto}>{texto}</Etiqueta>;
+};
 export const tonoOrigen = (p) => (p?.canal === "partner" ? "partner" : "info");
 
 /** «1 dic 2026» (sin la hora). */

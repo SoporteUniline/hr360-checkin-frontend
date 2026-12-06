@@ -95,7 +95,7 @@ export default function PartnersPage() {
           <Search className={BUSCADOR_ICONO} aria-hidden="true" />
           <Input type="search" aria-label="Buscar partner" className={`${BUSCADOR_CAMPO} h-9 lg:text-[13px]`} placeholder="Buscar nombre, despacho o ciudad…" value={texto} onChange={(e) => { setTexto(e.target.value); setPagina(1); }} />
         </div>
-        <select aria-label="Tipo" className={SELECT_NATIVO} value={tipo} onChange={(e) => { setTipo(e.target.value); setPagina(1); }}>
+        <select aria-label="Tipo" className={`${SELECT_NATIVO} sm:w-[190px]`} value={tipo} onChange={(e) => { setTipo(e.target.value); setPagina(1); }}>
           <option value="">Tipo: todos</option>
           {TIPOS_PARTNER.map((t) => <option key={t.clave} value={t.clave}>{t.nombre}</option>)}
         </select>

@@ -35,6 +35,7 @@ import {
 } from "@/components/tabla/estandar/estilos";
 import ColumnasSelector, { cargarColumnasGuardadas } from "@/components/tabla/ColumnasSelector";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 import AvisosWhatsapp from "./AvisosWhatsapp";
 import Tablero from "./Tablero";
 import { useMoverEtapa } from "./useMoverEtapa";
@@ -61,6 +62,11 @@ const COLUMNAS = [
   { key: "siguiente", label: "Siguiente acción" },
   { key: "alta", label: "Alta", extra: true },
 ];
+// Con 10 columnas a la vista la tabla tiene que caber a 1440 px sin desplazarse de lado: celdas con 10 px de relleno a
+// los lados (en vez de 12) y topes de ancho con «…» (el texto completo queda en el title).
+const TH_C = cn(TH, "px-2.5");
+const FILA_C = cn(FILA, "[&>td]:px-2.5");
+const FILA_CLIC_C = cn(FILA_CLIC, "[&>td]:px-2.5");
 const COLORES = { semana: "var(--adamia-blue)", sinContactar: "var(--adamia-texto-deshabilitado)", vencidos: "var(--adamia-peligro)", partners: "var(--adamia-purple)" };
 
 const Vacio = () => <span className={VACIO}>—</span>;
@@ -69,7 +75,7 @@ function EtiquetasCelda({ etiquetas = [] }) {
   if (!etiquetas.length) return <Vacio />;
   return (
     <span className="inline-flex items-center gap-1" title={etiquetas.join(", ")}>
-      <Etiqueta className="max-w-[150px] truncate">{etiquetas[0]}</Etiqueta>
+      <Etiqueta className="max-w-[84px]" title={etiquetas[0]}>{etiquetas[0]}</Etiqueta>
       {etiquetas.length > 1 ? <span className={TEXTO_SECUNDARIO}>{`+${etiquetas.length - 1}`}</span> : null}
     </span>
   );
@@ -243,7 +249,7 @@ export default function ProspectosPage() {
 
   const celda = (p, key, sig) => {
     switch (key) {
-      case "contacto": return <td key={key} className="max-w-[150px] truncate">{p.nombre || <Vacio />}</td>;
+      case "contacto": return <td key={key} className="max-w-[130px] truncate">{p.nombre || <Vacio />}</td>;
       case "whatsapp": return (
         <td key={key}>{p.celular
           ? <a href={enlaceWhatsapp(p.celular)} target="_blank" rel="noopener noreferrer" className="text-slate-700 hover:text-brand hover:underline" onClick={(e) => e.stopPropagation()}>{telefonoLegible(p.celular)}</a>
@@ -251,12 +257,13 @@ export default function ProspectosPage() {
       );
       case "correo": return <td key={key} className="max-w-[220px] truncate">{p.correo || <Vacio />}</td>;
       case "empleados": return <td key={key}>{NOMBRE_RANGO[p.empleados_rango] ?? <Vacio />}</td>;
-      case "ubicacion": return <td key={key} className="max-w-[150px] truncate" title={p.ubicacion || undefined}>{p.ubicacion || <Vacio />}</td>;
+      // Ciudad: lo de antes de la coma («Guadalajara, Jalisco» → «Guadalajara»); completa en el title.
+      case "ubicacion": return <td key={key} className="max-w-[112px] truncate" title={p.ubicacion || undefined}>{p.ubicacion ? String(p.ubicacion).split(",")[0] : <Vacio />}</td>;
       case "etiquetas": return <td key={key}><EtiquetasCelda etiquetas={p.etiquetas} /></td>;
-      case "origen": return <td key={key}><Etiqueta tono={tonoOrigen(p)} className="max-w-[170px] truncate">{textoOrigenVenta(p)}</Etiqueta></td>;
+      case "origen": return <td key={key}><Etiqueta tono={tonoOrigen(p)} className="max-w-[112px]" title={textoOrigenVenta(p)}>{textoOrigenVenta(p)}</Etiqueta></td>;
       case "partner": return <td key={key} className="max-w-[180px] truncate">{p.partner_nombre || <Vacio />}</td>;
-      case "etapa": return <td key={key}><span className="inline-flex items-center gap-1"><EtiquetaEtapa etapa={p.etapa} />{p.no_contactar ? <Etiqueta tono="error">No contactar</Etiqueta> : null}</span></td>;
-      case "siguiente": return <td key={key} className="max-w-[230px] truncate" title={sig.texto}><span className={sig.vencida ? "font-semibold text-peligro-texto" : ""}>{sig.texto}</span></td>;
+      case "etapa": return <td key={key}><span className="inline-flex max-w-[140px] items-center gap-1 overflow-hidden"><EtiquetaEtapa etapa={p.etapa} className="max-w-[140px] shrink-0" />{p.no_contactar ? <Etiqueta tono="error" className="min-w-0" title="No contactar">No contactar</Etiqueta> : null}</span></td>;
+      case "siguiente": return <td key={key} className="max-w-[140px] truncate" title={sig.texto}><span className={sig.vencida ? "font-semibold text-peligro-texto" : ""}>{sig.texto}</span></td>;
       case "alta": return <td key={key} className="tabular-nums">{fechaDia(p.creado_en)}</td>;
       default: return null;
     }
@@ -299,12 +306,12 @@ export default function ProspectosPage() {
 
       {vista !== "hoy" ? (
         <div className={FILA_FILTROS} role="search" aria-label="Buscar y filtrar">
-          <div className={`${BUSCADOR} max-sm:min-w-full`}>
+          <div className={cn(BUSCADOR, "min-w-[200px] max-sm:min-w-full")}>
             <Search className={BUSCADOR_ICONO} aria-hidden="true" />
             <Input type="search" aria-label="Buscar" className={`${BUSCADOR_CAMPO} h-9 lg:text-[13px]`} placeholder="Buscar empresa, contacto o teléfono…" value={texto} maxLength={100} onChange={(e) => setTexto(e.target.value)} />
           </div>
           <select aria-label="Origen" className={SELECT_NATIVO} value={origen} onChange={cambiar(setOrigen)}>
-            <option value="">Origen: todos</option>
+            <option value="">Origen</option>
             {crm ? (
               <optgroup label="Origen de venta">
                 {CANALES.map((c) => <option key={c.clave} value={`canal:${c.clave}`}>{c.nombre}</option>)}
@@ -317,26 +324,26 @@ export default function ProspectosPage() {
             </optgroup>
           </select>
           <select aria-label="Aceptó noticias" className={SELECT_NATIVO} value={noticias} onChange={cambiar(setNoticias)}>
-            <option value="">Noticias: todos</option>
+            <option value="">Noticias</option>
             <option value="1">Sí aceptó noticias</option>
             <option value="0">No aceptó noticias</option>
           </select>
           {crm && !tablero ? (
             <select aria-label="Etapa" className={SELECT_NATIVO} value={etapa} onChange={cambiar(setEtapa)}>
-              <option value="">Etapa: todas</option>
+              <option value="">Etapa</option>
               {ETAPAS.map((e) => <option key={e.clave} value={e.clave}>{e.nombre}</option>)}
             </select>
           ) : null}
           {crm ? (
             <select aria-label="Etiqueta" className={SELECT_NATIVO} value={etiqueta} onChange={cambiar(setEtiqueta)}>
-              <option value="">Etiqueta: todas</option>
+              <option value="">Etiqueta</option>
               {etiqueta && !catalogoEtiquetas.some((e) => e.etiqueta === etiqueta) ? <option value={etiqueta}>{etiqueta}</option> : null}
               {catalogoEtiquetas.map((e) => <option key={e.etiqueta} value={e.etiqueta}>{`${e.etiqueta} (${e.n})`}</option>)}
             </select>
           ) : null}
           {crm ? (
-            <select aria-label="No contactar" className={SELECT_NATIVO} value={noContactar} onChange={cambiar(setNoContactar)}>
-              <option value="">No contactar: todos</option>
+            <select aria-label="No contactar" className={`${SELECT_NATIVO} sm:w-[148px]`} value={noContactar} onChange={cambiar(setNoContactar)}>
+              <option value="">No contactar</option>
               <option value="0">Sin «No contactar»</option>
               <option value="1">Solo «No contactar»</option>
             </select>
@@ -388,8 +395,8 @@ export default function ProspectosPage() {
                 <table className="w-full border-collapse">
                   <thead>
                     <tr className={FILA_ENCABEZADO}>
-                      <th scope="col" className={TH_NOMBRE}>Empresa</th>
-                      {columnas.map((c) => <th key={c.key} scope="col" className={TH}>{c.label}</th>)}
+                      <th scope="col" className={cn(TH_NOMBRE, "px-2.5")}>Empresa</th>
+                      {columnas.map((c) => <th key={c.key} scope="col" className={TH_C}>{c.label}</th>)}
                       <th scope="col" className={TH_ACCIONES}><span className="sr-only">Acciones</span></th>
                     </tr>
                   </thead>
@@ -397,8 +404,8 @@ export default function ProspectosPage() {
                     {filas.map((p) => {
                       const sig = siguienteAccion(p, ahora);
                       return (
-                        <tr key={p.id} data-prospecto={p.id} className={crm ? FILA_CLIC : FILA} onClick={crm ? () => router.push(`/dashboard/prospectos/${p.id}`) : undefined}>
-                          <td className={`${CELDA_NOMBRE} max-w-[210px] truncate`}>
+                        <tr key={p.id} data-prospecto={p.id} className={crm ? FILA_CLIC_C : FILA_C} onClick={crm ? () => router.push(`/dashboard/prospectos/${p.id}`) : undefined}>
+                          <td className={`${CELDA_NOMBRE} max-w-[190px] truncate`}>
                             {crm ? <Link href={`/dashboard/prospectos/${p.id}`} className="hover:text-brand hover:underline" onClick={(e) => e.stopPropagation()}>{empresa(p)}</Link> : empresa(p)}
                           </td>
                           {columnas.map((c) => celda(p, c.key, sig))}
@@ -422,7 +429,7 @@ export default function ProspectosPage() {
                         <p className="m-0 truncate text-slate-500">{[p.nombre, p.celular ? telefonoLegible(p.celular) : null, p.ubicacion].filter(Boolean).join(" · ")}</p>
                         <div className="flex flex-wrap gap-1">
                           <EtiquetaEtapa etapa={p.etapa} />
-                          <Etiqueta tono={tonoOrigen(p)} className="max-w-full truncate">{textoOrigenVenta(p)}</Etiqueta>
+                          <Etiqueta tono={tonoOrigen(p)}>{textoOrigenVenta(p)}</Etiqueta>
                           {p.no_contactar ? <Etiqueta tono="error">No contactar</Etiqueta> : null}
                         </div>
                         <p className={`m-0 truncate ${sig.vencida ? "font-semibold text-peligro-texto" : "text-slate-500"}`}>{sig.texto}</p>

@@ -224,7 +224,7 @@ try {
     if (!movil) {
       assert.deepEqual(await pg.locator("table th").allTextContents(), ["Empresa", "Contacto", "WhatsApp", "Empleados", "Ciudad", "Etiquetas", "Origen", "Etapa", "Siguiente acción", "Acciones"]);
       assert.ok(await pg.getByRole("cell", { name: "33 1111 0001" }).isVisible(), "WhatsApp legible");
-      assert.ok(await pg.getByRole("cell", { name: "Monterrey, Nuevo León" }).isVisible(), "ciudad");
+      assert.equal(await pg.getByRole("cell", { name: "Monterrey", exact: true }).getAttribute("title"), "Monterrey, Nuevo León", "ciudad (completa en el title)");
       // Menú del dashboard: grupo «Ventas» con Prospectos y Partners (14/01/2027: el menú del Super Admin va por grupos).
       assert.ok(await pg.locator("[data-menu-grupo='Ventas']").first().isVisible());
       assert.ok(await pg.getByRole("button", { name: "Partners", exact: true }).first().isVisible());
@@ -233,6 +233,14 @@ try {
       await pg.getByRole("dialog").getByText("Correo", { exact: true }).click();
       await pg.locator("table th", { hasText: "Correo" }).waitFor({ timeout: 3000 });
       assert.ok(await pg.getByRole("cell", { name: "c2@ejemplo.mx" }).isVisible());
+      await pg.getByRole("dialog").getByText("Correo", { exact: true }).click();
+      await pg.locator("table th", { hasText: "Correo" }).waitFor({ state: "detached", timeout: 3000 });
+      // A 1440 la tabla con las columnas de omisión cabe sin desplazarse de lado (Etapa y Siguiente acción a la vista).
+      const tabla = await pg.locator("[data-pagina=prospectos] table").evaluate((t) => [t.parentElement.scrollWidth, t.parentElement.clientWidth]);
+      assert.ok(tabla[0] <= tabla[1] + 1, `la tabla cabe (${tabla})`);
+      // Una sola fila de filtros (buscador, origen, noticias, etapa, etiqueta, «No contactar» y Columnas).
+      const arriba = await pg.locator("[data-pagina=prospectos] [role=search]").evaluate((f) => [...new Set([...f.children].filter((c) => c.getBoundingClientRect().height > 0).map((c) => { const r = c.getBoundingClientRect(); return Math.round(r.top + r.height / 2); }))]);
+      assert.equal(arriba.length, 1, `filtros en un renglón (${arriba})`);
       await pg.keyboard.press("Escape");
       await pg.getByRole("dialog").waitFor({ state: "detached", timeout: 3000 });
       await revisarListaEstandar(pg, "[data-pagina=prospectos]", { nombre: `lista ${nombre}` });
