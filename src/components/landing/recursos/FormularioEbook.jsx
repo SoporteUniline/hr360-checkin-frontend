@@ -4,7 +4,8 @@
 // privacidad (AceptoLegal + registrarAceptacion) y la casilla de noticias APARTE y desmarcada (NOTICIAS, la misma del sitio;
 // la descarga nunca depende de ella). Guarda al prospecto con origen { tipo: "ebook", slug, utm_* }: las UTM se leen de la
 // URL y se guardan en la sesión para que sobrevivan si la persona navega. Al enviar se muestra el botón de descarga
-// (aunque el backend falle) y el backend manda el enlace por correo. Con cookies de publicidad: evento «descarga_ebook».
+// (aunque el backend falle) y el backend manda el enlace por correo. Con cookies de publicidad: evento «descarga_ebook»
+// del Pixel y, si está configurada, la conversión de Google Ads (src/lib/ebooks/eventos.js).
 import { useEffect, useId, useState } from "react";
 import AceptoLegal from "@/components/legal/AceptoLegal";
 import { AVISO_PRIVACIDAD } from "@/lib/legal/documentos";
@@ -20,6 +21,8 @@ const guardarSesion = (v) => { try { sessionStorage.setItem(CLAVE_UTM, JSON.stri
 
 export default function FormularioEbook({ ebook }) {
   const id = useId();
+  // (06/12/2026) Descargas extra (.xlsx o .docx) del catálogo; antes solo un Excel en archivos.xlsx.
+  const extras = ebook.extras ?? (ebook.archivos?.xlsx ? [{ ruta: ebook.archivos.xlsx, texto: ebook.excel?.texto ?? "el Excel" }] : []);
   const [utm, setUtm] = useState({});
   const [nombre, setNombre] = useState("");
   const [correo, setCorreo] = useState("");
@@ -65,7 +68,7 @@ export default function FormularioEbook({ ebook }) {
       <div className="eb-form" role="status" data-estado="descargar">
         <h2>¡Listo! Tu ebook está aquí</h2>
         <a className="btn btn-primary" href={ebook.archivos.pdf} download={`adamia-${ebook.slug}.pdf`}>Descargar el ebook (PDF)</a>
-        {ebook.archivos.xlsx ? <a className="btn btn-line-azul" href={ebook.archivos.xlsx} download>Descargar {ebook.excel?.texto ?? "el Excel"}</a> : null}
+        {extras.map((x) => <a key={x.ruta} className="btn btn-line-azul" href={x.ruta} download>Descargar {x.texto}</a>)}
         <p className="rec-nota">También te mandamos el enlace a <b>{correo.trim()}</b>.</p>
       </div>
     );

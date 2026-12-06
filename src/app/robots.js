@@ -4,7 +4,8 @@ import { SITIO } from "@/lib/blog/articulos";
 export default function robots() {
   if (SITIO !== "https://adamia.com.mx") return { rules: [{ userAgent: "*", disallow: "/" }] };
   return {
-    rules: [{ userAgent: "*", allow: "/", disallow: ["/panel", "/empleado", "/dashboard", "/api", "/internal", "/firmar"] }],
+    // (06/12/2026) /recursos/<slug> (páginas de los ebooks) y /descargas/ebooks/ (PDF, portadas y OG) van explícitos.
+    rules: [{ userAgent: "*", allow: ["/", "/recursos/", "/descargas/ebooks/"], disallow: ["/panel", "/empleado", "/dashboard", "/api", "/internal", "/firmar"] }],
     sitemap: `${SITIO}/sitemap.xml`,
   };
 }

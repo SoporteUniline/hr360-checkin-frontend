@@ -1,13 +1,23 @@
-// Evento «descarga_ebook» del Pixel de Meta (05/12/2026): solo si la persona aceptó las cookies de publicidad y el Pixel ya
-// cargó (GlobalThirdPartyScripts lo carga con ese consentimiento). El sitio no tiene Google Analytics. Nunca rompe nada.
+// Eventos al descargar un ebook (05/12/2026; Google Ads 06/12/2026, docs/marketing-rh.md). Solo si la persona
+// aceptó las cookies de publicidad:
+//  - Pixel de Meta: «descarga_ebook» (GlobalThirdPartyScripts carga el Pixel con ese consentimiento).
+//  - Google Ads: gtag('event', 'conversion', { send_to: NEXT_PUBLIC_GADS_CONVERSION }) solo si la variable existe y gtag
+//    ya está cargado. Este archivo NO carga gtag ni ningún otro script de terceros. Nunca rompe nada.
 import { leerConsentimiento } from "@/lib/legal/cookies";
+import { conversionGoogleAds } from "./conversiones.mjs";
 
 export function eventoDescargaEbook(slug) {
+  let meta = false;
   try {
-    if (leerConsentimiento() !== "aceptadas" || typeof window.fbq !== "function") return false;
-    window.fbq("trackCustom", "descarga_ebook", { slug });
-    return true;
+    const consentimiento = leerConsentimiento();
+    if (consentimiento === "aceptadas" && typeof window.fbq === "function") {
+      window.fbq("trackCustom", "descarga_ebook", { slug });
+      meta = true;
+    }
+    // process.env.NEXT_PUBLIC_… escrito completo: Next lo reemplaza al compilar.
+    conversionGoogleAds({ destino: process.env.NEXT_PUBLIC_GADS_CONVERSION, consentimiento, gtag: window.gtag });
   } catch {
-    return false;
+    // Sin ventana o sin almacenamiento: no pasa nada.
   }
+  return meta;
 }

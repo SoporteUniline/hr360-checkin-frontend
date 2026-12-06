@@ -17,6 +17,12 @@ if (demoBasePath && !/^\/demo\/[a-z0-9-]+$/.test(demoBasePath)) {
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: "standalone",
+  // (06/12/2026) El sitemap y los artículos del blog (tarjeta «Guía gratis relacionada») leen al pedirse los seo.md de
+  // los ebooks (src/content/recursos): que viajen con el servidor. Las páginas /recursos/<slug> ya salen al compilar.
+  outputFileTracingIncludes: {
+    "/sitemap.xml": ["./src/content/recursos/**/*"],
+    "/blog": ["./src/content/recursos/**/*"],
+  },
   ...(compartida ? {
     skipMiddlewareUrlNormalize: true,
     basePath: demoBasePath,
