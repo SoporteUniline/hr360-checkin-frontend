@@ -22,7 +22,7 @@ function Tarjeta({ p, ahora, onMover }) {
           {p.no_contactar ? <Etiqueta tono="error">No contactar</Etiqueta> : null}
           {p.empleados_rango ? <Etiqueta>{`${NOMBRE_RANGO[p.empleados_rango]} empl.`}</Etiqueta> : null}
         </div>
-        <p className={`m-0 truncate ${sig.vencida ? "font-semibold text-red-700" : "text-slate-500"}`} title={sig.texto}>{sig.texto}</p>
+        <p className={`m-0 truncate ${sig.vencida ? "font-semibold text-peligro-texto" : "text-slate-500"}`} title={sig.texto}>{sig.texto}</p>
       </div>
       <div className="flex items-center gap-2">
         <label className="sr-only" htmlFor={`mover-${p.id}`}>{`Mover ${p.empresa || p.nombre} a…`}</label>

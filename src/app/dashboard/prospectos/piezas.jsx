@@ -11,7 +11,8 @@ import { ETAPAS, NOMBRE_ETAPA, TONO_ETAPA } from "@/lib/ventas/reglas.mjs";
 
 // Filtros de la fila de filtros (mismo alto y radio que los de Asistencias): select nativo de 36 px y 13 px (16 px en
 // celular, para que iOS no acerque la pantalla al tocarlo).
-export const SELECT_NATIVO = "h-9 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 text-[16px] font-semibold text-slate-700 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 sm:w-auto lg:text-[13px]";
+// En celular van dos por renglón; en escritorio miden lo que su texto, con tope (los orígenes pueden ser largos).
+export const SELECT_NATIVO = "h-9 w-[calc(50%-5px)] min-w-0 truncate rounded-xl border border-slate-200 bg-white pl-3 pr-8 text-[16px] font-semibold text-slate-700 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 sm:w-auto sm:max-w-[200px] lg:text-[13px]";
 // Select compacto de 32 px (tarjeta del tablero).
 export const SELECT_CHICO = "h-8 min-w-0 rounded-lg border border-slate-200 bg-white px-2 text-[16px] text-slate-700 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 lg:text-[13px]";
 // Enlace de texto azul de 13 px.

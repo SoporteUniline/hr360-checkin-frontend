@@ -83,3 +83,43 @@ export async function revisarDiseno(page, movil, donde, raizSelector = "[data-vi
   assert.deepEqual(r.grises, [], `${donde}: texto gris más claro que #4B5563`);
   assert.ok(r.doc <= r.ventana + 1, `${donde}: desborde horizontal (${r.doc} > ${r.ventana})`);
 }
+
+/**
+ * (05/12/2026, estándar de listas; docs/estandar-listas.md) Lista homologada (la del CRM de Ventas, como Asistencias):
+ * datos de la tabla a 13 px, nada de texto de más de 14 px (salvo el título de la página, la ruta y la cifra de la
+ * ResumenFranja; en celular, el texto de los campos puede ser de 16 px para que iOS no acerque la pantalla), nada de
+ * menos de 12 px (11.5 lo marcado data-chico), filtros de 36 px, títulos en 700, sin degradados ni desborde.
+ */
+export async function revisarListaEstandar(page, raizSelector, { nombre = raizSelector } = {}) {
+  const r = await page.evaluate((raizSelector) => {
+    const raiz = document.querySelector(raizSelector) ?? document.body;
+    const visible = (el) => { const b = el.getBoundingClientRect(); const s = getComputedStyle(el); return b.width > 0 && b.height > 0 && s.visibility !== "hidden" && s.display !== "none"; };
+    const chicos = []; const grandes = []; const celdas = []; const filtros = []; const titulos = []; const degradados = [];
+    for (const el of raiz.querySelectorAll("*")) {
+      if (!visible(el)) continue;
+      const s = getComputedStyle(el);
+      const px = parseFloat(s.fontSize);
+      if (/gradient/.test(s.backgroundImage)) degradados.push(el.tagName);
+      if (/^H[12]$/.test(el.tagName) && Number(s.fontWeight) !== 700) titulos.push(`${el.tagName} ${s.fontWeight}`);
+      if (el.tagName === "TD" && Math.abs(px - 13) > 0.01) celdas.push(`${px}px «${el.textContent.trim().slice(0, 30)}»`);
+      const texto = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+      if (!texto || el.closest("th")) continue;
+      const fuera = el.closest("h1, nav[aria-label=Ruta], [data-resumen-franja] .text-\\[38px\\]");
+      // Insignias de 10 px de las piezas compartidas (contador de ColumnasSelector, «✕ quitar» de ResumenFranja): iguales que en Asistencias.
+      const insignia = el.matches("button > span.rounded-full.bg-brand") || (el.closest("[data-resumen-franja]") && el.textContent.trim().startsWith("✕"));
+      if (!insignia && px < (el.closest("[data-chico]") ? 11.5 : 12) - 0.01) chicos.push(`${el.tagName} ${px}px «${el.textContent.trim().slice(0, 30)}»`);
+      if (!fuera && px > 14.01) grandes.push(`${el.tagName} ${px}px «${el.textContent.trim().slice(0, 30)}»`);
+    }
+    for (const el of raiz.querySelectorAll("[role=search] input:not([type=checkbox]), [role=search] select, [role=search] button")) {
+      if (visible(el) && el.getBoundingClientRect().height < 35.5) filtros.push(`${el.tagName} «${(el.getAttribute("aria-label") || el.textContent).trim().slice(0, 30)}» ${Math.round(el.getBoundingClientRect().height)}px`);
+    }
+    return { chicos, grandes, celdas, filtros, titulos, degradados, doc: document.documentElement.scrollWidth, ventana: window.innerWidth };
+  }, raizSelector);
+  assert.deepEqual(r.chicos, [], `${nombre}: letra de menos de 12 px`);
+  assert.deepEqual(r.grandes, [], `${nombre}: letra de más de 14 px (el estándar es 13)`);
+  assert.deepEqual(r.celdas, [], `${nombre}: datos de la tabla a 13 px`);
+  assert.deepEqual(r.filtros, [], `${nombre}: filtros de 36 px`);
+  assert.deepEqual(r.titulos, [], `${nombre}: títulos en 700`);
+  assert.deepEqual(r.degradados, [], `${nombre}: sin degradados`);
+  assert.ok(r.doc <= r.ventana + 1, `${nombre}: desborde horizontal (${r.doc} > ${r.ventana})`);
+}

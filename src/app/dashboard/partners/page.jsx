@@ -96,7 +96,7 @@ export default function PartnersPage() {
           <Input type="search" aria-label="Buscar partner" className={`${BUSCADOR_CAMPO} h-9 lg:text-[13px]`} placeholder="Buscar nombre, despacho o ciudad…" value={texto} onChange={(e) => { setTexto(e.target.value); setPagina(1); }} />
         </div>
         <select aria-label="Tipo" className={SELECT_NATIVO} value={tipo} onChange={(e) => { setTipo(e.target.value); setPagina(1); }}>
-          <option value="">Todos los tipos</option>
+          <option value="">Tipo: todos</option>
           {TIPOS_PARTNER.map((t) => <option key={t.clave} value={t.clave}>{t.nombre}</option>)}
         </select>
         <label htmlFor="ver-inactivos" className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-[13px] font-semibold text-slate-700">
@@ -150,7 +150,7 @@ export default function PartnersPage() {
                       <td className="text-right">{p.ganados}</td>
                       <td className="max-w-[220px] truncate">{textoComision(p)}</td>
                       <td className="text-right font-semibold text-slate-800">{textoPorPagar(p)}</td>
-                      <td className={CELDA_ACCIONES}>{menuFila(p)}</td>
+                      <td className={CELDA_ACCIONES} onClick={(e) => e.stopPropagation()}>{menuFila(p)}</td>
                     </tr>
                   ))}
                 </tbody>

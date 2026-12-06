@@ -6,6 +6,10 @@
 //  5) /p/<slug> (servidor de Next con su backend local): «Te recomienda», un canonical a sí misma, visita contada, cookie de
 //     atribución con solo el slug, formulario con aviso obligatorio y noticias aparte → prospecto origen «partner»; 404.
 //  6) /partner con enlace de un solo uso: KPIs, link, QR y sus prospectos SIN teléfonos, correos ni notas.
+// (05/12/2026, estándar del panel) La lista sigue docs/estandar-listas.md (ResumenFranja que filtra, fila de filtros con
+// etapa, etiqueta y «No contactar», BarraTabla, columnas nuevas y ColumnasSelector, menú «⋯» por fila con «No contactar»
+// en VentanaChica) y se revisa con revisarListaEstandar (13 px); alta, importar y alta de partner con revisarDiseno
+// { estandar: true }; partners: lista, ficha propia (/dashboard/partners/<id>) y alta en página (/nuevo).
 // Sin desborde horizontal. CAPTURAS=<carpeta> guarda capturas.
 // Uso: NEXT_PUBLIC_RUTA_BACKEND=https://api.prueba.invalid/api npx next build && node scripts/verify-ventas.mjs
 import assert from "node:assert/strict";
@@ -15,6 +19,7 @@ import http from "node:http";
 import { createRequire } from "node:module";
 import crypto from "node:crypto";
 import { mkdirSync } from "node:fs";
+import { revisarDiseno, revisarListaEstandar } from "./lib/reglasDiseno.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || "playwright");
@@ -40,22 +45,24 @@ const LAURA = { slug: "laura-mendez", nombre: "C.P. Laura Méndez", despacho: "D
 const fila = (id, empresa, nombre, rango, canal, etapa, extra = {}) => ({
   id, empresa, nombre, contacto: nombre, celular: `+52331111${String(id).padStart(4, "0")}`, correo: `c${id}@ejemplo.mx`, origen_tipo: canal === "partner" ? "partner" : "contacto", origen_id: null,
   origen_titulo: null, acepta_noticias: false, creado_en: "2026-12-01 10:00:00", empleados_rango: rango, canal, partner_id: canal === "partner" ? 3 : null,
-  partner_nombre: canal === "partner" ? "Laura Méndez" : null, etapa, siguiente_accion: null, siguiente_fecha: null, proxima_tarea: null, etiquetas: [], revision: 1, ...extra,
+  partner_nombre: canal === "partner" ? "Laura Méndez" : null, etapa, siguiente_accion: null, siguiente_fecha: null, proxima_tarea: null, etiquetas: [], revision: 1,
+  ubicacion: "Guadalajara, Jalisco", no_contactar: false, ...extra,
 });
 const estado = {
   prospectos: [
-    fila(1, "Taller Ruiz", "Sofía Ruiz", "26-50", "partner", "diagnostico", { siguiente_accion: "diagnóstico", siguiente_fecha: "2026-12-06 10:00:00" }),
-    fila(2, "Ferretería del Centro", "Ana Torres", "26-50", "partner", "propuesta", { siguiente_accion: "Llamar", siguiente_fecha: "2026-12-04 11:00:00" }),
-    fila(3, "Logística Norte", "Ricardo Gil", "51-100", "whatsapp", "nuevo", { siguiente_accion: "Responder WhatsApp", siguiente_fecha: "2026-12-05 16:00:00" }),
+    fila(1, "Taller Ruiz", "Sofía Ruiz", "26-50", "partner", "diagnostico", { siguiente_accion: "diagnóstico", siguiente_fecha: "2026-12-06 10:00:00", etiquetas: ["zona occidente", "contador / socio potencial"], creado_en: "2026-12-04 09:00:00" }),
+    fila(2, "Ferretería del Centro", "Ana Torres", "26-50", "partner", "propuesta", { siguiente_accion: "Llamar", siguiente_fecha: "2026-12-04 11:00:00", etiquetas: ["zona centro"] }),
+    fila(3, "Logística Norte", "Ricardo Gil", "51-100", "whatsapp", "nuevo", { siguiente_accion: "Responder WhatsApp", siguiente_fecha: "2026-12-05 16:00:00", etiquetas: ["zona occidente"], ubicacion: "Monterrey, Nuevo León" }),
     fila(4, "Clínica Sana", "Dr. Peña", "26-50", "referido_cliente", "demo", { siguiente_accion: "Mandar propuesta", siguiente_fecha: "2026-12-05 18:00:00" }),
     fila(5, "Grupo Alfa", "Luis Mora", "51-100", "blog", "contactado", { siguiente_accion: "Agendar demo", siguiente_fecha: "2026-12-11 10:00:00" }),
     fila(6, "Panadería Lupita", "Rosa Díaz", "26-50", "partner", "ganado"),
   ],
-  etapas: [], altas: [], pagos: [], partnersCreados: [], publicos: [], visitas: 0, aceptaciones: [], entradas: [],
+  etapas: [], altas: [], pagos: [], partnersCreados: [], publicos: [], visitas: 0, aceptaciones: [], entradas: [], listados: [], cambios: [], importados: [],
 };
 const lista = (q) => {
   let filas = estado.prospectos;
   if (q.get("etapa")) filas = filas.filter((p) => p.etapa === q.get("etapa"));
+  if (q.get("no_contactar")) filas = filas.filter((p) => Number(Boolean(p.no_contactar)) === Number(q.get("no_contactar")));
   if (q.get("buscar")) filas = filas.filter((p) => `${p.empresa} ${p.nombre}`.toLowerCase().includes(q.get("buscar").toLowerCase()));
   return {
     ok: true, crm_disponible: true, ahora: "2026-12-05 12:00:00", prospectos: filas, total: filas.length, pagina: 1, por_pagina: 50,
@@ -112,7 +119,24 @@ async function contexto(browser, opciones = {}) {
     const p = url.pathname;
     const m = req.method();
     if (p.endsWith("/users/verify/token")) return responde({ json: { user: { id_usuario: 1, tipo_usuario: "Admin", nombre: "Diego", empresas: [], empresas_detalle: [] } } });
-    if (p === "/api/checador/ventas/prospectos" && m === "GET") return responde({ json: lista(url.searchParams) });
+    if (p === "/api/checador/ventas/prospectos" && m === "GET") { estado.listados.push(url.search); return responde({ json: lista(url.searchParams) }); }
+    if (/^\/api\/checador\/ventas\/prospectos\/\d+$/.test(p) && m === "PATCH") {
+      const id = Number(p.split("/").pop());
+      const cuerpo = req.postDataJSON();
+      estado.cambios.push({ id, ...cuerpo });
+      const pr = estado.prospectos.find((x) => x.id === id);
+      if (pr && "no_contactar" in cuerpo) Object.assign(pr, { no_contactar: cuerpo.no_contactar, no_contactar_motivo: cuerpo.no_contactar_motivo ?? null });
+      return responde({ json: { ok: true } });
+    }
+    if (p === "/api/checador/ventas/importar/revisar") {
+      return responde({ json: { ok: true, resumen: { ok: 2, duplicados: 1, errores: 1 }, filas: [
+        { fila: 2, estado: "ok", datos: { empresa: "Despacho Fiscal Vega", contacto: "Marta Vega" }, mensaje: null },
+        { fila: 3, estado: "ok", datos: { empresa: "Contadores Asociados del Bajío", contacto: "Julio Ramos" }, mensaje: null },
+        { fila: 4, estado: "duplicado", datos: { empresa: "Taller Ruiz", contacto: "Sofía Ruiz" }, mensaje: "Ya existe por WhatsApp (Taller Ruiz)." },
+        { fila: 5, estado: "error", datos: { empresa: "", contacto: "Sin nombre" }, mensaje: "Falta la empresa." },
+      ] } });
+    }
+    if (p === "/api/checador/ventas/importar") { estado.importados.push(req.postDataJSON()); return responde({ json: { ok: true, creados: 2, omitidos: [4, 5] } }); }
     if (p === "/api/checador/ventas/prospectos/duplicado") {
       const dup = url.searchParams.get("whatsapp") === "+523311110001" ? { id: 1, por: "whatsapp", nombre: "Sofía Ruiz", empresa: "Taller Ruiz" } : null;
       return responde({ json: { ok: true, duplicado: dup } });
@@ -132,7 +156,11 @@ async function contexto(browser, opciones = {}) {
       const pr = estado.prospectos.find((x) => x.id === id) ?? { ...fila(id, "Taller Nuevo", "Pedro Nuevo", "26-50", "otro", "nuevo"), id };
       return responde({ json: { ok: true, prospecto: pr, historial: [{ id: 1, tipo: "alta", texto: "Captura manual.", por: "Diego", creado_en: "2026-12-05 11:00:00" }], tareas: [], comisiones: [], partners: [], ahora: "2026-12-05 12:00:00", canales: { whatsapp: false, correo: false } } });
     }
-    if (p === "/api/checador/ventas/hoy") return responde({ json: { ok: true, ahora: "2026-12-05 12:00:00", items: [], vencidos: 0, de_hoy: 0 } });
+    if (p === "/api/checador/ventas/hoy") return responde({ json: { ok: true, ahora: "2026-12-05 12:00:00", vencidos: 1, de_hoy: 2, items: [
+      { tipo: "accion", prospecto_id: 2, tarea_id: null, empresa: "Ferretería del Centro", nombre: "Ana Torres", titulo: "Llamar", vence_en: "2026-12-04 11:00:00", vencido: true },
+      { tipo: "tarea", prospecto_id: 3, tarea_id: 41, empresa: "Logística Norte", nombre: "Ricardo Gil", titulo: "Responder WhatsApp", vence_en: "2026-12-05 16:00:00", vencido: false },
+      { tipo: "accion", prospecto_id: 4, tarea_id: null, empresa: "Clínica Sana", nombre: "Dr. Peña", titulo: "Mandar propuesta", vence_en: "2026-12-05 18:00:00", vencido: false },
+    ] } });
     if (p === "/api/checador/partners" && m === "GET") return responde({ json: { ok: true, partners: partnersLista } });
     if (p === "/api/checador/partners" && m === "POST") { estado.partnersCreados.push(req.postData() ?? ""); return responde({ status: 201, json: { ok: true, partner: { ...partnerAdmin, id: 9, slug: "jorge-lopez", nombre: "Jorge López", visitas: 0, prospectos: 0, ganados: 0, por_pagar: 0 } } }); }
     if (/^\/api\/checador\/partners\/\d+$/.test(p)) {
@@ -185,22 +213,78 @@ try {
     await pg.goto(base + "/dashboard/prospectos", { waitUntil: "domcontentloaded" });
     await pg.getByRole("heading", { name: "Prospectos", exact: true }).waitFor({ timeout: 15000 });
     await pg.getByText("Ferretería del Centro").filter({ visible: true }).first().waitFor({ timeout: 8000 });
-    for (const t of ["Nuevos esta semana", "Sin contactar", "Seguimientos vencidos", "Por partners (mes)"]) assert.ok(await pg.getByText(t, { exact: true }).isVisible(), t);
+    // Una sola ResumenFranja con los 4 indicadores (cada uno filtra).
+    assert.equal(await pg.locator("[data-resumen-franja]").count(), 1);
+    for (const [dato, t] of [["semana", "Nuevos de la semana 12"], ["sin-contactar", "Sin contactar 4"], ["vencidos", "Seguimientos vencidos 2"], ["partners", "Por partners del mes 9"]]) {
+      assert.equal((await pg.locator(`[data-resumen-franja] [data-segmento=${dato}]`).innerText()).replace(/\s+/g, " ").trim(), t, t);
+    }
     assert.ok(await pg.getByText("Partner · Laura Méndez").filter({ visible: true }).first().isVisible());
     const vencido = pg.getByText("Llamar · venció ayer 11:00").filter({ visible: true }).first();
     assert.equal(await vencido.evaluate((n) => getComputedStyle(n).color), "rgb(185, 28, 28)", "vencido en rojo");
     if (!movil) {
-      assert.deepEqual(await pg.locator("table th").allTextContents(), ["Empresa", "Contacto", "Empleados", "Origen", "Etapa", "Siguiente acción", "Abrir"]);
+      assert.deepEqual(await pg.locator("table th").allTextContents(), ["Empresa", "Contacto", "WhatsApp", "Empleados", "Ciudad", "Etiquetas", "Origen", "Etapa", "Siguiente acción", "Acciones"]);
+      assert.ok(await pg.getByRole("cell", { name: "33 1111 0001" }).isVisible(), "WhatsApp legible");
+      assert.ok(await pg.getByRole("cell", { name: "Monterrey, Nuevo León" }).isVisible(), "ciudad");
       // Menú del dashboard: grupo «Ventas» con Prospectos y Partners (14/01/2027: el menú del Super Admin va por grupos).
       assert.ok(await pg.locator("[data-menu-grupo='Ventas']").first().isVisible());
       assert.ok(await pg.getByRole("button", { name: "Partners", exact: true }).first().isVisible());
+      // Columnas: Correo, Partner y Alta salen ocultas; se prenden con ColumnasSelector.
+      await pg.getByRole("button", { name: /Columnas/ }).click();
+      await pg.getByRole("dialog").getByText("Correo", { exact: true }).click();
+      await pg.locator("table th", { hasText: "Correo" }).waitFor({ timeout: 3000 });
+      assert.ok(await pg.getByRole("cell", { name: "c2@ejemplo.mx" }).isVisible());
+      await pg.keyboard.press("Escape");
+      await pg.getByRole("dialog").waitFor({ state: "detached", timeout: 3000 });
+      await revisarListaEstandar(pg, "[data-pagina=prospectos]", { nombre: `lista ${nombre}` });
+    } else {
+      assert.equal(await pg.locator("table").isVisible(), false, "en celular, renglones en lugar de la tabla");
+      assert.equal(await pg.getByRole("list", { name: "Prospectos" }).getByRole("listitem").count(), 6);
+      await revisarListaEstandar(pg, "[data-pagina=prospectos]", { nombre: `lista ${nombre}` });
     }
-    await pg.getByRole("button", { name: "Propuesta", exact: true }).click();
-    await pg.getByText("Taller Ruiz").first().waitFor({ state: "detached", timeout: 4000 }).catch(() => {});
-    assert.equal(await pg.getByRole("button", { name: "Propuesta", exact: true }).getAttribute("aria-pressed"), "true");
-    await pg.getByRole("button", { name: "Todas", exact: true }).click();
+    // Etapa (selector en la fila de filtros).
+    await pg.locator("select[aria-label=Etapa]").selectOption("propuesta");
+    await pg.getByText("Taller Ruiz").first().waitFor({ state: "detached", timeout: 4000 });
+    assert.ok(estado.listados.includes("?etapa=propuesta"), `etapa llega al API (${estado.listados})`);
+    await pg.locator("select[aria-label=Etapa]").selectOption("");
+    // Indicador «Sin contactar»: etapa Nuevo sin «No contactar».
+    await pg.locator("[data-resumen-franja] [data-segmento=sin-contactar]").click();
+    for (let i = 0; i < 30 && !estado.listados.includes("?etapa=nuevo&no_contactar=0"); i++) await dormir(100);
+    assert.ok(estado.listados.includes("?etapa=nuevo&no_contactar=0"), `sin contactar (${estado.listados})`);
+    assert.equal(await pg.locator("[data-resumen-franja] [data-segmento=sin-contactar]").getAttribute("aria-pressed"), "true");
+    await pg.getByText("Ferretería del Centro").first().waitFor({ state: "detached", timeout: 4000 });
+    await pg.locator("[data-resumen-franja] [data-segmento=sin-contactar]").click();
+    // Etiqueta (zona, «contador / socio potencial»): la lista se filtra.
+    const etiquetaSel = pg.locator("select[aria-label=Etiqueta]");
+    await etiquetaSel.locator("option", { hasText: "zona occidente (2)" }).waitFor({ state: "attached", timeout: 5000 });
+    await etiquetaSel.selectOption("zona occidente");
+    await pg.getByText("Ferretería del Centro").first().waitFor({ state: "detached", timeout: 4000 });
+    assert.ok(await pg.getByText("Logística Norte").filter({ visible: true }).first().isVisible());
+    assert.equal(await pg.locator("[data-barra-tabla] [data-rango]").innerText(), "1–2 de 2");
+    await pg.getByRole("button", { name: "Limpiar" }).click();
+    await pg.getByText("Ferretería del Centro").filter({ visible: true }).first().waitFor({ timeout: 4000 });
+    // Menú «⋯» de la fila: «Marcar No contactar» pide el motivo en una ventana (antes, window.prompt).
+    await pg.getByRole("button", { name: "Acciones de Clínica Sana" }).filter({ visible: true }).first().click();
+    for (const t of ["Abrir", "Mover de etapa…", "WhatsApp", "Marcar «No contactar»"]) assert.ok(await pg.getByRole("menuitem", { name: t }).isVisible(), `menú: ${t}`);
+    await pg.getByRole("menuitem", { name: "Marcar «No contactar»" }).click();
+    const vNo = pg.getByRole("dialog");
+    await vNo.getByLabel("¿Por qué no hay que contactarlo? (opcional)").fill("Pidió que no le llamen");
+    await vNo.getByRole("button", { name: "Marcar «No contactar»" }).click();
+    for (let i = 0; i < 30 && !estado.cambios.some((c) => c.id === 4); i++) await dormir(100);
+    assert.deepEqual(estado.cambios.findLast((c) => c.id === 4), { id: 4, no_contactar: true, no_contactar_motivo: "Pidió que no le llamen" });
+    await vNo.waitFor({ state: "detached", timeout: 4000 });
+    await pg.getByText("No contactar", { exact: true }).filter({ visible: true }).first().waitFor({ timeout: 4000 });
+    estado.prospectos.find((x) => x.id === 4).no_contactar = false;
     await sinDesborde(pg, ancho, `lista ${nombre}`);
     await capturar(pg, `prospectos-lista-${nombre}`);
+
+    // Hoy: vencidos y lo de hoy en renglones de 13 px.
+    await pg.getByRole("tab", { name: "Hoy" }).click();
+    await pg.locator("[data-vista-hoy]").getByText("Ferretería del Centro").waitFor({ timeout: 5000 });
+    assert.equal(await pg.locator("[data-resumen-hoy]").innerText(), "1 vencidos · 2 para hoy");
+    assert.ok(await pg.getByRole("button", { name: "Marcar hecha" }).isVisible());
+    await revisarListaEstandar(pg, "[data-pagina=prospectos]", { nombre: `hoy ${nombre}` });
+    await sinDesborde(pg, ancho, `hoy ${nombre}`);
+    await capturar(pg, `prospectos-hoy-${nombre}`);
 
     // 2) Tablero: arrastrar (escritorio) y «Mover a…» (teclado, ambos tamaños).
     await pg.getByRole("tab", { name: "Tablero" }).click();
@@ -219,6 +303,7 @@ try {
       for (let i = 0; i < 30 && !estado.etapas.some((e) => e.id === 5 && e.etapa === "demo"); i++) await dormir(100);
       assert.ok(estado.etapas.some((e) => e.id === 5 && e.etapa === "demo"), `arrastrar cambia la etapa (${JSON.stringify(estado.etapas)})`);
       await pg.locator("[data-columna=demo] [data-tarjeta='5']").waitFor({ timeout: 5000 });
+      await revisarListaEstandar(pg, "[data-pagina=prospectos]", { nombre: `tablero ${nombre}` });
       await capturar(pg, `prospectos-tablero-${nombre}`);
     }
     // «Mover a…» → Perdido pide el motivo (ventana); sin motivo no se mueve.
@@ -227,28 +312,30 @@ try {
     const dialogo = pg.getByRole("dialog");
     await dialogo.waitFor({ timeout: 4000 });
     assert.ok(await dialogo.getByLabel("¿Por qué se perdió? (obligatorio)").isVisible());
-    if (movil) await capturar(pg, `prospectos-tablero-${nombre}`);
+    if (movil) await capturar(pg, `prospectos-tablero-dialogo-${nombre}`);
     await dialogo.getByLabel("¿Por qué se perdió? (obligatorio)").fill("Se fue con otro proveedor");
     await dialogo.getByRole("button", { name: "Mover a Perdido" }).click();
     for (let i = 0; i < 30 && !estado.etapas.some((e) => e.id === id && e.etapa === "perdido"); i++) await dormir(100);
     assert.deepEqual(estado.etapas.findLast((e) => e.id === id), { id, etapa: "perdido", motivo_perdido: "Se fue con otro proveedor" });
     await dialogo.waitFor({ state: "detached", timeout: 4000 });
     await sinDesborde(pg, ancho, `tablero ${nombre}`);
+    if (movil) await capturar(pg, `prospectos-tablero-${nombre}`);
 
     // 3) Nuevo prospecto con aviso de duplicado.
     await pg.goto(base + "/dashboard/prospectos/nuevo", { waitUntil: "domcontentloaded" });
     await pg.getByRole("heading", { name: "Nuevo prospecto" }).waitFor({ timeout: 10000 });
-    await pg.getByLabel("Empresa *").fill("Taller Ruiz");
-    await pg.getByLabel("WhatsApp *").fill("33 1111 0001");
+    await pg.locator("#alta-empresa").fill("Taller Ruiz");
+    await pg.locator("#alta-whatsapp").fill("33 1111 0001");
     await pg.getByLabel("Correo", { exact: true }).click();
     const aviso = pg.getByRole("alert").filter({ hasText: "Ya existe: Taller Ruiz" });
     await aviso.waitFor({ timeout: 4000 });
     assert.equal(await aviso.getByRole("link", { name: "Abrir el existente" }).getAttribute("href"), "/dashboard/prospectos/1");
     assert.ok(await pg.getByLabel("Me dio sus datos para que lo contacte (llamada, WhatsApp, evento)").isChecked());
     await sinDesborde(pg, ancho, `alta ${nombre}`);
+    await revisarDiseno(pg, movil, `alta ${nombre}`, "[data-pagina=nuevo-prospecto]", { estandar: true });
     await capturar(pg, `prospectos-alta-duplicado-${nombre}`);
-    await pg.getByLabel("Empresa *").fill("Taller Nuevo");
-    await pg.getByLabel("WhatsApp *").fill("33 2222 3344");
+    await pg.locator("#alta-empresa").fill("Taller Nuevo");
+    await pg.locator("#alta-whatsapp").fill("33 2222 3344");
     await pg.getByLabel("Siguiente acción").fill("Llamar para agendar diagnóstico");
     await pg.getByRole("button", { name: "Guardar", exact: true }).click();
     await pg.waitForURL(/\/dashboard\/prospectos\/99$/, { timeout: 8000 });
@@ -257,17 +344,42 @@ try {
     await pg.getByRole("heading", { name: "Historial" }).waitFor({ timeout: 8000 });
     await sinDesborde(pg, ancho, `ficha ${nombre}`);
     await capturar(pg, `prospectos-ficha-${nombre}`);
+    // «✎ Editar» vuelve los datos un formulario (mismos campos).
+    await pg.locator("[data-seccion=datos]").getByRole("button", { name: "Editar" }).click();
+    await pg.getByLabel("Ciudad / estado").waitFor({ timeout: 3000 });
+    await pg.getByRole("button", { name: "Descartar" }).click();
 
-    // 4) Partners.
+    // Importar: plantilla → revisar → importar (con la constancia de consentimiento).
+    await pg.goto(base + "/dashboard/prospectos/importar", { waitUntil: "domcontentloaded" });
+    await pg.getByRole("heading", { name: "Importar prospectos" }).waitFor({ timeout: 10000 });
+    await pg.locator("#importar-archivo").setInputFiles({ name: "despachos.csv", mimeType: "text/csv", buffer: Buffer.from("Empresa,Contacto,WhatsApp\nDespacho Fiscal Vega,Marta Vega,33 5555 6666\n") });
+    await pg.getByText("2 listas · 1 ya existen · 1 con error").waitFor({ timeout: 5000 });
+    const importarBtn = pg.getByRole("button", { name: "Importar 2 prospectos" });
+    assert.ok(await importarBtn.isDisabled(), "sin la constancia no importa");
+    await pg.getByLabel(/Estas personas me dieron sus datos/).check();
+    await revisarDiseno(pg, movil, `importar ${nombre}`, "[data-pagina=importar-prospectos]", { estandar: true });
+    await sinDesborde(pg, ancho, `importar ${nombre}`);
+    await capturar(pg, `prospectos-importar-${nombre}`);
+    await importarBtn.click();
+    await pg.getByText("Listo: 2 prospectos nuevos. 2 filas no se importaron.").waitFor({ timeout: 5000 });
+    assert.equal(estado.importados.at(-1).consentimiento, true);
+
+    // 4) Partners: lista a todo lo ancho, ficha propia y alta en página.
     await pg.goto(base + "/dashboard/partners", { waitUntil: "domcontentloaded" });
     await pg.getByRole("heading", { name: "Partners", exact: true }).waitFor({ timeout: 10000 });
-    await pg.locator("[data-link-partner]").waitFor({ timeout: 8000 });
-    assert.equal(await pg.locator("[data-link-partner]").textContent(), "adamia.com.mx/p/laura-mendez");
+    await pg.getByText("Despacho Ruiz y Asoc.").filter({ visible: true }).first().waitFor({ timeout: 8000 });
     if (!movil) {
-      assert.deepEqual(await pg.locator("table th").allTextContents(), ["Partner", "Visitas", "Prospectos", "Ganados", "Comisión", "Por pagar"]);
+      assert.deepEqual(await pg.locator("table th").allTextContents(), ["Partner", "Despacho", "Tipo", "Ciudad", "Visitas", "Prospectos", "Ganados", "Comisión", "Por pagar", "Acciones"]);
       assert.ok(await pg.getByRole("cell", { name: "$727.50" }).isVisible());
       assert.ok(await pg.getByRole("cell", { name: "1 mes", exact: true }).isVisible());
     }
+    await revisarListaEstandar(pg, "[data-pagina=partners]", { nombre: `partners ${nombre}` });
+    await sinDesborde(pg, ancho, `partners ${nombre}`);
+    await capturar(pg, `partners-admin-${nombre}`);
+    await pg.getByRole("link", { name: "C.P. Laura Méndez" }).filter({ visible: true }).first().click();
+    await pg.waitForURL(/\/dashboard\/partners\/3$/, { timeout: 8000 });
+    await pg.locator("[data-link-partner]").waitFor({ timeout: 8000 });
+    assert.equal(await pg.locator("[data-link-partner]").textContent(), "adamia.com.mx/p/laura-mendez");
     await pg.getByRole("button", { name: "QR", exact: true }).click();
     const qr = pg.getByAltText("Código QR de https://adamia.com.mx/p/laura-mendez");
     await qr.waitFor({ timeout: 4000 });
@@ -275,18 +387,25 @@ try {
     await pg.getByRole("button", { name: "Marcar comisión pagada" }).click();
     for (let i = 0; i < 30 && !estado.pagos.includes(72); i++) await dormir(100);
     assert.deepEqual(estado.pagos.slice(-1), [72], "solo la del mes que ya llegó");
-    await sinDesborde(pg, ancho, `partners ${nombre}`);
-    await capturar(pg, `partners-admin-${nombre}`);
-    if (!movil) {
-      await pg.getByRole("button", { name: "+ Nuevo partner" }).click();
-      await pg.getByLabel("Nombre *").fill("Jorge López");
-      await pg.getByLabel("Correo (con él entra a su panel)").fill("jorge@ejemplo.mx");
-      assert.ok(await pg.getByText("adamia.com.mx/p/jorge-lopez").isVisible(), "slug automático desde el nombre");
-      await capturar(pg, `partners-nuevo-${nombre}`);
-      await pg.getByRole("button", { name: "Guardar partner" }).click();
-      for (let i = 0; i < 30 && !estado.partnersCreados.length; i++) await dormir(100);
-      assert.match(estado.partnersCreados.at(-1), /name="nombre"\r\n\r\nJorge López/);
-    }
+    await sinDesborde(pg, ancho, `ficha partner ${nombre}`);
+    await capturar(pg, `partners-detalle-${nombre}`);
+    // Enlace de antes (?partner=3, desde la ficha del prospecto): lleva a la ficha.
+    await pg.goto(base + "/dashboard/partners?partner=4", { waitUntil: "domcontentloaded" });
+    await pg.waitForURL(/\/dashboard\/partners\/4$/, { timeout: 8000 });
+    // Alta en página.
+    await pg.goto(base + "/dashboard/partners/nuevo", { waitUntil: "domcontentloaded" });
+    await pg.getByRole("heading", { name: "Nuevo partner" }).waitFor({ timeout: 10000 });
+    await pg.locator("#partner-nombre").fill("Jorge López");
+    await pg.getByLabel("Correo (con él entra a su panel)").fill("jorge@ejemplo.mx");
+    assert.ok(await pg.getByText("adamia.com.mx/p/jorge-lopez").isVisible(), "slug automático desde el nombre");
+    await revisarDiseno(pg, movil, `nuevo partner ${nombre}`, "[data-pagina=nuevo-partner]", { estandar: true });
+    await sinDesborde(pg, ancho, `nuevo partner ${nombre}`);
+    await capturar(pg, `partners-nuevo-${nombre}`);
+    const creadosAntes = estado.partnersCreados.length;
+    await pg.getByRole("button", { name: "Guardar partner" }).click();
+    for (let i = 0; i < 30 && estado.partnersCreados.length === creadosAntes; i++) await dormir(100);
+    assert.match(estado.partnersCreados.at(-1), /name="nombre"\r\n\r\nJorge López/);
+    await pg.waitForURL(/\/dashboard\/partners\/9$/, { timeout: 8000 });
     comisiones[1].estado = "pendiente";
     await ctx.close();
 
@@ -357,7 +476,7 @@ try {
   }
   assert.deepEqual(errores, []);
   exito = true;
-  console.log("OK ventas y partners: lista con KPIs y etapas, tablero (arrastrar y «Mover a…» con motivo de Perdido), alta con aviso de duplicado y «Abrir el existente», ficha, partners con link, QR y «Marcar comisión pagada», página pública con visita, cookie de 90 días y formulario origen partner (aviso obligatorio, noticias aparte), 404, panel del partner por enlace sin datos personales; 1440 y 390 sin desborde");
+  console.log("OK ventas y partners: lista estándar (ResumenFranja que filtra, etapa, etiqueta, «No contactar» con motivo, columnas y 13 px), Hoy, tablero (arrastrar y «Mover a…» con motivo de Perdido), alta con aviso de duplicado y «Abrir el existente», ficha con «Editar», importar con constancia, partners (lista, ficha con link, QR y «Marcar comisión pagada», alta en página), página pública con visita, cookie de 90 días y formulario origen partner (aviso obligatorio, noticias aparte), 404, panel del partner por enlace sin datos personales; 1440 y 390 sin desborde");
 } finally {
   await browser.close();
   apiServidor.close();

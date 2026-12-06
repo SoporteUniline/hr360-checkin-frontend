@@ -69,8 +69,8 @@ function EtiquetasCelda({ etiquetas = [] }) {
   if (!etiquetas.length) return <Vacio />;
   return (
     <span className="inline-flex items-center gap-1" title={etiquetas.join(", ")}>
-      {etiquetas.slice(0, 2).map((e) => <Etiqueta key={e} className="max-w-[140px] truncate">{e}</Etiqueta>)}
-      {etiquetas.length > 2 ? <span className={TEXTO_SECUNDARIO}>{`+${etiquetas.length - 2}`}</span> : null}
+      <Etiqueta className="max-w-[150px] truncate">{etiquetas[0]}</Etiqueta>
+      {etiquetas.length > 1 ? <span className={TEXTO_SECUNDARIO}>{`+${etiquetas.length - 1}`}</span> : null}
     </span>
   );
 }
@@ -103,7 +103,7 @@ function Hoy({ crm }) {
               <div className="grid min-w-0 flex-1 gap-0.5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1.5fr)_minmax(0,1fr)] lg:items-center lg:gap-4">
                 <p className="m-0 truncate font-semibold text-slate-800">{t.empresa || t.nombre}</p>
                 <p className="m-0 truncate text-slate-700">{t.titulo || "Siguiente acción"}</p>
-                <p className={`m-0 truncate tabular-nums ${t.vencido ? "font-semibold text-red-700" : "text-slate-500"}`}>{t.vencido ? `Venció: ${fechaRelativa(t.vence_en, data.ahora)}` : fechaRelativa(t.vence_en, data.ahora)}</p>
+                <p className={`m-0 truncate tabular-nums ${t.vencido ? "font-semibold text-peligro-texto" : "text-slate-500"}`}>{t.vencido ? `Venció: ${fechaRelativa(t.vence_en, data.ahora)}` : fechaRelativa(t.vence_en, data.ahora)}</p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 {t.tarea_id ? <BotonTexto variante="secundario" Icono={CheckCircle2} onClick={() => hecha(t)}>Marcar hecha</BotonTexto> : null}
@@ -243,7 +243,7 @@ export default function ProspectosPage() {
 
   const celda = (p, key, sig) => {
     switch (key) {
-      case "contacto": return <td key={key} className="max-w-[200px] truncate">{p.nombre || <Vacio />}</td>;
+      case "contacto": return <td key={key} className="max-w-[150px] truncate">{p.nombre || <Vacio />}</td>;
       case "whatsapp": return (
         <td key={key}>{p.celular
           ? <a href={enlaceWhatsapp(p.celular)} target="_blank" rel="noopener noreferrer" className="text-slate-700 hover:text-brand hover:underline" onClick={(e) => e.stopPropagation()}>{telefonoLegible(p.celular)}</a>
@@ -251,12 +251,12 @@ export default function ProspectosPage() {
       );
       case "correo": return <td key={key} className="max-w-[220px] truncate">{p.correo || <Vacio />}</td>;
       case "empleados": return <td key={key}>{NOMBRE_RANGO[p.empleados_rango] ?? <Vacio />}</td>;
-      case "ubicacion": return <td key={key} className="max-w-[180px] truncate">{p.ubicacion || <Vacio />}</td>;
+      case "ubicacion": return <td key={key} className="max-w-[150px] truncate" title={p.ubicacion || undefined}>{p.ubicacion || <Vacio />}</td>;
       case "etiquetas": return <td key={key}><EtiquetasCelda etiquetas={p.etiquetas} /></td>;
-      case "origen": return <td key={key}><Etiqueta tono={tonoOrigen(p)} className="max-w-[220px] truncate">{textoOrigenVenta(p)}</Etiqueta></td>;
+      case "origen": return <td key={key}><Etiqueta tono={tonoOrigen(p)} className="max-w-[170px] truncate">{textoOrigenVenta(p)}</Etiqueta></td>;
       case "partner": return <td key={key} className="max-w-[180px] truncate">{p.partner_nombre || <Vacio />}</td>;
       case "etapa": return <td key={key}><span className="inline-flex items-center gap-1"><EtiquetaEtapa etapa={p.etapa} />{p.no_contactar ? <Etiqueta tono="error">No contactar</Etiqueta> : null}</span></td>;
-      case "siguiente": return <td key={key} className="max-w-[260px] truncate" title={sig.texto}><span className={sig.vencida ? "font-semibold text-red-700" : ""}>{sig.texto}</span></td>;
+      case "siguiente": return <td key={key} className="max-w-[230px] truncate" title={sig.texto}><span className={sig.vencida ? "font-semibold text-peligro-texto" : ""}>{sig.texto}</span></td>;
       case "alta": return <td key={key} className="tabular-nums">{fechaDia(p.creado_en)}</td>;
       default: return null;
     }
@@ -304,7 +304,7 @@ export default function ProspectosPage() {
             <Input type="search" aria-label="Buscar" className={`${BUSCADOR_CAMPO} h-9 lg:text-[13px]`} placeholder="Buscar empresa, contacto o teléfono…" value={texto} maxLength={100} onChange={(e) => setTexto(e.target.value)} />
           </div>
           <select aria-label="Origen" className={SELECT_NATIVO} value={origen} onChange={cambiar(setOrigen)}>
-            <option value="">Todos los orígenes</option>
+            <option value="">Origen: todos</option>
             {crm ? (
               <optgroup label="Origen de venta">
                 {CANALES.map((c) => <option key={c.clave} value={`canal:${c.clave}`}>{c.nombre}</option>)}
@@ -323,20 +323,20 @@ export default function ProspectosPage() {
           </select>
           {crm && !tablero ? (
             <select aria-label="Etapa" className={SELECT_NATIVO} value={etapa} onChange={cambiar(setEtapa)}>
-              <option value="">Todas las etapas</option>
+              <option value="">Etapa: todas</option>
               {ETAPAS.map((e) => <option key={e.clave} value={e.clave}>{e.nombre}</option>)}
             </select>
           ) : null}
           {crm ? (
-            <select aria-label="Etiqueta" className={`${SELECT_NATIVO} sm:max-w-[220px]`} value={etiqueta} onChange={cambiar(setEtiqueta)}>
-              <option value="">Todas las etiquetas</option>
+            <select aria-label="Etiqueta" className={SELECT_NATIVO} value={etiqueta} onChange={cambiar(setEtiqueta)}>
+              <option value="">Etiqueta: todas</option>
               {etiqueta && !catalogoEtiquetas.some((e) => e.etiqueta === etiqueta) ? <option value={etiqueta}>{etiqueta}</option> : null}
               {catalogoEtiquetas.map((e) => <option key={e.etiqueta} value={e.etiqueta}>{`${e.etiqueta} (${e.n})`}</option>)}
             </select>
           ) : null}
           {crm ? (
             <select aria-label="No contactar" className={SELECT_NATIVO} value={noContactar} onChange={cambiar(setNoContactar)}>
-              <option value="">«No contactar»: todos</option>
+              <option value="">No contactar: todos</option>
               <option value="0">Sin «No contactar»</option>
               <option value="1">Solo «No contactar»</option>
             </select>
@@ -348,7 +348,8 @@ export default function ProspectosPage() {
           ) : null}
           <div className="hidden flex-1 lg:block" />
           {vista === "lista" ? (
-            <div className="hidden lg:block">
+            // Mismas medidas que los demás filtros (36 px, 13 px): los tokens del botón, solo aquí (como TOKENS_ESTANDAR).
+            <div className="hidden [--adamia-alto-boton:36px] [--adamia-letra-boton:13px] lg:block">
               <ColumnasSelector columnas={COLUMNAS} visibles={visibles} onChange={setVisibles} storageKey={LS_COLUMNAS} />
             </div>
           ) : null}
@@ -397,11 +398,11 @@ export default function ProspectosPage() {
                       const sig = siguienteAccion(p, ahora);
                       return (
                         <tr key={p.id} data-prospecto={p.id} className={crm ? FILA_CLIC : FILA} onClick={crm ? () => router.push(`/dashboard/prospectos/${p.id}`) : undefined}>
-                          <td className={`${CELDA_NOMBRE} max-w-[240px] truncate`}>
+                          <td className={`${CELDA_NOMBRE} max-w-[210px] truncate`}>
                             {crm ? <Link href={`/dashboard/prospectos/${p.id}`} className="hover:text-brand hover:underline" onClick={(e) => e.stopPropagation()}>{empresa(p)}</Link> : empresa(p)}
                           </td>
                           {columnas.map((c) => celda(p, c.key, sig))}
-                          <td className={CELDA_ACCIONES}>{menuFila(p)}</td>
+                          <td className={CELDA_ACCIONES} onClick={(e) => e.stopPropagation()}>{menuFila(p)}</td>
                         </tr>
                       );
                     })}
@@ -424,7 +425,7 @@ export default function ProspectosPage() {
                           <Etiqueta tono={tonoOrigen(p)} className="max-w-full truncate">{textoOrigenVenta(p)}</Etiqueta>
                           {p.no_contactar ? <Etiqueta tono="error">No contactar</Etiqueta> : null}
                         </div>
-                        <p className={`m-0 truncate ${sig.vencida ? "font-semibold text-red-700" : "text-slate-500"}`}>{sig.texto}</p>
+                        <p className={`m-0 truncate ${sig.vencida ? "font-semibold text-peligro-texto" : "text-slate-500"}`}>{sig.texto}</p>
                       </div>
                       <div className="shrink-0">{menuFila(p)}</div>
                     </li>

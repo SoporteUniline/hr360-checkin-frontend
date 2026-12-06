@@ -19,6 +19,7 @@ import { fechaCorta } from "@/lib/prospectos/reglas.mjs";
 import { lector, pedir } from "@/lib/ventas/api";
 import { AvisoFicha, Campo, Campos, EncabezadoFicha, FranjaDatos, SeccionFicha } from "@/components/ficha/estandar/Ficha";
 import { CampoFormulario, CLASE_TEXTO_LARGO_LINEA, EstiloCampos } from "@/components/formulario";
+import { TOKENS_ESTANDAR } from "@/components/formulario/estandar";
 import { BotonTexto } from "@/components/tabla/estandar/Acciones";
 import { DESPLAZA_TABLA, FILA, FILA_ENCABEZADO, TARJETA_TABLA, TH, TH_NOMBRE, CELDA_NOMBRE } from "@/components/tabla/estandar/estilos";
 import { ENLACE, Etiqueta, SELECT_NATIVO, fechaDia, tonoOrigen } from "../piezas";
@@ -117,7 +118,7 @@ export default function FichaProspecto({ params }) {
   ].filter(Boolean);
 
   return (
-    <div data-pagina="ficha-prospecto" className="space-y-5 text-[13px] text-slate-800">
+    <div data-pagina="ficha-prospecto" className={`space-y-5 text-[13px] text-slate-800 ${TOKENS_ESTANDAR}`}>
       <EncabezadoFicha
         volver={{ href: "/dashboard/prospectos", texto: "Prospectos" }}
         migas={nombre}
@@ -148,7 +149,7 @@ export default function FichaProspecto({ params }) {
 
       <FranjaDatos datos={[
         { etiqueta: "Etapa", valor: NOMBRE_ETAPA[p.etapa] ?? "Nuevo" },
-        { etiqueta: "Siguiente acción", valor: <span className={sig.vencida ? "font-semibold text-red-700" : ""} title={sig.texto}>{sig.texto}</span> },
+        { etiqueta: "Siguiente acción", valor: <span className={sig.vencida ? "font-semibold text-peligro-texto" : ""} title={sig.texto}>{sig.texto}</span> },
         { etiqueta: "WhatsApp", valor: p.celular ? telefonoLegible(p.celular) : null },
         { etiqueta: "Empleados", valor: NOMBRE_RANGO[p.empleados_rango] ?? null },
         { etiqueta: "Partner", valor: p.partner_nombre ?? null, href: p.partner_id ? `/dashboard/partners/${p.partner_id}` : undefined },
@@ -236,7 +237,7 @@ export default function FichaProspecto({ params }) {
             {data.tareas.map((t) => (
               <li key={t.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5">
                 <span className={`min-w-0 flex-1 truncate ${t.hecha_en ? "text-slate-500 line-through" : "font-semibold text-slate-800"}`}>{t.titulo}</span>
-                <span className={`tabular-nums ${!t.hecha_en && vencida(t.vence_en, data.ahora) ? "font-semibold text-red-700" : "text-slate-600"}`}>{t.hecha_en ? `Hecha por ${t.hecha_por || "—"}` : fechaRelativa(t.vence_en, data.ahora)}</span>
+                <span className={`tabular-nums ${!t.hecha_en && vencida(t.vence_en, data.ahora) ? "font-semibold text-peligro-texto" : "text-slate-600"}`}>{t.hecha_en ? `Hecha por ${t.hecha_por || "—"}` : fechaRelativa(t.vence_en, data.ahora)}</span>
                 {!t.hecha_en ? <BotonTexto variante="secundario" Icono={CheckCircle2} onClick={() => hecha(t)}>Marcar hecha</BotonTexto> : null}
               </li>
             ))}
@@ -286,7 +287,7 @@ export default function FichaProspecto({ params }) {
           {p.consentimiento_contacto ? <p className="m-0">{`Dio sus datos para que lo contacten · registrado por ${p.consentimiento_por || "—"} el ${fechaCorta(p.consentimiento_contacto_en)}.`}</p> : null}
           {!p.aviso_version && !p.consentimiento_contacto && p.origen_tipo !== "manual" && p.origen_tipo !== "importacion" ? <p className="m-0">Llegó por el formulario del sitio (aceptó el aviso de privacidad).</p> : null}
           {sinConsentimiento ? <p className="m-0 font-semibold text-amber-700">Sin consentimiento de contacto registrado.</p> : null}
-          {p.no_contactar ? <p className="m-0 font-semibold text-red-700">{`No contactar desde ${fechaCorta(p.no_contactar_en)}${p.no_contactar_motivo ? `: ${p.no_contactar_motivo}` : ""}.`}</p> : null}
+          {p.no_contactar ? <p className="m-0 font-semibold text-peligro-texto">{`No contactar desde ${fechaCorta(p.no_contactar_en)}${p.no_contactar_motivo ? `: ${p.no_contactar_motivo}` : ""}.`}</p> : null}
           <p className="m-0">{p.acepta_noticias ? `Acepta noticias desde ${fechaCorta(p.noticias_aceptado_en)}.` : p.noticias_baja_en ? `Se dio de baja de noticias el ${fechaCorta(p.noticias_baja_en)}.` : "No aceptó noticias."}</p>
         </div>
       </SeccionFicha>

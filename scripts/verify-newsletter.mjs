@@ -261,9 +261,16 @@ try {
 
     // ── 2) Prospectos: «Avisar por WhatsApp a» ──────────────────────────────────────────────────────────────
     estado.whatsapp = [];
+    // (05/12/2026, estándar del panel) Ya no es una sección al pie: es una ventana (VentanaChica) desde el «⋯» del encabezado.
     await page.goto(base + "/dashboard/prospectos", { waitUntil: "domcontentloaded" });
-    await page.getByRole("heading", { name: "Avisar por WhatsApp a" }).waitFor({ timeout: 15000 });
+    await page.getByRole("heading", { name: "Prospectos", exact: true }).waitFor({ timeout: 15000 });
     assert.ok(await page.getByRole("link", { name: "Newsletter semanal y Guía 2027" }).isVisible());
+    const abrirAvisos = async () => {
+      await page.getByRole("button", { name: "Más acciones de prospectos" }).click();
+      await page.getByRole("menuitem", { name: "Avisar por WhatsApp a…" }).click();
+      await page.getByRole("heading", { name: "Avisar por WhatsApp a" }).waitFor({ timeout: 5000 });
+    };
+    await abrirAvisos();
     await page.getByLabel("Celular 1").fill("123");
     await page.getByRole("button", { name: "Guardar celulares" }).click();
     await page.getByText(/«123» no es un celular válido/).waitFor({ timeout: 3000 });
@@ -274,9 +281,16 @@ try {
     await page.getByRole("button", { name: "Guardar celulares" }).click();
     await page.getByText("Listo: se avisará a esos celulares.").waitFor({ timeout: 5000 });
     assert.deepEqual(estado.avisos.at(-1), { whatsapp: ["+525512345678", "+528122223333"] });
+    await page.getByRole("dialog").waitFor({ state: "detached", timeout: 5000 });
+    await abrirAvisos();
     await page.getByLabel("Celular 1").and(page.locator("[value='+52 55 1234 5678']")).waitFor({ timeout: 5000 });
-    await legible(page, "[data-pagina=prospectos]", { ancho, nombre: `/dashboard/prospectos ${nombre} (avisos)` });
+    const letras = await page.getByRole("dialog").evaluate((d) => [...d.querySelectorAll("*")]
+      .filter((n) => n.getClientRects().length && [...n.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim()))
+      .map((n) => parseFloat(getComputedStyle(n).fontSize)).filter((px) => px < 11.5 || px > 17.01));
+    assert.deepEqual(letras, [], "ventana de avisos con la letra del estándar (13 px; título 17)");
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= ancho, "sin desborde horizontal");
     await capturar(page, `prospectos-avisos-${nombre}`);
+    await page.keyboard.press("Escape");
     estado.avisos.length = 0;
     await ctx.close();
   }

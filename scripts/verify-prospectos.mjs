@@ -8,8 +8,9 @@
 //  3) /baja?token=: botón «Sí, darme de baja», «ya estabas», enlace inválido o sin token, y error con reintento.
 //  4) /dashboard/prospectos (Admin): menú, tabla / tarjetas, buscador, filtros, CSV (por omisión solo con noticias; con
 //     la casilla, todos), paginación; un usuario de una empresa no entra.
-// En las tres pantallas: letra ≥ 16 px (≥ 17 en celular en /baja), títulos en 700, botones ≥ 48 px, sin degradados ni
-// desborde horizontal. CAPTURAS=<carpeta> guarda capturas.
+// En las pantallas públicas: letra ≥ 16 px (≥ 17 en celular en /baja), títulos en 700, botones ≥ 48 px, sin degradados ni
+// desborde horizontal. (05/12/2026) El panel /dashboard/prospectos sigue el estándar de listas (docs/estandar-listas.md):
+// se revisa con revisarListaEstandar (datos a 13 px, nada de más de 14 px, filtros de 36 px). CAPTURAS=<carpeta> guarda capturas.
 // Uso: NEXT_PUBLIC_RUTA_BACKEND=https://api.prueba.invalid/api npx next build && node scripts/verify-prospectos.mjs
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -17,6 +18,7 @@ import { createServer } from "node:net";
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import crypto from "node:crypto";
+import { revisarListaEstandar } from "./lib/reglasDiseno.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || "playwright");
@@ -379,16 +381,18 @@ try {
       await pp.locator("[data-menu-grupo='Marketing']").first().click();
       assert.ok(await pp.getByRole("button", { name: "Pop-ups de la página" }).first().isVisible(), "Pop-ups en Marketing");
       // (05/12/2026) Columnas de la maqueta de Ventas: empresa, contacto, empleados, origen, etapa y siguiente acción.
+      // (05/12/2026, estándar de listas) + WhatsApp, Ciudad y Etiquetas (Correo, Partner y Alta, ocultas por omisión).
       const encabezados = await pp.locator("table th").allTextContents();
-      assert.deepEqual(encabezados, ["Empresa", "Contacto", "Empleados", "Origen", "Etapa", "Siguiente acción", "Abrir"]);
+      assert.deepEqual(encabezados, ["Empresa", "Contacto", "WhatsApp", "Empleados", "Ciudad", "Etiquetas", "Origen", "Etapa", "Siguiente acción", "Acciones"]);
+      assert.ok(await pp.getByRole("cell", { name: "Sin empresa" }).isVisible(), "«Sin empresa» en gris");
       assert.ok(await pp.getByRole("cell", { name: "Empacadora del Norte", exact: true }).isVisible());
       assert.ok(await pp.getByRole("cell", { name: "Pop-up: Buen Fin: 30 % de descuento" }).isVisible());
       assert.ok(await pp.getByRole("cell", { name: "Llamar · venció ayer 10:00" }).isVisible());
     } else {
-      assert.equal(await pp.locator("table").isVisible(), false, "en celular, tarjetas en lugar de tabla");
+      assert.equal(await pp.locator("table").isVisible(), false, "en celular, renglones en lugar de tabla");
       assert.equal(await pp.getByRole("list", { name: "Prospectos" }).getByRole("listitem").count(), 2);
     }
-    await legible(pp, "[data-pagina=prospectos]", { ancho, nombre: `/dashboard/prospectos ${nombre}` });
+    await revisarListaEstandar(pp, "[data-pagina=prospectos]", { nombre: `/dashboard/prospectos ${nombre}` });
     await capturar(pp, `panel-${nombre}`);
     // Buscador (espera a que dejes de escribir) y filtros.
     await pp.getByRole("searchbox", { name: "Buscar" }).fill("carmen");
@@ -403,31 +407,35 @@ try {
     for (let i = 0; !estado.listados.includes("?noticias=1&origen=popup%3A7") && i < 30; i++) await dormir(100);
     assert.ok(estado.listados.includes("?noticias=1&origen=popup%3A7"), `filtros llegan al API (${estado.listados})`);
     // CSV: por omisión solo quienes aceptan noticias (el servidor filtra); con la casilla, todos.
-    const [descarga] = await Promise.all([pp.waitForEvent("download"), pp.getByRole("button", { name: "Descargar CSV (aceptan noticias)" }).click()]);
+    const [descarga] = await Promise.all([pp.waitForEvent("download"), pp.getByRole("button", { name: "Exportar CSV (aceptan noticias)" }).click()]);
     assert.equal(descarga.suggestedFilename(), "prospectos-2026-11-27.csv");
     assert.equal(estado.csv.at(-1), "?noticias=1&origen=popup%3A7");
     assert.ok(readFileSync(await descarga.path(), "utf8").includes("Ana"));
     await pp.getByLabel("Aceptó noticias").selectOption("");
     await pp.getByLabel("Origen").selectOption("");
     await pp.getByLabel("Incluir en el archivo a quienes no aceptaron noticias").check();
-    await Promise.all([pp.waitForEvent("download"), pp.getByRole("button", { name: "Descargar CSV (todos)" }).click()]);
+    await Promise.all([pp.waitForEvent("download"), pp.getByRole("button", { name: "Exportar CSV (todos)" }).click()]);
     assert.equal(estado.csv.at(-1), "?todos=1");
     // Paginación.
     await pp.getByRole("searchbox", { name: "Buscar" }).fill("muchos");
-    await pp.getByText("120 en total · página 1 de 3").waitFor({ timeout: 3000 });
+    // (05/12/2026) La paginación va arriba, en la BarraTabla: «1–50 de 120» y páginas.
+    const rango = pp.locator("[data-barra-tabla] [data-rango]");
+    await pp.waitForFunction(() => document.querySelector("[data-barra-tabla] [data-rango]")?.textContent === "1–50 de 120", null, { timeout: 3000 });
     assert.ok(await pp.getByRole("button", { name: "Anterior" }).isDisabled());
+    assert.deepEqual(await pp.locator("[data-barra-tabla] nav[aria-label=Paginación] button:not([aria-label])").allTextContents(), ["1", "2", "3"]);
     await pp.getByRole("button", { name: "Siguiente" }).click();
-    await pp.getByText("página 2 de 3").waitFor({ timeout: 3000 });
+    await pp.waitForFunction(() => document.querySelector("[data-barra-tabla] [data-rango]")?.textContent === "51–100 de 120", null, { timeout: 3000 });
+    assert.equal(await rango.textContent(), "51–100 de 120");
     // La página puede pintarse antes de que la petición quede anotada (con la máquina cargada falló 1 de 3 veces).
     for (let i = 0; i < 30 && !estado.listados.includes("?buscar=muchos&pagina=2"); i++) await pp.waitForTimeout(100);
     assert.ok(estado.listados.includes("?buscar=muchos&pagina=2"), `listados: ${estado.listados.join(" | ")}`);
-    await legible(pp, "[data-pagina=prospectos]", { ancho, nombre: `/dashboard/prospectos ${nombre} (paginado)` });
+    await revisarListaEstandar(pp, "[data-pagina=prospectos]", { nombre: `/dashboard/prospectos ${nombre} (paginado)` });
     await ctxP.close();
   }
 
   assert.deepEqual(errores, []);
   exito = true;
-  console.log("OK prospectos: pop-up con correo opcional y casilla de noticias aparte (pide el correo al marcarla, valida formato), WhatsApp se abre aunque el guardado tarde 6 s o falle, cuerpo con origen/aviso/noticias, ya no promete timbrado; /contacto guarda con origen contacto; /baja con botón (abrir no da de baja), ya estabas, error y reintento, sin token; panel solo Admin con menú, tabla/tarjetas, buscador, filtros, CSV (aceptan noticias / todos) y páginas; 1440 y 390 legibles, sin degradados ni desborde");
+  console.log("OK prospectos: pop-up con correo opcional y casilla de noticias aparte (pide el correo al marcarla, valida formato), WhatsApp se abre aunque el guardado tarde 6 s o falle, cuerpo con origen/aviso/noticias, ya no promete timbrado; /contacto guarda con origen contacto; /baja con botón (abrir no da de baja), ya estabas, error y reintento, sin token; panel solo Admin con menú, tabla estándar de 13 px / renglones, buscador, filtros, CSV (aceptan noticias / todos) y páginas en la BarraTabla; 1440 y 390 legibles, sin degradados ni desborde");
 } finally {
   await browser.close();
   try { process.kill(-next.pid); } catch { next.kill(); }
