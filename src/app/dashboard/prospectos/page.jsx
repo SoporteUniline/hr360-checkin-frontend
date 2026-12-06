@@ -44,7 +44,7 @@ import { ENLACE, Etiqueta, EtiquetaEtapa, SELECT_NATIVO, VentanaMover, fechaDia,
 
 const API = `${process.env.NEXT_PUBLIC_RUTA_BACKEND ?? ""}/checador/prospectos`;
 const VISTAS = [["lista", "Lista"], ["tablero", "Tablero"], ["hoy", "Hoy"]];
-// Los filtros que el backend todavía no hace (etiqueta, nuevos de la semana) se aplican en el navegador sobre una página
+// «Nuevos de la semana» se filtra en el navegador (la etiqueta ya la filtra también el backend, 06/12/2026) sobre una página
 // de 500 (el máximo del API; hoy hay ~100 prospectos), y la lista se pagina aquí.
 const PAGINA_GRANDE = 500;
 const LS_COLUMNAS = "prospectos-columnas-visibles";
@@ -60,6 +60,7 @@ const COLUMNAS = [
   { key: "partner", label: "Partner", extra: true },
   { key: "etapa", label: "Etapa" },
   { key: "siguiente", label: "Siguiente acción" },
+  { key: "actividad", label: "Última actividad", extra: true },
   { key: "alta", label: "Alta", extra: true },
 ];
 // Con 10 columnas a la vista la tabla tiene que caber a 1440 px sin desplazarse de lado: celdas con 10 px de relleno a
@@ -264,6 +265,7 @@ export default function ProspectosPage() {
       case "partner": return <td key={key} className="max-w-[180px] truncate">{p.partner_nombre || <Vacio />}</td>;
       case "etapa": return <td key={key}><span className="inline-flex max-w-[140px] items-center gap-1 overflow-hidden"><EtiquetaEtapa etapa={p.etapa} className="max-w-[140px] shrink-0" />{p.no_contactar ? <Etiqueta tono="error" className="min-w-0" title="No contactar">No contactar</Etiqueta> : null}</span></td>;
       case "siguiente": return <td key={key} className="max-w-[140px] truncate" title={sig.texto}><span className={sig.vencida ? "font-semibold text-peligro-texto" : ""}>{sig.texto}</span></td>;
+      case "actividad": return <td key={key} className="tabular-nums">{p.ultima_actividad ? fechaDia(p.ultima_actividad) : <Vacio />}</td>;
       case "alta": return <td key={key} className="tabular-nums">{fechaDia(p.creado_en)}</td>;
       default: return null;
     }
