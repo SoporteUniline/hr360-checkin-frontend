@@ -7,7 +7,11 @@ import { SITIO } from "@/lib/blog/articulos";
 import { FIJOS, articuloPorSlug, todosLosArticulos } from "@/lib/blog/api";
 import { IMAGEN_OG, fechaIso, fechaLarga, indice, jsonLdArticulo, jsonSeguro, partesTexto, relacionados } from "@/lib/blog/publico.mjs";
 import { TIPOS, accionDe, recursoPorSlug } from "@/lib/recursos/catalogo.mjs";
+import { rutaEbook } from "@/lib/ebooks/catalogo.mjs";
+import { ebooksConSeo } from "@/lib/ebooks/contenido.mjs";
+import { ebookParaArticulo } from "@/lib/ebooks/seo.mjs";
 import "@/components/landing/home/landing-home.css";
+import "@/components/landing/recursos/recursos.css";
 
 // Artículo del blog: los fijos se generan al compilar; los del blog automático (docs/blog-automatico.md) se arman al
 // pedirse (dynamicParams) y se guardan 1 h. Si el backend no responde, un slug que no es fijo da 404.
@@ -58,6 +62,9 @@ export default async function ArticuloPage({ params }) {
   const url = `${SITIO}/blog/${a.slug}`;
   const otros = relacionados(a, await todosLosArticulos(), 3);
   const toc = indice(a);
+  // (06/12/2026) «Guía gratis relacionada»: el ebook cuyo tema coincide (palabras clave de su seo.md) con el artículo.
+  // Se decide aquí, al pintar; el backend del blog no cambia.
+  const guia = ebookParaArticulo(a, ebooksConSeo());
   const cambio = a.actualizado && String(a.actualizado).slice(0, 10) !== String(a.publicado).slice(0, 10);
   return (
     <div className="lh">
@@ -104,6 +111,20 @@ export default async function ArticuloPage({ params }) {
               ) : null}
             </section>
           ))}
+          {guia ? (
+            <aside className="post-sec post-guia" aria-label="Guía gratis relacionada">
+              <span className="rec-tipo">Guía gratis relacionada</span>
+              <Link className="post-ebook" href={rutaEbook(guia)} data-ebook={guia.slug}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- portada webp estática con ancho y alto reales */}
+                <img src={guia.imagenes.portada} alt="" width={495} height={640} loading="lazy" decoding="async" />
+                <span className="post-ebook-txt">
+                  <b>{guia.titulo}</b>
+                  <p>{guia.descripcion}</p>
+                  <span className="rec-accion">Descárgala gratis →</span>
+                </span>
+              </Link>
+            </aside>
+          ) : null}
           {a.recursos?.length ? (
             <section className="post-sec post-recursos" aria-labelledby="titulo-recursos">
               <h2 id="titulo-recursos">Hazlo tú: plantillas y Hazlo con IA</h2>

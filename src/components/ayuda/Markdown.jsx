@@ -72,6 +72,8 @@ function Bloque({ b, ctx }) {
           {b.bloques.map((x, i) => <Bloque key={i} b={x} ctx={ctx} />)}
         </aside>
       );
+    case "cita":
+      return <blockquote className="ay-cita">{b.bloques.map((x, i) => <Bloque key={i} b={x} ctx={ctx} />)}</blockquote>;
     case "tabla":
       return (
         <div className="ay-tabla" role="region" aria-label="Tabla" tabIndex={0}>

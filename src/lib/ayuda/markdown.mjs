@@ -7,6 +7,7 @@
 // Bloques: { t: "h2" | "h3", texto, id, hijos } · { t: "p", hijos } · { t: "lista", ordenada, inicio, items: [{ hijos, sub? }] }
 //          { t: "imagen", alt, src, titulo } · { t: "aviso", tipo: "consejo" | "importante" | "ojo", bloques }
 //          { t: "tabla", encabezado: [celda] | null, filas: [[celda]] }   (celda = hijos en línea)
+//          { t: "cita", bloques }   (solo con la opción citasLibres: un «>» sin tipo)
 // En línea: { t: "texto", v } · { t: "negrita" | "cursiva", hijos } · { t: "codigo", v } · { t: "enlace", href, hijos }
 import { slugTexto } from "./texto.mjs";
 
@@ -80,8 +81,10 @@ const esSeparadorTabla = (linea) => /^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\
  * cuerpo → { bloques, problemas: [{ linea, mensaje }] }.
  * opciones.dentroDeAviso: dentro de un aviso solo van párrafos y listas.
  * opciones.desplazamiento: número de línea donde empieza el cuerpo en el archivo (para los mensajes).
+ * opciones.citasLibres: (06/12/2026, artículos de los ebooks) un «>» sin tipo es una cita { t: "cita", bloques } y no
+ *   un problema. En el Centro de ayuda sigue apagado: ahí toda cita debe ser Consejo, Importante u Ojo.
  */
-export function parsearMarkdown(cuerpo, { dentroDeAviso = false, desplazamiento = 0, ids = new Map() } = {}) {
+export function parsearMarkdown(cuerpo, { dentroDeAviso = false, desplazamiento = 0, ids = new Map(), citasLibres = false } = {}) {
   const lineas = String(cuerpo ?? "").replace(/\r\n?/g, "\n").split("\n");
   const bloques = [];
   const problemas = [];
@@ -152,6 +155,12 @@ export function parsearMarkdown(cuerpo, { dentroDeAviso = false, desplazamiento 
       i -= 1;
       if (dentroDeAviso) problema(inicio, "Aviso dentro de otro aviso.");
       const m = RE_AVISO.exec(dentro[0] ?? "");
+      if (!m && citasLibres && !dentroDeAviso) {
+        const sub = parsearMarkdown(dentro.join("\n"), { dentroDeAviso: true, desplazamiento: desplazamiento + inicio, ids });
+        problemas.push(...sub.problemas);
+        bloques.push({ t: "cita", bloques: sub.bloques });
+        continue;
+      }
       if (!m) problema(inicio, "Cita sin tipo: empieza el bloque con «> **Consejo:**», «> **Importante:**» u «> **Ojo:**».");
       const tipo = m ? m[1].toLowerCase() : "consejo";
       if (m) dentro[0] = dentro[0].slice(m[0].length);
@@ -237,6 +246,7 @@ export function textoDeBloque(b) {
   if (b.t === "lista") return b.items.map((it) => [textoDeNodos(it.hijos), ...(it.sub?.items ?? []).map((s) => textoDeNodos(s.hijos))].join(" ")).join(" ");
   if (b.t === "imagen") return b.titulo || b.alt;
   if (b.t === "aviso") return `${AVISOS[b.tipo] ?? ""}: ${b.bloques.map(textoDeBloque).join(" ")}`;
+  if (b.t === "cita") return b.bloques.map(textoDeBloque).join(" ");
   if (b.t === "tabla") return [...(b.encabezado ? [b.encabezado] : []), ...b.filas].map((f) => f.map(textoDeNodos).join(" · ")).join(" ");
   return "";
 }
@@ -296,7 +306,7 @@ export function recorrer(bloques = [], { imagen = () => {}, enlace = () => {} } 
     if (b.t === "imagen") imagen(b.src);
     if (b.hijos) nodos(b.hijos);
     if (b.t === "lista") b.items.forEach((it) => { nodos(it.hijos); it.sub?.items.forEach((s) => nodos(s.hijos)); });
-    if (b.t === "aviso") recorrer(b.bloques, { imagen, enlace });
+    if (b.t === "aviso" || b.t === "cita") recorrer(b.bloques, { imagen, enlace });
     if (b.t === "tabla") [...(b.encabezado ?? []), ...b.filas.flat()].forEach(nodos);
   }
 }
