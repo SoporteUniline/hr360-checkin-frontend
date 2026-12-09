@@ -99,6 +99,41 @@ html.og,html.og body{width:1200px;height:630px}
 .lat .vis.pantalla.sola{right:-560px;top:330px;width:960px;transform:rotate(-6deg)}
 .lat.producto .col{width:560px}.lat.producto h1{font-size:80px}.lat.producto .sub{font-size:32px}
 
+/* carrusel: láminas 1080×1350 (portada, pasos numerados y cierre). */
+.lam{display:flex;flex-direction:column;padding:84px 80px 76px}
+.lam .marca img{width:78px;height:78px}.lam .marca b{font-size:46px}.lam .marca small{font-size:11px;margin-top:9px}
+.lam .num{margin-top:110px;font-weight:800;font-size:200px;line-height:.85;letter-spacing:-.06em;background:linear-gradient(135deg,#22b8f8,#6d4ef5);-webkit-background-clip:text;color:transparent}
+.lam h1{margin-top:40px;font-size:84px}
+.lam .sub{margin-top:34px;font-size:38px;max-width:900px}
+.lam .pie{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:20px}
+.lam .fuente{display:inline-block;padding:12px 24px;border-radius:999px;background:#eef2ff;color:var(--azul);font-weight:700;font-size:24px}
+.lam .pag{font-weight:800;font-size:26px;color:#94a3b8;white-space:nowrap}
+.lam .desliza{font-weight:800;font-size:32px;color:var(--azul)}
+.lam.portada-car{background:var(--navy);color:#fff}
+.lam.portada-car .marca img{background:#fff;border-radius:20px;padding:8px}
+.lam.portada-car h1{margin-top:150px;font-size:110px}
+.lam.portada-car h1 b{color:#7cc4ff}
+.lam.portada-car .sub{color:#cbd5e1}
+.lam.portada-car .desliza{color:#7cc4ff}
+.lam.portada-car::before{content:"";position:absolute;right:-260px;top:-260px;width:760px;height:760px;border-radius:50%;background:radial-gradient(circle,rgba(124,58,237,.45),rgba(124,58,237,0) 70%)}
+.lam>*{position:relative}
+.lam.cierre{background:linear-gradient(160deg,#2a6cff 0%,#1d5cf5 45%,#3b3fd8 100%);color:#fff}
+.lam.cierre .marca img{background:#fff;border-radius:20px;padding:8px}
+.lam.cierre h1{margin-top:150px;font-size:96px}.lam.cierre h1 b{color:#bfe3ff}
+.lam.cierre .sub{color:#e0e8ff}
+.lam.cierre .btn{align-self:flex-start;margin-top:60px;background:#fff;color:var(--azul)}
+.lam.cierre .url{color:#fff}
+.lam .tel-lam{position:absolute;right:70px;bottom:-140px;width:380px;transform:rotate(4deg)}
+.lam.con-tel h1,.lam.con-tel .sub{max-width:560px}
+.lam.paso:not(.con-tel) .num{margin-top:auto;font-size:260px}
+.lam.paso:not(.con-tel) h1{font-size:104px}
+.lam.paso:not(.con-tel) .sub{font-size:44px}
+.lam.paso:not(.con-tel) .pie{margin-top:auto}
+.lam.con-tel .tel-lam{width:420px;right:70px;bottom:-170px}
+.lam.paso.con-tel .num{margin-top:70px}.lam.paso.con-tel h1{font-size:96px;max-width:900px}.lam.paso.con-tel .sub{max-width:480px;font-size:38px}
+.lam.con-tel .pag{position:absolute;left:80px;bottom:76px}
+.lam.portada-car h1{font-size:120px}.lam.portada-car .sub{font-size:44px}
+
 /* vertical (centro / dato / dato-navy) */
 .ver{display:flex;flex-direction:column;align-items:center;text-align:center;padding:70px 64px 64px}
 .ver .marca{gap:16px}.ver .marca img{width:78px;height:78px}.ver .marca b{font-size:46px}.ver .marca small{font-size:11px;margin-top:9px}
@@ -149,6 +184,14 @@ function visual(v) {
 function html(p) {
   const L = p.layout ?? "derecha";
   let cuerpo;
+  if (L === "lamina") {
+    // Lámina de carrusel: p.clase = "portada-car" | "paso" | "cierre"; p.num, p.fuente, p.pag, p.tel (captura de celular).
+    const tel = p.tel ? `<div class="tel-lam"><div class="tel"><img src="${src(p.tel)}"></div></div>` : "";
+    const pie = p.clase === "cierre" ? `<div class="pie"><div class="url">adamia.com.mx</div><div class="pag">${p.pag}</div></div>`
+      : `<div class="pie">${p.fuente ? `<div class="fuente">Fuente: ${p.fuente}</div>` : p.clase === "portada-car" ? `<div class="desliza">Desliza →</div>` : "<div></div>"}<div class="pag">${p.pag}</div></div>`;
+    return `<!doctype html><html><head><meta charset="utf-8"><style>${css}</style></head><body><div class="lienzo lam ${p.clase}${p.tel ? " con-tel" : ""}">${marca}
+${p.num ? `<div class="num">${p.num}</div>` : ""}<h1>${p.titulo}</h1>${p.sub ? `<p class="sub">${p.sub}</p>` : ""}${p.clase === "cierre" ? `<div class="btn">${p.boton}</div>` : ""}${tel}${pie}</div></body></html>`;
+  }
   if (L === "derecha" || L === "azul") {
     cuerpo = `<div class="lienzo lat ${L}${p.og ? " og" : ""}${["celular", "pantalla"].includes(p.visual?.tipo) ? " producto" : ""}">${visual(p.visual)}${marca}
 <div class="col"><div class="eyebrow">${p.eyebrow}</div><h1>${p.titulo}</h1>${p.sub ? `<p class="sub">${p.sub}</p>` : ""}<div class="btn">${p.boton}</div></div>
