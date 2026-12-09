@@ -2,7 +2,8 @@
 //   recursos → 09:00 y como post de ENLACE (sin imagen: Facebook arma la vista previa con el og:image de la página y al
 //              tocarla abre adamia.com.mx). Requiere que public/og/recursos/ ya esté en producción.
 //   ley      → 18:00, con foto (se comparte más) y cierre de venta de ADAMIA en los temas de jornada.
-// Uso: node scripts/social/reprogramar.mjs <calendario.json> <_programados.json> [--solo id1,id2] [--dry]
+// Uso: node scripts/social/reprogramar.mjs <calendario.json> <_programados.json> [--enlace] [--solo id1,id2] [--dry]
+//   --enlace: convierte los recursos en post de enlace (solo cuando public/og/recursos ya esté en producción).
 import fs from "node:fs";
 
 const API = "https://zernio.com/api/v1";
@@ -17,6 +18,9 @@ const args = process.argv.slice(2);
 const [entrada, programados] = args;
 const solo = args.includes("--solo") ? args[args.indexOf("--solo") + 1].split(",") : null;
 const dry = args.includes("--dry");
+const enlace = args.includes("--enlace");
+// Público: RH y dueños de empresas pequeñas, medianas y grandes.
+const audiencia = (t) => t.replace("#Pymes", "#Empresas");
 const cal = JSON.parse(fs.readFileSync(entrada, "utf8"));
 const ids = Object.fromEntries(JSON.parse(fs.readFileSync(programados, "utf8")).map((p) => [p.id, p.postId]));
 
@@ -29,14 +33,12 @@ for (const p of cal) {
   const postId = ids[p.id];
   if (!postId) { console.log("sin id", p.id); continue; }
   const cuerpo = { scheduledFor: `${p.fecha}T${HORA[p.tipo]}:00`, timezone: "America/Mexico_City" };
-  if (p.tipo === "recurso") {
-    // El enlace va primero para que Facebook lo tome como la vista previa del post.
-    cuerpo.content = p.content;
-    cuerpo.mediaItems = [];
-  } else if (TEMAS_JORNADA.test(p.content) && !p.content.includes("Pide tu demo")) {
-    cuerpo.content = p.content.replace(/\n\n#LeyFederalDelTrabajo/, `${CTA_JORNADA}\n\n#LeyFederalDelTrabajo`);
+  cuerpo.content = audiencia(p.content);
+  if (p.tipo === "recurso" && enlace) cuerpo.mediaItems = []; // sin foto: Facebook arma la vista previa con el og:image
+  if (p.tipo === "ley" && TEMAS_JORNADA.test(p.content)) {
+    cuerpo.content = cuerpo.content.replace(/\n\n#LeyFederalDelTrabajo/, `${CTA_JORNADA}\n\n#LeyFederalDelTrabajo`);
   }
-  if (dry) { console.log("dry", p.id, cuerpo.scheduledFor, cuerpo.mediaItems ? "enlace" : "foto", cuerpo.content ? "texto" : ""); continue; }
+  if (dry) { console.log("dry", p.id, cuerpo.scheduledFor, cuerpo.mediaItems ? "enlace" : "foto", cuerpo.content.includes("Pide tu demo") ? "+demo" : ""); continue; }
   const r = await fetch(`${API}/posts/${postId}`, { method: "PUT", headers: H, body: JSON.stringify(cuerpo) });
   const j = await r.json();
   const post = j.post ?? j;

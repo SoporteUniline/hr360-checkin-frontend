@@ -85,6 +85,20 @@ html.og,html.og body{width:1200px;height:630px}
 .og .card{right:-10px;top:70px;width:420px;transform:rotate(5deg) scale(.86);transform-origin:top right}
 .azul.og::before{width:560px;height:560px;right:-160px;bottom:-240px}
 
+/* producto: captura real dentro de un celular, y pantalla de escritorio detrás (como el post de «Mi firma»). */
+.tel{background:#0f1115;padding:14px;border-radius:62px;box-shadow:0 50px 90px -30px rgba(11,18,64,.55),0 0 0 2px #c9ced8,inset 0 0 0 2px #2a2d33;position:relative}
+.tel img{display:block;width:100%;border-radius:48px}
+.tel::after{content:"";position:absolute;top:26px;left:50%;transform:translateX(-50%);width:118px;height:32px;border-radius:20px;background:#0f1115}
+.pantalla{background:#fff;border-radius:18px;overflow:hidden}
+.pantalla .barra{height:40px;background:#f1f3f7;display:flex;align-items:center;gap:9px;padding:0 18px;border-bottom:1px solid #e3e6ec}
+.pantalla .barra i{width:12px;height:12px;border-radius:50%;background:#d5d9e1}
+.pantalla .barra span{margin-left:14px;flex:1;max-width:320px;height:24px;border-radius:12px;background:#fff;font-size:13px;color:#64748b;display:flex;align-items:center;padding-left:14px;font-weight:600}
+.pantalla img{display:block;width:100%}
+.lat .vis.celular{right:34px;top:300px;width:356px;transform:rotate(4deg);z-index:1}
+.lat .vis.atras{right:-300px;top:150px;width:760px;transform:rotate(-8deg);z-index:0;opacity:.98}
+.lat .vis.pantalla.sola{right:-560px;top:330px;width:960px;transform:rotate(-6deg)}
+.lat.producto .col{width:560px}.lat.producto h1{font-size:80px}.lat.producto .sub{font-size:32px}
+
 /* vertical (centro / dato / dato-navy) */
 .ver{display:flex;flex-direction:column;align-items:center;text-align:center;padding:70px 64px 64px}
 .ver .marca{gap:16px}.ver .marca img{width:78px;height:78px}.ver .marca b{font-size:46px}.ver .marca small{font-size:11px;margin-top:9px}
@@ -120,6 +134,11 @@ const lista = (items = []) => `<ul>${items.map((x) => `<li><i>✓</i>${x}</li>`)
 function visual(v) {
   if (!v) return "";
   if (v.tipo === "portada") return `<img class="vis portada sombra" src="${src(v.img)}">`;
+  if (v.tipo === "celular") {
+    const atras = v.atras ? `<div class="vis pantalla atras sombra"><div class="barra"><i></i><i></i><i></i><span>adamia.com.mx</span></div><img src="${src(v.atras)}"></div>` : "";
+    return `${atras}<div class="vis celular"><div class="tel"><img src="${src(v.img)}"></div></div>`;
+  }
+  if (v.tipo === "pantalla") return `<div class="vis pantalla sola sombra"><div class="barra"><i></i><i></i><i></i><span>adamia.com.mx</span></div><img src="${src(v.img)}"></div>`;
   if (v.tipo === "hoja") return `<img class="vis hoja sombra" src="${src(v.img)}">`;
   if (v.tipo === "doc") return `<div class="vis card doc sombra"><div class="cab"><div class="ico" style="background:${v.color ?? "#1d5cf5"}">${v.letra ?? "W"}</div>${v.etiqueta}</div><div class="t">${v.titulo}</div>${lista(v.items)}</div>`;
   if (v.tipo === "ia") return `<div class="vis card ia sombra"><div class="cab"><div class="ico" style="background:linear-gradient(135deg,#22b8f8,#6d4ef5)">✦</div>Hazlo con IA</div><div class="t">${v.titulo}</div><div class="campo"><span>${v.campo}</span>${v.valor}</div><div class="gen">Generar borrador</div><div class="linea"></div><div class="linea" style="width:80%"></div><div class="linea" style="width:60%"></div></div>`;
@@ -131,7 +150,7 @@ function html(p) {
   const L = p.layout ?? "derecha";
   let cuerpo;
   if (L === "derecha" || L === "azul") {
-    cuerpo = `<div class="lienzo lat ${L}${p.og ? " og" : ""}">${visual(p.visual)}${marca}
+    cuerpo = `<div class="lienzo lat ${L}${p.og ? " og" : ""}${["celular", "pantalla"].includes(p.visual?.tipo) ? " producto" : ""}">${visual(p.visual)}${marca}
 <div class="col"><div class="eyebrow">${p.eyebrow}</div><h1>${p.titulo}</h1>${p.sub ? `<p class="sub">${p.sub}</p>` : ""}<div class="btn">${p.boton}</div></div>
 <div class="url" style="${urlCss(p.url)}">${p.url}</div></div>`;
   } else {
