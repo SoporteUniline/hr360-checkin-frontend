@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { preload } from "react-dom";
 import { SITIO } from "@/lib/blog/articulos";
 import { jsonSeguro } from "@/lib/blog/publico.mjs";
+import { ogDeRecurso } from "@/lib/recursos/catalogo.mjs";
 import { EBOOKS, ebookPorSlug, pesoTexto, rutaEbook, textoExtras } from "@/lib/ebooks/catalogo.mjs";
 import { infoEbook } from "@/lib/ebooks/pdf.mjs";
 import { ebooksConSeo, seoDeEbook } from "@/lib/ebooks/contenido.mjs";
@@ -33,7 +34,7 @@ export async function generateMetadata({ params }) {
   const url = urlDe(e);
   const titulo = seo?.title ?? e.titulo_seo;
   const descripcion = seo?.description ?? e.descripcion;
-  const img = { url: `${SITIO}${e.imagenes.og}`, width: 1200, height: 630, alt: seo?.alts?.og ?? `Ebook gratis de ADAMIA: ${e.titulo}`, type: "image/png" };
+  const img = { url: `${SITIO}${ogDeRecurso(e.slug)}`, width: 1200, height: 630, alt: seo?.alts?.og ?? `Ebook gratis de ADAMIA: ${e.titulo}`, type: "image/jpeg" };
   return {
     // El Title del seo.md ya está pensado para el buscador: va tal cual, sin « | ADAMIA».
     title: { absolute: titulo },

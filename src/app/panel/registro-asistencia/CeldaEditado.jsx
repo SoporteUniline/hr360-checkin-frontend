@@ -5,6 +5,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { cambiosRegistro, etiquetaCampo } from "@/lib/asistencia/cambios.mjs";
 import { etiquetaOrigen, fechaCorta, quienCuando } from "@/lib/asistencia/historial.mjs";
 import { motivoDelCambio } from "@/lib/asistencia/motivoCorreccion.mjs";
+import { esEditado, horasSaldadasDe, partesHorasSaldadas } from "@/lib/asistencia/horasSaldadas.mjs";
 import useSWR from "swr";
 import { fetcherWithToken } from "@/lib/fetcher";
 import dayjs from "dayjs";
@@ -45,12 +46,15 @@ export function crearFormateadorCambios({ tiposPermiso, empleados, zona }) {
 // `grande`: texto de 13 px (el Monitor pide 13 px o más; Asistencias usa 12 px).
 export default function CeldaEditado({ registro, formatear, onVerChecadas, grande = false }) {
   const [abierto, setAbierto] = useState(false);
-  // Editado: la asistencia se corrigió a mano o alguna checada del reloj se corrigió ese día.
+  // Editado: la asistencia se corrigió a mano, alguna checada del reloj se corrigió ese día o (09/12/2026) sus horas por
+  // reponer se condonaron o se rebajaron de nómina (`horas_saldadas`, lib/asistencia/horasSaldadas.mjs).
   const corregidas = Number(registro?.checadas_corregidas) || 0;
-  const editado = Boolean(Number(registro?.correccion)) || corregidas > 0;
-  // Historial completo (quién, cuándo, antes → después): se pide solo al abrir el detalle.
+  const saldadas = horasSaldadasDe(registro);
+  const editado = esEditado(registro);
+  const soloSaldadas = editado && !Number(registro?.correccion) && corregidas === 0;
+  // Historial completo (quién, cuándo, antes → después): se pide solo al abrir el detalle (no si solo se saldaron horas).
   const { data: historial, isLoading: cargandoHistorial } = useSWR(
-    abierto && editado && registro?.id ? `/checador/asistencias/${registro.id}/cambios` : null,
+    abierto && editado && !soloSaldadas && registro?.id ? `/checador/asistencias/${registro.id}/cambios` : null,
     fetcherWithToken,
     { revalidateOnFocus: false },
   );
@@ -101,7 +105,7 @@ export default function CeldaEditado({ registro, formatear, onVerChecadas, grand
                 </li>
               ))}
             </ul>
-          ) : corregidas > 0 ? (
+          ) : soloSaldadas ? null : corregidas > 0 ? (
             <p className="text-xs text-slate-700">
               Se corrigi{corregidas > 1 ? "eron" : "ó"} <b>{corregidas} checada{corregidas > 1 ? "s" : ""}</b> del reloj.
               {registro?.motivos_resumen ? <> Motivo: <b>{registro.motivos_resumen}</b>.</> : null}
@@ -112,6 +116,25 @@ export default function CeldaEditado({ registro, formatear, onVerChecadas, grand
               originales (se editó antes de que el sistema los guardara).
             </p>
           )}
+          {saldadas.length > 0 ? (
+            // Horas por reponer de este día que se condonaron o se rebajaron de nómina (quién, cuándo, cuánto y la nota).
+            <ul data-horas-saldadas aria-label="Horas por reponer saldadas" className={`space-y-1.5 ${soloSaldadas ? "" : "mt-3 border-t border-slate-100 pt-2"}`}>
+              {saldadas.map((s, i) => {
+                const p = partesHorasSaldadas(s);
+                return (
+                  <li key={`${s.id_cierre ?? i}-${s.tipo}`} className="text-[11px] leading-snug text-slate-600">
+                    <span className="font-semibold text-slate-800">{p.etiqueta}</span>
+                    {" · "}<span className="font-semibold tabular-nums text-slate-800">{p.minutos}</span>
+                    {p.por ? <> · {p.por}</> : null}
+                    {p.en ? <> · <span className="tabular-nums">{p.en}</span></> : null}
+                    {p.nomina ? <> · {p.nomina}</> : null}
+                    {p.nota ? <><br /><span className="text-slate-700">Nota: <b className="font-semibold">“{p.nota}”</b></span></> : null}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
+          {soloSaldadas ? null : (
           <div className="mt-3 border-t border-slate-100 pt-2">
             <p className="text-[11px] font-semibold text-slate-700">Quién y cuándo</p>
             {movimientos.length > 0 ? (
@@ -152,6 +175,7 @@ export default function CeldaEditado({ registro, formatear, onVerChecadas, grand
               </p>
             )}
           </div>
+          )}
         </div>
         {onVerChecadas && (
           <div className="border-t border-slate-100 px-4 py-2">

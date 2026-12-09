@@ -50,6 +50,7 @@ import {
   TH_NOMBRE, VACIO, etiqueta,
 } from "@/components/tabla/estandar/estilos";
 import { cn } from "@/lib/utils";
+import RelojDiaDialog from "@/app/panel/registro-asistencia/RelojDiaDialog";
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -269,6 +270,8 @@ export default function CentroIncidenciasPage() {
   const [busqueda, setBusqueda] = useState("");
   const [filtro, setFiltro] = useState("all");
   const [expandido, setExpandido] = useState(null);
+  // (09/12/2026) «Revisar» abre aquí el reloj del día (checadas, comida, horario) para corregir sin salir de Incidencias.
+  const [relojDe, setRelojDe] = useState(null);
   const [seleccionados, setSeleccionados] = useState(new Set());
   const [guardandoId, setGuardandoId] = useState(null);
   const [autorizandoMasivo, setAutorizandoMasivo] = useState(false);
@@ -599,7 +602,13 @@ export default function CentroIncidenciasPage() {
     );
 
   const abrirAsistencia = (inc) => {
+    if (inc?.registro?.id) {
+      setRelojDe(inc.registro);
+      return;
+    }
+    // Sin registro del día (no debería pasar): Asistencias con la persona y la fecha, y abre su día si existe.
     const params = new URLSearchParams();
+    if (inc?.registro?.id_empleado) params.set("abrirEmpleado", String(inc.registro.id_empleado));
     if (inc?.fecha) params.set("fecha", inc.fecha);
     const nombre = nombreCompleto(inc?.registro);
     if (nombre) params.set("empleado", nombre);
@@ -773,6 +782,7 @@ export default function CentroIncidenciasPage() {
 
   return (
     <>
+      {relojDe ? <RelojDiaDialog registro={relojDe} onCerrar={() => setRelojDe(null)} onGuardado={() => cargar()} /> : null}
     <div className="space-y-5" data-vista="lista-incidencias" data-estilo="adamia">
       <EncabezadoPagina
         ruta={[{ texto: "Asistencia" }, { texto: "Centro de incidencias" }]}

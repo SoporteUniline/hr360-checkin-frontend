@@ -12,6 +12,7 @@
 import { useMemo } from "react";
 import { ChevronRight } from "lucide-react";
 import CeldaEditado, { crearFormateadorCambios } from "@/app/panel/registro-asistencia/CeldaEditado";
+import { esEditado } from "@/lib/asistencia/horasSaldadas.mjs";
 import { NombreEmpleado } from "@/components/empleado/FichaEmpleado";
 import { entradaTabla, horarioVista, jornadaTabla, quePasaTabla } from "@/lib/asistencia/vistasMonitor.mjs";
 import { cn } from "@/lib/utils";
@@ -30,7 +31,8 @@ const PUNTO = {
 const CHIP_BASE = "inline-flex max-w-full rounded-lg px-2.5 py-1 text-[13px] font-semibold leading-snug";
 const COLUMNAS = 7;
 // Igual que la columna «Editado» de Asistencias: «Sí» abre qué cambió, quién y cuándo.
-const editadoDe = (reg) => Boolean(Number(reg?.correccion)) || (Number(reg?.checadas_corregidas) || 0) > 0;
+// (09/12/2026) También los días con horas por reponer condonadas o rebajadas de nómina (lib/asistencia/horasSaldadas.mjs).
+const editadoDe = esEditado;
 
 function Renglon({ r, debe, onAbrirDia, formatear }) {
   const reg = r.dia.registro;

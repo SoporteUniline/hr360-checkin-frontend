@@ -37,6 +37,7 @@ test("catálogo: slugs únicos, rutas, archivos y la misma lista que el backend"
     else if (r.tipo === "ebook") assert.equal(r.ruta, `/recursos/${r.slug}`);
     else assert.equal(r.ruta, `/blog/recursos/${r.slug}`);
     if (r.archivo) assert.ok(existsSync(new URL(`../public${r.archivo}`, import.meta.url)), `falta ${r.archivo} (corre node scripts/generar-recursos.mjs)`);
+    if (r.tipo !== "guia") assert.ok(existsSync(new URL(`../public/og/recursos/${r.slug}.jpg`, import.meta.url)), `falta la og de ${r.slug} (node scripts/social/og.mjs)`);
     if (r.vista) assert.ok(existsSync(new URL(`../public${r.vista}`, import.meta.url)), `falta ${r.vista}`);
     for (const x of [r.guia, r.plantilla, r.generador].filter(Boolean)) assert.ok(C.recursoPorSlug(x), `${r.slug} → ${x}`);
   }
