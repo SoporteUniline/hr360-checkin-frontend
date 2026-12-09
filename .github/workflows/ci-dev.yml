@@ -13,7 +13,7 @@ concurrency:
 jobs:
   quick_validate:
     if: github.event_name == 'push'
-    name: Validaci?n b?sica
+    name: Validacion basica
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
