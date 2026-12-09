@@ -93,7 +93,11 @@ Deno.serve(async (req) => {
   let p: any; try { p = await req.json(); } catch { return new Response("json", { status: 400 }); }
   let res = "evento ignorado";
   try {
-    if (p.test) res = "prueba recibida";
+    if (p.test || p.event === "webhook.test") {
+      const z = await zj(`/comment-automations`);
+      const g = await fetch("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", { method: "POST", headers: { Authorization: `Bearer ${GKEY}`, "Content-Type": "application/json" }, body: JSON.stringify({ model: MODELO, messages: [{ role: "user", content: "di ok" }] }) });
+      res = `prueba: zernio ${z.status} (${ZKEY ? "llave" : "SIN llave"}), gemini ${g.status}`;
+    }
     else if (p.event === "comment.received") res = await comentario(p);
     else if (p.event === "message.received") res = await mensaje(p);
   } catch (e) { res = "error: " + String(e).slice(0, 200); }
