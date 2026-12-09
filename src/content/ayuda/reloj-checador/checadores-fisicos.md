@@ -3,11 +3,11 @@ titulo: Checadores físicos (ZKTeco y Hikvision)
 resumen: Conecta tú mismo tu reloj ZKTeco o Hikvision desde Configuración › Checador › Relojes checadores; el asistente te dice qué escribir en el reloj y lo pruebas con una checada.
 modulo: reloj-checador
 audiencia: [dueno, rh]
-pantallas: [/panel/integraciones/relojes, /panel/integraciones/relojes/nuevo, /panel/integraciones/relojes/[id]]
-palabras: [checador físico, reloj checador, ZKTeco, Hikvision, reloj de huella, biométrico, dispositivo, número de serie, ADMS, HTTP Listening, PIN, código, asistencia automática, probar reloj, recibe checadas, quién está en el reloj, enviar empleados]
+pantallas: [/panel/integraciones/relojes, /panel/integraciones/relojes/nuevo, /panel/integraciones/relojes/[id], /panel/integraciones/relojes/[id]/personas]
+palabras: [traer personas del reloj, personas del reloj, por completar, checador físico, reloj checador, ZKTeco, Hikvision, reloj de huella, biométrico, dispositivo, número de serie, ADMS, HTTP Listening, PIN, código, asistencia automática, probar reloj, recibe checadas, quién está en el reloj, enviar empleados]
 orden: 80
-actualizado: 2026-12-02
-fuentes: [src/components/relojes/RelojesEmpresa.jsx, src/components/relojes/AsistenteReloj.jsx, src/components/relojes/DetalleReloj.jsx, src/lib/relojes/relojes.mjs, src/app/panel/empleados/tabs/TabLaborales.jsx]
+actualizado: 2027-01-16
+fuentes: [src/components/relojes/TraerPersonas.jsx, src/components/relojes/PersonasDelReloj.jsx, src/lib/relojes/traerReloj.mjs, src/app/panel/empleados/PorCompletar.jsx, src/components/relojes/RelojesEmpresa.jsx, src/components/relojes/AsistenteReloj.jsx, src/components/relojes/DetalleReloj.jsx, src/lib/relojes/relojes.mjs, src/app/panel/empleados/tabs/TabLaborales.jsx]
 ---
 
 ## Para qué sirve
@@ -67,6 +67,20 @@ Debajo están el **último evento**, las **checadas de hoy** y de los **últimos
   - En un **Hikvision** ADAMIA no puede leer la lista de personas del reloj: solo sabe quién ha checado en él.
 
 > **Importante:** el rostro y la huella viven en cada reloj; ADAMIA no los manda. «Enviado ✓» quiere decir que el reloj ya tiene a la persona, pero ella todavía tiene que registrar ahí su rostro o huella.
+
+## Traer a ADAMIA las personas que ya tiene un reloj ZKTeco
+
+Si tu reloj **ZKTeco** ya tiene personas registradas (con su rostro o huella), no tienes que darlas de alta una por una:
+
+1. Abre el reloj y presiona **Traer personas del reloj**. ADAMIA le pide su lista y verás **Pidiendo la lista al reloj…**; el reloj la manda en su siguiente conexión (normalmente en menos de un minuto). Puedes salir: la lista queda guardada en el reloj.
+2. Cuando llega, entra a **Ver personas del reloj**. ADAMIA compara el **número del reloj (PIN)** con el **código de checador** de los empleados de la empresa del reloj:
+   - **Nueva:** nadie tiene ese código.
+   - **Ya está:** ese código ya es de un empleado con un nombre parecido.
+   - **Revisar:** el código es de un empleado con un nombre muy distinto, o el reloj no trae nombre (escríbelo al crearla).
+3. Usa **Seleccionar las N nuevas** (o elige una por una), escoge si quieres el **departamento** que se les pondrá y presiona **Crear empleados**. Se crean **activos**, con su nombre y su número del reloj como código; sin horario, correo, puesto ni sueldo. No se manda correo ni WhatsApp a nadie y no se cambia nada en el reloj: sus rostros y huellas siguen sirviendo.
+4. Con **Completar información** llegas a **Empleados › Por completar**, donde ves qué le falta a cada quien (puesto, CURP, NSS, sueldo o correo). Complétalo en su ficha o con **Descargar Excel para completar**, que baja la plantilla de **Importar Excel › Actualizar** con esas personas.
+
+Si el reloj nunca se ha comunicado con ADAMIA, o hace rato que no lo hace, el botón dice **Conecta el reloj primero**: revisa su configuración con esta guía.
 
 ## Preguntas frecuentes
 

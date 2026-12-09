@@ -7,6 +7,8 @@
 //                         (cola de comandos); Hikvision, solo si han checado ahí (ADAMIA no lee la lista del reloj).
 // Backend: GET {api}/:id/detalle (solo lectura). La usan la empresa (/panel/integraciones/relojes/[clave]) y el Admin de
 // ADAMIA (/dashboard/checadores/[marca]/[id]). Reglas y textos: src/lib/relojes/relojes.mjs.
+// (16/01/2027) ZKTeco de la empresa (con hrefPersonasReloj): «Traer personas del reloj» (TraerPersonas.jsx), su estado
+// mientras llega la lista y «Personas leídas del reloj» en la franja, que lleva a «Personas del reloj».
 import { useMemo, useState } from "react";
 import useSWR from "swr";
 import { KeyRound, RefreshCw, Send, Wrench } from "lucide-react";
@@ -19,6 +21,7 @@ import {
 } from "@/lib/relojes/relojes.mjs";
 import { useAccionesRelojes } from "./RelojesEmpresa";
 import { useEnviarEmpleados } from "./Piezas";
+import { AvisoLectura, BotonTraer, useLecturaReloj } from "./TraerPersonas";
 
 const errorDe = (e, porDefecto) => e?.response?.data?.error || porDefecto;
 const NOTA = "m-0 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-[13px] text-slate-900";
@@ -139,8 +142,10 @@ function Personas({ datos, marca }) {
  *   hrefConfigurar  (reloj) => URL del asistente en «Configurar el reloj».
  *   conEmpresa      muestra la empresa en el subtítulo (Admin).
  *   pestanaInicial  "checadas" | "personas" (?pestana=).
+ *   hrefPersonasReloj (reloj) => URL de «Personas del reloj» (ZKTeco). Sin ella no se muestra «Traer personas del reloj».
+ *   guia            URL de la guía de relojes («Conecta el reloj primero › Ver la guía»).
  */
-export default function DetalleReloj({ marca, id, volver, hrefConfigurar, conEmpresa = false, pestanaInicial = "checadas" }) {
+export default function DetalleReloj({ marca, id, volver, hrefConfigurar, conEmpresa = false, pestanaInicial = "checadas", hrefPersonasReloj = null, guia = null }) {
   const [pestana, setPestana] = useState(pestanaInicial === "personas" ? "personas" : "checadas");
   const url = MARCAS[marca] && id ? `${MARCAS[marca].api}/${id}/detalle` : null;
   const { data, error, isLoading, mutate, isValidating } = useSWR(url, pedirDetalle, {
@@ -154,6 +159,8 @@ export default function DetalleReloj({ marca, id, volver, hrefConfigurar, conEmp
   } : null), [data, marca]);
   const { alCambiar, ventanas } = useAccionesRelojes(() => mutate());
   const envio = useEnviarEmpleados(async () => { setPestana("personas"); await mutate(); });
+  const conTraer = marca === "zkteco" && Boolean(hrefPersonasReloj);
+  const lectura = useLecturaReloj(conTraer ? id : null);
 
   if (!url) return <AvisoFicha tono="error">No encontramos ese reloj.</AvisoFicha>;
   if (error) {
@@ -184,7 +191,8 @@ export default function DetalleReloj({ marca, id, volver, hrefConfigurar, conEmp
           <>
             <BotonTexto accion="editar" onClick={() => alCambiar.editar(reloj)}>Editar nombre</BotonTexto>
             <BotonTexto Icono={Wrench} href={hrefConfigurar(reloj)}>Configurar y probar</BotonTexto>
-            {esZk ? <BotonTexto variante="primario" Icono={Send} disabled={envio.enviando} onClick={() => envio.pedir(reloj.idEmpresa)}>Sincronizar empleados</BotonTexto> : null}
+            {esZk ? <BotonTexto variante={conTraer ? "secundario" : "primario"} Icono={Send} disabled={envio.enviando} onClick={() => envio.pedir(reloj.idEmpresa)}>Sincronizar empleados</BotonTexto> : null}
+            {conTraer ? <BotonTraer lectura={lectura} /> : null}
           </>
         )}
         menu={esZk ? [] : [{ accion: "credenciales", etiqueta: "Generar credenciales", Icono: KeyRound, onClick: () => alCambiar.credenciales(reloj) }]} />
@@ -196,7 +204,17 @@ export default function DetalleReloj({ marca, id, volver, hrefConfigurar, conEmp
         esZk
           ? { etiqueta: "Personas en el reloj", valor: `${p.en_reloj} de ${p.total} con código`, destacado: true, dato: "personas", onClick: () => setPestana("personas") }
           : { etiqueta: `Han checado aquí (${p.dias} días)`, valor: `${p.con_checadas} de ${p.total} con código`, destacado: true, dato: "personas", onClick: () => setPestana("personas") },
+        conTraer && lectura.datos?.migracion ? {
+          etiqueta: "Personas leídas del reloj",
+          valor: lectura.datos.lectura?.estado === "sin_leer" ? "Sin leer todavía"
+            : lectura.datos.lectura?.terminado === false && !lectura.datos.resumen?.total ? "Leyendo…" : String(lectura.datos.resumen?.total ?? 0),
+          destacado: lectura.datos.lectura?.estado !== "sin_leer",
+          dato: "leidas",
+          href: lectura.datos.lectura?.estado === "sin_leer" ? undefined : hrefPersonasReloj(reloj),
+        } : null,
       ]} />
+
+      {conTraer ? <AvisoLectura lectura={lectura} hrefPersonas={hrefPersonasReloj(reloj)} guia={guia} /> : null}
 
       {!reloj.activo ? <AvisoFicha>Este reloj está apagado en ADAMIA: sus checadas no se toman. Enciéndelo en la lista de relojes.</AvisoFicha> : null}
       {estado.clave === "nunca" ? (

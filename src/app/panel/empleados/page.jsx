@@ -8,6 +8,8 @@ import { demoCompartida } from "@/lib/demo-compartida.mjs";
 // (01/12/2026) Lista rediseñada con el estándar de listas (docs/estandar-listas.md, referencia Asistencias): encabezado con
 // acciones, una ResumenFranja en lugar de las 4 StatCards, fila de filtros sin tarjeta (pestañas de estado, buscador,
 // unidad, Limpiar, Columnas) y la tabla con su barra (Exportar Excel y paginación arriba). Celular sin cambios.
+// (16/01/2027) Vista «Por completar» (?vista=por-completar, también en celular): activos sin puesto, CURP, NSS, sueldo o
+// correo, con «Falta», «Completar» y «Descargar Excel para completar» (PorCompletar.jsx). La lista de siempre no cambia.
 
 import useCamposPersonalizados from "@/hooks/useCamposPersonalizados";
 import { FiltrosCamposEmpleado } from "@/components/CamposEmpleado";
@@ -17,6 +19,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import useDebounce from "@/hooks/useDebounce";
 import EmpleadosDataContainer from "./EmpleadosDataContainer";
+import PorCompletar, { usePorCompletar } from "./PorCompletar";
 import MobileEmpleadosView from "./MobileEmpleadosView";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -135,8 +138,21 @@ export default function RegistroEmpleados() {
   useEffect(() => {
     if (dataUser?.empresas_detalle?.length === 1) {
       setEmpresaActiva(String(dataUser.empresas_detalle[0].id_empresa));
+      return;
     }
-  }, [dataUser]);
+    // (16/01/2027) ?empresa= (p. ej. desde «Completar información» de los relojes), si es de la sesión.
+    const pedida = searchParams.get("empresa");
+    if (pedida && (dataUser?.empresas_detalle ?? []).some((e) => String(e.id_empresa) === pedida)) setEmpresaActiva(pedida);
+  }, [dataUser, searchParams]);
+
+  // (16/01/2027) «Todos» o «Por completar».
+  const [vista, setVista] = useState(searchParams.get("vista") === "por-completar" ? "por-completar" : "todos");
+  const elegirVista = (v) => {
+    setVista(v);
+    const q = new URLSearchParams(searchParams.toString());
+    if (v === "por-completar") q.set("vista", v); else q.delete("vista");
+    router.replace(`/panel/empleados${q.toString() ? `?${q}` : ""}`, { scroll: false });
+  };
 
   useEffect(() => {
     return () => {
@@ -154,6 +170,14 @@ export default function RegistroEmpleados() {
   }, [searchParams, router]);
 
   const idEmpresa = empresaActiva;
+  const porCompletar = usePorCompletar(idEmpresa, !demoCompartida);
+  const selectorVista = demoCompartida ? null : (
+    <select value={vista} onChange={(e) => elegirVista(e.target.value)} aria-label="Vista de empleados" data-vista-empleados
+      className="h-9 rounded-xl border border-gray-200 bg-white px-3 text-[13px] font-semibold text-gray-700">
+      <option value="todos">Todos</option>
+      <option value="por-completar">Por completar{porCompletar.total != null ? ` (${porCompletar.total})` : ""}</option>
+    </select>
+  );
   const [camposFiltros, setCamposFiltros] = useState({});
   const { campos: camposConfigurados, error: errorCampos } = useCamposPersonalizados(idEmpresa, dataUser?.empresas_detalle || []);
   const columnasEmpleados = useMemo(() => [...COLUMNAS_EMPLEADOS, ...registroColumnasCampos(camposConfigurados)], [camposConfigurados]);
@@ -344,6 +368,15 @@ export default function RegistroEmpleados() {
     <FiltrosCamposEmpleado campos={camposConfigurados} empleados={data?.data || []} value={filtrosCamposVigentes} onChange={cambiarFiltrosCampos} />
   </>;
 
+  if (isMobile && vista === "por-completar") {
+    return (
+      <div className="space-y-4">
+        <EncabezadoPagina icono={Users} titulo="Empleados" subtitulo="Por completar" acciones={selectorVista} />
+        <PorCompletar idEmpresa={idEmpresa} datos={porCompletar} />
+      </div>
+    );
+  }
+
   if (isMobile) {
     return (
       <>
@@ -467,14 +500,18 @@ export default function RegistroEmpleados() {
         </ResumenFranja>
 
         <div className={FILA_FILTROS}>
-          <Pestanas
-            etiqueta="Estado del empleado"
-            opciones={opcionesPestanas}
-            valor={estadoTab}
-            onElegir={elegirEstadoTab}
-          />
+          {vista !== "por-completar" ? (
+            <Pestanas
+              etiqueta="Estado del empleado"
+              opciones={opcionesPestanas}
+              valor={estadoTab}
+              onElegir={elegirEstadoTab}
+            />
+          ) : null}
 
-          <div className={BUSCADOR}>
+          {selectorVista}
+
+          {vista !== "por-completar" ? <div className={BUSCADOR}>
             <Search className={BUSCADOR_ICONO} />
             <Input
               type="text"
@@ -486,7 +523,7 @@ export default function RegistroEmpleados() {
                 setPage(1);
               }}
             />
-          </div>
+          </div> : null}
 
           {esMultiEmpresa && (
             <Select value={empresaActiva} onValueChange={setEmpresaActiva}>
@@ -515,7 +552,7 @@ export default function RegistroEmpleados() {
 
           <div className="flex-1" />
 
-          {Array.isArray(visibleColumns) ? (
+          {Array.isArray(visibleColumns) && vista !== "por-completar" ? (
             <ColumnasSelector
               ordenable
               columnas={columnasEmpleados}
@@ -526,15 +563,15 @@ export default function RegistroEmpleados() {
           ) : null}
         </div>
 
-        <VistasGuardadas
+        {vista !== "por-completar" && <VistasGuardadas
           hayFiltros={hayFiltrosParaVista}
           obtenerEstado={obtenerEstadoVista}
           onAplicar={aplicarEstadoVista}
           onLimpiar={limpiarFiltros}
           storageKey="empleados-vistas"
-        />
+        />}
 
-        {ui}
+        {vista === "por-completar" ? <PorCompletar idEmpresa={idEmpresa} datos={porCompletar} /> : ui}
 
         {/* Accesos Rápidos - Componente reutilizable (al final de la página) */}
         <AccesosRapidos />
