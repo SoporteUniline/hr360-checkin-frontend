@@ -28,7 +28,7 @@ const zj = async (ruta: string, init: RequestInit = {}) => {
   const t = await r.text(); let j: any = null; try { j = JSON.parse(t); } catch { j = { raw: t }; }
   return { ok: r.ok, status: r.status, j };
 };
-const norm = (s: string) => (s ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+const norm = (s: string) => (s ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
 // ¿Lo atiende una automatización nativa de Zernio (palabra clave)? Entonces no contestamos aquí.
 async function esDeCampaña(accountId: string, texto: string, postId?: string | null, platformPostId?: string) {
@@ -43,7 +43,7 @@ async function esDeCampaña(accountId: string, texto: string, postId?: string | 
 async function redactar(c: { marca: string; nombre: string; reglas: string }, tipo: string, autor: string, texto: string, contexto: string) {
   const sistema = `Eres el community manager de la página de Facebook «${c.nombre}». Contesta en español de México, CORTO (2-3 líneas, máx. ~280 caracteres), con súper buen copy, acorde a lo que la persona dijo y con un emoji como máximo. No inventes funciones, precios ni datos legales; si no estás seguro, invita al contacto. Nunca mandes ligas de Google Drive.
 ${c.reglas}
-Responde SOLO un JSON: {"ignorar": boolean (true si es spam, ofensa, sin sentido o no requiere respuesta), "publico": "respuesta pública al comentario" (solo comentarios), "privado": "mensaje privado o null" (en comentarios solo si muestra interés: precio, info, demo, curso o dudas del producto; en Messenger siempre)}`;
+Responde SOLO un JSON: {"ignorar": boolean (true si es spam, ofensa, sin sentido o no requiere respuesta), "publico": "respuesta pública al comentario" (solo comentarios; SIEMPRE con valor real visible para todos: responde la duda en público, da el precio si lo piden y pon la liga/CTA de la marca; nunca solo «te mandé inbox»; esto genera tráfico y audiencia), "privado": "mensaje privado o null" (en comentarios solo si muestra interés: precio, info, demo, curso o dudas del producto; en Messenger siempre)}`;
   const usuario = `Tipo: ${tipo}\nAutor: ${autor}\nTexto: «${texto}»\nContexto: ${contexto}`.slice(0, 4000);
   const r = await fetch("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", {
     method: "POST", headers: { Authorization: `Bearer ${GKEY}`, "Content-Type": "application/json" },
@@ -88,19 +88,27 @@ async function mensaje(p: any) {
   return `contestado ${s.status}`;
 }
 
-Deno.serve(async (req) => {
-  if (req.method !== "POST") return new Response("ok");
-  let p: any; try { p = await req.json(); } catch { return new Response("json", { status: 400 }); }
+declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void };
+const procesar = async (p: any) => {
   let res = "evento ignorado";
   try {
-    if (p.test || p.event === "webhook.test") {
-      const z = await zj(`/comment-automations`);
-      const g = await fetch("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", { method: "POST", headers: { Authorization: `Bearer ${GKEY}`, "Content-Type": "application/json" }, body: JSON.stringify({ model: MODELO, messages: [{ role: "user", content: "di ok" }] }) });
-      res = `prueba: zernio ${z.status} (${ZKEY ? "llave" : "SIN llave"}), gemini ${g.status}`;
-    }
-    else if (p.event === "comment.received") res = await comentario(p);
+    if (p.event === "comment.received") res = await comentario(p);
     else if (p.event === "message.received") res = await mensaje(p);
   } catch (e) { res = "error: " + String(e).slice(0, 200); }
   console.log(JSON.stringify({ evento: p.event, id: p.id, res }));
-  return new Response(JSON.stringify({ ok: true, res }), { headers: { "Content-Type": "application/json" } });
+};
+
+// Responde 200 al instante (Zernio no reintenta) y redacta/contesta en segundo plano.
+Deno.serve(async (req) => {
+  if (req.method !== "POST") return new Response("ok");
+  let p: any; try { p = await req.json(); } catch { return new Response("json", { status: 400 }); }
+  if (p.test || p.event === "webhook.test") {
+    const z = await zj(`/comment-automations`);
+    const g = await fetch("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", { method: "POST", headers: { Authorization: `Bearer ${GKEY}`, "Content-Type": "application/json" }, body: JSON.stringify({ model: MODELO, messages: [{ role: "user", content: "di ok" }] }) });
+    const res = `prueba: zernio ${z.status} (${ZKEY ? "llave" : "SIN llave"}), gemini ${g.status}`;
+    console.log(JSON.stringify({ evento: p.event, id: p.id, res }));
+    return new Response(JSON.stringify({ ok: true, res }), { headers: { "Content-Type": "application/json" } });
+  }
+  EdgeRuntime.waitUntil(procesar(p));
+  return new Response(JSON.stringify({ ok: true, res: "recibido" }), { headers: { "Content-Type": "application/json" } });
 });
