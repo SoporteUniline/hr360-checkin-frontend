@@ -70,6 +70,21 @@ h1 b{color:var(--azul)}
 .azul .btn{background:#fff;color:var(--azul);box-shadow:0 14px 30px -12px rgba(0,0,0,.35)}
 .azul::before{content:"";position:absolute;right:-200px;bottom:-260px;width:760px;height:760px;border-radius:50%;background:radial-gradient(circle,rgba(34,184,248,.45),rgba(34,184,248,0) 70%)}
 
+/* og: 1200×630 para la vista previa del enlace (Facebook, WhatsApp, LinkedIn). Misma composición lateral, más compacta. */
+html.og,html.og body{width:1200px;height:630px}
+.og{width:1200px;height:630px}
+.og .marca{left:60px;top:48px;gap:14px}.og .marca img{width:70px;height:70px}.og .marca b{font-size:40px}.og .marca small{font-size:9.5px;margin-top:8px}
+.og .col{left:60px;top:170px;width:560px}
+.og .eyebrow{font-size:18px}
+.og h1{margin-top:18px;font-size:60px}
+.og .sub{margin-top:16px;font-size:24px}
+.og .btn{margin-top:30px;font-size:26px;padding:16px 38px;border-radius:18px}
+.og .url{display:none}
+.og .portada{right:70px;top:70px;width:340px}
+.og .hoja{right:-290px;top:110px;width:700px}
+.og .card{right:-10px;top:70px;width:420px;transform:rotate(5deg) scale(.86);transform-origin:top right}
+.azul.og::before{width:560px;height:560px;right:-160px;bottom:-240px}
+
 /* vertical (centro / dato / dato-navy) */
 .ver{display:flex;flex-direction:column;align-items:center;text-align:center;padding:70px 64px 64px}
 .ver .marca{gap:16px}.ver .marca img{width:78px;height:78px}.ver .marca b{font-size:46px}.ver .marca small{font-size:11px;margin-top:9px}
@@ -116,7 +131,7 @@ function html(p) {
   const L = p.layout ?? "derecha";
   let cuerpo;
   if (L === "derecha" || L === "azul") {
-    cuerpo = `<div class="lienzo lat ${L}">${visual(p.visual)}${marca}
+    cuerpo = `<div class="lienzo lat ${L}${p.og ? " og" : ""}">${visual(p.visual)}${marca}
 <div class="col"><div class="eyebrow">${p.eyebrow}</div><h1>${p.titulo}</h1>${p.sub ? `<p class="sub">${p.sub}</p>` : ""}<div class="btn">${p.boton}</div></div>
 <div class="url" style="${urlCss(p.url)}">${p.url}</div></div>`;
   } else {
@@ -126,7 +141,7 @@ function html(p) {
     cuerpo = `<div class="lienzo ver ${L}">${marca}<div class="eyebrow">${p.eyebrow}</div><h1>${p.titulo}</h1>${p.sub && !dato ? `<p class="sub">${p.sub}</p>` : ""}
 <div class="vis-zona">${zona}</div><div class="btn">${p.boton}</div><div class="url" style="${urlCss(p.url)}">${p.url}</div></div>`;
   }
-  return `<!doctype html><html><head><meta charset="utf-8"><style>${css}</style></head><body>${cuerpo}</body></html>`;
+  return `<!doctype html><html${p.og ? ' class="og"' : ""}><head><meta charset="utf-8"><style>${css}</style></head><body>${cuerpo}</body></html>`;
 }
 
 const [, , entrada, salida, solo] = process.argv;
@@ -136,9 +151,11 @@ fs.mkdirSync(salida, { recursive: true });
 const nav = await chromium.launch();
 const pag = await nav.newPage({ viewport: { width: 1080, height: 1350 }, deviceScaleFactor: 1 });
 for (const p of posts) {
+  await pag.setViewportSize(p.og ? { width: 1200, height: 630 } : { width: 1080, height: 1350 });
   await pag.setContent(html(p), { waitUntil: "load" });
   await pag.evaluate(() => document.fonts.ready);
-  await pag.screenshot({ path: path.join(salida, `${p.id}.png`) });
+  // og: JPG (vista previa del enlace, ~70 KB); posts: PNG.
+  await pag.screenshot(p.og ? { path: path.join(salida, `${p.id}.jpg`), type: "jpeg", quality: 88 } : { path: path.join(salida, `${p.id}.png`) });
   console.log(p.id);
 }
 await nav.close();

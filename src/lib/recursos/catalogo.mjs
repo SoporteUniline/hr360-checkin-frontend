@@ -84,6 +84,10 @@ export const RECURSOS = Object.freeze([
   ...EBOOKS.map((e) => ({ tipo: "ebook", slug: e.slug, titulo: e.titulo, descripcion: e.descripcion, ruta: `/recursos/${e.slug}`, portada: e.imagenes.portada, palabras_clave: ["ebook", "guía gratis", ...e.bullets] })),
 ].map(Object.freeze));
 
+// (09/12/2026) Imagen para compartir el enlace (og:image 1200×630, estilo de los posts de Facebook): la genera
+// scripts/social/og.mjs en public/og/recursos/<slug>.jpg. En Facebook, tocar la vista previa abre la página.
+export const ogDeRecurso = (slug) => `/og/recursos/${slug}.jpg`;
+
 export const recursoPorSlug = (slug) => RECURSOS.find((r) => r.slug === slug) ?? null;
 /** Recursos con página propia en /blog/recursos/<slug> (plantillas y generadores; las guías viven en /blog/<slug>). */
 export const PAGINAS = RECURSOS.filter((r) => r.tipo !== "guia" && r.tipo !== "ebook");

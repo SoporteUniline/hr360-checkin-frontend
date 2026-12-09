@@ -11,7 +11,7 @@ const corto = (ruta) => `adamia.com.mx${ruta}`;
 const HASH = "#RecursosHumanos #Pymes #ADAMIA";
 
 // [slug, título imagen, sub imagen, gancho del copy, hashtags extra]
-const REC = [
+export const REC = [
   ["aguinaldo-ptu", "<b>Aguinaldo</b> sin errores este diciembre", "Quién, cuánto, cuándo y la parte exenta de ISR.", "¿Ya calculaste el aguinaldo? Faltan días para el 20 de diciembre 🎄", "#Aguinaldo"],
   ["excel-presupuesto-anual-de-rh", "<b>Presupuesto</b> de RH 2027 en un Excel", "Presupuesto contra real, por rubro y por mes.", "Cierra 2026 y arranca 2027 con números claros 📊", "#Presupuesto"],
   ["vacaciones-dignas", "<b>Vacaciones</b> dignas sin errores", "Tabla por antigüedad, prima vacacional y calculadora.", "¿Cuántos días le tocan a cada quien? Que no te agarren en curva 🏖️", "#Vacaciones"],
@@ -82,7 +82,7 @@ const LAY_R = ["derecha", "centro", "azul"];
 const LAY_L = ["dato-navy", "derecha", "dato"];
 const W_LETRA = { word: ["W", "#1d5cf5", "Plantilla Word"], guia: ["G", "#0b1240", "Guía ADAMIA"] };
 
-function visualRecurso(r) {
+export function visualRecurso(r) {
   if (r.tipo === "ebook") return { tipo: "portada", img: `public${r.portada.split("?")[0]}` };
   if (r.tipo === "excel") return { tipo: "hoja", img: `public${r.vista}` };
   if (r.tipo === "ia") return { tipo: "ia", titulo: r.titulo, campo: r.slug === "ia-politica" ? "TEMA" : "PUESTO", valor: r.slug === "ia-politica" ? "Asistencia y puntualidad" : "Auxiliar de almacén" };
@@ -90,13 +90,14 @@ function visualRecurso(r) {
   const items = r.incluye?.slice(0, 4) ?? (r.tipo === "guia" ? ["Objetivo y alcance", "Qué sí y qué no", "Consecuencias", "Ejemplos listos"] : []);
   return { tipo: "doc", letra, color, etiqueta, titulo: r.titulo, items };
 }
-const eyebrowRec = (r) => ({ ebook: "Ebook gratis", word: "Plantilla Word gratis", excel: "Plantilla Excel gratis", ia: "Hazlo con IA · gratis", guia: "Guía gratis" })[r.tipo];
-const botonRec = (r) => ({ ebook: "Descárgalo gratis", word: "Descárgala gratis", excel: "Descárgala gratis", ia: "Pruébalo gratis", guia: "Lee la guía" })[r.tipo];
+export const eyebrowRec = (r) => ({ ebook: "Ebook gratis", word: "Plantilla Word gratis", excel: "Plantilla Excel gratis", ia: "Hazlo con IA · gratis", guia: "Guía gratis" })[r.tipo];
+export const botonRec = (r) => ({ ebook: "Descárgalo gratis", word: "Descárgala gratis", excel: "Descárgala gratis", ia: "Pruébalo gratis", guia: "Lee la guía" })[r.tipo];
 const bulletsDe = (r) => {
   if (r.tipo === "ebook") return EBOOKS.find((e) => e.slug === r.slug).bullets;
   return r.incluye ?? [];
 };
 
+if (import.meta.url === `file://${process.argv[1]}`) {
 const fecha = (i) => { const d = new Date(Date.UTC(2026, 11, 9 + i)); return d.toISOString().slice(0, 10); };
 const posts = [];
 REC.forEach(([slug, tImg, sub, gancho, tag], i) => {
@@ -118,3 +119,4 @@ REC.forEach(([slug, tImg, sub, gancho, tag], i) => {
 });
 fs.writeFileSync(process.argv[2], JSON.stringify(posts, null, 1));
 console.log(posts.length, "posts");
+}
