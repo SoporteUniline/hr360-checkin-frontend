@@ -2,7 +2,7 @@
 // los accesos rápidos del Resumen (/dashboard). La paleta de búsqueda (CommandPalette.jsx) usa las mismas secciones.
 import {
   BadgeDollarSign, BellRing, Building, CircleUserRoundIcon, Contact, FileText, Gift, Handshake, Landmark, LayoutDashboard,
-  LayoutGrid, Mail, Megaphone, MessageCircle, MessageSquareText, Monitor, Newspaper, ReceiptText, Settings2, Share2, ShieldCheck,
+  LayoutGrid, Mail, Megaphone, MessageCircle, MessageSquareText, Monitor, Newspaper, ReceiptText, Settings2, ShieldCheck,
   Stamp, Table2, UsersIcon, Wallet,
 } from "lucide-react";
 
@@ -64,7 +64,7 @@ export const menuGroupsAdmin = [
     groupIcon: Megaphone,
     items: [
       itemAdmin("Blog", "/dashboard/blog", Newspaper),
-      itemAdmin("Redes sociales", "/dashboard/redes", Share2, { corto: "Redes" }),
+      // (09/12/2026) «Redes sociales» fuera del menú: las publicaciones las lleva el Gestor de RS AI. La página sigue en /dashboard/redes.
       itemAdmin("Newsletter", "/dashboard/newsletter", Mail),
       itemAdmin("Pop-ups de la página", "/dashboard/popups", Megaphone, { corto: "Pop-ups" }),
       itemAdmin("Mensajes del sistema", "/dashboard/mensajes-sistema", BellRing, { corto: "Mensajes" }),
