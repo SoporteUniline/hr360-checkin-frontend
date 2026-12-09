@@ -13,10 +13,19 @@ Soy el encargado oficial de redes. Diego aprueba estilos y cualquier gasto; lo d
 | ADAMIA (RH SaaS) | Adamia.oficial | 6b18b7981827e4d804e8c307 |
 | Mamux (ERP venta en ruta) | Mamu ERP | 6b18b7981827e4d804e8c306 |
 | Uniline (software, automatización, agentes IA, cursos) | Uniline Academic | 6b18b7981827e4d804e8c305 |
+| ADAMIA LinkedIn (página empresa) | Adamia.oficial | 6b18def18740fc8c4fb523fe |
 | Uniline YouTube (Shorts) | unilineoficial | 6b18de566b407e5d7d510931 |
 profileId: 6a6fad443a0952b6d450084d
 
 YouTube Shorts: TODO reel de Uniline también va a Shorts a la misma hora (externalId `yt-<id FB>`, psd {title ≤100, tags, visibility public}, `#Shorts`, utm_source=youtube&utm_medium=shorts). En YouTube no hay «Comenta PALABRA»: la guía va directo en la descripción. Script: scratchpad/yt/yt.py. (lo pide /comment-automations).
+
+## LinkedIn ADAMIA (meta: referente nº 1 de RH en México)
+- Tono profesional, datos con cita LFT/DOF, utm_source=linkedin. Sin historias ni «Comenta PALABRA» (no hay automatización): liga directa.
+- Cadencia: recurso diario 8:15 CDMX + lun–vie 12:45 rotando (lun ley · mar producto · mié carrusel/reel · jue producto · vie contadores/ley). Festivos solo recurso.
+- Carruseles van como DOCUMENTO PDF (mediaItems type "document", psd documentTitle). Script: scratchpad/li/plan.py.
+
+## YouTube Uniline (meta: referente de IA en español)
+- Tips de IA, cómo usar Claude, automatización, novedades verificables + CTA Uniline (diagnóstico/curso). 3 Shorts de tips por semana (lun/mié/vie 19:00) además de los reels de Uniline. Medir crecimiento del canal mes a mes.
 
 ## Reglas duras
 - Verificar nombre de la cuenta antes de cada POST. Jamás publicar en la marca equivocada.
