@@ -1,7 +1,12 @@
 "use client";
 
 import { demoCompartida } from "@/lib/demo-compartida.mjs";
-import { LogOutIcon, MoreVerticalIcon, ShieldCheckIcon, UserCircleIcon } from "lucide-react";
+import {
+  LogOutIcon,
+  MoreVerticalIcon,
+  ShieldCheckIcon,
+  UserCircleIcon,
+} from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -37,7 +42,10 @@ function NavUsuarioNormal() {
   // La foto solo se muestra a quien no es empleado ni acceso (ellos ven sus iniciales): a ellos no se les pide.
   // En celular el menú se monta cada vez que se abre: con la foto ya en caché no se vuelve a pedir
   // (cambiarla en Mi cuenta hace mutate de esta misma clave).
-  const conFoto = Boolean(dataUser?.id_usuario) && !dataUser?.esEmpleado && !dataUser?.esAcceso;
+  const conFoto =
+    Boolean(dataUser?.id_usuario) &&
+    !dataUser?.esEmpleado &&
+    !dataUser?.esAcceso;
   const { data, isLoading, error } = useSWR(
     conFoto ? `/users/imagen/${dataUser.id_usuario}` : null,
     fetcherWithToken,
@@ -123,7 +131,13 @@ function NavUsuarioNormal() {
                   <DropdownMenuItem
                     onClick={() => {
                       if (isMobile) setOpenMobile(false);
-                      confirmarSalida(({ reemplazar }) => (reemplazar ? router.replace(`/${location}/cuenta`) : router.push(`/${location}/cuenta`)), { navega: true });
+                      confirmarSalida(
+                        ({ reemplazar }) =>
+                          reemplazar
+                            ? router.replace(`/${location}/cuenta`)
+                            : router.push(`/${location}/cuenta`),
+                        { navega: true },
+                      );
                     }}
                   >
                     <UserCircleIcon />
@@ -138,7 +152,13 @@ function NavUsuarioNormal() {
             <DropdownMenuItem
               onClick={() => {
                 if (isMobile) setOpenMobile(false);
-                confirmarSalida(({ reemplazar }) => (reemplazar ? router.replace(rutaSeguridad(dataUser)) : router.push(rutaSeguridad(dataUser))), { navega: true });
+                confirmarSalida(
+                  ({ reemplazar }) =>
+                    reemplazar
+                      ? router.replace(rutaSeguridad(dataUser))
+                      : router.push(rutaSeguridad(dataUser)),
+                  { navega: true },
+                );
               }}
             >
               <ShieldCheckIcon />
@@ -148,7 +168,9 @@ function NavUsuarioNormal() {
             <DropdownMenuItem
               onClick={() => {
                 if (isMobile) setOpenMobile(false);
-                confirmarSalida(() => logout(), { navega: true });
+                confirmarSalida(() => logout(isMobile ? "/login" : undefined), {
+                  navega: true,
+                });
               }}
             >
               <LogOutIcon />
