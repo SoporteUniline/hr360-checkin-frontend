@@ -28,6 +28,7 @@ YouTube Shorts: TODO reel de Uniline también va a Shorts a la misma hora (exter
 - Tips de IA, cómo usar Claude, automatización, novedades verificables + CTA Uniline (diagnóstico/curso). 3 Shorts de tips por semana (lun/mié/vie 19:00) además de los reels de Uniline. Medir crecimiento del canal mes a mes.
 
 ## Reglas duras
+- TODO reel/Short lleva VOZ (ElevenLabs, voz de la marca). Reel sin voz no se publica: verificar con ffprobe que haya audio con voz antes de subir.
 - Verificar nombre de la cuenta antes de cada POST. Jamás publicar en la marca equivocada.
 - CERO campañas de pago hasta enero 2027. Después: propuesta por correo (qué, por qué, presupuesto, días) + aprobación de Diego en el chat. Sin eso, prohibido.
 - Datos de ley con cita (LFT/DOF). No inventar cifras.
