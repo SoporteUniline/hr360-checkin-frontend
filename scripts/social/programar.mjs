@@ -28,7 +28,7 @@ for (const p of posts) {
   }
   const ext = `gestor-${p.id}`;
   const r = await fetch(`${API}/posts`, { method: "POST", headers: { ...H, "Idempotency-Key": ext }, body: JSON.stringify({
-    content: p.content, platforms: [{ platform: "facebook", accountId: CUENTA }],
+    content: p.content, platforms: [{ platform: "facebook", accountId: CUENTA, ...(p.fbTipo ? { platformSpecificData: { contentType: p.fbTipo } } : {}) }], // fbTipo: "story" | "reel"
     mediaItems: urls.map((url) => ({ type: "image", url })),
     scheduledFor: `${p.fecha}T${p.hora}:00`, timezone: "America/Mexico_City", externalId: ext }) });
   const j = await r.json();

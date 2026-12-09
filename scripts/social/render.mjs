@@ -134,6 +134,21 @@ html.og,html.og body{width:1200px;height:630px}
 .lam.con-tel .pag{position:absolute;left:80px;bottom:76px}
 .lam.portada-car h1{font-size:120px}.lam.portada-car .sub{font-size:44px}
 
+/* historia: 1080×1920 (Facebook Stories). Cuenta regresiva con número gigante. */
+html.historia,html.historia body{width:1080px;height:1920px}
+.hist{width:1080px;height:1920px;background:var(--navy);color:#fff;display:flex;flex-direction:column;align-items:center;text-align:center;padding:150px 80px 170px}
+.hist::before{content:"";position:absolute;right:-300px;top:-200px;width:900px;height:900px;border-radius:50%;background:radial-gradient(circle,rgba(124,58,237,.5),rgba(124,58,237,0) 70%)}
+.hist::after{content:"";position:absolute;left:-300px;bottom:-200px;width:800px;height:800px;border-radius:50%;background:radial-gradient(circle,rgba(14,165,233,.35),rgba(14,165,233,0) 70%)}
+.hist>*{position:relative;z-index:1}
+.hist .marca img{background:#fff;border-radius:22px;padding:10px;width:96px;height:96px}.hist .marca b{font-size:56px}.hist .marca small{font-size:13px}.hist .marca div{text-align:left}
+.hist .eyebrow{margin-top:auto;font-size:34px;color:#7cc4ff}
+.hist .faltan{margin-top:30px;font-size:60px;font-weight:800}
+.hist .grande{font-weight:800;font-size:520px;line-height:.85;letter-spacing:-.06em;background:linear-gradient(135deg,#38bdf8,#a78bfa);-webkit-background-clip:text;color:transparent;padding:0 20px}
+.hist .dias{font-size:64px;font-weight:800;margin-top:10px}
+.hist .tip{margin-top:70px;font-size:44px;line-height:1.3;font-weight:600;color:#e2e8f0;max-width:900px}
+.hist .fuente{margin-top:34px;display:inline-block;padding:14px 28px;border-radius:999px;background:rgba(255,255,255,.12);font-weight:700;font-size:28px}
+.hist .url{margin-top:auto;font-size:40px;font-weight:700}
+
 /* vertical (centro / dato / dato-navy) */
 .ver{display:flex;flex-direction:column;align-items:center;text-align:center;padding:70px 64px 64px}
 .ver .marca{gap:16px}.ver .marca img{width:78px;height:78px}.ver .marca b{font-size:46px}.ver .marca small{font-size:11px;margin-top:9px}
@@ -184,6 +199,11 @@ function visual(v) {
 function html(p) {
   const L = p.layout ?? "derecha";
   let cuerpo;
+  if (L === "historia") {
+    return `<!doctype html><html class="historia"><head><meta charset="utf-8"><style>${css}</style></head><body><div class="lienzo hist">${marca}
+<div class="eyebrow">${p.eyebrow}</div><div class="faltan">${p.faltan ?? "Faltan"}</div><div class="grande">${p.grande}</div><div class="dias">${p.dias}</div>
+<p class="tip">${p.tip}</p><div class="fuente">${p.fuente}</div><div class="url">${p.url}</div></div></body></html>`;
+  }
   if (L === "lamina") {
     // Lámina de carrusel: p.clase = "portada-car" | "paso" | "cierre"; p.num, p.fuente, p.pag, p.tel (captura de celular).
     const tel = p.tel ? `<div class="tel-lam"><div class="tel"><img src="${src(p.tel)}"></div></div>` : "";
@@ -213,7 +233,7 @@ fs.mkdirSync(salida, { recursive: true });
 const nav = await chromium.launch();
 const pag = await nav.newPage({ viewport: { width: 1080, height: 1350 }, deviceScaleFactor: 1 });
 for (const p of posts) {
-  await pag.setViewportSize(p.og ? { width: 1200, height: 630 } : { width: 1080, height: 1350 });
+  await pag.setViewportSize(p.og ? { width: 1200, height: 630 } : p.layout === "historia" ? { width: 1080, height: 1920 } : { width: 1080, height: 1350 });
   await pag.setContent(html(p), { waitUntil: "load" });
   await pag.evaluate(() => document.fonts.ready);
   // og: JPG (vista previa del enlace, ~70 KB); posts: PNG.
