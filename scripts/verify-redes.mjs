@@ -211,28 +211,24 @@ try {
     await pg.evaluate(() => window.scrollTo(0, 0));
     await capturar(pg, `redes-despues-${nombre}`, { fullPage: true });
 
-    // ── 3) Menú (Marketing) y paleta ──────────────────────────────────────────────────────────────────────────────
+    // ── 3) (09/12/2026) Fuera del menú y de la paleta: las publicaciones las lleva el Gestor de RS AI ─────────────
     if (!movil) {
       const grupo = pg.locator("[data-menu-grupo='Marketing']");
       if ((await grupo.getAttribute("aria-expanded")) !== "true") await grupo.click();
-      const entrada = pg.getByRole("button", { name: "Redes sociales", exact: true }).first();
-      assert.ok(await entrada.isVisible(), "menú: Redes sociales en Marketing");
-      await pg.goto(base + "/dashboard", { waitUntil: "domcontentloaded" });
-      await pg.locator("[data-menu-grupo]").first().waitFor({ timeout: 15000 });
+      assert.equal(await pg.getByRole("button", { name: "Redes sociales", exact: true }).count(), 0, "menú: sin Redes sociales");
       await pg.keyboard.press("Control+k");
       const buscar = pg.getByPlaceholder("Buscar páginas, empleados, contratos...");
       await buscar.waitFor({ timeout: 5000 });
       await buscar.fill("facebook");
-      await pg.getByRole("option", { name: /Redes sociales/ }).first().click();
-      await pg.waitForURL(/\/dashboard\/redes$/, { timeout: 10000 });
-      await pg.getByRole("heading", { name: "Redes sociales", exact: true }).waitFor({ timeout: 15000 });
-      await capturar(pg, `redes-menu-${nombre}`);
+      await new Promise((r) => setTimeout(r, 500));
+      assert.equal(await pg.getByRole("option", { name: /Redes sociales/ }).count(), 0, "paleta: sin Redes sociales");
+      await pg.keyboard.press("Escape");
     }
     await ctx.close();
   }
   assert.deepEqual(errores, [], "sin errores de JavaScript en la página");
   exito = true;
-  console.log("✔ Redes sociales: lista, interruptores, publicar el siguiente, reintentar, menú y paleta (1440 y 390).");
+  console.log("✔ Redes sociales: lista, interruptores, publicar el siguiente, reintentar, fuera del menú y de la paleta (1440 y 390).");
 } finally {
   await browser.close();
   try { process.kill(-next.pid); } catch {}
