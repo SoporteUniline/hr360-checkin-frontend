@@ -42,6 +42,7 @@ const registros = [
 ];
 
 const puts = [];
+const relojPedidos = [];
 let exito = false;
 const browser = await chromium.launch();
 try {
@@ -59,6 +60,17 @@ try {
     if (p.endsWith("/users/verify/token")) return json({ user: usuario });
     if (p.endsWith("/checador/asistencias")) return json({ registros, total: registros.length, page: 1, totalPages: 1 });
     if (p.endsWith("/checador/sucursales")) return json({ sucursales: [{ id_sucursal: 1, nombre: "Uniline", id_empresa: 10 }] });
+    // (09/12/2026) «Revisar» abre aquí el reloj del día.
+    const mr = /\/checador\/asistencias\/(\d+)\/reloj$/.exec(p);
+    if (mr && req.method() === "GET") {
+      const f = registros.find((x) => x.id === Number(mr[1]));
+      relojPedidos.push(Number(mr[1]));
+      return json({ ok: true, asistencia: { id: f.id, id_empleado: f.id_empleado, nombre: "Diego Alonso León", departamento: f.departamento, fecha: f.fecha },
+        horario: { entrada: "09:00", salida: "18:00", salida_comida: "14:00", regreso_comida: "15:00" }, dia: { tipo: "normal", nombre: "Día normal", pago: "" },
+        registros: [], motivos: { permisos: [], correccion: [{ clave: "olvido", nombre: "Olvidó checar" }] }, autorizadores: [],
+        resumen: { minutos_trabajados: 0, minutos_comida: 0, minutos_extra: 0, minutos_extra_por_autorizar: 0, checadas_vivas: 0, abierto: false, estado: "Ausente", estado_calculado: "Ausente" },
+        migracion: true });
+    }
     if (/\/checador\/asistencias\/\d+$/.test(p) && req.method() === "PUT") { puts.push({ id: Number(p.split("/").pop()), cuerpo: req.postDataJSON() }); return json({ asistencia: {} }); }
     if (p.includes("eventos-checada")) return route.abort();
     return json({});
@@ -115,9 +127,16 @@ try {
   assert.equal(puts[0].cuerpo.pantalla, "incidencias");
   assert.match(puts[0].cuerpo.entrada, / \d{2}:05:00$/);
 
+  // «Revisar» abre el reloj del día ahí mismo: no sale de Incidencias.
+  await page.getByRole("button", { name: "Revisar", exact: true }).first().click();
+  await page.locator("[data-reloj-dia]").waitFor({ timeout: 10000 });
+  assert.equal(new URL(page.url()).pathname, "/panel/incidencias", "se queda en Incidencias");
+  assert.ok(relojPedidos.length >= 1, "pide el reloj de ese día");
+  if (process.env.CAPTURAS) await page.screenshot({ path: process.env.CAPTURAS + "/incidencias-reloj-dia.png" });
+
   assert.deepEqual(errores, []);
   exito = true;
-  console.log(`OK centro de incidencias: ${columnas.length} filas con las 7 columnas alineadas a los títulos · corregir horas pide motivo (sin él no hay PUT)`);
+  console.log(`OK centro de incidencias: ${columnas.length} filas con las 7 columnas alineadas a los títulos · corregir horas pide motivo (sin él no hay PUT) · «Revisar» abre el reloj del día ahí mismo`);
 } finally {
   await browser.close();
   next.kill();

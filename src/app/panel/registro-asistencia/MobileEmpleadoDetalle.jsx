@@ -18,6 +18,7 @@ import RelojDiaDialog from "./RelojDiaDialog";
 import CeldaEstadoDia from "./CeldaEstadoDia";
 import { cambiosRegistro } from "@/lib/asistencia/cambios.mjs";
 import { crearFormateadorCambios } from "./CeldaEditado";
+import { esEditado, horasSaldadasDe, textoHorasSaldadas } from "@/lib/asistencia/horasSaldadas.mjs";
 import { quienCuando } from "@/lib/asistencia/historial.mjs";
 import { estadoHorasExtra } from "@/lib/asistencia/horasExtra.mjs";
 import dayjs from "dayjs";
@@ -445,7 +446,7 @@ export default function MobileEmpleadoDetalle({
                   { label: "Departamento", value: display.departamento },
                   {
                     label: "Editado",
-                    value: Number(display.correccion) ? "Sí" : "No",
+                    value: esEditado(display) ? "Sí" : "No",
                   },
                   { label: "Estado", value: display.estado },
                 ].map(({ label, value }) => (
@@ -460,6 +461,14 @@ export default function MobileEmpleadoDetalle({
                   </div>
                 ))}
               </div>
+              {horasSaldadasDe(display).length > 0 && (
+                // (09/12/2026) Horas por reponer de este día condonadas o rebajadas de nómina (cuentan como «Editado»).
+                <ul data-horas-saldadas aria-label="Horas por reponer saldadas" className="mt-3 space-y-1.5 border-t border-gray-100 pt-3">
+                  {horasSaldadasDe(display).map((s, i) => (
+                    <li key={`${s.id_cierre ?? i}-${s.tipo}`} className="text-sm leading-snug text-gray-700">{textoHorasSaldadas(s)}</li>
+                  ))}
+                </ul>
+              )}
               {cambiosDisplay.length > 0 && (
                 <div className="mt-3 border-t border-gray-100 pt-3">
                   <p className="text-[10px] font-bold uppercase tracking-widest text-amber-700 mb-2">

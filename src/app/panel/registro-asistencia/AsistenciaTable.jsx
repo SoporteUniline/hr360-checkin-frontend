@@ -22,6 +22,7 @@ import { ArrowUpDown, ArrowUp, ArrowDown, ChevronDown } from "lucide-react";
 import { calcularResumenJornada, formatearMinutos } from "@/utils/asistenciaHoras";
 import { resumenCambios } from "@/lib/asistencia/cambios.mjs";
 import { crearFormateadorCambios } from "./CeldaEditado";
+import { esEditado, resumenHorasSaldadas } from "@/lib/asistencia/horasSaldadas.mjs";
 import { useSnackbar } from "notistack";
 import useHorasExtra from "@/hooks/useHorasExtra";
 import AccionesMasivas from "./AccionesMasivas";
@@ -175,8 +176,8 @@ export default function AsistenciaTable({
   // Vistas guardadas antes de los estados de horas extra usan "Sí" / "No".
   const ETIQUETA_HX_ANTERIOR = { Sí: ETIQUETAS_ESTADO.autorizada, No: ETIQUETAS_ESTADO.sin };
   const toYesNo = (value) => (value === 1 || value === true ? "Sí" : "No");
-  const toCorreccion = (registro) =>
-    Boolean(Number(registro.correccion)) ? "Editado" : "Sin editar";
+  // (09/12/2026) Igual que la columna: corrección a mano, checadas corregidas u horas condonadas/rebajadas de nómina.
+  const toCorreccion = (registro) => (esEditado(registro) ? "Editado" : "Sin editar");
 
   const correccionOptions = ["Editado", "Sin editar"];
 
@@ -514,8 +515,9 @@ export default function AsistenciaTable({
         ? dayjs.tz(r.fecha, DB_TIMEZONE).tz(rowTimezone).format("DD/MM/YYYY")
         : "-",
 
-      correccion: siNo(r.correccion),
-    cambios: resumenCambios(r, fmt) || (siNo(r.correccion) === "Sí" ? "Sin detalle guardado" : "-"),
+      correccion: esEditado(r) ? "Sí" : "No",
+      cambios: [resumenCambios(r, fmt), resumenHorasSaldadas(r)].filter(Boolean).join("; ")
+        || (esEditado(r) ? "Sin detalle guardado" : "-"),
 
       entrada: r.entrada
         ? dayjs
@@ -952,7 +954,20 @@ export default function AsistenciaTable({
                   </>
                 )}
                 {colVisible("goce") && <TableHead className={TH_STICKY}>Goce</TableHead>}
-                {colVisible("correccion") && <TableHead className={`${TH_STICKY} text-center`}>Editado</TableHead>}
+                {colVisible("correccion") && (
+                  // (09/12/2026) Vuelve el filtro «Editado» / «Sin editar» (corrección, checadas corregidas u horas saldadas).
+                  <TableHead className={`${TH_STICKY} text-center`}>
+                    <div className="flex items-center justify-center gap-1">
+                      <span>Editado</span>
+                      <HeaderMultiFilter
+                        selected={correccionSeleccionada}
+                        onChange={setCorreccionSeleccionada}
+                        options={correccionOptions}
+                        placeholder=""
+                      />
+                    </div>
+                  </TableHead>
+                )}
                 {colVisible("dia") && <TableHead className={TH_STICKY}>Día</TableHead>}
                 {colVisible("notas") && <TableHead className={TH_STICKY}>Observaciones</TableHead>}
                 {colVisible("estado_asistencia") && (
