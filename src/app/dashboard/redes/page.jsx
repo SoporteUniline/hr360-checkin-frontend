@@ -114,7 +114,7 @@ export default function RedesPanelPage() {
     <div data-pagina="redes" className="min-w-0 space-y-5">
       <EncabezadoPagina
         titulo="Redes sociales"
-        descripcion={<>Los artículos del blog y los ebooks se publican solos en Facebook, uno al día como máximo{ajustes ? <span className="whitespace-nowrap"> ({textoHorario(ajustes)}, hora de la Ciudad de México)</span> : null}.</>}
+        descripcion={<>Los artículos del blog y los ebooks se publican solos en Facebook, uno al día como máximo{ajustes ? <span> ({textoHorario(ajustes)}, hora de la Ciudad de México)</span> : null}.</>}
         acciones={confirmar ? (
           <div className="flex flex-wrap items-center gap-2" data-confirmar>
             <span className="text-[13px] font-semibold text-slate-900">¿Publicar ya en Facebook?</span>

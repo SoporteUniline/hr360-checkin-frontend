@@ -141,8 +141,7 @@ try {
     assert.match(await pg.locator("[data-siguiente]").textContent(), /Siguiente: Blog · Aguinaldo 2026: cómo calcularlo/);
     // Franja: 6 publicaciones (3 publicadas, 1 pendiente, 2 fallidas).
     assert.equal((await pg.locator("[data-resumen-franja] .text-\\[38px\\]").textContent()).trim(), "6");
-    for (const [s, n] of [["publicado", "3"], ["pendiente", "1"], ["fallido", "2"]]) assert.match(await pg.locator(`[data-segmento=${s}]`).textContent(), new RegExp(`${n}$`), s);
-    for (const t of ["Publicados", "Pendientes", "Fallidos"]) assert.ok(await pg.locator("[data-resumen-franja]").getByText(t, { exact: true }).count(), t);
+    for (const [s, t, n] of [["publicado", "Publicados", "3"], ["pendiente", "Pendientes", "1"], ["fallido", "Fallidos", "2"]]) assert.equal((await pg.locator(`[data-segmento=${s}]`).textContent()).trim(), `${t} ${n}`, s);
     // Tabla: fecha, tipo, título, estado y enlace al post.
     const fila = (id) => pg.locator(`[data-publicacion="${id}"]`);
     assert.match(await fila(4).textContent(), /15 ene 2027, 9:10/);
@@ -179,14 +178,16 @@ try {
 
     // Menú «⋯»: Reintentar deshabilitado en una publicada; en una fallida propia, reintenta.
     await fila(4).getByRole("button", { name: /Acciones de/ }).click();
-    const opcion = pg.getByRole("menuitem", { name: "Reintentar" });
+    const menu4 = pg.getByRole("menu", { name: /Vacaciones dignas: cuántos/ });
+    const opcion = menu4.getByRole("menuitem", { name: "Reintentar" });
     await opcion.waitFor({ timeout: 5000 });
     assert.equal(await opcion.getAttribute("aria-disabled"), "true");
-    assert.ok(await pg.getByRole("menuitem", { name: "Ver en Facebook" }).isVisible());
+    assert.ok(await menu4.getByRole("menuitem", { name: "Ver en Facebook" }).isVisible());
     await pg.keyboard.press("Escape");
+    await menu4.waitFor({ state: "hidden", timeout: 5000 }).catch(() => {});
     await fila(5).getByRole("button", { name: /Acciones de/ }).click();
     if (!movil) await capturar(pg, `redes-menu-fila-${nombre}`);
-    await pg.getByRole("menuitem", { name: "Reintentar" }).click();
+    await pg.getByRole("menu", { name: /NOM-035 en pymes/ }).getByRole("menuitem", { name: "Reintentar" }).click();
     await pg.getByText("Se publicó en Facebook.").first().waitFor({ timeout: 5000 });
     assert.ok(estado.posts.includes("reintentar:5"));
     await pg.waitForFunction(() => document.querySelector('[data-publicacion="5"] [data-enlace-post]'));
