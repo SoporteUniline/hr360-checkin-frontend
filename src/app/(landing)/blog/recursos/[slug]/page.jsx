@@ -6,8 +6,8 @@ import FormularioDescarga from "@/components/landing/recursos/FormularioDescarga
 import GeneradorIa from "@/components/landing/recursos/GeneradorIa";
 import DocumentoVista from "@/components/landing/recursos/DocumentoVista";
 import { SITIO } from "@/lib/blog/articulos";
-import { IMAGEN_OG, jsonSeguro } from "@/lib/blog/publico.mjs";
-import { PAGINAS, TIPOS, recursoPorSlug } from "@/lib/recursos/catalogo.mjs";
+import { jsonSeguro } from "@/lib/blog/publico.mjs";
+import { PAGINAS, TIPOS, ogDeRecurso, recursoPorSlug } from "@/lib/recursos/catalogo.mjs";
 import { PLANTILLAS_WORD } from "@/lib/recursos/plantillas.mjs";
 import "@/components/landing/home/landing-home.css";
 import "@/components/landing/recursos/recursos.css";
@@ -25,7 +25,7 @@ export async function generateMetadata({ params }) {
   const r = recursoPorSlug((await params).slug);
   if (!r || r.tipo === "guia") return {};
   const url = `${SITIO}${r.ruta}`;
-  const img = r.vista ? { url: `${SITIO}${r.vista}`, width: 1200, height: 675, alt: `Vista previa: ${r.titulo}` } : { url: `${SITIO}${IMAGEN_OG.ruta}`, width: IMAGEN_OG.ancho, height: IMAGEN_OG.alto, alt: IMAGEN_OG.alt };
+  const img = { url: `${SITIO}${ogDeRecurso(r.slug)}`, width: 1200, height: 630, alt: `${TIPOS[r.tipo].etiqueta} gratis de ADAMIA: ${r.titulo}`, type: "image/jpeg" };
   return {
     title: tituloSeo(r),
     description: r.descripcion,
