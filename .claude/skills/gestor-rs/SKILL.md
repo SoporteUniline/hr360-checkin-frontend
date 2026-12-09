@@ -68,6 +68,12 @@ YouTube Shorts: TODO reel de Uniline también va a Shorts a la misma hora (exter
 - Mix mensual sugerido por marca: 40 % reels, 25 % carrusel/educativo guardable, 20 % recurso/enlace, 15 % producto/prueba social. Historias 3–4 por semana.
 - Horarios: usar /v1/analytics/best-time por cuenta cada mes (hoy: ADAMIA vie 15 h; Mamux lun 21 h y mar 14–16 h — horas en UTC del API, convertir a CDMX).
 
+## Medición y metas (revisión cada lunes 9:23 CDMX; registro en metricas.md)
+Línea base (9 dic 2026, seguidores): FB ADAMIA 10 · FB Mamux 36 · FB Uniline 34 · LinkedIn ADAMIA 0 · YouTube Uniline 27,800.
+Cortes: lun 21 dic (2 semanas, ajuste) · lun 11 ene (4 semanas, decisión) · lun 8 feb (8 semanas).
+Metas al 11 ene: FB ADAMIA 40 · FB Mamux 80 · FB Uniline 80 seguidores; alcance semanal +20 % semana contra semana por página; reels promedio >300 de alcance en FB; LinkedIn ADAMIA 100 seguidores y >1,000 impresiones/semana; YouTube +300 suscriptores y Shorts >1,000 vistas promedio; leads: clics UTM, registros Mamux, WhatsApp ADAMIA, diagnósticos Uniline, en aumento semanal.
+Si una cuenta va en rojo 2 semanas seguidas: cambiar formato/horario/gancho, no solo repetir.
+
 ## Ciclo mensual (lo hago cada mes)
 1. Día ~24: sacar analytics del mes (top 5 / peores 5 por marca, qué formato ganó).
 2. Ajustar mix y horarios con esos datos + algoritmo.
