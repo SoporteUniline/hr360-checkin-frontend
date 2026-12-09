@@ -57,7 +57,7 @@ test("menú del Super Admin: 7 grupos en orden, rutas que existen y las mismas d
   const grupos = [...fuente.matchAll(/group: "([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(grupos, ["Resumen", "Clientes", "Ventas", "Cobranza", "Marketing", "WhatsApp", "Sistema"]);
   const rutas = [...fuente.matchAll(/itemAdmin\("([^"]+)", "([^"]+)"/g)].map((m) => [m[1], m[2]]);
-  assert.equal(rutas.length, 24); // (15/01/2027) + Redes sociales (Marketing)
+  assert.equal(rutas.length, 23); // (09/12/2026) Redes sociales salió del menú (lo lleva el Gestor de RS AI)
   for (const [, url] of rutas) {
     const pagina = new URL(`../src/app${url}/page.jsx`, import.meta.url);
     assert.ok(existsSync(pagina), `${url} existe`);
@@ -66,7 +66,7 @@ test("menú del Super Admin: 7 grupos en orden, rutas que existen y las mismas d
   const antes = ["empresas", "usuarios", "checadores", "facturacion", "precios", "cupones", "popups", "blog", "mensajes-sistema", "cotizaciones",
     "cuentas-bancarias", "whatsapp", "plantillas-whatsapp", "creditos-ia", "timbres", "modulos", "prospectos", "partners"];
   for (const r of antes) assert.ok(rutas.some(([, u]) => u === `/dashboard/${r}`), r);
-  for (const r of ["newsletter", "tablas-fiscales", "seguridad", "cuenta", "redes"]) assert.ok(rutas.some(([, u]) => u === `/dashboard/${r}`), r);
+  for (const r of ["newsletter", "tablas-fiscales", "seguridad", "cuenta"]) assert.ok(rutas.some(([, u]) => u === `/dashboard/${r}`), r);
   // La paleta (Ctrl+K) usa las mismas secciones.
   const paleta = readFileSync(new URL("../src/components/CommandPalette.jsx", import.meta.url), "utf8");
   const secciones = new Set([...paleta.matchAll(/rol: "Admin", section: "([^"]+)"/g)].map((m) => m[1]));
