@@ -2,7 +2,7 @@
 // los accesos rápidos del Resumen (/dashboard). La paleta de búsqueda (CommandPalette.jsx) usa las mismas secciones.
 import {
   BadgeDollarSign, BellRing, Building, CircleUserRoundIcon, Contact, FileText, Gift, Handshake, Landmark, LayoutDashboard,
-  LayoutGrid, Mail, Megaphone, MessageCircle, MessageSquareText, Monitor, Newspaper, ReceiptText, Settings2, ShieldCheck,
+  LayoutGrid, Mail, Megaphone, MessageCircle, MessageSquareText, Monitor, Newspaper, ReceiptText, Settings2, Share2, ShieldCheck,
   Stamp, Table2, UsersIcon, Wallet,
 } from "lucide-react";
 
@@ -14,6 +14,7 @@ import {
 // (05/12/2026, docs/ventas-partners.md) Ventas: el CRM de prospectos y los partners que recomiendan ADAMIA.
 // (03/12/2026) Una sola lista de precios: la usan la facturación, Contratar plan, el cotizador y la página /precios.
 // (04/12/2026) Blog automático: un artículo cada lunes con fuentes verificadas (docs/blog-automatico.md).
+// (15/01/2027) Redes sociales: el blog y los ebooks salen solos en Facebook (Adamia.oficial) por Zernio.
 // (26/11/2026) Plantillas de WhatsApp de Meta (Zernio): crear, editar, enviar a aprobación y comparar con el sistema.
 // (25/11/2026) Créditos de Adamia AI: costo, cobro y ganancia por empresa; tipo de cambio, margen, regalos y paquetes.
 // (28/11/2026) Timbres de nómina por empresa y mes (CFDI con Facturama): dato para cobrar, sin cobro todavía.
@@ -63,6 +64,7 @@ export const menuGroupsAdmin = [
     groupIcon: Megaphone,
     items: [
       itemAdmin("Blog", "/dashboard/blog", Newspaper),
+      itemAdmin("Redes sociales", "/dashboard/redes", Share2, { corto: "Redes" }),
       itemAdmin("Newsletter", "/dashboard/newsletter", Mail),
       itemAdmin("Pop-ups de la página", "/dashboard/popups", Megaphone, { corto: "Pop-ups" }),
       itemAdmin("Mensajes del sistema", "/dashboard/mensajes-sistema", BellRing, { corto: "Mensajes" }),
