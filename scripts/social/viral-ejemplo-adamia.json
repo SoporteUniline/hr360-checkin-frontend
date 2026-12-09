@@ -1,0 +1,10 @@
+{"id":"viral-adamia-checador","voz":"j7e3J6ksqsziQcIGyAWI",
+ "marca":{"nombre":"ADAMIA","logo":"public/assets/logo.png","a":"#1d5cf5","b":"#7c3aed","fondo":"linear-gradient(170deg,#f4f7ff,#e6edff)","texto":"#0b1240","fuente":"src/fonts/plus-jakarta-sans-latin-var.woff2","resalte":"#ffe600"},
+ "reemplazos":[["adamia punto com punto mx","adamia.com.mx"],["uno de enero","1 de enero"]],
+ "escenas":[
+  {"tipo":"gancho","voz":"[excited] ¿Tu checador todavía es de papel?","titulo":"¿Tu checador es de <b>papel</b>?","emoji":"📝"},
+  {"tipo":"dato","voz":"[serious] Desde el uno de enero, el registro de la jornada tiene que ser electrónico.","grande":"1/ene","titulo":"Registro <b>electrónico</b> obligatorio","chip":"Art. 132, fr. XXXIV LFT"},
+  {"tipo":"tel","voz":"[confident] Con ADAMIA, tu equipo checa con su rostro, desde el celular.","titulo":"Checan con su <b>rostro</b>","img":"public/ayuda/capturas/reloj-checador/kiosco-celular.webp","chip":"Rostro · QR · GPS","emoji":"🤳"},
+  {"tipo":"tel","voz":"[excited] Y tú ves quién llegó, en tiempo real.","titulo":"Ves <b>quién llegó</b>","img":"public/ayuda/capturas/monitor/monitor-celular.webp","chip":"En vivo","emoji":"⚡"},
+  {"tipo":"cta","voz":"[confident and inspiring] Cumple la ley sin sustos. Pide tu demo en adamia punto com punto mx.","titulo":"Cumple la <b>Ley 2027</b>","boton":"Pide tu demo","url":"adamia.com.mx"}
+ ]}
