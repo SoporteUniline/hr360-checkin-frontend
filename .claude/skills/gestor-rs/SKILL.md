@@ -13,7 +13,10 @@ Soy el encargado oficial de redes. Diego aprueba estilos y cualquier gasto; lo d
 | ADAMIA (RH SaaS) | Adamia.oficial | 6b18b7981827e4d804e8c307 |
 | Mamux (ERP venta en ruta) | Mamu ERP | 6b18b7981827e4d804e8c306 |
 | Uniline (software, automatización, agentes IA, cursos) | Uniline Academic | 6b18b7981827e4d804e8c305 |
-profileId: 6a6fad443a0952b6d450084d (lo pide /comment-automations).
+| Uniline YouTube (Shorts) | unilineoficial | 6b18de566b407e5d7d510931 |
+profileId: 6a6fad443a0952b6d450084d
+
+YouTube Shorts: TODO reel de Uniline también va a Shorts a la misma hora (externalId `yt-<id FB>`, psd {title ≤100, tags, visibility public}, `#Shorts`, utm_source=youtube&utm_medium=shorts). En YouTube no hay «Comenta PALABRA»: la guía va directo en la descripción. Script: scratchpad/yt/yt.py. (lo pide /comment-automations).
 
 ## Reglas duras
 - Verificar nombre de la cuenta antes de cada POST. Jamás publicar en la marca equivocada.
