@@ -43,7 +43,10 @@ const REELS = {
 const nombre = process.argv[2];
 const R = REELS[nombre];
 const post = POSTS.find((p) => p.reel === nombre);
-const CIERRE = 3.6;
+// REEL_DUR='[d1,…,dN,cierre]' (segundos): duración de cada escena según su voz (voz-mamux.py).
+const DUR = process.env.REEL_DUR ? JSON.parse(process.env.REEL_DUR) : null;
+if (DUR) R.escenas.forEach((e, i) => { e.d = DUR[i]; });
+const CIERRE = DUR ? DUR.at(-1) : 3.6;
 const total = R.escenas.reduce((a, e) => a + e.d, 0) + CIERRE;
 
 const html = `<!doctype html><html><head><meta charset="utf-8"><style>${CSS}
