@@ -34,7 +34,8 @@ for (const p of cal) {
   if (!postId) { console.log("sin id", p.id); continue; }
   const cuerpo = { scheduledFor: `${p.fecha}T${HORA[p.tipo]}:00`, timezone: "America/Mexico_City" };
   cuerpo.content = audiencia(p.content);
-  if (p.tipo === "recurso" && enlace) cuerpo.mediaItems = []; // sin foto: Facebook arma la vista previa con el og:image
+  // Sin foto: Facebook arma la vista previa con el og:image. Las guías son artículos del blog (sin og propia): se quedan con foto.
+  if (p.tipo === "recurso" && p.recurso !== "guia" && enlace) cuerpo.mediaItems = [];
   if (p.tipo === "ley" && TEMAS_JORNADA.test(p.content)) {
     cuerpo.content = cuerpo.content.replace(/\n\n#LeyFederalDelTrabajo/, `${CTA_JORNADA}\n\n#LeyFederalDelTrabajo`);
   }
