@@ -57,7 +57,7 @@ test("menú del Super Admin: 7 grupos en orden, rutas que existen y las mismas d
   const grupos = [...fuente.matchAll(/group: "([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(grupos, ["Resumen", "Clientes", "Ventas", "Cobranza", "Marketing", "WhatsApp", "Sistema"]);
   const rutas = [...fuente.matchAll(/itemAdmin\("([^"]+)", "([^"]+)"/g)].map((m) => [m[1], m[2]]);
-  assert.equal(rutas.length, 23); // (09/12/2026) Redes sociales salió del menú (lo lleva el Gestor de RS AI)
+  assert.equal(rutas.length, 24); // (09/12/2026) Redes sociales salió del menú (lo lleva el Gestor de RS AI); (18/01/2027) entra Cobranza › Por cobrar
   for (const [, url] of rutas) {
     const pagina = new URL(`../src/app${url}/page.jsx`, import.meta.url);
     assert.ok(existsSync(pagina), `${url} existe`);

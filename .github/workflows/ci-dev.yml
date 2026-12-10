@@ -304,6 +304,18 @@ jobs:
           mkdir -p capturas-super-admin
           CAPTURAS=capturas-super-admin node scripts/verify-super-admin.mjs
 
+      # (18/01/2027, maqueta «cobranza») Cobranza de ADAMIA con el backend simulado (1440 y 390): franja ámbar y roja del
+      # panel (solo el dueño; solo texto en la app nativa), «Ya transferí», cerrar por hoy, Mi suscripción (saldo,
+      # comprobantes, invitación al pago automático), empresa suspendida → /reactivar con la llave de cobro y entrada al
+      # panel al pagar, y Por cobrar del Super Admin (indicadores, WhatsApp, confirmar pago con el dictamen). Reusa la compilación.
+      - name: Cobranza — franja, Reactiva ADAMIA y Por cobrar (Playwright)
+        env:
+          NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
+        run: |
+          set -euo pipefail
+          mkdir -p capturas-cobranza
+          CAPTURAS=capturas-cobranza node scripts/verify-cobranza.mjs
+
       # (27/11/2026, docs/newsletter.md) Newsletter semanal y «Avisar por WhatsApp a» con el backend simulado (1440 y 390):
       # «Falta configurar Resend», boletín con secciones y fuente oficial/periodística, editar y quitar notas (PUT con lo
       # que cambió), aprobar y cancelar con confirmación en línea, ajustes, Guía 2027 «por confirmar» → confirmada, celulares

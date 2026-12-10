@@ -149,7 +149,9 @@ export default function MiSuscripcionPage() {
   }
 
   const facturasPendientes = facturas.filter(pendiente);
-  const conPago = facturasPendientes.filter((f) => f.hosted_invoice_url);
+  // La más antigua primero (las facturas llegan de la más nueva a la más vieja).
+  const conPago = facturasPendientes.filter((f) => f.hosted_invoice_url)
+    .sort((a, b) => String(a.periodo_inicio ?? "").localeCompare(String(b.periodo_inicio ?? "")) || a.id - b.id);
   const hoy = hoyCDMX();
   const vencida = (f) => f.estado === "Vencida" || (pendiente(f) && f.fecha_vencimiento && String(f.fecha_vencimiento).slice(0, 10) < hoy);
   const saldoVencido = facturasPendientes.filter(vencida).reduce((t, f) => t + Number(f.total || 0), 0);
