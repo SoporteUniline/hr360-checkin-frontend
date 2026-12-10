@@ -337,6 +337,16 @@ const menuGroups = [
     ],
   },
   {
+    // (10/12/2026) Facturación: su propio grupo (antes en Configuración › Cuenta). Mismas pantallas y permisos.
+    group: "Facturación",
+    groupIcon: ReceiptText,
+    items: [
+      { title: "Mi suscripción", url: "/panel/mi-suscripcion", rol: "Recruiter", icon: CreditCard },
+      // (25/11/2026) Saldo en pesos de Adamia AI, recargas e historial.
+      { title: "Créditos de Adamia AI", url: "/panel/creditos-ia", rol: "Recruiter", icon: Wallet },
+    ],
+  },
+  {
     group: "Configuración",
     groupIcon: SlidersHorizontal,
     items: [
@@ -377,9 +387,6 @@ const menuGroups = [
         { title: "Usuarios con acceso", url: "/panel/usuarios-con-acceso", rol: "Recruiter", icon: ShieldCheck },
         // (26/12/2026) Llaves de API de la empresa (solo el dueño): docs/api-integracion.md del backend.
         { title: "Integraciones", url: "/panel/integraciones", rol: "Recruiter", icon: Plug },
-        { title: "Mi suscripción", url: "/panel/mi-suscripcion", rol: "Recruiter", icon: CreditCard },
-        // (25/11/2026) Saldo en pesos de Adamia AI, recargas e historial.
-        { title: "Créditos de Adamia AI", url: "/panel/creditos-ia", rol: "Recruiter", icon: Wallet },
         // «Mi cuenta» está en el menú de usuario (abajo), salvo para un usuario con acceso o un empleado: a ellos ese
         // menú no se lo muestra (Sidebar/nav-user.jsx), así que para ellos «Perfil» sigue aquí.
         { title: "Perfil", url: "/panel/cuenta", rol: "Recruiter", icon: CircleUserRoundIcon, soloSinMiCuenta: true },
