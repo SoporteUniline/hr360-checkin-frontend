@@ -51,6 +51,8 @@ jobs:
           NEXT_PUBLIC_RUTA_BACKEND: https://adamia.com.mx/api
           NEXT_PUBLIC_RUTA_DOMAIN: https://adamia.com.mx
           NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: ${{ secrets.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY }}
+          # (19/01/2027) Cobro domiciliado: llave PUBLICABLE de Stripe (pk_live_/pk_test_). Sin ella, «Forma de pago» no ofrece guardar tarjeta.
+          NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY }}
           NEXT_PUBLIC_RECRUITMENT_ENABLED: "true"
           NEXT_PUBLIC_AWS_URL: https://hr360-redlab.s3.us-west-1.amazonaws.com
         run: |
@@ -61,6 +63,7 @@ jobs:
             --build-arg NEXT_PUBLIC_RUTA_BACKEND \
             --build-arg NEXT_PUBLIC_RUTA_DOMAIN \
             --build-arg NEXT_PUBLIC_GOOGLE_MAPS_API_KEY \
+            --build-arg NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY \
             --build-arg NEXT_PUBLIC_RECRUITMENT_ENABLED \
             --build-arg NEXT_PUBLIC_AWS_URL \
             --label "org.opencontainers.image.revision=${{ github.sha }}" \
