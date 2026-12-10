@@ -11,7 +11,13 @@
 // vigencia y cupón con los meses que le quedan. Viene en la misma respuesta (desglose); sin él, la página es la de antes.
 import useSWR from "swr";
 import { fetcherWithToken } from "@/lib/fetcher";
-import { CreditCard, ExternalLink, LayoutGrid, ReceiptText, RefreshCw } from "lucide-react";
+import { useState } from "react";
+import { Building2, CalendarCheck, CreditCard, ExternalLink, LayoutGrid, ReceiptText, RefreshCw } from "lucide-react";
+// (18/01/2027) Cobranza: saldo a la fecha, «Ya transferí», comprobantes enviados e invitación al pago automático.
+import FormaDePago from "@/components/cobranza/FormaDePago";
+import YaTransferi from "@/components/cobranza/YaTransferi";
+import { lector } from "@/lib/cobranza/api";
+import { ESTADO_COMPROBANTE, fechaLarga, hoyCDMX } from "@/lib/cobranza/reglas.mjs";
 import LoadingTable from "@/components/LoadingTable";
 import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
 import { AvisoFicha, Campo, Campos, FranjaDatos, SeccionFicha } from "@/components/ficha/estandar/Ficha";
@@ -56,7 +62,7 @@ function Desglose({ d }) {
     ? `${d.cupon.codigo || "Cupón"}${d.cupon.meses_restantes != null ? ` · ${d.cupon.meses_restantes === 0 ? "último mes" : `quedan ${plural(d.cupon.meses_restantes, "mes", "meses")}`}` : d.cupon.duracion === "siempre" ? " · para siempre" : ""}`
     : "Sin cupón";
   return (
-    <SeccionFicha primera titulo="Lo que pagas este mes" data-desglose>
+    <SeccionFicha titulo="Lo que pagas este mes" data-desglose>
       <FranjaDatos data-cifras-desglose datos={[
         { etiqueta: `Total de ${mes}`, valor: formatMXN(d.total), destacado: true, dato: "total-mes" },
         { etiqueta: "Próximo cobro", valor: fechaCorta(d.proximo_cobro), dato: "proximo-cobro" },
@@ -115,13 +121,17 @@ export default function MiSuscripcionPage() {
     "/stripe/mi-suscripcion",
     fetcherWithToken,
   );
+  // (18/01/2027, cobranza) Comprobantes enviados y fecha estimada de suspensión. Servidor sin cobranza: no se muestran.
+  const { data: cobro, mutate: mutarCobro } = useSWR("/cobranza/cliente/detalle", lector, { shouldRetryOnError: false, revalidateOnFocus: false });
+  const [transferi, setTransferi] = useState(false);
+  const actualizar = () => { mutate(); mutarCobro(); };
 
   if (isLoading) return <LoadingTable rows={6} />;
 
   if (error) {
     return (
       <div className="space-y-5 p-1">
-        <Header onRefresh={mutate} />
+        <Header onRefresh={actualizar} />
         <AvisoFicha tono="error">Error al cargar tu estado de cuenta.</AvisoFicha>
       </div>
     );
@@ -132,7 +142,7 @@ export default function MiSuscripcionPage() {
   if (!suscripcion) {
     return (
       <div className="space-y-5 p-1">
-        <Header onRefresh={mutate} />
+        <Header onRefresh={actualizar} />
         <p className={SIN_DATOS}>No tienes ninguna contratación registrada.</p>
       </div>
     );
@@ -140,23 +150,62 @@ export default function MiSuscripcionPage() {
 
   const facturasPendientes = facturas.filter(pendiente);
   const conPago = facturasPendientes.filter((f) => f.hosted_invoice_url);
+  const hoy = hoyCDMX();
+  const vencida = (f) => f.estado === "Vencida" || (pendiente(f) && f.fecha_vencimiento && String(f.fecha_vencimiento).slice(0, 10) < hoy);
+  const saldoVencido = facturasPendientes.filter(vencida).reduce((t, f) => t + Number(f.total || 0), 0);
+  const saldoPorVencer = Number(resumen.saldo_pendiente || 0) - saldoVencido;
+  const proximo = facturasPendientes.filter((f) => !vencida(f)).map((f) => String(f.fecha_vencimiento || "").slice(0, 10)).filter(Boolean).sort()[0];
+  const comprobantes = cobro?.comprobantes ?? [];
+  const enRevision = comprobantes.some((c) => c.estado === "en_revision" || c.estado === "validado_ia");
 
   return (
     <div className="space-y-5 p-1 text-[13px] text-slate-700" data-vista="mi-suscripcion">
-      <Header onRefresh={mutate} />
+      <Header onRefresh={actualizar} />
 
-      <FranjaDatos data-cifras-suscripcion datos={[
-        { etiqueta: "Estado financiero", valor: estadoCuentaBadge(resumen.estatus_financiero), dato: "estado" },
-        { etiqueta: "Saldo pendiente", valor: formatMXN(resumen.saldo_pendiente), destacado: true, dato: "saldo" },
-        { etiqueta: "Total pagado", valor: formatMXN(resumen.total_pagado), destacado: true, dato: "pagado" },
-        { etiqueta: "Facturas pendientes", valor: resumen.facturas_pendientes || 0, destacado: true, dato: "pendientes" },
-      ]} />
+      {/* (18/01/2027, cobranza) Saldo a la fecha: grande, con lo vencido y lo por vencer. */}
+      <SeccionFicha primera titulo="Saldo a la fecha" id="saldo">
+        <div className="flex flex-wrap items-end justify-between gap-4" data-saldo-fecha>
+          <div>
+            <p className={`m-0 text-[34px] font-bold leading-none tabular-nums ${saldoVencido > 0 ? "text-red-700" : "text-slate-900"}`} data-saldo-total>{formatMXN(resumen.saldo_pendiente)}</p>
+            <p className="mb-0 mt-2 text-[13px] text-slate-700">
+              <span data-saldo-vencido className={saldoVencido > 0 ? "font-semibold text-red-700" : ""}>Vencido {formatMXN(saldoVencido)}</span>
+              {" · "}
+              <span data-saldo-por-vencer>Por vencer {formatMXN(saldoPorVencer)}{proximo ? ` (vence el ${fechaLarga(proximo, { dia: true, anio: false })})` : ""}</span>
+            </p>
+            {cobro?.suspension_estimada && saldoVencido > 0 ? (
+              <p className="m-0 text-[13px] text-red-700" data-saldo-suspension>
+                {cobro.meses_con_saldo >= 2 ? "Si no se paga, la cuenta se suspende el " : "Si se junta con la siguiente mensualidad sin pagar, la cuenta se suspende el "}
+                {fechaLarga(cobro.suspension_estimada, { anio: false })}.
+              </p>
+            ) : null}
+            {enRevision ? <p className="m-0 text-[13px] text-sky-800" data-comprobante-revision>Recibimos tu comprobante, lo estamos confirmando.</p> : null}
+          </div>
+          {facturasPendientes.length > 0 ? (
+            <div className="flex flex-wrap gap-2">
+              {cobro ? <BotonTexto variante="secundario" Icono={Building2} onClick={() => setTransferi(true)} data-ya-transferi>Ya transferí</BotonTexto> : null}
+              {conPago.length === 1 ? (
+                <BotonTexto variante="primario" Icono={CreditCard} href={conPago[0].hosted_invoice_url} {...externo}>Pagar {formatMXN(conPago[0].total)}</BotonTexto>
+              ) : conPago.length > 1 ? (
+                <BotonTexto variante="primario" Icono={CreditCard} href={conPago[0].hosted_invoice_url} {...externo}>Pagar la más antigua · {formatMXN(conPago[0].total)}</BotonTexto>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+        <div className="mt-4">
+          <FranjaDatos data-cifras-suscripcion datos={[
+            { etiqueta: "Estado financiero", valor: estadoCuentaBadge(resumen.estatus_financiero), dato: "estado" },
+            { etiqueta: "Saldo pendiente", valor: formatMXN(resumen.saldo_pendiente), destacado: true, dato: "saldo" },
+            { etiqueta: "Total pagado", valor: formatMXN(resumen.total_pagado), destacado: true, dato: "pagado" },
+            { etiqueta: "Facturas pendientes", valor: resumen.facturas_pendientes || 0, destacado: true, dato: "pendientes" },
+          ]} />
+        </div>
+      </SeccionFicha>
 
       {facturasPendientes.length > 0 && (
         <AvisoFicha>
           <b>Tienes facturas pendientes.</b> Puedes abrir cada factura en Stripe para pagarla en línea. Si ya pagaste por
-          transferencia, espera a que el administrador aplique el pago.
-          {conPago.length ? (
+          transferencia, sube tu comprobante con «Ya transferí» y lo confirmamos.
+          {conPago.length > 1 ? (
             <span className="mt-2 flex flex-wrap gap-2">
               {conPago.map((factura) => (
                 <BotonTexto key={factura.id} variante="primario" Icono={ExternalLink} href={factura.hosted_invoice_url} {...externo}>
@@ -168,9 +217,91 @@ export default function MiSuscripcionPage() {
         </AvisoFicha>
       )}
 
+      {/* (18/01/2027) Invitación al cobro domiciliado: lleva a «Forma de pago». */}
+      <a href="#forma-de-pago" data-invitacion-domiciliado
+        className="flex flex-wrap items-center gap-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-[13px] text-slate-900 hover:border-blue-300">
+        <CalendarCheck className="h-5 w-5 shrink-0 text-[#2563eb]" aria-hidden="true" />
+        <span className="min-w-[200px] flex-1">
+          <b className="block text-[14px]">Activa el pago automático y olvídate de pagar cada mes</b>
+          Se cobra solo el día 1 a tu tarjeta y te llega el recibo por correo. Lo puedes quitar cuando quieras.
+        </span>
+        <span className="font-semibold text-[#2563eb]">Ver forma de pago →</span>
+      </a>
+
       {desglose?.lineas ? <Desglose d={desglose} /> : null}
 
-      <SeccionFicha primera={!desglose?.lineas} titulo="Resumen de suscripción">
+      <SeccionFicha titulo="Facturas" id="facturas">
+        {facturas.length === 0 ? (
+          <p className="m-0 text-slate-500">Aún no tienes facturas registradas.</p>
+        ) : (
+          <Tabla etiqueta="Facturas" acciones columnas={[{ titulo: "Periodo" }, { titulo: "Concepto" }, { titulo: "Monto", clase: "text-right" }, { titulo: "Estado" }, { titulo: "Vencimiento" }]}>
+            {facturas.map((factura) => (
+              <tr key={factura.id} className={FILA} data-factura={factura.id}>
+                <td className={CELDA_NOMBRE}>{formatDate(factura.periodo_inicio)} - {formatDate(factura.periodo_fin)}</td>
+                <td className="max-w-xs truncate">{factura.concepto || "Factura Adamia"}</td>
+                <td className="text-right">{formatMXN(factura.total)}</td>
+                <td>{estadoFacturaBadge(vencida(factura) ? "Vencida" : factura.estado)}</td>
+                <td>{formatDate(factura.fecha_vencimiento)}</td>
+                <td className={CELDA_ACCIONES}>
+                  <AccionesFila acciones={[
+                    factura.hosted_invoice_url
+                      ? { accion: "ver", etiqueta: pendiente(factura) ? "Pagar" : "Ver", Icono: pendiente(factura) ? CreditCard : undefined, href: factura.hosted_invoice_url, ...externo }
+                      : null,
+                    factura.invoice_pdf ? { accion: "descargar", etiqueta: "PDF", href: factura.invoice_pdf, ...externo } : null,
+                  ]} />
+                </td>
+              </tr>
+            ))}
+          </Tabla>
+        )}
+      </SeccionFicha>
+
+      <SeccionFicha titulo="Pagos recibidos">
+        {pagos.length === 0 ? (
+          <p className="m-0 text-slate-500">Aún no hay pagos registrados.</p>
+        ) : (
+          <Tabla etiqueta="Pagos recibidos" columnas={[{ titulo: "Fecha" }, { titulo: "Método" }, { titulo: "Referencia" }, { titulo: "Periodo" }, { titulo: "Monto", clase: "text-right" }]}>
+            {pagos.map((pago) => (
+              <tr key={pago.id} className={FILA}>
+                <td className={CELDA_NOMBRE}>{formatDate(pago.fecha_pago)}</td>
+                <td>{pago.metodo_pago || <span className={SECUNDARIO}>—</span>}</td>
+                <td>{pago.referencia || <span className={SECUNDARIO}>—</span>}</td>
+                <td>{pago.periodo_cubierto || <span className={SECUNDARIO}>—</span>}</td>
+                <td className="text-right">{formatMXN(pago.monto)}</td>
+              </tr>
+            ))}
+          </Tabla>
+        )}
+      </SeccionFicha>
+
+      {cobro ? (
+        <SeccionFicha titulo="Comprobantes enviados" id="comprobantes">
+          {comprobantes.length === 0 ? (
+            <p className="m-0 text-slate-500">Cuando pagues por transferencia, sube tu comprobante con «Ya transferí» y aparecerá aquí.</p>
+          ) : (
+            <Tabla etiqueta="Comprobantes enviados" minimo={560} columnas={[{ titulo: "Enviado" }, { titulo: "Monto", clase: "text-right" }, { titulo: "Referencia" }, { titulo: "Estado" }]}>
+              {comprobantes.map((c) => (
+                <tr key={c.id} className={FILA} data-comprobante={c.estado}>
+                  <td className={CELDA_NOMBRE}>{formatDate(c.creado_en)}</td>
+                  <td className="text-right">{c.monto != null ? formatMXN(c.monto) : <span className={SECUNDARIO}>—</span>}</td>
+                  <td>{c.referencia || <span className={SECUNDARIO}>—</span>}</td>
+                  <td>
+                    <span className={etiqueta(ESTADO_COMPROBANTE[c.estado]?.tono)}>{ESTADO_COMPROBANTE[c.estado]?.texto ?? c.estado}</span>
+                    {c.motivo_rechazo ? <span className="ml-2 text-slate-500">{c.motivo_rechazo}</span> : null}
+                  </td>
+                </tr>
+              ))}
+            </Tabla>
+          )}
+        </SeccionFicha>
+      ) : null}
+
+      {/* (19/01/2027) Cobro domiciliado opcional: componente propio (src/components/cobranza/FormaDePago.jsx). */}
+      <div id="forma-de-pago" className="scroll-mt-20" data-forma-de-pago>
+        <FormaDePago onCambio={mutate} />
+      </div>
+
+      <SeccionFicha titulo="Resumen de suscripción">
         <Campos columnas={4}>
           <Campo etiqueta="Empresa" valor={suscripcion.nombre_empresa} vacio="—" />
           <Campo etiqueta="Contrato" valor={suscripcion.contrato_id} vacio="—" />
@@ -186,47 +317,11 @@ export default function MiSuscripcionPage() {
         </Campos>
       </SeccionFicha>
 
-      <SeccionFicha titulo="Facturas" id="facturas">
-        {facturas.length === 0 ? (
-          <p className="m-0 text-slate-500">Aún no tienes facturas registradas.</p>
-        ) : (
-          <Tabla etiqueta="Facturas" acciones columnas={[{ titulo: "Periodo" }, { titulo: "Concepto" }, { titulo: "Estado" }, { titulo: "Vencimiento" }, { titulo: "Total", clase: "text-right" }]}>
-            {facturas.map((factura) => (
-              <tr key={factura.id} className={FILA} data-factura={factura.id}>
-                <td className={CELDA_NOMBRE}>{formatDate(factura.periodo_inicio)} - {formatDate(factura.periodo_fin)}</td>
-                <td className="max-w-xs truncate">{factura.concepto || "Factura Adamia"}</td>
-                <td>{estadoFacturaBadge(factura.estado)}</td>
-                <td>{formatDate(factura.fecha_vencimiento)}</td>
-                <td className="text-right">{formatMXN(factura.total)}</td>
-                <td className={CELDA_ACCIONES}>
-                  <AccionesFila acciones={[
-                    factura.hosted_invoice_url
-                      ? { accion: "ver", etiqueta: pendiente(factura) ? "Pagar" : "Ver", Icono: pendiente(factura) ? CreditCard : undefined, href: factura.hosted_invoice_url, ...externo }
-                      : null,
-                    factura.invoice_pdf ? { accion: "descargar", etiqueta: "PDF", href: factura.invoice_pdf, ...externo } : null,
-                  ]} />
-                </td>
-              </tr>
-            ))}
-          </Tabla>
-        )}
-      </SeccionFicha>
-
-      {pagos.length > 0 && (
-        <SeccionFicha titulo="Pagos registrados">
-          <Tabla etiqueta="Pagos registrados" columnas={[{ titulo: "Fecha" }, { titulo: "Método" }, { titulo: "Referencia" }, { titulo: "Periodo" }, { titulo: "Monto", clase: "text-right" }]}>
-            {pagos.map((pago) => (
-              <tr key={pago.id} className={FILA}>
-                <td className={CELDA_NOMBRE}>{formatDate(pago.fecha_pago)}</td>
-                <td>{pago.metodo_pago || <span className={SECUNDARIO}>—</span>}</td>
-                <td>{pago.referencia || <span className={SECUNDARIO}>—</span>}</td>
-                <td>{pago.periodo_cubierto || <span className={SECUNDARIO}>—</span>}</td>
-                <td className="text-right">{formatMXN(pago.monto)}</td>
-              </tr>
-            ))}
-          </Tabla>
-        </SeccionFicha>
-      )}
+      {transferi ? (
+        <YaTransferi abierta={transferi} alCambiar={setTransferi} saldo={resumen.saldo_pendiente}
+          facturas={facturasPendientes.map((f) => ({ id: f.id, periodo: `${formatDate(f.periodo_inicio)} - ${formatDate(f.periodo_fin)}`, total: f.total }))}
+          alListo={() => mutarCobro()} />
+      ) : null}
     </div>
   );
 }

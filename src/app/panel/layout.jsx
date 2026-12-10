@@ -21,6 +21,8 @@ import AvisoSinCreditos from "@/components/ia/AvisoSinCreditos";
 import AvisoEmergente from "@/components/comunicados/AvisoEmergente";
 // (05/12/2026) «← Volver a la nómina» en cualquier pantalla abierta desde la nómina con ?volver= (lib/nomina/volver.mjs).
 import VolverNomina from "@/components/nomina/VolverNomina";
+// (18/01/2027) Cobranza: franja de saldo por vencer / vencido arriba de todas las pantallas (solo el dueño). docs del backend: cobranza.md.
+import FranjaCobro from "@/components/cobranza/FranjaCobro";
 
 // Rutas del panel que siempre se muestran aunque no haya suscripción activa
 // (25/11/2026) Seguridad: cerrar sesiones o quitar un dispositivo debe poderse siempre, con o sin plan.
@@ -100,6 +102,7 @@ export default async function LayoutPanel({ children }) {
         <div className="panel-modules-content flex flex-1 flex-col p-5 text-sm text-gray-900">
           <div className="hoja-panel" data-hoja-panel>
             <Suspense fallback={null}><VolverNomina /></Suspense>
+            <FranjaCobro />
             {!hasActivePlan ? <SubscriptionRequiredView /> : <FichaEmpleadoProvider><GuardaPermiso><GuardaModulo>{children}</GuardaModulo></GuardaPermiso></FichaEmpleadoProvider>}
           </div>
         </div>
