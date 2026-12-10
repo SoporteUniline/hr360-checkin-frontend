@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import {
   CAUSAS_SIN_CHECADA, CONFIRMAR_SINCRONIZAR, ESTADO_EN_RELOJ, FILTROS_PERSONAS, MARCAS, PASOS, PRUEBA, REFRESCO_DETALLE_MS, destinoServidor,
   estadoConexion, estadoEnReloj, filtrarPersonas, leerClave, resultadoEvento, resumenSincronizacion, errorNombre, errorSerie, horaDe, huboChecadaNueva, normalizarSerie, resultadoUltimo,
-  unirRelojes, valoresConfiguracion,
+  unirRelojes, valoresConfiguracion, MODOS_HORA, datoHoraReloj, avisoHoraReloj,
 } from "../src/lib/relojes/relojes.mjs";
 import { areaDeRuta, DUENO, nivelEnRuta } from "../src/lib/permisos/permisos.mjs";
 
@@ -144,4 +144,27 @@ test("detalle: personas — estado en el reloj, filtros y resultado de enviar em
 
 test("detalle: ruta de la empresa es de Asistencias como la lista", () => {
   assert.deepEqual(areaDeRuta("/panel/integraciones/relojes/zkteco-5"), ["asistencias"]);
+});
+
+// (10/12/2026) «Hora del reloj» (ZKTeco).
+test("hora del reloj: dato de la franja", () => {
+  assert.deepEqual(datoHoraReloj({ modo: "LOCAL", zona: "America/Hermosillo", zona_nombre: "Sonora", estado: "correcta" }),
+    { valor: "Local · Sonora", ayuda: "Cuadra con las checadas que llegan." });
+  assert.equal(datoHoraReloj({ modo: "UTC8", estado: "sin_checadas" }).valor, "China (UTC+8)");
+  assert.equal(datoHoraReloj({ modo: "UTC8", estado: "sin_checadas" }).ayuda, "Se detecta con la primera checada.");
+  assert.equal(datoHoraReloj(null), null);
+  assert.deepEqual(Object.keys(MODOS_HORA), ["LOCAL", "UTC8"]);
+});
+
+test("hora del reloj: avisos", () => {
+  assert.equal(avisoHoraReloj({ estado: "correcta" }), null);
+  assert.equal(avisoHoraReloj({ estado: "sin_checadas" }), null);
+  const distinto = avisoHoraReloj({ modo: "UTC8", estado: "modo_distinto", modo_sugerido: "LOCAL", hora_reloj: "2026-12-10 15:54:00", hora_real: "2026-12-10 15:54:00", zona_nombre: "CDMX" });
+  assert.equal(distinto.modo_sugerido, "LOCAL");
+  assert.match(distinto.texto, /hora del lugar \(15:54\).*«China \(UTC\+8\)».*Cámbialo a «Local»/);
+  const otra = avisoHoraReloj({ modo: "LOCAL", estado: "otra_zona", zona_nombre: "CDMX", zona_parecida_nombre: "Baja California", hora_reloj: "2026-12-10 13:54:00", hora_real: "2026-12-10 15:54:00" });
+  assert.match(otra.texto, /hora de Baja California \(13:54\).*empresa está en CDMX \(15:54\).*Mi cuenta › Empresa/);
+  const rara = avisoHoraReloj({ modo: "LOCAL", estado: "rara", zona_nombre: "Sonora", hora_reloj: "2026-12-10 10:12:00", hora_real: "2026-12-10 14:54:00" });
+  assert.equal(rara.tono, "error");
+  assert.match(rara.texto, /marca 10:12 y en Sonora son 14:54.*Menú › Sistema › Fecha y hora/);
 });
