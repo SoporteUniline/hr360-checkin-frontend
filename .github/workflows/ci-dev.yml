@@ -245,6 +245,18 @@ jobs:
           mkdir -p capturas-traer-reloj
           CAPTURAS=capturas-traer-reloj node scripts/verify-traer-reloj.mjs
 
+      # (19/01/2027) Cobro domiciliado opcional con el backend y Stripe SIMULADOS (Stripe.js falso; 1440 y 390): invitación
+      # «Activa el pago automático», autorización obligatoria, SetupIntent → confirmCardSetup → /confirmar, tarjeta rechazada,
+      # «Pasar a enlace o transferencia», oculto sin permiso o sin migración y «Domiciliado · VISA •••• 4242» con «Reintentar
+      # cargo» en Super Admin › Empresas › Facturas. Reusa la compilación anterior.
+      - name: Cobro domiciliado — Forma de pago y facturas del Super Admin (Playwright)
+        env:
+          NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
+        run: |
+          set -euo pipefail
+          mkdir -p capturas-domiciliacion
+          CAPTURAS=capturas-domiciliacion node scripts/verify-domiciliacion.mjs
+
       # (27/11/2026) Página de inicio con la compilación anterior (backend inexistente, dominio de producción: la prueba
       # de robots «no indexar» se omite con aviso): portada, mosaico, secciones nuevas (WhatsApp hasta el último mensaje,
       # clima con pausa real, tablero y muro), enlaces sin 404, reducir movimiento, 390 px y blog.
