@@ -309,3 +309,59 @@ export function resumenSincronizacion(r) {
 
 /** Texto de la confirmación de «Enviar empleados al reloj» (lo que hace el servidor, sin prometer más). */
 export const CONFIRMAR_SINCRONIZAR = "Se envían a TODOS los relojes ZKTeco activos de la empresa (no solo a este). Solo van las personas activas con código de empleado y Asistencia Automática apagada; el reloj las toma en 1 a 2 minutos. El rostro y la huella no se envían: se registran en cada reloj.";
+
+// ─── (10/12/2026) «Hora del reloj» (ZKTeco) ──────────────────────────────────────────────────────────────────────
+// Backend: GET {api}/:id/detalle → hora { modo LOCAL|UTC8, zona, zona_nombre, estado, hora_reloj, hora_real,
+//   zona_parecida_nombre, modo_sugerido } (estado: sin_checadas | correcta | modo_distinto | otra_zona | rara).
+//   PUT {api}/:id/modo-hora { modo } cambia cómo se leen las checadas que lleguen desde ahora.
+// Con la primera checada de un reloj nuevo, el servidor deja solo el modo que le toca (services/horaRelojService.js).
+export const MODOS_HORA = {
+  LOCAL: {
+    titulo: "La misma hora que mi celular",
+    corto: "Local",
+    ayuda: (zona) => `La mayoría de los relojes nuevos (SenseFace, SpeedFace, iFace). Se usa la zona de la empresa${zona ? `: ${zona}` : ""}.`,
+  },
+  UTC8: {
+    titulo: "Una hora muy distinta, unas 14 horas adelante",
+    corto: "China (UTC+8)",
+    ayuda: () => "Algunos MB360 vienen con la hora de China y no se puede cambiar. ADAMIA la convierte.",
+  },
+};
+export const MENU_FECHA_HORA = "Menú › Sistema › Fecha y hora";
+
+/** Dato de la franja de la ficha: { valor, ayuda }. */
+export function datoHoraReloj(hora) {
+  if (!hora) return null;
+  const valor = hora.modo === "LOCAL" ? `Local · ${hora.zona_nombre ?? hora.zona}` : MODOS_HORA.UTC8.corto;
+  const ayuda = {
+    sin_checadas: "Se detecta con la primera checada.",
+    correcta: "Cuadra con las checadas que llegan.",
+  }[hora.estado] ?? "Revisa el aviso de abajo.";
+  return { valor, ayuda };
+}
+
+/** Aviso de la hora (o null si todo cuadra): { tono, texto, modo_sugerido? }. */
+export function avisoHoraReloj(hora) {
+  if (!hora || ["correcta", "sin_checadas"].includes(hora.estado)) return null;
+  const reloj = horaDe(hora.hora_reloj) ?? "—";
+  const real = horaDe(hora.hora_real) ?? "—";
+  const lugar = hora.zona_nombre ?? hora.zona;
+  if (hora.estado === "modo_distinto") {
+    const manda = hora.modo_sugerido === "LOCAL" ? `la hora del lugar (${reloj})` : `la hora de China (${reloj})`;
+    return {
+      tono: "aviso",
+      modo_sugerido: hora.modo_sugerido,
+      texto: `Este reloj manda ${manda}, pero ADAMIA la está leyendo como «${MODOS_HORA[hora.modo]?.corto ?? hora.modo}». Por eso sus checadas salen con otra hora. Cámbialo a «${MODOS_HORA[hora.modo_sugerido]?.corto}».`,
+    };
+  }
+  if (hora.estado === "otra_zona") {
+    return {
+      tono: "aviso",
+      texto: `Este reloj marca la hora de ${hora.zona_parecida_nombre} (${reloj}), pero la empresa está en ${lugar} (${real}). Revisa la zona horaria de la empresa en Mi cuenta › Empresa, o ajusta la hora del reloj en ${MENU_FECHA_HORA}.`,
+    };
+  }
+  return {
+    tono: "error",
+    texto: `La hora del reloj está mal: marca ${reloj} y en ${lugar} son ${real}. Ajusta la fecha y la hora en el reloj (${MENU_FECHA_HORA}) y vuelve a checar.`,
+  };
+}

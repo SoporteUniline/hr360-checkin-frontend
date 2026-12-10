@@ -88,6 +88,8 @@ function detalles() {
   return {
     zk5: {
       reloj: { id: 5, marca: "zkteco", serie: "AYK8261700627", nombre: "Entrada principal", id_empresa: 7, nombre_empresa: "Panadería La Espiga", activo: true },
+      // (10/12/2026) «Hora del reloj»: quedó en China pero manda la hora del lugar.
+      hora: { modo: "UTC8", zona: "America/Mexico_City", zona_nombre: "CDMX", estado: "modo_distinto", modo_sugerido: "LOCAL", hora_reloj: "2026-12-10 15:54:00", hora_real: "2026-12-10 15:54:00", zona_parecida: null, zona_parecida_nombre: null },
       conexion: { ultimo_evento: haceMin(12), ultimo_resultado: "ok", ultimo_detalle: "Entrada registrada (ZKTeco)", hoy: 6, ultimos_7_dias: 41 },
       eventos: [
         { id: 902, hora: haceMin(12), codigo: "101", id_empleado: 15, empleado: "Ana López Ruiz", resultado: "ok", detalle: "Entrada registrada (ZKTeco)" },
@@ -153,6 +155,11 @@ async function instalarMocks(ctx) {
     const propias = usuario.tipo_usuario === "Admin" ? null : usuario.empresas;
     let m;
     if (metodo === "GET" && ruta === "/detectados") return json({ checadores: [] });
+    if ((m = ruta.match(/^\/(\d+)\/modo-hora$/)) && metodo === "PUT") {
+      const d = S.detalle[`zk${m[1]}`];
+      if (d?.hora) Object.assign(d.hora, { modo: cuerpo.modo, estado: "correcta", modo_sugerido: null });
+      return json({ message: "Hora del reloj actualizada", modo: cuerpo.modo });
+    }
     if ((m = ruta.match(/^\/(\d+)\/detalle$/)) && metodo === "GET") {
       const fila = lista.find((f) => f.id === Number(m[1]));
       if (!fila) return json({ error: "Checador no encontrado" }, 404);
@@ -425,6 +432,22 @@ async function revisarDetalle(page, { movil, sufijo, fila }) {
   assert.equal(await page.getByRole("button", { name: "Generar credenciales" }).count(), 0, "ZKTeco no tiene credenciales");
   await revisarDiseno(page, movil, `detalle zkteco ${sufijo}`, "[data-vista=detalle-reloj]", { estandar: true });
   await captura(page, `16-detalle-zkteco-checadas-${sufijo}`, true);
+  // (10/12/2026) «Hora del reloj»: dato en la franja, aviso «modo distinto» y «Cambiar a «Local»» con la ventana.
+  assert.match(await vista.locator("[data-dato=hora]").innerText(), /Hora del reloj\s*China \(UTC\+8\)/);
+  assert.match(await vista.locator("[data-aviso-hora=modo_distinto]").innerText(), /manda la hora del lugar \(15:54\)[\s\S]*«China \(UTC\+8\)»/);
+  await vista.locator("[data-aviso-hora]").getByRole("button", { name: "Cambiar a «Local»" }).click();
+  const ventanaHora = page.locator("[data-ventana-hora]");
+  await ventanaHora.waitFor({ timeout: 10000 });
+  assert.equal(await ventanaHora.locator("[data-modo=LOCAL] input").isChecked(), true, "viene marcada la sugerida");
+  assert.match(await ventanaHora.innerText(), /La misma hora que mi celular[\s\S]*CDMX[\s\S]*14 horas adelante/);
+  await page.waitForTimeout(500);
+  await captura(page, `16b-hora-reloj-cambiar-${sufijo}`);
+  await page.getByRole("dialog").getByRole("button", { name: "Guardar" }).click();
+  await ventanaHora.waitFor({ state: "detached", timeout: 10000 });
+  assert.deepEqual(pedidos({ marca: "zkteco", ruta: "/5/modo-hora" }).map((x) => [x.metodo, x.cuerpo]), [["PUT", { modo: "LOCAL" }]]);
+  await vista.locator("[data-dato=hora]").filter({ hasText: "Local · CDMX" }).waitFor({ timeout: 10000 });
+  assert.equal(await vista.locator("[data-aviso-hora]").count(), 0, "ya cuadra: sin aviso");
+  await captura(page, `16c-hora-reloj-local-${sufijo}`);
   // Se actualiza sola: llega una checada nueva sin tocar nada.
   const pedidosAntes = pedidos({ marca: "zkteco", ruta: "/5/detalle" }).length;
   S.detalle.zk5.eventos.unshift({ id: 903, hora: haceMin(0), codigo: "104", id_empleado: 18, empleado: "Dora Paz", resultado: "ok", detalle: "Salida registrada (ZKTeco)" });

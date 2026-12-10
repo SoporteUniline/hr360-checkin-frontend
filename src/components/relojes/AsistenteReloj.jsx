@@ -31,6 +31,7 @@ import {
 } from "@/lib/relojes/relojes.mjs";
 import { cargarRelojes } from "./useRelojes";
 import { ValoresReloj, useEnviarEmpleados } from "./Piezas";
+import { HoraEnPrueba } from "./HoraReloj";
 
 const errorDe = (e, porDefecto) => e?.response?.data?.error || porDefecto;
 const ORDEN = PASOS.map((p) => p.clave);
@@ -121,6 +122,7 @@ function Prueba({ reloj, alResultado }) {
             <CheckCircle2 className="size-5" aria-hidden="true" /> Llegó la checada de las {horaDe(actual.ultimo_evento) ?? "—"}
           </p>
           {r.tono === "exito" ? <p className="m-0 text-[13px] text-slate-700">¡Listo! El reloj está conectado y la checada ya se registró en Asistencias.</p> : null}
+          {reloj.marca === "zkteco" ? <HoraEnPrueba id={actual.id ?? reloj.id} /> : null}
           {r.tono === "info" ? <p className="m-0 text-[13px] text-slate-700">El reloj está conectado. ADAMIA la está procesando; en unos minutos se ve en Entradas y salidas.</p> : null}
           {["error", "aviso", "neutro"].includes(r.tono) ? (
             <AvisoFicha tono={r.tono === "error" ? "error" : "aviso"}>
