@@ -17,11 +17,12 @@ import { BotonTexto } from "@/components/tabla/estandar/Acciones";
 import { DESPLAZA_TABLA, FILA, FILA_ENCABEZADO, SECUNDARIO, TARJETA_TABLA, TH, etiqueta } from "@/components/tabla/estandar/estilos";
 import { AvisoFicha, EncabezadoFicha, FranjaDatos, PestanasFicha, SeccionFicha } from "@/components/ficha/estandar/Ficha";
 import {
-  FILTROS_PERSONAS, MARCAS, REFRESCO_DETALLE_MS, estadoConexion, estadoEnReloj, fechaHoraDe, filtrarPersonas, resultadoEvento,
+  FILTROS_PERSONAS, MARCAS, REFRESCO_DETALLE_MS, datoHoraReloj, estadoConexion, estadoEnReloj, fechaHoraDe, filtrarPersonas, resultadoEvento,
 } from "@/lib/relojes/relojes.mjs";
 import { useAccionesRelojes } from "./RelojesEmpresa";
 import { useEnviarEmpleados } from "./Piezas";
 import { AvisoLectura, BotonTraer, useLecturaReloj } from "./TraerPersonas";
+import { AvisoHora, useCambiarHora } from "./HoraReloj";
 
 const errorDe = (e, porDefecto) => e?.response?.data?.error || porDefecto;
 const NOTA = "m-0 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-[13px] text-slate-900";
@@ -161,6 +162,7 @@ export default function DetalleReloj({ marca, id, volver, hrefConfigurar, conEmp
   const envio = useEnviarEmpleados(async () => { setPestana("personas"); await mutate(); });
   const conTraer = marca === "zkteco" && Boolean(hrefPersonasReloj);
   const lectura = useLecturaReloj(conTraer ? id : null);
+  const cambioHora = useCambiarHora({ id, hora: data?.hora, alGuardar: () => mutate() });
 
   if (!url) return <AvisoFicha tono="error">No encontramos ese reloj.</AvisoFicha>;
   if (error) {
@@ -204,6 +206,8 @@ export default function DetalleReloj({ marca, id, volver, hrefConfigurar, conEmp
         esZk
           ? { etiqueta: "Personas en el reloj", valor: `${p.en_reloj} de ${p.total} con código`, destacado: true, dato: "personas", onClick: () => setPestana("personas") }
           : { etiqueta: `Han checado aquí (${p.dias} días)`, valor: `${p.con_checadas} de ${p.total} con código`, destacado: true, dato: "personas", onClick: () => setPestana("personas") },
+        // (10/12/2026) «Hora del reloj» (ZKTeco): LOCAL o China; al tocarla se abre «¿Qué hora trae este reloj?».
+        esZk && data.hora ? { etiqueta: "Hora del reloj", valor: datoHoraReloj(data.hora).valor, dato: "hora", onClick: () => cambioHora.abrir() } : null,
         conTraer && lectura.datos?.migracion ? {
           etiqueta: "Personas leídas del reloj",
           valor: lectura.datos.lectura?.estado === "sin_leer" ? "Sin leer todavía"
@@ -214,6 +218,7 @@ export default function DetalleReloj({ marca, id, volver, hrefConfigurar, conEmp
         } : null,
       ]} />
 
+      {esZk ? <AvisoHora hora={data.hora} alCambiar={cambioHora.abrir} /> : null}
       {conTraer ? <AvisoLectura lectura={lectura} hrefPersonas={hrefPersonasReloj(reloj)} guia={guia} /> : null}
 
       {!reloj.activo ? <AvisoFicha>Este reloj está apagado en ADAMIA: sus checadas no se toman. Enciéndelo en la lista de relojes.</AvisoFicha> : null}
@@ -242,6 +247,7 @@ export default function DetalleReloj({ marca, id, volver, hrefConfigurar, conEmp
 
       {ventanas}
       {envio.ventana}
+      {esZk ? cambioHora.ventana : null}
     </div>
   );
 }
