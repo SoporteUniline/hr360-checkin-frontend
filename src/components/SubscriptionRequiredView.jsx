@@ -3,9 +3,13 @@
 import { useEffect, useState } from "react";
 import { Lock, CreditCard } from "lucide-react";
 import { isNativeClient } from "@/lib/native-app";
+import { useAuth } from "@/context/AuthContext";
 
 export default function SubscriptionRequiredView() {
   const [isNative, setIsNative] = useState(false);
+  // (18/01/2027, cobranza) El dueño puede pagar desde «Reactiva ADAMIA»: al volver a entrar ve solo esa pantalla.
+  const { dataUser, logout } = useAuth();
+  const dueno = dataUser?.tipo_usuario === "Recruiter" && !dataUser?.esAcceso && !dataUser?.esEmpleado;
 
   useEffect(() => {
     if (isNativeClient()) {
@@ -26,10 +30,17 @@ export default function SubscriptionRequiredView() {
           ? "Tu organización no cuenta con acceso activo en este momento. Comunícate con el administrador de tu empresa para habilitar el servicio."
           : "Lo sentimos, tu empresa no cuenta con un contrato activo en este momento. Para acceder a las funciones del panel, por favor contacta a administración para renovar tu plan."}
       </p>
+      {!isNative && dueno ? (
+        <button type="button" onClick={() => logout("/login?next=%2Freactivar")} data-pagar-reactivar
+          className="adamia-web-only mb-3 flex cursor-pointer items-center gap-2 rounded-lg bg-brand px-6 py-3 font-semibold text-white transition-colors hover:bg-blue-700">
+          <CreditCard className="size-4" />
+          Pagar y reactivar
+        </button>
+      ) : null}
       {!isNative && (
         <a
           href={`https://wa.me/523171288029?text=${encodeURIComponent(
-            "Hola, me gustaría renovar mi plan en Aldamia",
+            "Hola, me gustaría renovar mi plan en ADAMIA",
           )}`}
           target="_blank"
           rel="noopener noreferrer"

@@ -27,6 +27,7 @@ import usePlataforma, { passkeysEnApp } from "@/components/seguridad/usePlatafor
 import { IconoMetodo } from "@/components/seguridad/OfertaPasskey";
 import PasoAutenticador from "@/components/autenticador/PasoAutenticador";
 import { pideAutenticador } from "@/lib/autenticador/modelo.mjs";
+import { guardarLlaveCobro } from "@/lib/cobranza/api";
 
 const RUTAS_POR_TIPO = {
   User: "/panel",
@@ -92,6 +93,15 @@ export default function LoginClient({ initialIsNative = false, destino: destinoP
     return true;
   };
 
+  // (18/01/2027, cobranza) Empresa suspendida: el servidor responde 403 EMPRESA_SUSPENDIDA y, al dueño, una llave de cobro
+  // que solo abre «Reactiva ADAMIA» (/reactivar). La sesión normal no se crea.
+  const aModoCobro = (datos) => {
+    if (!datos?.modo_cobro || !datos.token_cobro) return false;
+    guardarLlaveCobro(datos.token_cobro);
+    router.push("/reactivar");
+    return true;
+  };
+
   // (25/11/2026) Entrar con Face ID / huella / passkey. No se oculta el botón aunque el navegador diga que no hay
   // autenticador (isUserVerifyingPlatformAuthenticatorAvailable falla en iOS 26.2 WKWebView): se intenta y, si no se
   // puede, se explica y el formulario sigue ahí.
@@ -112,6 +122,7 @@ export default function LoginClient({ initialIsNative = false, destino: destinoP
       if (entrar(token, tipo_usuario)) return;
       setErrorPasskey("El tipo usuario de este usuario no existe");
     } catch (error) {
+      if (aModoCobro(error?.response?.data)) return;
       setErrorPasskey(mensajeFalla(error, { plataforma }));
     }
     setConPasskey(false);
@@ -144,6 +155,7 @@ export default function LoginClient({ initialIsNative = false, destino: destinoP
       });
       setLoading(false);
     } catch (error) {
+      if (aModoCobro(error.response?.data)) return;
       console.log(error);
       const errorMessage =
         error.response?.data?.error || "Error al iniciar sesión";

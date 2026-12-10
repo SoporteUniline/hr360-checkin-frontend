@@ -98,7 +98,7 @@ jobs:
         run: node --test scripts/test-activos-modules.mjs scripts/test-activos-api.mjs
 
       - name: Asistencias — cálculo de horas y exportación
-        run: node --test scripts/test-fecha-input.mjs scripts/test-jornada-asistencia.mjs scripts/test-asistencias-hoy.mjs scripts/test-monitor.mjs scripts/test-situacion-hoy.mjs scripts/test-pausas-dia.mjs scripts/test-pin-rh.mjs scripts/test-pantalla-firma.mjs scripts/test-qr-imagen.mjs scripts/test-credencial.mjs scripts/test-consulta-periodo.mjs scripts/test-cambios-asistencia.mjs scripts/test-calendario-asistencia.mjs scripts/test-horas-extra.mjs scripts/test-horas-extra-dia.mjs scripts/test-reloj-dia.mjs scripts/test-tipos-goce.mjs scripts/test-quepaso-motivo.mjs scripts/test-monitor-equipo.mjs scripts/test-historial-asistencia.mjs scripts/test-semana-horas.mjs scripts/test-turnos-extra.mjs scripts/test-motivo-pendiente.mjs scripts/test-hora12.mjs scripts/test-masivo-asistencia.mjs scripts/test-control-horas-extra.mjs scripts/test-matriz-horas-extra.mjs scripts/test-permiso-horas.mjs scripts/test-horas-por-reponer.mjs scripts/test-horas-saldadas.mjs scripts/test-fecha-hora.mjs scripts/test-activos.mjs scripts/test-evaluaciones.mjs scripts/test-reloj-recientes.mjs scripts/test-reloj-confirmacion.mjs scripts/test-facial-startup.mjs scripts/test-faceapi-browser.mjs scripts/test-cuerpo-bloqueado.mjs scripts/test-faceapi-preload.mjs scripts/test-local-clock-events.mjs scripts/test-diagnostico-reloj.mjs scripts/test-popups.mjs scripts/test-prospectos.mjs scripts/test-newsletter.mjs scripts/test-consentimiento.mjs scripts/test-nomina.mjs scripts/test-rutas-internas.mjs scripts/test-fetch-seguro.mjs scripts/test-pdf-marca.mjs scripts/test-html-seguro.mjs scripts/test-postulacion-token.mjs scripts/test-reporte-comida.mjs scripts/test-limite-legal.mjs scripts/test-whatsapp.mjs scripts/test-whatsapp-agente.mjs scripts/test-whatsapp-agenda.mjs scripts/test-whatsapp-adjuntos.mjs scripts/test-whatsapp-calendario.mjs scripts/test-whatsapp-salud.mjs scripts/test-modulos.mjs scripts/test-reclutamiento-adaptador.mjs scripts/test-proceso-whatsapp.mjs scripts/test-rostro-celular.mjs scripts/test-bolsa-trabajo.mjs scripts/test-cambios-pendientes.mjs scripts/test-rostro-guia.mjs scripts/test-rostro-poses.mjs scripts/test-rostro-reglas.mjs scripts/test-reloj-en-linea.mjs scripts/test-reloj-sonido.mjs scripts/test-encuadre-rostro.mjs scripts/test-pantalla-encendida.mjs scripts/test-retire-offline-worker.mjs scripts/test-mi-cuenta.mjs scripts/test-datos-vivos.mjs scripts/test-guion-landing.mjs scripts/test-clima.mjs scripts/test-clima-resultados.mjs scripts/test-clima-aviso.mjs scripts/test-clima-sugerencias.mjs scripts/test-whatsapp-atencion.mjs scripts/test-permisos.mjs scripts/test-whatsapp-lumo.mjs scripts/test-whatsapp-lumo-b.mjs scripts/test-aprobacion-whatsapp.mjs scripts/test-motivo-correccion.mjs scripts/test-calculos-lft.mjs scripts/test-mosaico.mjs scripts/test-descargas.mjs scripts/test-contratos.mjs scripts/test-formulario-contrato.mjs scripts/test-permiso-acta-pagina.mjs scripts/test-nomina-formal.mjs scripts/test-timbrado.mjs scripts/test-timbres.mjs scripts/test-permisos-lista.mjs scripts/test-nomina-resumen.mjs scripts/test-pestanas-ficha.mjs scripts/test-detalle-empleado.mjs scripts/test-reporte-horas.mjs scripts/test-porcentaje-asistencia.mjs scripts/test-precios.mjs scripts/test-blog.mjs scripts/test-recursos.mjs scripts/test-ebooks.mjs scripts/test-ebooks-seo.mjs scripts/test-gente-que-suma.mjs scripts/test-importar-excel.mjs scripts/test-nomina-fuera.mjs scripts/test-nomina-extra.mjs scripts/test-nomina-asistente.mjs scripts/test-ventas.mjs scripts/test-autenticador.mjs scripts/test-seguridad-entradas.mjs scripts/test-redes.mjs scripts/test-traer-reloj.mjs
+        run: node --test scripts/test-fecha-input.mjs scripts/test-jornada-asistencia.mjs scripts/test-asistencias-hoy.mjs scripts/test-monitor.mjs scripts/test-situacion-hoy.mjs scripts/test-pausas-dia.mjs scripts/test-pin-rh.mjs scripts/test-pantalla-firma.mjs scripts/test-qr-imagen.mjs scripts/test-credencial.mjs scripts/test-consulta-periodo.mjs scripts/test-cambios-asistencia.mjs scripts/test-calendario-asistencia.mjs scripts/test-horas-extra.mjs scripts/test-horas-extra-dia.mjs scripts/test-reloj-dia.mjs scripts/test-tipos-goce.mjs scripts/test-quepaso-motivo.mjs scripts/test-monitor-equipo.mjs scripts/test-historial-asistencia.mjs scripts/test-semana-horas.mjs scripts/test-turnos-extra.mjs scripts/test-motivo-pendiente.mjs scripts/test-hora12.mjs scripts/test-masivo-asistencia.mjs scripts/test-control-horas-extra.mjs scripts/test-matriz-horas-extra.mjs scripts/test-permiso-horas.mjs scripts/test-horas-por-reponer.mjs scripts/test-horas-saldadas.mjs scripts/test-fecha-hora.mjs scripts/test-activos.mjs scripts/test-evaluaciones.mjs scripts/test-reloj-recientes.mjs scripts/test-reloj-confirmacion.mjs scripts/test-facial-startup.mjs scripts/test-faceapi-browser.mjs scripts/test-cuerpo-bloqueado.mjs scripts/test-faceapi-preload.mjs scripts/test-local-clock-events.mjs scripts/test-diagnostico-reloj.mjs scripts/test-popups.mjs scripts/test-prospectos.mjs scripts/test-newsletter.mjs scripts/test-consentimiento.mjs scripts/test-nomina.mjs scripts/test-rutas-internas.mjs scripts/test-fetch-seguro.mjs scripts/test-pdf-marca.mjs scripts/test-html-seguro.mjs scripts/test-postulacion-token.mjs scripts/test-reporte-comida.mjs scripts/test-limite-legal.mjs scripts/test-whatsapp.mjs scripts/test-whatsapp-agente.mjs scripts/test-whatsapp-agenda.mjs scripts/test-whatsapp-adjuntos.mjs scripts/test-whatsapp-calendario.mjs scripts/test-whatsapp-salud.mjs scripts/test-modulos.mjs scripts/test-reclutamiento-adaptador.mjs scripts/test-proceso-whatsapp.mjs scripts/test-rostro-celular.mjs scripts/test-bolsa-trabajo.mjs scripts/test-cambios-pendientes.mjs scripts/test-rostro-guia.mjs scripts/test-rostro-poses.mjs scripts/test-rostro-reglas.mjs scripts/test-reloj-en-linea.mjs scripts/test-reloj-sonido.mjs scripts/test-encuadre-rostro.mjs scripts/test-pantalla-encendida.mjs scripts/test-retire-offline-worker.mjs scripts/test-mi-cuenta.mjs scripts/test-datos-vivos.mjs scripts/test-guion-landing.mjs scripts/test-clima.mjs scripts/test-clima-resultados.mjs scripts/test-clima-aviso.mjs scripts/test-clima-sugerencias.mjs scripts/test-whatsapp-atencion.mjs scripts/test-permisos.mjs scripts/test-whatsapp-lumo.mjs scripts/test-whatsapp-lumo-b.mjs scripts/test-aprobacion-whatsapp.mjs scripts/test-motivo-correccion.mjs scripts/test-calculos-lft.mjs scripts/test-mosaico.mjs scripts/test-descargas.mjs scripts/test-contratos.mjs scripts/test-formulario-contrato.mjs scripts/test-permiso-acta-pagina.mjs scripts/test-nomina-formal.mjs scripts/test-timbrado.mjs scripts/test-timbres.mjs scripts/test-permisos-lista.mjs scripts/test-nomina-resumen.mjs scripts/test-pestanas-ficha.mjs scripts/test-detalle-empleado.mjs scripts/test-reporte-horas.mjs scripts/test-porcentaje-asistencia.mjs scripts/test-precios.mjs scripts/test-blog.mjs scripts/test-recursos.mjs scripts/test-ebooks.mjs scripts/test-ebooks-seo.mjs scripts/test-gente-que-suma.mjs scripts/test-importar-excel.mjs scripts/test-nomina-fuera.mjs scripts/test-nomina-extra.mjs scripts/test-nomina-asistente.mjs scripts/test-ventas.mjs scripts/test-autenticador.mjs scripts/test-seguridad-entradas.mjs scripts/test-redes.mjs scripts/test-traer-reloj.mjs scripts/test-cobranza.mjs
 
       # (28/11/2026) Sistema de diseño de formularios (docs/sistema-diseno.md): reglas de los pasos guiados y de cn() con
       # los tokens, y el CANDADO: falla si aparece un degradado, peso 800, un <Button> de otro color, un --primary propio
@@ -245,6 +245,18 @@ jobs:
           mkdir -p capturas-traer-reloj
           CAPTURAS=capturas-traer-reloj node scripts/verify-traer-reloj.mjs
 
+      # (19/01/2027) Cobro domiciliado opcional con el backend y Stripe SIMULADOS (Stripe.js falso; 1440 y 390): invitación
+      # «Activa el pago automático», autorización obligatoria, SetupIntent → confirmCardSetup → /confirmar, tarjeta rechazada,
+      # «Pasar a enlace o transferencia», oculto sin permiso o sin migración y «Domiciliado · VISA •••• 4242» con «Reintentar
+      # cargo» en Super Admin › Empresas › Facturas. Reusa la compilación anterior.
+      - name: Cobro domiciliado — Forma de pago y facturas del Super Admin (Playwright)
+        env:
+          NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
+        run: |
+          set -euo pipefail
+          mkdir -p capturas-domiciliacion
+          CAPTURAS=capturas-domiciliacion node scripts/verify-domiciliacion.mjs
+
       # (27/11/2026) Página de inicio con la compilación anterior (backend inexistente, dominio de producción: la prueba
       # de robots «no indexar» se omite con aviso): portada, mosaico, secciones nuevas (WhatsApp hasta el último mensaje,
       # clima con pausa real, tablero y muro), enlaces sin 404, reducir movimiento, 390 px y blog.
@@ -303,6 +315,18 @@ jobs:
           set -euo pipefail
           mkdir -p capturas-super-admin
           CAPTURAS=capturas-super-admin node scripts/verify-super-admin.mjs
+
+      # (18/01/2027, maqueta «cobranza») Cobranza de ADAMIA con el backend simulado (1440 y 390): franja ámbar y roja del
+      # panel (solo el dueño; solo texto en la app nativa), «Ya transferí», cerrar por hoy, Mi suscripción (saldo,
+      # comprobantes, invitación al pago automático), empresa suspendida → /reactivar con la llave de cobro y entrada al
+      # panel al pagar, y Por cobrar del Super Admin (indicadores, WhatsApp, confirmar pago con el dictamen). Reusa la compilación.
+      - name: Cobranza — franja, Reactiva ADAMIA y Por cobrar (Playwright)
+        env:
+          NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
+        run: |
+          set -euo pipefail
+          mkdir -p capturas-cobranza
+          CAPTURAS=capturas-cobranza node scripts/verify-cobranza.mjs
 
       # (27/11/2026, docs/newsletter.md) Newsletter semanal y «Avisar por WhatsApp a» con el backend simulado (1440 y 390):
       # «Falta configurar Resend», boletín con secciones y fuente oficial/periodística, editar y quitar notas (PUT con lo
@@ -600,6 +624,8 @@ jobs:
           NEXT_PUBLIC_RUTA_BACKEND: https://dev.adamia.com.mx/api
           NEXT_PUBLIC_RUTA_DOMAIN: https://dev.adamia.com.mx
           NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: ${{ secrets.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY }}
+          # (19/01/2027) Cobro domiciliado: llave PUBLICABLE de Stripe (pk_live_/pk_test_). Sin ella, «Forma de pago» no ofrece guardar tarjeta.
+          NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY }}
           NEXT_PUBLIC_RECRUITMENT_ENABLED: "true"
           NEXT_PUBLIC_AWS_URL: https://hr360-redlab.s3.us-west-1.amazonaws.com
         run: |
@@ -610,6 +636,7 @@ jobs:
             --build-arg NEXT_PUBLIC_RUTA_BACKEND \
             --build-arg NEXT_PUBLIC_RUTA_DOMAIN \
             --build-arg NEXT_PUBLIC_GOOGLE_MAPS_API_KEY \
+            --build-arg NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY \
             --build-arg NEXT_PUBLIC_RECRUITMENT_ENABLED \
             --build-arg NEXT_PUBLIC_AWS_URL \
             --label "org.opencontainers.image.revision=${{ github.sha }}" \

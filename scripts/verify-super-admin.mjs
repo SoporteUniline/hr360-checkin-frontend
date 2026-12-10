@@ -153,7 +153,7 @@ try {
     assert.equal(await kpi("comisiones"), "$1,620");
     for (const t of ["Empresas activas", "Seguimientos de hoy", "Facturas por cobrar", "Comisiones por pagar"]) assert.ok(await pg.getByText(t, { exact: true }).isVisible(), t);
     assert.deepEqual(await pg.locator("[data-grupo-resumen]").evaluateAll((n) => n.map((x) => x.dataset.grupoResumen)), ["Clientes", "Ventas", "Cobranza", "Marketing", "WhatsApp", "Sistema"]);
-    assert.equal(await pg.locator("[data-grupo-resumen=Cobranza] a").count(), 5);
+    assert.equal(await pg.locator("[data-grupo-resumen=Cobranza] a").count(), 6, "Cobranza: Por cobrar + las 5 de antes");
     assert.equal(await pg.locator("[data-grupo-resumen=Sistema] a", { hasText: "Seguridad" }).getAttribute("href"), "/dashboard/seguridad");
     await pg.locator("[data-autenticador-activo]").waitFor({ timeout: 5000 });
     if (movil) {

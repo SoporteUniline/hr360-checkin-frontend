@@ -123,6 +123,21 @@ export default function Empresas() {
       setRefreshing(false);
     }
   };
+  // (18/01/2027, «Por cobrar») ?empresa=<id>&pestana=facturas abre el detalle de esa empresa (una sola vez).
+  const [enlaceAbierto, setEnlaceAbierto] = useState(false);
+  React.useEffect(() => {
+    if (enlaceAbierto || !rows.length) return;
+    const params = new URLSearchParams(window.location.search);
+    const id = Number(params.get("empresa"));
+    setEnlaceAbierto(true);
+    if (!id) return;
+    const item = rows.find((company) => Number(company.id_empresa) === id);
+    const pestana = params.get("pestana");
+    if (item) {
+      setInitialTab(["datos", "suscripcion", "facturas", "pagos", "pagoAdelantado", "modulos", "precio"].includes(pestana) ? pestana : "datos");
+      setSelected(item);
+    }
+  }, [rows, enlaceAbierto]);
   const selectCompany = (item, tab = "datos") => {
     setInitialTab(tab);
     setSelected(item);
