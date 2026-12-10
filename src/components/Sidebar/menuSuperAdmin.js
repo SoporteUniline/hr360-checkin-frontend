@@ -1,7 +1,7 @@
 // Menú del Super Admin (tipo_usuario «Admin», rutas /dashboard/*). Lo usan el menú lateral (Sidebar/nav-main.jsx) y
 // los accesos rápidos del Resumen (/dashboard). La paleta de búsqueda (CommandPalette.jsx) usa las mismas secciones.
 import {
-  BadgeDollarSign, BellRing, Building, CircleUserRoundIcon, Contact, FileText, Gift, Handshake, Landmark, LayoutDashboard,
+  BadgeDollarSign, BellRing, Building, CircleUserRoundIcon, Contact, FileText, Gift, HandCoins, Handshake, Landmark, LayoutDashboard,
   LayoutGrid, Mail, Megaphone, MessageCircle, MessageSquareText, Monitor, Newspaper, ReceiptText, Settings2, ShieldCheck,
   Stamp, Table2, UsersIcon, Wallet,
 } from "lucide-react";
@@ -52,6 +52,8 @@ export const menuGroupsAdmin = [
     group: "Cobranza",
     groupIcon: ReceiptText,
     items: [
+      // (18/01/2027, maqueta «cobranza») Por cobrar: empresas con saldo, comprobantes por revisar y acciones de cobro.
+      itemAdmin("Por cobrar", "/dashboard/cobranza", HandCoins, { matchPrefix: true }),
       itemAdmin("Facturación", "/dashboard/facturacion", ReceiptText),
       itemAdmin("Precios", "/dashboard/precios", BadgeDollarSign),
       itemAdmin("Cuentas bancarias", "/dashboard/cuentas-bancarias", Landmark, { corto: "Cuentas" }),
