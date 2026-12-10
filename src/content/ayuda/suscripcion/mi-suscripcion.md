@@ -20,7 +20,7 @@ En **Mi suscripción** ves cuánto pagas por ADAMIA este mes y por qué, si est�
 
 ## Antes de empezar
 
-Entra por **Configuración › Cuenta › Mi suscripción**. Esta pantalla siempre está disponible, aunque la suscripción esté vencida.
+Entra por **Facturación › Mi suscripción**. Esta pantalla siempre está disponible, aunque la suscripción esté vencida.
 
 ## Cómo leer lo que pagas este mes
 
@@ -108,7 +108,7 @@ En **Configuración › Cuenta › Módulos**, con el botón **Contratar** de ca
 
 ### ¿Los créditos de Adamia AI se pagan aquí?
 
-No. Los créditos de Adamia AI se recargan aparte en **Configuración › Cuenta › Créditos de Adamia AI**.
+No. Los créditos de Adamia AI se recargan aparte en **Facturación › Créditos de Adamia AI**.
 
 ## Qué pasa si…
 

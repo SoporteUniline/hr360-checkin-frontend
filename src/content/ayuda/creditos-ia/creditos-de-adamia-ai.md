@@ -20,7 +20,7 @@ El dueño y Recursos Humanos. Cualquier usuario del panel puede entrar y recarga
 
 ## Antes de empezar
 
-Entra por **Configuración › Cuenta › Créditos de Adamia AI**. Para recargar necesitas el navegador: en la app de ADAMIA verás «Las recargas se hacen desde el navegador en adamia.com.mx, con la misma cuenta.».
+Entra por **Facturación › Créditos de Adamia AI**. Para recargar necesitas el navegador: en la app de ADAMIA verás «Las recargas se hacen desde el navegador en adamia.com.mx, con la misma cuenta.».
 
 ## Cómo leer tu saldo
 

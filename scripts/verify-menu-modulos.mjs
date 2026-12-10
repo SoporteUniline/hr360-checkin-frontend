@@ -64,7 +64,19 @@ try {
   // (02/12/2026, menú ordenado) Tareas y Checklists son subtítulos de «Comunicación y tareas»; solo está abierto el grupo
   // de la pantalla actual (e Inicio).
   const subtitulo = (t) => menu.locator("[data-menu-subtitulo]", { hasText: new RegExp(`^${t}$`) });
-  for (const g of ["Nómina", "Comunicación y tareas", "Configuración"]) await boton(g).first().waitFor();
+  for (const g of ["Nómina", "Comunicación y tareas", "Facturación", "Configuración"]) await boton(g).first().waitFor();
+  // (10/12/2026) Facturación es su propio grupo, entre «Documentos y activos» y «Configuración».
+  {
+    const grupos = await menu.getByRole("button").allTextContents();
+    const i = (t) => grupos.findIndex((x) => x.trim() === t);
+    assert.ok(i("Documentos y activos") < i("Facturación") && i("Facturación") < i("Configuración"), "orden de Facturación");
+    await boton("Facturación").first().click();
+    await boton("Mi suscripción").waitFor();
+    await boton("Créditos de Adamia AI").waitFor();
+    await boton("Créditos de Adamia AI").scrollIntoViewIfNeeded();
+    if (process.env.CAPTURA_MENU) await page.screenshot({ path: process.env.CAPTURA_MENU, clip: { x: 0, y: 0, width: 300, height: (page.viewportSize()?.height ?? 760) } });
+    await boton("Facturación").first().click();
+  }
   await boton("Proyectos").waitFor();
   await boton("Proyectos").scrollIntoViewIfNeeded();
   assert.match(await boton("Proyectos").getAttribute("class"), /text-\[#1d4ed8\]/, "Proyectos resaltado");
