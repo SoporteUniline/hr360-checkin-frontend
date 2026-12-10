@@ -13,6 +13,7 @@ import useSWR from "swr";
 import { fetcherWithToken } from "@/lib/fetcher";
 import { CreditCard, ExternalLink, LayoutGrid, ReceiptText, RefreshCw } from "lucide-react";
 import LoadingTable from "@/components/LoadingTable";
+import FormaDePago from "@/components/cobranza/FormaDePago";
 import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
 import { AvisoFicha, Campo, Campos, FranjaDatos, SeccionFicha } from "@/components/ficha/estandar/Ficha";
 import { AccionesFila, BotonTexto } from "@/components/tabla/estandar/Acciones";
@@ -169,6 +170,9 @@ export default function MiSuscripcionPage() {
       )}
 
       {desglose?.lineas ? <Desglose d={desglose} /> : null}
+
+      {/* (19/01/2027) Cobro domiciliado opcional: componente propio (src/components/cobranza/FormaDePago.jsx). */}
+      <FormaDePago onCambio={mutate} />
 
       <SeccionFicha primera={!desglose?.lineas} titulo="Resumen de suscripción">
         <Campos columnas={4}>
