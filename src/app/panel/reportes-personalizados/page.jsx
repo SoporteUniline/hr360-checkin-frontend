@@ -21,6 +21,8 @@ import {
   AlertTriangle,
   Building2,
   Zap,
+  CalendarClock,
+  Plane,
 } from "lucide-react";
 import { EncabezadoPagina } from "@/components/formulario";
 import { AvisoFicha, PestanasFicha } from "@/components/ficha/estandar/Ficha";
@@ -34,7 +36,7 @@ import ReporteDialog from "./components/ReporteDialog";
 import ReporteCard from "./components/ReporteCard";
 import ReporteResultados from "./components/ReporteResultados";
 import AccesosRapidos from "@/components/AccesosRapidos";
-import useReportePersonalizado, { COLUMNAS_ASISTENCIA } from "@/hooks/useReportePersonalizado";
+import useReportePersonalizado, { COLUMNAS_ASISTENCIA, COLUMNAS_SOLICITUD } from "@/hooks/useReportePersonalizado";
 import {
   listarPlantillas,
   crearPlantilla,
@@ -44,17 +46,19 @@ import {
 
 const LS_KEY = "hr360_reportes_personalizados";
 
-const ICONO_FUENTE = { asistencia: ClipboardCheck, reloj: ClockArrowUp };
-const LABEL_FUENTE = { asistencia: "Asistencia", reloj: "Reloj Checador" };
+const ICONO_FUENTE = { asistencia: ClipboardCheck, reloj: ClockArrowUp, permisos: CalendarClock, vacaciones: Plane };
+const LABEL_FUENTE = { asistencia: "Asistencia", reloj: "Reloj Checador", permisos: "Permisos", vacaciones: "Vacaciones" };
 
 // (12/12/2026) Reportes rápidos: reportes de un clic ya armados sobre la fuente «asistencia». Al usar uno se crea como
 // plantilla (si no existe ya con ese nombre en la empresa) y se abre, reusando todo el motor (filtros, agrupar,
 // columnas, vistas y export). Las columnas salen del catálogo COLUMNAS_ASISTENCIA para conservar label/grupo.
-const colsDe = (...keys) =>
+const pick = (catalogo, keys) =>
   keys
-    .map((k) => COLUMNAS_ASISTENCIA.find((c) => c.key === k))
+    .map((k) => catalogo.find((c) => c.key === k))
     .filter(Boolean)
     .map((c) => ({ ...c, defaultOn: true }));
+const colsDe = (...keys) => pick(COLUMNAS_ASISTENCIA, keys);
+const colsSol = (...keys) => pick(COLUMNAS_SOLICITUD, keys);
 
 const SIN_FILTRO = { estadoAsistencia: [], estadoMovimiento: [] };
 
@@ -98,6 +102,26 @@ const REPORTES_RAPIDOS = [
     columnas: colsDe("departamento", "nombre", "fecha", "hrs_trabajo", "hrs_extra", "estadoAsistencia"),
     filtrosDefecto: SIN_FILTRO,
     agrupacionDefecto: "departamento",
+  },
+  {
+    clave: "rapido-permisos",
+    nombre: "Permisos",
+    descripcion: "Permisos del periodo: tipo, fechas, días y estado.",
+    Icono: CalendarClock,
+    fuente: "permisos",
+    columnas: colsSol("empleado_nombre", "departamento", "tipo_permiso_nombre", "fecha_inicio", "fecha_fin", "dias", "goce_sueldo", "estado"),
+    filtrosDefecto: SIN_FILTRO,
+    agrupacionDefecto: "ninguna",
+  },
+  {
+    clave: "rapido-vacaciones",
+    nombre: "Vacaciones",
+    descripcion: "Vacaciones solicitadas y tomadas: del–al, días y estado.",
+    Icono: Plane,
+    fuente: "vacaciones",
+    columnas: colsSol("empleado_nombre", "departamento", "fecha_inicio", "fecha_fin", "dias", "estado"),
+    filtrosDefecto: SIN_FILTRO,
+    agrupacionDefecto: "empleado",
   },
 ];
 
