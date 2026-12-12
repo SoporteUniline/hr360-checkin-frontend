@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import useSWR from "swr";
-import { RotateCcw, Search } from "lucide-react";
+import { Plus, RotateCcw, Search } from "lucide-react";
 import { EncabezadoPagina } from "@/components/formulario";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -62,6 +63,12 @@ export default function CotizacionesAdminPage() {
       <EncabezadoPagina
         titulo="Cotizaciones"
         descripcion="Seguimiento de personas interesadas en ADAMIA desde la landing."
+        acciones={(
+          <>
+            <Link href="/panel/cotizaciones/configuracion" className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 px-4 text-[13px] font-semibold text-slate-700 hover:bg-slate-50">Configuración</Link>
+            <Link href="/panel/cotizaciones/nueva" className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#2563eb] px-4 text-[13px] font-semibold text-white hover:bg-[#1d4ed8]"><Plus className="h-4 w-4" />Nueva cotización</Link>
+          </>
+        )}
       />
 
       {/* Filtros (estándar de listas): buscador sin tarjeta; se busca con Enter o «Buscar» (el servidor filtra). */}
