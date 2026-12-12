@@ -16,7 +16,7 @@ import { useRouter } from "next/navigation";
 import useSWR from "swr";
 import Cookies from "js-cookie";
 import { enqueueSnackbar } from "notistack";
-import { ArrowRightLeft, BellRing, CheckCircle2, Handshake, MailCheck, MessageCircle, Plus, RotateCcw, Search, Upload, UserX, UserCheck } from "lucide-react";
+import { ArrowRightLeft, BellRing, CheckCircle2, Handshake, MailCheck, MessageCircle, Plus, RotateCcw, Search, Send, Upload, UserX, UserCheck } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { fetcherWithToken } from "@/lib/fetcher";
 import { consultaProspectos, textoOrigen, valorOrigen } from "@/lib/prospectos/reglas.mjs";
@@ -146,6 +146,23 @@ export default function ProspectosPage() {
   const { dataUser } = useAuth();
   // (12/12/2026) Enviarme el correo de invitación de prueba, con el transporte real (se ve tal cual llegaría).
   const [enviandoPrueba, setEnviandoPrueba] = useState(false);
+  // (12/12/2026) Enviar la invitación a TODOS los que aceptaron noticias. Dos pasos: primero cuenta (dryRun), confirmas, y envía.
+  const [enviandoTodos, setEnviandoTodos] = useState(false);
+  const enviarATodos = async () => {
+    setEnviandoTodos(true);
+    try {
+      const prev = await pedir("/checador/prospectos/enviar-invitacion", { metodo: "POST", cuerpo: {} });
+      if (!prev?.total) { enqueueSnackbar("No hay prospectos que hayan aceptado noticias.", { variant: "info" }); return; }
+      if (!window.confirm(`Vas a enviar la invitación por correo a ${prev.total} prospecto(s) que aceptaron noticias. Cada correo lleva su enlace de baja. ¿Enviar ahora?`)) return;
+      const r = await pedir("/checador/prospectos/enviar-invitacion", { metodo: "POST", cuerpo: { confirmar: true } });
+      enqueueSnackbar(`Listo: ${r.enviados} enviado(s)${r.fallidos ? `, ${r.fallidos} con error` : ""}.`, { variant: r.fallidos ? "warning" : "success" });
+    } catch (e) {
+      enqueueSnackbar(e.message || "No se pudo enviar la invitación.", { variant: "error" });
+    } finally {
+      setEnviandoTodos(false);
+    }
+  };
+
   const enviarPrueba = async () => {
     const correo = (window.prompt("¿A qué correo mando la prueba?", dataUser?.correo || "") || "").trim();
     if (!correo) return;
@@ -310,6 +327,7 @@ export default function ProspectosPage() {
             <MenuAcciones etiqueta="Más acciones de prospectos" acciones={[
               { accion: "avisos", etiqueta: "Avisar por WhatsApp a…", Icono: BellRing, onClick: () => setAvisos(true) },
               { accion: "prueba", etiqueta: enviandoPrueba ? "Enviando…" : "Enviarme el correo de prueba", Icono: MailCheck, onClick: enviarPrueba, disabled: enviandoPrueba },
+              { accion: "invitar", etiqueta: enviandoTodos ? "Enviando…" : "Enviar invitación a todos", Icono: Send, onClick: enviarATodos, disabled: enviandoTodos },
             ]}
               boton={(
                 <button type="button" aria-label="Más acciones de prospectos" title="Más acciones"
