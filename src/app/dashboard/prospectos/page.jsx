@@ -147,13 +147,15 @@ export default function ProspectosPage() {
   // (12/12/2026) Enviarme el correo de invitación de prueba, con el transporte real (se ve tal cual llegaría).
   const [enviandoPrueba, setEnviandoPrueba] = useState(false);
   const enviarPrueba = async () => {
+    const correo = (window.prompt("¿A qué correo mando la prueba?", dataUser?.correo || "") || "").trim();
+    if (!correo) return;
     setEnviandoPrueba(true);
     try {
       const r = await pedir("/checador/prospectos/enviar-prueba", {
         metodo: "POST",
-        cuerpo: { correo: dataUser?.correo || undefined, nombre: dataUser?.nombre || undefined },
+        cuerpo: { correo, nombre: dataUser?.nombre || undefined },
       });
-      enqueueSnackbar(`Correo de prueba enviado a ${r.correo} (vía ${r.via}). Revisa tu bandeja.`, { variant: "success" });
+      enqueueSnackbar(`Correo de prueba enviado a ${r.correo} (vía ${r.via}). Revisa la bandeja.`, { variant: "success" });
     } catch (e) {
       enqueueSnackbar(e.message || "No se pudo enviar la prueba.", { variant: "error" });
     } finally {
