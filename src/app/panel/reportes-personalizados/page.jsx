@@ -17,6 +17,10 @@ import {
   Loader2,
   Play,
   Upload,
+  Clock,
+  AlertTriangle,
+  Building2,
+  Zap,
 } from "lucide-react";
 import { EncabezadoPagina } from "@/components/formulario";
 import { AvisoFicha, PestanasFicha } from "@/components/ficha/estandar/Ficha";
@@ -30,7 +34,7 @@ import ReporteDialog from "./components/ReporteDialog";
 import ReporteCard from "./components/ReporteCard";
 import ReporteResultados from "./components/ReporteResultados";
 import AccesosRapidos from "@/components/AccesosRapidos";
-import useReportePersonalizado from "@/hooks/useReportePersonalizado";
+import useReportePersonalizado, { COLUMNAS_ASISTENCIA } from "@/hooks/useReportePersonalizado";
 import {
   listarPlantillas,
   crearPlantilla,
@@ -42,6 +46,60 @@ const LS_KEY = "hr360_reportes_personalizados";
 
 const ICONO_FUENTE = { asistencia: ClipboardCheck, reloj: ClockArrowUp };
 const LABEL_FUENTE = { asistencia: "Asistencia", reloj: "Reloj Checador" };
+
+// (12/12/2026) Reportes rápidos: reportes de un clic ya armados sobre la fuente «asistencia». Al usar uno se crea como
+// plantilla (si no existe ya con ese nombre en la empresa) y se abre, reusando todo el motor (filtros, agrupar,
+// columnas, vistas y export). Las columnas salen del catálogo COLUMNAS_ASISTENCIA para conservar label/grupo.
+const colsDe = (...keys) =>
+  keys
+    .map((k) => COLUMNAS_ASISTENCIA.find((c) => c.key === k))
+    .filter(Boolean)
+    .map((c) => ({ ...c, defaultOn: true }));
+
+const SIN_FILTRO = { estadoAsistencia: [], estadoMovimiento: [] };
+
+const REPORTES_RAPIDOS = [
+  {
+    clave: "rapido-asistencia",
+    nombre: "Asistencia — detalle",
+    descripcion: "Entrada, salida, horas y estado por persona y día.",
+    Icono: ClipboardCheck,
+    fuente: "asistencia",
+    columnas: colsDe("nombre", "apellido_paterno", "departamento", "fecha", "entrada", "salida", "hrs_debia", "hrs_trabajo", "estadoAsistencia"),
+    filtrosDefecto: SIN_FILTRO,
+    agrupacionDefecto: "ninguna",
+  },
+  {
+    clave: "rapido-horas-extra",
+    nombre: "Horas extra",
+    descripcion: "Horas extra por persona y día, con forma de pago y quién las autorizó.",
+    Icono: Clock,
+    fuente: "asistencia",
+    columnas: colsDe("nombre", "departamento", "fecha", "hrs_trabajo", "hrs_extra", "forma_pago_extras", "extras_autorizadas_por"),
+    filtrosDefecto: SIN_FILTRO,
+    agrupacionDefecto: "empleado",
+  },
+  {
+    clave: "rapido-retardos-faltas",
+    nombre: "Retardos y faltas",
+    descripcion: "Solo los días con retardo o falta, agrupados por fecha.",
+    Icono: AlertTriangle,
+    fuente: "asistencia",
+    columnas: colsDe("nombre", "departamento", "fecha", "entrada", "estadoAsistencia"),
+    filtrosDefecto: { estadoAsistencia: ["Ausente", "Tardanza"], estadoMovimiento: [] },
+    agrupacionDefecto: "fecha",
+  },
+  {
+    clave: "rapido-por-departamento",
+    nombre: "Resumen por departamento",
+    descripcion: "Horas trabajadas y extra, agrupadas por departamento.",
+    Icono: Building2,
+    fuente: "asistencia",
+    columnas: colsDe("departamento", "nombre", "fecha", "hrs_trabajo", "hrs_extra", "estadoAsistencia"),
+    filtrosDefecto: SIN_FILTRO,
+    agrupacionDefecto: "departamento",
+  },
+];
 
 function cargarPlantillasLocal() {
   try {
@@ -223,6 +281,43 @@ export default function ReportesPersonalizadosPage() {
     }
   }, [empresaDefault, recargarPlantillas, enqueueSnackbar]);
 
+  // (12/12/2026) Usar un reporte rápido: si ya existe una plantilla con ese nombre en la empresa, la abre; si no, la crea
+  // y la abre. Así el reporte rápido queda también como «mis reportes» y se puede editar o guardar vistas como cualquiera.
+  const [usandoRapido, setUsandoRapido] = useState(null);
+  const usarReporteRapido = useCallback(
+    async (preset) => {
+      const existente = plantillas.find(
+        (p) => p.nombre === preset.nombre && p.fuente === preset.fuente,
+      );
+      if (existente) {
+        setTabActiva(String(existente.id));
+        return;
+      }
+      if (!empresaDefault) {
+        enqueueSnackbar("No hay empresa disponible para crear el reporte.", { variant: "warning" });
+        return;
+      }
+      setUsandoRapido(preset.clave);
+      try {
+        const creada = await crearPlantilla(empresaDefault, {
+          nombre: preset.nombre,
+          descripcion: preset.descripcion,
+          fuente: preset.fuente,
+          columnas: preset.columnas,
+          filtrosDefecto: preset.filtrosDefecto,
+          agrupacionDefecto: preset.agrupacionDefecto,
+        });
+        await recargarPlantillas();
+        setTabActiva(String(creada.id));
+      } catch (err) {
+        enqueueSnackbar(err?.response?.data?.error || "No se pudo abrir el reporte rápido", { variant: "error" });
+      } finally {
+        setUsandoRapido(null);
+      }
+    },
+    [plantillas, empresaDefault, recargarPlantillas, enqueueSnackbar],
+  );
+
   const abrirEditar = (plantilla) => {
     setPlantillaEditar(plantilla);
     setDialogAbierto(true);
@@ -306,6 +401,37 @@ export default function ReportesPersonalizadosPage() {
                 exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.15 }}
               >
+                {/* (12/12/2026) Reportes rápidos: un clic y listo; reusan el motor. */}
+                <section className="mb-5" aria-label="Reportes rápidos" data-reportes-rapidos>
+                  <div className="mb-2.5 flex items-center gap-2">
+                    <Zap className="h-4 w-4 text-[#2563eb]" aria-hidden="true" />
+                    <h2 className="text-[13px] font-semibold text-slate-900">Reportes rápidos</h2>
+                    <span className="text-[12px] text-slate-500">Ábrelos de un clic y ajústalos a tu gusto</span>
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    {REPORTES_RAPIDOS.map((preset) => {
+                      const Icono = preset.Icono;
+                      const cargando = usandoRapido === preset.clave;
+                      return (
+                        <button
+                          key={preset.clave}
+                          type="button"
+                          data-reporte-rapido={preset.clave}
+                          disabled={cargando}
+                          onClick={() => usarReporteRapido(preset)}
+                          className="group flex flex-col gap-2 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-[#2563eb]/40 hover:shadow-md disabled:opacity-60"
+                        >
+                          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#eef4ff] text-[#2563eb]">
+                            {cargando ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <Icono className="h-5 w-5" aria-hidden="true" />}
+                          </span>
+                          <span className="text-[13.5px] font-semibold text-slate-900">{preset.nombre}</span>
+                          <span className="text-[12px] leading-snug text-slate-500">{preset.descripcion}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+
                 <section className={TARJETA_TABLA} aria-label="Mis reportes" data-tabla-reportes>
                   <BarraTabla page={page} limit={limit} total={plantillas.length} onPageChange={setPage} onLimitChange={setLimit} />
                   {plantillas.length === 0 ? (
