@@ -163,6 +163,23 @@ export default function ProspectosPage() {
     }
   };
 
+  // (12/12/2026) Invitación por WhatsApp a todos los que tengan celular y aceptaron noticias. Solo sale si Meta aprobó la plantilla.
+  const [enviandoWa, setEnviandoWa] = useState(false);
+  const enviarWaATodos = async () => {
+    setEnviandoWa(true);
+    try {
+      const prev = await pedir("/checador/prospectos/enviar-invitacion-wa", { metodo: "POST", cuerpo: {} });
+      if (!prev?.total) { enqueueSnackbar("No hay prospectos con celular que hayan aceptado noticias.", { variant: "info" }); return; }
+      if (!window.confirm(`Vas a enviar la invitación por WhatsApp a ${prev.total} prospecto(s) con celular que aceptaron noticias. Solo se manda una vez por prospecto. ¿Enviar ahora?`)) return;
+      const r = await pedir("/checador/prospectos/enviar-invitacion-wa", { metodo: "POST", cuerpo: { confirmar: true } });
+      enqueueSnackbar(`WhatsApp: ${r.enviados} enviado(s)${r.omitidos ? `, ${r.omitidos} ya tenían` : ""}${r.fallidos ? `, ${r.fallidos} con error` : ""}.`, { variant: r.enviados ? (r.fallidos ? "warning" : "success") : "info" });
+    } catch (e) {
+      enqueueSnackbar(e.message || "No se pudo enviar por WhatsApp.", { variant: "error" });
+    } finally {
+      setEnviandoWa(false);
+    }
+  };
+
   const enviarPrueba = async () => {
     const correo = (window.prompt("¿A qué correo mando la prueba?", dataUser?.correo || "") || "").trim();
     if (!correo) return;
@@ -327,7 +344,8 @@ export default function ProspectosPage() {
             <MenuAcciones etiqueta="Más acciones de prospectos" acciones={[
               { accion: "avisos", etiqueta: "Avisar por WhatsApp a…", Icono: BellRing, onClick: () => setAvisos(true) },
               { accion: "prueba", etiqueta: enviandoPrueba ? "Enviando…" : "Enviarme el correo de prueba", Icono: MailCheck, onClick: enviarPrueba, disabled: enviandoPrueba },
-              { accion: "invitar", etiqueta: enviandoTodos ? "Enviando…" : "Enviar invitación a todos", Icono: Send, onClick: enviarATodos, disabled: enviandoTodos },
+              { accion: "invitar", etiqueta: enviandoTodos ? "Enviando…" : "Enviar invitación por correo a todos", Icono: Send, onClick: enviarATodos, disabled: enviandoTodos },
+              { accion: "invitar-wa", etiqueta: enviandoWa ? "Enviando…" : "Enviar invitación por WhatsApp a todos", Icono: MessageCircle, onClick: enviarWaATodos, disabled: enviandoWa },
             ]}
               boton={(
                 <button type="button" aria-label="Más acciones de prospectos" title="Más acciones"
