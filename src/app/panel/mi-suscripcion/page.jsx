@@ -12,7 +12,8 @@
 import useSWR from "swr";
 import { fetcherWithToken } from "@/lib/fetcher";
 import { useState } from "react";
-import { Building2, CalendarCheck, CreditCard, ExternalLink, LayoutGrid, ReceiptText, RefreshCw } from "lucide-react";
+import { Building2, CalendarCheck, CreditCard, ExternalLink, LayoutGrid, RefreshCw } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 // (18/01/2027) Cobranza: saldo a la fecha, «Ya transferí», comprobantes enviados e invitación al pago automático.
 import FormaDePago from "@/components/cobranza/FormaDePago";
 import YaTransferi from "@/components/cobranza/YaTransferi";
@@ -97,6 +98,10 @@ function Desglose({ d }) {
 const pendiente = (factura) => ["Pendiente", "Vencida"].includes(factura.estado);
 const externo = { target: "_blank", rel: "noreferrer" };
 
+// Pestañas con subrayado azul (igual que /panel/cuenta y PestanasFicha): 14 px, 2 px, sin fondo.
+const clasePestana =
+  "-mb-px h-auto flex-none rounded-none border-0 border-b-2 border-transparent bg-transparent px-3 pb-2.5 pt-1 text-[14px] font-normal text-slate-500 shadow-none hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-[#2563eb]/30 data-[state=active]:border-[#2563eb] data-[state=active]:bg-transparent data-[state=active]:font-semibold data-[state=active]:text-[#2563eb] data-[state=active]:shadow-none";
+
 // Tabla del estándar (primera columna fija, acciones a la derecha).
 function Tabla({ etiqueta: nombre, columnas, acciones = false, minimo = 720, children }) {
   return (
@@ -124,6 +129,7 @@ export default function MiSuscripcionPage() {
   // (18/01/2027, cobranza) Comprobantes enviados y fecha estimada de suspensión. Servidor sin cobranza: no se muestran.
   const { data: cobro, mutate: mutarCobro } = useSWR("/cobranza/cliente/detalle", lector, { shouldRetryOnError: false, revalidateOnFocus: false });
   const [transferi, setTransferi] = useState(false);
+  const [pestana, setPestana] = useState("cuenta");
   const actualizar = () => { mutate(); mutarCobro(); };
 
   if (isLoading) return <LoadingTable rows={6} />;
@@ -160,10 +166,28 @@ export default function MiSuscripcionPage() {
   const comprobantes = cobro?.comprobantes ?? [];
   const enRevision = comprobantes.some((c) => c.estado === "en_revision" || c.estado === "validado_ia");
 
+  // (12/12/2026) Tres pestañas: Estado de cuenta, Facturas, Forma de pago. La alerta de pago vive arriba (global); aquí
+  // «Saldo a la fecha» con Pagar/Ya transferí queda siempre en la primera pestaña, visible al entrar.
+  const totalPendientes = facturasPendientes.length;
+
   return (
     <div className="space-y-5 p-1 text-[13px] text-slate-700" data-vista="mi-suscripcion">
       <Header onRefresh={actualizar} />
 
+      <Tabs value={pestana} onValueChange={setPestana} className="w-full gap-5">
+        <div className="-mt-1 overflow-x-auto border-b border-slate-200 [scrollbar-width:none]">
+          <TabsList aria-label="Secciones de mi suscripción" className="h-auto w-max min-w-full justify-start gap-1 rounded-none bg-transparent p-0">
+            <TabsTrigger value="cuenta" className={clasePestana}>Estado de cuenta</TabsTrigger>
+            <TabsTrigger value="facturas" className={clasePestana}>
+              Facturas
+              {totalPendientes > 0 ? <span className="ml-2 inline-flex min-w-[18px] items-center justify-center rounded-full bg-red-600 px-1.5 text-[11px] font-bold text-white" data-pendientes>{totalPendientes}</span> : null}
+            </TabsTrigger>
+            <TabsTrigger value="pago" className={clasePestana}>Forma de pago</TabsTrigger>
+          </TabsList>
+        </div>
+
+        {/* ── Estado de cuenta ── */}
+        <TabsContent value="cuenta" forceMount className="mt-0 space-y-5 data-[state=inactive]:hidden">
       {/* (18/01/2027, cobranza) Saldo a la fecha: grande, con lo vencido y lo por vencer. */}
       <SeccionFicha primera titulo="Saldo a la fecha" id="saldo">
         <div className="flex flex-wrap items-end justify-between gap-4" data-saldo-fecha>
@@ -219,20 +243,39 @@ export default function MiSuscripcionPage() {
         </AvisoFicha>
       )}
 
-      {/* (18/01/2027) Invitación al cobro domiciliado: lleva a «Forma de pago». */}
-      <a href="#forma-de-pago" data-invitacion-domiciliado
-        className="flex flex-wrap items-center gap-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-[13px] text-slate-900 hover:border-blue-300">
+      {/* (18/01/2027) Invitación al cobro domiciliado: cambia a la pestaña «Forma de pago». */}
+      <button type="button" onClick={() => setPestana("pago")} data-invitacion-domiciliado
+        className="flex w-full flex-wrap items-center gap-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-left text-[13px] text-slate-900 hover:border-blue-300">
         <CalendarCheck className="h-5 w-5 shrink-0 text-[#2563eb]" aria-hidden="true" />
         <span className="min-w-[200px] flex-1">
           <b className="block text-[14px]">Activa el pago automático y olvídate de pagar cada mes</b>
           Se cobra solo el día 1 a tu tarjeta y te llega el recibo por correo. Lo puedes quitar cuando quieras.
         </span>
         <span className="font-semibold text-[#2563eb]">Ver forma de pago →</span>
-      </a>
+      </button>
 
       {desglose?.lineas ? <Desglose d={desglose} /> : null}
 
-      <SeccionFicha titulo="Facturas" id="facturas">
+      <SeccionFicha titulo="Resumen de suscripción">
+        <Campos columnas={4}>
+          <Campo etiqueta="Empresa" valor={suscripcion.nombre_empresa} vacio="—" />
+          <Campo etiqueta="Contrato" valor={suscripcion.contrato_id} vacio="—" />
+          <Campo etiqueta="Estado empresa" valor={suscripcion.estado_empresa} vacio="—" />
+          <Campo etiqueta="Estado contrato" valor={suscripcion.estado_contrato} vacio="—" />
+          <Campo etiqueta="Mensualidad actual" valor={formatMXN(suscripcion.mensualidad_actual)} />
+          <Campo etiqueta="Vencimiento" valor={formatDate(suscripcion.fecha_vencimiento)} />
+          <Campo etiqueta="Empleados Activos" valor={suscripcion.empleados_activos} vacio="—" />
+          <Campo etiqueta="Empleados archivados (Inactivo y Baja)" valor={suscripcion.empleados_archivados} vacio="—" />
+          <Campo etiqueta="Tarifa mensual por Activo" valor={formatMXN(suscripcion.precio_empleado_activo)} />
+          <Campo etiqueta="Tarifa mensual por archivado" valor={formatMXN(suscripcion.precio_empleado_archivado)} />
+          <Campo etiqueta="Origen" valor={suscripcion.origen || "—"} />
+        </Campos>
+      </SeccionFicha>
+        </TabsContent>
+
+        {/* ── Facturas ── */}
+        <TabsContent value="facturas" forceMount className="mt-0 space-y-5 data-[state=inactive]:hidden">
+      <SeccionFicha primera titulo="Facturas" id="facturas">
         {facturas.length === 0 ? (
           <p className="m-0 text-slate-500">Aún no tienes facturas registradas.</p>
         ) : (
@@ -297,27 +340,16 @@ export default function MiSuscripcionPage() {
           )}
         </SeccionFicha>
       ) : null}
+        </TabsContent>
 
-      {/* (19/01/2027) Cobro domiciliado opcional: componente propio (src/components/cobranza/FormaDePago.jsx). */}
-      <div id="forma-de-pago" className="scroll-mt-20" data-forma-de-pago>
-        <FormaDePago onCambio={mutate} />
-      </div>
-
-      <SeccionFicha titulo="Resumen de suscripción">
-        <Campos columnas={4}>
-          <Campo etiqueta="Empresa" valor={suscripcion.nombre_empresa} vacio="—" />
-          <Campo etiqueta="Contrato" valor={suscripcion.contrato_id} vacio="—" />
-          <Campo etiqueta="Estado empresa" valor={suscripcion.estado_empresa} vacio="—" />
-          <Campo etiqueta="Estado contrato" valor={suscripcion.estado_contrato} vacio="—" />
-          <Campo etiqueta="Mensualidad actual" valor={formatMXN(suscripcion.mensualidad_actual)} />
-          <Campo etiqueta="Vencimiento" valor={formatDate(suscripcion.fecha_vencimiento)} />
-          <Campo etiqueta="Empleados Activos" valor={suscripcion.empleados_activos} vacio="—" />
-          <Campo etiqueta="Empleados archivados (Inactivo y Baja)" valor={suscripcion.empleados_archivados} vacio="—" />
-          <Campo etiqueta="Tarifa mensual por Activo" valor={formatMXN(suscripcion.precio_empleado_activo)} />
-          <Campo etiqueta="Tarifa mensual por archivado" valor={formatMXN(suscripcion.precio_empleado_archivado)} />
-          <Campo etiqueta="Origen" valor={suscripcion.origen || "—"} />
-        </Campos>
-      </SeccionFicha>
+        {/* ── Forma de pago ── */}
+        <TabsContent value="pago" forceMount className="mt-0 data-[state=inactive]:hidden">
+          {/* (19/01/2027) Cobro domiciliado opcional: componente propio (src/components/cobranza/FormaDePago.jsx). */}
+          <div id="forma-de-pago" className="scroll-mt-20" data-forma-de-pago>
+            <FormaDePago onCambio={mutate} />
+          </div>
+        </TabsContent>
+      </Tabs>
 
       {transferi ? (
         <YaTransferi abierta={transferi} alCambiar={setTransferi} saldo={resumen.saldo_pendiente}
@@ -335,7 +367,6 @@ function Header({ onRefresh }) {
       subtitulo="Lo que pagas este mes y por qué. Tu estado de cuenta, facturas y pagos de Adamia."
       acciones={(
         <div className="flex flex-wrap gap-2">
-          <BotonTexto Icono={ReceiptText} href="#facturas">Ver facturas</BotonTexto>
           <BotonTexto Icono={LayoutGrid} href="/panel/modulos">Agregar módulos</BotonTexto>
           <BotonTexto Icono={RefreshCw} onClick={() => onRefresh?.()}>Actualizar</BotonTexto>
         </div>
