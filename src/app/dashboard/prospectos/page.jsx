@@ -16,7 +16,8 @@ import { useRouter } from "next/navigation";
 import useSWR from "swr";
 import Cookies from "js-cookie";
 import { enqueueSnackbar } from "notistack";
-import { ArrowRightLeft, BellRing, CheckCircle2, Handshake, MessageCircle, Plus, RotateCcw, Search, Upload, UserX, UserCheck } from "lucide-react";
+import { ArrowRightLeft, BellRing, CheckCircle2, Handshake, MailCheck, MessageCircle, Plus, RotateCcw, Search, Upload, UserX, UserCheck } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
 import { fetcherWithToken } from "@/lib/fetcher";
 import { consultaProspectos, textoOrigen, valorOrigen } from "@/lib/prospectos/reglas.mjs";
 import {
@@ -142,6 +143,23 @@ export default function ProspectosPage() {
   const [visibles, setVisibles] = useState(() => COLUMNAS.filter((c) => !c.extra).map((c) => c.key));
   const [moviendo, setMoviendo] = useState(null);
   const [avisos, setAvisos] = useState(false);
+  const { dataUser } = useAuth();
+  // (12/12/2026) Enviarme el correo de invitación de prueba, con el transporte real (se ve tal cual llegaría).
+  const [enviandoPrueba, setEnviandoPrueba] = useState(false);
+  const enviarPrueba = async () => {
+    setEnviandoPrueba(true);
+    try {
+      const r = await pedir("/checador/prospectos/enviar-prueba", {
+        metodo: "POST",
+        cuerpo: { correo: dataUser?.correo || undefined, nombre: dataUser?.nombre || undefined },
+      });
+      enqueueSnackbar(`Correo de prueba enviado a ${r.correo} (vía ${r.via}). Revisa tu bandeja.`, { variant: "success" });
+    } catch (e) {
+      enqueueSnackbar(e.message || "No se pudo enviar la prueba.", { variant: "error" });
+    } finally {
+      setEnviandoPrueba(false);
+    }
+  };
 
   useEffect(() => {
     const v = new URLSearchParams(window.location.search).get("vista");
@@ -287,7 +305,10 @@ export default function ProspectosPage() {
             <BotonTexto variante="secundario" Icono={Upload} href="/dashboard/prospectos/importar">Importar Excel</BotonTexto>
             <BotonTexto variante="secundario" Icono={Handshake} href="/dashboard/partners">Partners</BotonTexto>
             <BotonTexto variante="primario" Icono={Plus} href="/dashboard/prospectos/nuevo">Nuevo prospecto</BotonTexto>
-            <MenuAcciones etiqueta="Más acciones de prospectos" acciones={[{ accion: "avisos", etiqueta: "Avisar por WhatsApp a…", Icono: BellRing, onClick: () => setAvisos(true) }]}
+            <MenuAcciones etiqueta="Más acciones de prospectos" acciones={[
+              { accion: "avisos", etiqueta: "Avisar por WhatsApp a…", Icono: BellRing, onClick: () => setAvisos(true) },
+              { accion: "prueba", etiqueta: enviandoPrueba ? "Enviando…" : "Enviarme el correo de prueba", Icono: MailCheck, onClick: enviarPrueba, disabled: enviandoPrueba },
+            ]}
               boton={(
                 <button type="button" aria-label="Más acciones de prospectos" title="Más acciones"
                   className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50">
