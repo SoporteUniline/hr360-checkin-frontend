@@ -63,10 +63,20 @@ export default function NuevaCotizacionPage() {
       cliente, conceptos: t.items, subtotal: t.subtotal, descuento: t.descuento, iva: t.iva, total: t.total, moneda: emisor?.banco?.moneda || "MXN",
     };
     const pdfDataUri = await generarPdfCotizacion({ emisor: emisor || {}, cotizacion: cot });
-    return {
+    const cuerpo = {
       cliente, conceptos: t.items, estilo_correo: estilo, asunto, mensaje, boton, vence: vence || null,
-      moneda: cot.moneda, asesor: dataUser?.nombre || "", adjuntos, pdf_base64: pdfDataUri,
+      moneda: cot.moneda, asesor: dataUser?.nombre || "", adjuntos,
     };
+    return { cuerpo, pdfDataUri };
+  };
+
+  // El PDF va como archivo (multipart) y el resto en el campo "datos", para no rebasar el límite de JSON del servidor.
+  const enviarFormData = async (ruta, cuerpo, pdfDataUri) => {
+    const fd = new FormData();
+    fd.append("datos", JSON.stringify(cuerpo));
+    const blob = await (await fetch(pdfDataUri)).blob();
+    fd.append("pdf", blob, "cotizacion.pdf");
+    return pedir(ruta, { metodo: "POST", formulario: fd });
   };
 
   const verPdf = async () => {
@@ -89,8 +99,8 @@ export default function NuevaCotizacionPage() {
     if (!validar()) return;
     setEnviando(true);
     try {
-      const cuerpo = await construirCuerpo();
-      const r = await pedir("/checador/cotizaciones/prueba", { metodo: "POST", cuerpo: { ...cuerpo, correo: dataUser?.correo } });
+      const { cuerpo, pdfDataUri } = await construirCuerpo();
+      const r = await enviarFormData("/checador/cotizaciones/prueba", { ...cuerpo, correo: dataUser?.correo }, pdfDataUri);
       enqueueSnackbar(`Prueba enviada a ${r.correo} desde ${r.remitente || "Gmail"}. Revisa tu bandeja.`, { variant: "success" });
     } catch (e) { enqueueSnackbar(e.message || "No se pudo enviar la prueba.", { variant: "error" }); }
     finally { setEnviando(false); }
@@ -102,8 +112,8 @@ export default function NuevaCotizacionPage() {
     if (!window.confirm(`Enviar la cotización a ${cliente.correo} por ${t.total ? dinero(t.total) : "—"}?`)) return;
     setEnviando(true);
     try {
-      const cuerpo = await construirCuerpo();
-      const r = await pedir("/checador/cotizaciones/enviar", { metodo: "POST", cuerpo });
+      const { cuerpo, pdfDataUri } = await construirCuerpo();
+      const r = await enviarFormData("/checador/cotizaciones/enviar", cuerpo, pdfDataUri);
       enqueueSnackbar(`Cotización enviada a ${r.correo} (folio ${r.folio}).`, { variant: "success" });
     } catch (e) { enqueueSnackbar(e.message || "No se pudo enviar.", { variant: "error" }); }
     finally { setEnviando(false); }
