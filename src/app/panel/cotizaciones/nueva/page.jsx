@@ -12,7 +12,7 @@ import { pedir, lector } from "@/lib/ventas/api";
 import { calcularTotales, dinero, ESTILOS_CORREO } from "@/lib/cotizaciones/totales.mjs";
 import { generarPdfCotizacion } from "@/lib/cotizaciones/pdf.mjs";
 
-const IN = "h-10 w-full rounded-xl border border-slate-200 px-3 text-[13px] text-slate-900 focus:border-[#2563eb] focus:outline-none";
+const IN = "h-10 w-full rounded-xl border border-slate-200 px-3 text-base sm:text-[13px] text-slate-900 focus:border-[#2563eb] focus:outline-none";
 const LBL = "block text-[12px] font-semibold text-slate-600 mb-1.5 mt-3";
 const CARD = "rounded-2xl border border-slate-200 bg-white p-4 sm:p-5";
 const CT = "text-[12px] font-bold uppercase tracking-wide text-slate-500 mb-3 flex items-center gap-2";
