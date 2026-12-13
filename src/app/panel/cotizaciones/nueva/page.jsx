@@ -120,7 +120,7 @@ export default function NuevaCotizacionPage() {
     <div className="space-y-5 p-1 text-[13px] text-slate-700">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <Link href="/panel/cotizaciones" className="grid h-9 w-9 place-items-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50"><ArrowLeft className="h-4 w-4" /></Link>
+          <Link href="/dashboard/cotizaciones" className="grid h-9 w-9 place-items-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50"><ArrowLeft className="h-4 w-4" /></Link>
           <div>
             <h1 className="m-0 text-[22px] font-bold text-slate-900">Nueva cotización</h1>
             <p className="m-0 text-[13px] text-slate-500">Se envía por Gmail desde {emisor?.correo || "sistema@adamia.com.mx"}.</p>

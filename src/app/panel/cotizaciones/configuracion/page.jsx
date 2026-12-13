@@ -43,7 +43,7 @@ export default function ConfigCotizacionesPage() {
     <div className="mx-auto max-w-3xl space-y-5 p-1 text-[13px] text-slate-700">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <Link href="/panel/cotizaciones" className="grid h-9 w-9 place-items-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50"><ArrowLeft className="h-4 w-4" /></Link>
+          <Link href="/dashboard/cotizaciones" className="grid h-9 w-9 place-items-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50"><ArrowLeft className="h-4 w-4" /></Link>
           <h1 className="m-0 text-[22px] font-bold text-slate-900">Configuración de cotizaciones</h1>
         </div>
         <button onClick={guardar} disabled={guardando} className="inline-flex h-9 items-center gap-2 rounded-xl bg-[#2563eb] px-4 font-semibold text-white hover:bg-[#1d4ed8] disabled:opacity-60">{guardando && <Loader2 className="h-4 w-4 animate-spin" />}Guardar</button>
