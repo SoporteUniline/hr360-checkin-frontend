@@ -51,7 +51,7 @@ export default function ConfigCotizacionesPage() {
 
       <div className={CARD}>
         <p className={CT}>Datos del emisor</p>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div><label className={LBL}>Nombre</label><input className={IN} value={f.nombre || ""} onChange={(e) => set("nombre", e.target.value)} /></div>
           <div><label className={LBL}>Descripción</label><input className={IN} value={f.descripcion || ""} onChange={(e) => set("descripcion", e.target.value)} /></div>
           <div><label className={LBL}>Teléfono</label><input className={IN} value={f.telefono || ""} onChange={(e) => set("telefono", e.target.value)} /></div>
@@ -65,7 +65,7 @@ export default function ConfigCotizacionesPage() {
 
       <div className={CARD}>
         <p className={CT}>Datos bancarios (salen en el PDF)</p>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div><label className={LBL}>Banco</label><input className={IN} value={f.banco.banco || ""} onChange={(e) => setB("banco", e.target.value)} /></div>
           <div><label className={LBL}>Titular</label><input className={IN} value={f.banco.titular || ""} onChange={(e) => setB("titular", e.target.value)} /></div>
           <div><label className={LBL}>CLABE</label><input className={IN} value={f.banco.clabe || ""} onChange={(e) => setB("clabe", e.target.value)} /></div>
