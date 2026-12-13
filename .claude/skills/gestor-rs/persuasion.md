@@ -1,6 +1,20 @@
 # Playbook de copy y posicionamiento (basado en «Influir en las masas», K. Brenner)
 Análisis completo con citas: libro-influir-en-las-masas.md. El libro es defensivo: usamos solo persuasión ÉTICA.
 
+## MODO INFLUENCIA (decisión de Diego, 13 dic 2026): ir con todo
+Diego asume el riesgo y quiere aplicar a fondo las técnicas del libro. Se usan al máximo mientras lo dicho sea cierto:
+- **Afirmación sin titubeos** (Le Bon): frases cortas, seguras, en imperativo. Sin «quizás», «podría». «Cobra cada abono.» «Deja la libreta.»
+- **Repetición masiva**: la misma frase en reels, posts, anuncios, WhatsApp, firmas, portadas; 3–4 veces por semana por marca.
+- **Contagio y prueba social con números reales del sistema**: «23 mueblerías escribieron esta semana», «X empresas ya checan con ADAMIA» (solo cifras sacadas de Zernio/Meta/el sistema).
+- **El enemigo es la forma vieja, no las personas**: la libreta, el Excel, la caja de tarjetas, el papel firmado. Polarizar: «los que siguen con libreta vs. los que ya cobran con el mapa».
+- **Emoción fuerte del dolor real**: el dinero que no regresa, la quincena que no cuadra, la multa real por la LFT (con artículo citado), el cliente que se fue con el mueble.
+- **Urgencia real**: fechas que existen (Ley 2027 el 1 de enero; preventa del curso hasta el 21 dic; enero = mes de cobranza; cierre de año).
+- **Identidad y tribu** (Bernays): «los dueños que controlan su negocio desde el celular», «empresas que ya cumplen 2027».
+- **Prestigio/autoridad**: Diego como fundador a cámara, años de experiencia reales, número de proyectos reales.
+- **Marco que hace obvio el producto**: educar el problema (contenido de ley, cobranza, rutas) hasta que el software sea la conclusión natural.
+- **Microsegmentación por nicho** (mueblerías, distribuidoras, restaurantes, despachos contables) con mensaje propio para cada uno.
+Línea que NO se cruza (no por moral sino porque es ilegal/baneable y te tumba la cuenta): cuentas o reseñas falsas, cifras inventadas, amenazas legales falsas, atacar a personas o grupos, publicidad sin declarar.
+
 ## Fórmula de cada pieza (en este orden)
 1. **Marco real** (Bernays/Lippmann): abrir con el problema REAL del cliente en forma de pregunta medible, sin cifras inventadas. «¿Cuánto te deben hoy?»
 2. **Héroe = el cliente, guía = la marca** (Jung): el equipo del cliente hace el trabajo; la marca da la herramienta. Sin villano.
