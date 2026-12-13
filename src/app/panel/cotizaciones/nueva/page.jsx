@@ -2,12 +2,11 @@
 
 // (12/12/2026) Editor de cotizaciones de ADAMIA. Armas cliente + conceptos, eliges estilo de correo, adjuntas archivos y
 // envías por Gmail (sistema@adamia.com.mx) con el PDF corporativo. El total lo recalcula el backend; aquí es solo preview.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import useSWR from "swr";
 import { enqueueSnackbar } from "notistack";
 import { ArrowLeft, Paperclip, Plus, Send, FileText, Loader2, X } from "lucide-react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { pedir, lector } from "@/lib/ventas/api";
 import { calcularTotales, dinero, ESTILOS_CORREO } from "@/lib/cotizaciones/totales.mjs";
@@ -24,10 +23,6 @@ const conceptoVacio = () => ({ concepto: "", descripcion: "", cantidad: 1, preci
 export default function NuevaCotizacionPage() {
   const { dataUser } = useAuth();
   const { data: emisor } = useSWR("/checador/cotizaciones/config", lector, { revalidateOnFocus: false });
-  const params = useSearchParams();
-  const idAbrir = params.get("id");
-  // Si viene ?id= abre una cotización existente para verla/reenviarla.
-  const { data: previa } = useSWR(idAbrir ? `/checador/cotizaciones/${idAbrir}` : null, lector, { revalidateOnFocus: false });
 
   const [cliente, setCliente] = useState({ nombre: "", empresa: "", correo: "", telefono: "" });
   const [conceptos, setConceptos] = useState([conceptoVacio()]);
@@ -44,26 +39,6 @@ export default function NuevaCotizacionPage() {
   const fileRef = useRef(null);
 
   const t = useMemo(() => calcularTotales(conceptos, { conIva, descuentoGeneral: Number(descGeneral) || 0 }), [conceptos, conIva, descGeneral]);
-
-  // Cargar una cotización existente (al abrir desde el listado).
-  const [cargada, setCargada] = useState(false);
-  useEffect(() => {
-    const c = previa?.cotizacion;
-    if (!c || cargada) return;
-    setCargada(true);
-    setCliente({ nombre: c.cliente_nombre || "", empresa: c.cliente_empresa || "", correo: c.cliente_correo || "", telefono: c.cliente_telefono || "" });
-    const items = (Array.isArray(c.conceptos) ? c.conceptos : []).map((x) => ({ concepto: x.concepto || "", descripcion: x.descripcion || "", cantidad: x.cantidad ?? 1, precio: x.precio ?? 0, descuento: x.descuento ?? 0 }));
-    setConceptos(items.length ? items : [conceptoVacio()]);
-    setEstilo(c.estilo_correo || "moderna");
-    setAsunto(c.asunto || "");
-    setMensaje(c.mensaje || "");
-    setBoton({ texto: c.boton_texto || "", url: c.boton_url || "" });
-    setVence(c.vence ? String(c.vence).slice(0, 10) : "");
-    setConIva(Number(c.iva) > 0);
-    const descLineas = items.reduce((s, x) => s + (Number(x.descuento) || 0), 0);
-    setDescGeneral(String(Math.max(0, Math.round((Number(c.descuento) - descLineas) * 100) / 100) || ""));
-    setAdjuntos(Array.isArray(c.adjuntos) ? c.adjuntos : []);
-  }, [previa, cargada]);
 
   const setC = (i, campo, val) => setConceptos((cs) => cs.map((c, j) => (j === i ? { ...c, [campo]: val } : c)));
   const quitar = (i) => setConceptos((cs) => (cs.length > 1 ? cs.filter((_, j) => j !== i) : cs));
@@ -159,7 +134,7 @@ export default function NuevaCotizacionPage() {
         <div className="flex items-center gap-3">
           <Link href="/dashboard/cotizaciones" className="grid h-9 w-9 place-items-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50"><ArrowLeft className="h-4 w-4" /></Link>
           <div>
-            <h1 className="m-0 text-[22px] font-bold text-slate-900">{previa?.cotizacion?.folio ? `Cotización ${previa.cotizacion.folio}` : "Nueva cotización"}</h1>
+            <h1 className="m-0 text-[22px] font-bold text-slate-900">Nueva cotización</h1>
             <p className="m-0 text-[13px] text-slate-500">Se envía por Gmail desde {emisor?.correo || "sistema@adamia.com.mx"}.</p>
           </div>
         </div>
