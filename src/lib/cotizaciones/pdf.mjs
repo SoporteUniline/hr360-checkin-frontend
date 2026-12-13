@@ -120,8 +120,8 @@ export async function generarPdfCotizacion({ emisor, cotizacion }) {
     doc.setTextColor(...color); doc.text(val, R, y, { align: "right" }); y += bold ? 0 : 5.5;
   };
   linea("Subtotal", money(c.subtotal, moneda));
-  if (Number(c.descuento) > 0) linea("Desc. por línea", `-${money(c.descuento, moneda)}`, { color: VERDE });
-  linea("IVA (16%)", money(c.iva, moneda));
+  if (Number(c.descuento) > 0) linea("Descuento", `-${money(c.descuento, moneda)}`, { color: VERDE });
+  if (Number(c.iva) > 0) linea("IVA (16%)", money(c.iva, moneda));
   y += 2; doc.setDrawColor(...acc); doc.setLineWidth(0.5); doc.line(tx, y, R, y); y += 7;
   doc.setFont(font, "bold"); doc.setFontSize(13); doc.setTextColor(...TINTA);
   doc.text("Total", tx, y); doc.text(money(c.total, moneda), R, y, { align: "right" }); y += 12;

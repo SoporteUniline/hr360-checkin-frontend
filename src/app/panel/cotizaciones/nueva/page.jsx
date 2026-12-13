@@ -31,12 +31,14 @@ export default function NuevaCotizacionPage() {
   const [mensaje, setMensaje] = useState("Hola, gracias por tu interés. Te comparto la cotización de ADAMIA con el detalle de lo que incluye. Quedo al pendiente para activarlo cuando gustes.");
   const [boton, setBoton] = useState({ texto: "Aceptar y contratar", url: "https://adamia.com.mx/contratar-plan" });
   const [vence, setVence] = useState("");
+  const [conIva, setConIva] = useState(true);
+  const [descGeneral, setDescGeneral] = useState("");
   const [adjuntos, setAdjuntos] = useState([]);
   const [subiendo, setSubiendo] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const fileRef = useRef(null);
 
-  const t = useMemo(() => calcularTotales(conceptos), [conceptos]);
+  const t = useMemo(() => calcularTotales(conceptos, { conIva, descuentoGeneral: Number(descGeneral) || 0 }), [conceptos, conIva, descGeneral]);
 
   const setC = (i, campo, val) => setConceptos((cs) => cs.map((c, j) => (j === i ? { ...c, [campo]: val } : c)));
   const quitar = (i) => setConceptos((cs) => (cs.length > 1 ? cs.filter((_, j) => j !== i) : cs));
@@ -65,7 +67,7 @@ export default function NuevaCotizacionPage() {
     const pdfDataUri = await generarPdfCotizacion({ emisor: emisor || {}, cotizacion: cot });
     const cuerpo = {
       cliente, conceptos: t.items, estilo_correo: estilo, asunto, mensaje, boton, vence: vence || null,
-      moneda: cot.moneda, asesor: dataUser?.nombre || "", adjuntos,
+      moneda: cot.moneda, asesor: dataUser?.nombre || "", adjuntos, con_iva: conIva, descuento_general: Number(descGeneral) || 0,
     };
     return { cuerpo, pdfDataUri };
   };
@@ -149,11 +151,9 @@ export default function NuevaCotizacionPage() {
         <div className="space-y-4">
           <div className={CARD}>
             <p className={CT}><span className="grid h-5 w-5 place-items-center rounded-full bg-blue-50 text-[11px] text-[#2563eb]">1</span> Cliente</p>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div><label className={LBL}>Nombre de contacto</label><input className={IN} value={cliente.nombre} onChange={(e) => setCliente({ ...cliente, nombre: e.target.value })} /></div>
               <div><label className={LBL}>Empresa</label><input className={IN} value={cliente.empresa} onChange={(e) => setCliente({ ...cliente, empresa: e.target.value })} /></div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
               <div><label className={LBL}>Correo del cliente</label><input className={IN} type="email" value={cliente.correo} onChange={(e) => setCliente({ ...cliente, correo: e.target.value })} /></div>
               <div><label className={LBL}>Teléfono (opcional)</label><input className={IN} value={cliente.telefono} onChange={(e) => setCliente({ ...cliente, telefono: e.target.value })} /></div>
             </div>
@@ -169,7 +169,7 @@ export default function NuevaCotizacionPage() {
                     <button onClick={() => quitar(i)} className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-slate-400 hover:bg-slate-50"><X className="h-4 w-4" /></button>
                   </div>
                   <input className={IN + " mt-2"} placeholder="Descripción (opcional)" value={c.descripcion} onChange={(e) => setC(i, "descripcion", e.target.value)} />
-                  <div className="mt-2 grid grid-cols-4 gap-2">
+                  <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
                     <div><label className="text-[11px] text-slate-500">Cant.</label><input className={IN} inputMode={num} value={c.cantidad} onChange={(e) => setC(i, "cantidad", e.target.value)} /></div>
                     <div><label className="text-[11px] text-slate-500">P. unit.</label><input className={IN} inputMode={num} value={c.precio} onChange={(e) => setC(i, "precio", e.target.value)} /></div>
                     <div><label className="text-[11px] text-slate-500">Desc.</label><input className={IN} inputMode={num} value={c.descuento} onChange={(e) => setC(i, "descuento", e.target.value)} /></div>
@@ -179,21 +179,28 @@ export default function NuevaCotizacionPage() {
               ))}
             </div>
             <button onClick={() => setConceptos((cs) => [...cs, conceptoVacio()])} className="mt-3 inline-flex items-center gap-1.5 font-semibold text-[#2563eb]"><Plus className="h-4 w-4" />Agregar concepto</button>
-            <div className="ml-auto mt-4 w-full max-w-[280px] space-y-1">
+
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div><label className={LBL}>Descuento general ($)</label><input className={IN} inputMode={num} placeholder="0" value={descGeneral} onChange={(e) => setDescGeneral(e.target.value)} /></div>
+              <div><label className={LBL}>Vigencia (fecha)</label><input className={IN} type="date" value={vence} onChange={(e) => setVence(e.target.value)} /></div>
+            </div>
+            <label className="mt-3 flex cursor-pointer items-center gap-2 text-[13px] text-slate-700">
+              <input type="checkbox" className="h-4 w-4 rounded border-slate-300" checked={conIva} onChange={(e) => setConIva(e.target.checked)} />
+              Cobrar IVA (16%)
+            </label>
+
+            <div className="mt-4 w-full space-y-1 border-t border-slate-100 pt-3 sm:ml-auto sm:max-w-[280px] sm:border-t-0 sm:pt-0">
               <div className="flex justify-between text-slate-600"><span>Subtotal</span><span className="tabular-nums">{dinero(t.subtotal)}</span></div>
               {t.descuento > 0 && <div className="flex justify-between text-green-700"><span>Descuento</span><span className="tabular-nums">-{dinero(t.descuento)}</span></div>}
-              <div className="flex justify-between text-slate-600"><span>IVA 16%</span><span className="tabular-nums">{dinero(t.iva)}</span></div>
+              {conIva && <div className="flex justify-between text-slate-600"><span>IVA 16%</span><span className="tabular-nums">{dinero(t.iva)}</span></div>}
               <div className="flex justify-between border-t-2 border-slate-900 pt-2 text-[15px] font-bold text-slate-900"><span>Total</span><span className="tabular-nums">{dinero(t.total)}</span></div>
-            </div>
-            <div className="mt-3 grid grid-cols-2 gap-3">
-              <div><label className={LBL}>Vigencia (fecha)</label><input className={IN} type="date" value={vence} onChange={(e) => setVence(e.target.value)} /></div>
             </div>
           </div>
 
           <div className={CARD}>
             <p className={CT}><span className="grid h-5 w-5 place-items-center rounded-full bg-blue-50 text-[11px] text-[#2563eb]">3</span> Correo</p>
             <label className={LBL}>Estilo</label>
-            <div className="grid grid-cols-5 gap-2">
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
               {ESTILOS_CORREO.map((e) => (
                 <button key={e.id} onClick={() => setEstilo(e.id)} className={`rounded-xl border-2 p-2 text-center text-[11px] font-semibold ${estilo === e.id ? "border-[#2563eb] bg-blue-50 text-[#2563eb]" : "border-slate-200 text-slate-600"}`}>{e.nombre}</button>
               ))}
@@ -202,7 +209,7 @@ export default function NuevaCotizacionPage() {
             <input className={IN} placeholder={`Cotización ADAMIA para ${cliente.empresa || "tu empresa"}`} value={asunto} onChange={(e) => setAsunto(e.target.value)} />
             <label className={LBL}>Mensaje de presentación</label>
             <textarea className={IN + " h-auto min-h-[90px] py-2"} value={mensaje} onChange={(e) => setMensaje(e.target.value)} />
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div><label className={LBL}>Texto del botón</label><input className={IN} value={boton.texto} onChange={(e) => setBoton({ ...boton, texto: e.target.value })} /></div>
               <div><label className={LBL}>Enlace del botón</label><input className={IN} value={boton.url} onChange={(e) => setBoton({ ...boton, url: e.target.value })} /></div>
             </div>
