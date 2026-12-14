@@ -1,0 +1,149 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:SUI;src:url(../pbi/fnt/package/files/open-sans-latin-400-normal.woff2);font-weight:400}
+@font-face{font-family:SUI;src:url(../pbi/fnt/package/files/open-sans-latin-600-normal.woff2);font-weight:600}
+@font-face{font-family:SUI;src:url(../pbi/fnt/package/files/open-sans-latin-700-normal.woff2);font-weight:700}
+*{margin:0;box-sizing:border-box}
+body{width:1280px;height:720px;font-family:SUI,sans-serif;color:#252423;background:#fff;position:relative;overflow:hidden;letter-spacing:-.1px}
+svg{font-family:SUI,sans-serif}
+.v{position:absolute;background:#fff}
+.vt{font-size:14px;color:#252423;padding:6px 10px 0;white-space:nowrap}
+.card{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%}
+.card .n{font-size:38px;font-weight:600;letter-spacing:-.5px;line-height:1.1}
+.card .l{font-size:13px;color:#605E5C;margin-top:2px}
+.slc{border:1px solid #E1DFDD}.slc .h{font-size:12px;padding:6px 10px 2px}
+.slc .dd{margin:2px 10px;border:1px solid #C8C6C4;padding:4px 8px;display:flex;justify-content:space-between;font-size:12px}
+table{border-collapse:collapse;width:100%;font-size:12px}th{font-weight:600;text-align:left;padding:5px 8px;border-bottom:1px solid #C8C6C4}td{padding:4px 8px}
+.r{text-align:right}tr.tot td{font-weight:700;border-top:1px solid #C8C6C4}
+.ej{position:absolute;left:21px;top:44px;font-size:11px;color:#A19F9D}
+</style><script src="giros.js"></script></head><body>
+<script>
+const G=GIROS[+new URLSearchParams(location.search).get('i')||0];
+const T=G.theme,P=T.pal,GR='#E1DFDD',AX='#605E5C',TX='#252423';
+const cv=document.createElement('canvas').getContext('2d');
+const tw=(s,sz=11,wt=400)=>{cv.font=`${wt} ${sz}px SUI`;return cv.measureText(String(s)).width};
+const fmt=v=>(+(+v).toFixed(2)).toLocaleString('en-US',{maximumFractionDigits:2});
+const nice=(mx,n=5)=>{const raw=mx/n,m=10**Math.floor(Math.log10(raw));const st=[1,2,2.5,5,10].map(s=>s*m).find(s=>s>=raw-1e-12);return{step:st,max:Math.ceil(mx/st-1e-9)*st}};
+const ticks=(mn,mx,st)=>{const a=[];for(let v=mn;v<=mx+1e-9;v+=st)a.push(+v.toFixed(6));return a};
+// relative luminance -> label color on a fill
+const lum=h=>{const c=[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255).map(c=>c<=.03928?c/12.92:((c+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]};
+const on=h=>(1.05/(lum(h)+.05))>=3.6?'#fff':TX;
+const txt=(x,y,s,o={})=>`<text x="${x}" y="${y}" font-size="${o.sz||11}"${o.wt?` font-weight="${o.wt}"`:''} fill="${o.c||AX}"${o.a?` text-anchor="${o.a}"`:''}${o.halo?` stroke="${o.halo}" stroke-width="3" stroke-linejoin="round" paint-order="stroke"`:''}>${s}</text>`;
+// legend (wraps to maxW); returns {s,h}
+function legend(items,x,y,maxW=9999){let s='',cx=x,cy=y;items.forEach(it=>{const sw=(it.k==='line'||it.k==='dash')?16:10,iw=sw+5+tw(it.l)+14;
+ if(cx>x&&cx+iw-14>x+maxW){cx=x;cy+=18}
+ if(it.k==='circle')s+=`<circle cx="${cx+5}" cy="${cy}" r="5" fill="${it.c}"/>`;
+ else if(it.k==='line'||it.k==='dash')s+=`<line x1="${cx}" x2="${cx+16}" y1="${cy}" y2="${cy}" stroke="${it.c}" stroke-width="2.5"${it.k==='dash'?' stroke-dasharray="4 3"':''}/>`;
+ else if(it.k==='tick')s+=`<rect x="${cx+3.5}" y="${cy-6}" width="3" height="12" fill="${it.c}"/>`;
+ else s+=`<rect x="${cx}" y="${cy-5}" width="10" height="10" fill="${it.c}"/>`;
+ s+=txt(cx+sw+5,cy+4,it.l);cx+=iw});return{s,h:cy-y+18,w:cx-x-14}}
+const add=(x,y,w,h,html,cls='')=>{const d=document.createElement('div');d.className='v '+cls;Object.assign(d.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});d.innerHTML=html;document.body.appendChild(d);return d};
+const vis=(x,y,w,h,title,inner)=>add(x,y,w,h,`<div class="vt">${title}</div><svg width="${w}" height="${h-28}" style="position:absolute;left:0;top:28px;overflow:visible">${inner(w,h-28)}</svg>`);
+const wrap=(s,maxW,sz=11)=>{const out=[];let cur='';s.split(' ').forEach(w=>{const t=cur?cur+' '+w:w;if(cur&&tw(t,sz)>maxW){out.push(cur);cur=w}else cur=t});out.push(cur);return out};
+
+/* ---------- chart types ---------- */
+// horizontal bar, optional target marker (rows: [label, value, target?])
+function hbar(S,W,H){const R=S.rows,n=R.length,hasT=R[0].length>2,cb=P[S.c[0]],ct=P[S.c[1]??2];
+ const lw=Math.max(...R.map(r=>tw(r[0],12))),bx=Math.round(lw+20),lab=v=>fmt(v)+S.u;
+ const {step,max}=nice(Math.max(...R.flatMap(r=>hasT?[r[1],r[2]]:[r[1]])));
+ const bw=W-bx-Math.max(...R.map(r=>tw(lab(r[1]),11,600)))-26;
+ let s='',top=8;if(S.leg){const L=legend([{c:cb,l:S.leg[0]},{c:ct,l:S.leg[1],k:'tick'}],10,10);s+=L.s;top=30}
+ const h=Math.min(46,(H-26-top)/n),X=v=>bx+v/max*bw,yb=top+n*h;
+ ticks(0,max,step).forEach(v=>{s+=`<line x1="${X(v)}" y1="${top}" x2="${X(v)}" y2="${yb}" stroke="${GR}"/>`+txt(X(v),yb+16,fmt(v)+S.u,{a:'middle'})});
+ R.forEach(([l,v,m],i)=>{const y=top+i*h,bh=h*.58;
+  s+=txt(bx-10,y+h/2+4,l,{sz:12,a:'end'})+`<rect x="${bx}" y="${y+(h-bh)/2}" width="${X(v)-bx}" height="${bh}" fill="${cb}"/>`;
+  let lx=X(v)+6;if(hasT){s+=`<rect x="${X(m)-1.5}" y="${y+h*.1}" width="3" height="${h*.8}" fill="${ct}"/>`;if(X(m)+1.5>=X(v)-2)lx=Math.max(lx,X(m)+7)}
+  s+=txt(lx,y+h/2+4,lab(v),{c:TX,wt:600})});
+ return s}
+// vertical columns: single series + constant target line, or clustered 2 series (rows: [label, v1, v2?])
+function col(S,W,H){const R=S.rows,n=R.length,clu=S.mode==='clu',c1=P[S.c[0]],c2=P[S.c[1]];
+ const {step,max}=nice(Math.max(...R.flatMap(r=>clu?[r[1],r[2]]:[r[1]]),S.meta??0));const tk=ticks(0,max,step);
+ const aw=Math.max(...tk.map(v=>tw(fmt(v)+S.u))),left=aw+18,right=W-12;
+ const L=legend(clu?[{c:c1,l:S.leg[0]},{c:c2,l:S.leg[1]}]:[{c:c1,l:S.leg[0]},{c:c2,l:S.leg[1],k:'dash'}],10,10);
+ const slot=(right-left)/n,lines=R.map(r=>wrap(r[0],slot-8)),nl=Math.max(...lines.map(l=>l.length));
+ const top=38,bot=H-10-nl*14,Y=v=>bot-v/max*(bot-top);let s=L.s,lb='';
+ tk.forEach(v=>{s+=`<line x1="${left}" y1="${Y(v)}" x2="${right}" y2="${Y(v)}" stroke="${GR}"/>`+txt(left-8,Y(v)+4,fmt(v)+S.u,{a:'end'})});
+ R.forEach((r,i)=>{const cx=left+slot*(i+.5);
+  lines[i].forEach((t,k)=>s+=txt(cx,bot+16+k*14,t,{a:'middle'}));
+  const ser=clu?[[r[1],c1],[r[2],c2]]:[[r[1],c1]],cw=clu?Math.min(40,slot*.33):Math.min(64,slot*.55);
+  ser.forEach(([v,c],k)=>{const x=clu?cx-cw-1+k*(cw+2):cx-cw/2;s+=`<rect x="${x}" y="${Y(v)}" width="${cw}" height="${bot-Y(v)}" fill="${c}"/>`;
+   const my=S.meta!=null?Y(S.meta):-99,clash=my>Y(v)-18&&my<Y(v)-1;
+   lb+=clash?txt(x+cw/2,Y(v)+16,fmt(v)+S.u,{a:'middle',c:on(c),wt:600}):txt(x+cw/2,Y(v)-5,fmt(v)+(clu?'':S.u),{a:'middle',c:TX,wt:600,halo:'#fff'})})});
+ if(S.meta!=null)s+=`<line x1="${left}" x2="${right}" y1="${Y(S.meta)}" y2="${Y(S.meta)}" stroke="${c2}" stroke-width="2" stroke-dasharray="6 4"/>`;
+ return s+lb}
+// pie / donut with legend at right
+function pieLike(S,W,H,hole){const cx=hole?128:120,cy=hole?150:H/2+4,R=hole?95:104,r=hole?58:0;let a0=-Math.PI/2,s='',leg='';
+ const pt=(rr,a)=>[cx+rr*Math.cos(a),cy+rr*Math.sin(a)];
+ S.s.forEach(([p,l],i)=>{const c=P[S.colors[i]],a1=a0+p/100*2*Math.PI,L=(a1-a0)>Math.PI?1:0,am=(a0+a1)/2;
+  s+=hole?`<path d="M${pt(R,a0)} A${R} ${R} 0 ${L} 1 ${pt(R,a1)} L${pt(r,a1)} A${r} ${r} 0 ${L} 0 ${pt(r,a0)}Z" fill="${c}" stroke="#fff"/>`
+         :`<path d="M${cx},${cy} L${pt(R,a0)} A${R} ${R} 0 ${L} 1 ${pt(R,a1)}Z" fill="${c}" stroke="#fff" stroke-width="1.5"/>`;
+  if(hole)s+=txt(cx+(R+18)*Math.cos(am),cy+(R+18)*Math.sin(am)+4,p+' %',{a:'middle'});
+  else{const [lx,ly]=pt(R*.62,am);s+=txt(lx,ly+5,p+' %',{a:'middle',sz:13,wt:600,c:on(c)})}
+  leg+=`<circle cx="${hole?262:250}" cy="${(hole?90:H/2-(S.s.length-1)*12)+i*24}" r="5" fill="${c}"/>`+txt((hole?274:262),(hole?94:H/2-(S.s.length-1)*12+4)+i*24,l,{sz:12,c:TX});a0=a1});
+ if(hole)s+=txt(256,66,S.lt,{sz:12,wt:600,c:TX})+txt(cx,cy+5,S.c,{sz:15,wt:600,c:TX,a:'middle'});
+ return s+leg}
+// half donut (semicircle gauge-like), legend below in 2 columns
+function halfdonut(S,W,H){const cx=W/2,R=122,r=74,cy=24+R+6;let a0=Math.PI,s='';const pt=(rr,a)=>[cx+rr*Math.cos(a),cy+rr*Math.sin(a)];
+ S.s.forEach(([p,l],i)=>{const c=P[S.colors[i]],a1=a0+p/100*Math.PI,am=(a0+a1)/2;
+  s+=`<path d="M${pt(R,a0)} A${R} ${R} 0 0 1 ${pt(R,a1)} L${pt(r,a1)} A${r} ${r} 0 0 0 ${pt(r,a0)}Z" fill="${c}" stroke="#fff" stroke-width="1.5"/>`;
+  s+=txt(cx+(R+16)*Math.cos(am),cy+(R+16)*Math.sin(am)+4,p+' %',{a:'middle'});
+  const lx=i%2?cx+16:cx-148,ly=cy+52+Math.floor(i/2)*24;s+=`<rect x="${lx}" y="${ly-5}" width="10" height="10" fill="${c}"/>`+txt(lx+16,ly+4,l,{sz:12,c:TX});a0=a1});
+ s+=txt(cx,cy-26,S.c,{sz:20,wt:600,c:TX,a:'middle'})+txt(cx,cy-8,S.sub,{a:'middle'});
+ s+=`<line x1="${cx-R-14}" x2="${cx+R+14}" y1="${cy+.5}" y2="${cy+.5}" stroke="${GR}"/>`;
+ return s}
+// squarified treemap
+function treemap(S,W,H){const x0=10,y0=6,w0=W-20,h0=H-16,tot=S.s.reduce((a,b)=>a+b[0],0);
+ let rest=S.s.map((e,i)=>({a:e[0]/tot*w0*h0,i})),x=x0,y=y0,w=w0,h=h0,out=[];
+ while(rest.length){const sh=Math.min(w,h),worst=r=>{const s=r.reduce((a,b)=>a+b.a,0),mx=Math.max(...r.map(e=>e.a)),mn=Math.min(...r.map(e=>e.a));return Math.max(sh*sh*mx/(s*s),s*s/(sh*sh*mn))};
+  let row=[rest[0]],k=1;while(k<rest.length&&worst([...row,rest[k]])<=worst(row)){row.push(rest[k]);k++}
+  const sum=row.reduce((a,b)=>a+b.a,0);
+  if(w>=h){const cw=sum/h;let yy=y;row.forEach(e=>{const eh=e.a/cw;out[e.i]=[x,yy,cw,eh];yy+=eh});x+=cw;w-=cw}
+  else{const rh=sum/w;let xx=x;row.forEach(e=>{const ew=e.a/rh;out[e.i]=[xx,y,ew,rh];xx+=ew});y+=rh;h-=rh}
+  rest=rest.slice(k)}
+ return S.s.map(([p,l,n],i)=>{const [rx,ry,rw,rh]=out[i],c=P[S.colors[i]],f=on(c);
+  return `<rect x="${rx+1}" y="${ry+1}" width="${rw-2}" height="${rh-2}" fill="${c}"/>`+txt(rx+9,ry+20,l,{sz:12,c:f})+txt(rx+9,ry+40,`${n} · ${p} %`,{sz:14,wt:600,c:f})}).join('')}
+// 100% stacked horizontal bar (rows: [label,[p...]])
+function stack100(S,W,H){const R=S.rows,cols=S.colors.map(i=>P[i]);
+ const L=legend(S.cats.map((l,i)=>({c:cols[i],l})),10,10,W-20);let s=L.s;
+ const lw=Math.max(...R.map(r=>tw(r[0],12,600))),bx=Math.round(lw+20),bw=W-bx-22,top=L.h+12,yb=H-26,h=Math.min(52,(yb-top)/R.length),X=v=>bx+v/100*bw;
+ [0,25,50,75,100].forEach(v=>{s+=`<line x1="${X(v)}" y1="${top}" x2="${X(v)}" y2="${top+R.length*h}" stroke="${GR}"/>`+txt(X(v),top+R.length*h+16,v+' %',{a:'middle'})});
+ R.forEach(([l,ps],i)=>{const y=top+i*h,bh=h*.62,last=i===R.length-1;let a=0;
+  s+=txt(bx-10,y+h/2+4,l,{sz:12,a:'end',c:last?TX:AX,wt:last?600:400});
+  ps.forEach((p,k)=>{const c=cols[k];s+=`<rect x="${X(a)}" y="${y+(h-bh)/2}" width="${X(a+p)-X(a)}" height="${bh}" fill="${c}" stroke="#fff" stroke-width="1"/>`;
+   if(X(a+p)-X(a)>tw(p+' %',11,600)+3)s+=txt((X(a)+X(a+p))/2,y+h/2+4,p+' %',{a:'middle',wt:600,c:on(c)});a+=p})});
+ return s}
+// bottom charts: line / area / column-over-time
+function series(S,W,H,kind){const n=S.x.length,all=S.s.flat();let mn=S.min??0,mx,st;
+ if(S.max!=null){mx=S.max;st=S.step}else{const q=nice(Math.max(...all),4);mx=q.max;st=q.step}
+ const tk=ticks(mn,mx,st),aw=Math.max(...tk.map(v=>tw(fmt(v)+S.u))),left=aw+18,right=W-16,top=16,bot=H-22;
+ const Y=v=>bot-(v-mn)/(mx-mn)*(bot-top),slot=(right-left)/n,X=kind==='coltime'?i=>left+slot*(i+.5):i=>left+22+i*(right-left-44)/(n-1);
+ let s='',lb='';const cs=S.c.map(i=>P[i]);
+ tk.forEach(v=>{s+=`<line x1="${left}" y1="${Y(v)}" x2="${right}" y2="${Y(v)}" stroke="${GR}"/>`+txt(left-8,Y(v)+4,fmt(v)+S.u,{a:'end'})});
+ S.x.forEach((x,i)=>s+=txt(X(i),bot+16,x,{a:'middle'}));
+ if(S.leg){const items=S.leg.map((l,k)=>({c:cs[k],l,k:S.dash?.[k]?'dash':'line'})),Lw=legend(items,0,0).w;s+=legend(items,W-16-Lw,-12).s}
+ S.s.forEach((ser,k)=>{const c=cs[k],pts=ser.map((v,i)=>[X(i),Y(v)]);
+  if(kind==='coltime'){const cw=Math.min(56,slot*.6);ser.forEach((v,i)=>{const hi=S.hi&&(S.hi.op==='>='?v>=S.hi.v:v<S.hi.v),cc=hi?P[S.hi.c]:c;
+    s+=`<rect x="${X(i)-cw/2}" y="${Y(v)}" width="${cw}" height="${bot-Y(v)}" fill="${cc}"/>`;lb+=txt(X(i),Y(v)-5,fmt(v)+S.u,{a:'middle',c:TX,wt:600})});return}
+  if(kind==='area')s+=`<path d="M${X(0)},${bot} L${pts.map(p=>p.join(',')).join(' L')} L${X(n-1)},${bot}Z" fill="${c}" fill-opacity=".28"/>`;
+  s+=`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${c}" stroke-width="${kind==='area'?2:2.5}"${S.dash?.[k]?' stroke-dasharray="7 4"':''} stroke-linejoin="round"/>`;
+  s+=pts.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3.2" fill="${c}"${kind==='area'?' stroke="#fff" stroke-width="1"':''}/>`).join('');
+  ser.forEach((v,i)=>{if(S.labels==='all'||(S.labels==='last'&&i===n-1)){
+    if(S.labels==='last')lb+=txt(X(i)+8,Y(v)+4,fmt(v)+S.u,{c:on(c)==='#fff'?c:TX,wt:700,a:'start',halo:'#fff'});
+    else lb+=txt(X(i),Y(v)-8,fmt(v)+S.u,{a:'middle',c:TX,wt:600,halo:'#fff'})}})});
+ return s+lb}
+
+/* ---------- page ---------- */
+const CH={hbar,col,pie:(S,W,H)=>pieLike(S,W,H,false),donut:(S,W,H)=>pieLike(S,W,H,true),halfdonut,treemap,stack100,
+ line:(S,W,H)=>series(S,W,H,'line'),area:(S,W,H)=>series(S,W,H,'area'),coltime:(S,W,H)=>series(S,W,H,'coltime')};
+document.fonts.ready.then(()=>Promise.all(['400','600','700'].map(w=>document.fonts.load(w+' 12px SUI')))).then(()=>{
+ add(0,0,1280,4,'').style.background=T.accent;
+ add(20,10,660,32,`<div style="font-size:22px;font-weight:600">${G.titulo}</div>`);
+ document.body.insertAdjacentHTML('beforeend','<div class="ej">Datos de ejemplo</div>');
+ G.filtros.forEach(([a,b],i)=>add(720+i*186,12,176,56,`<div class="h">${a}</div><div class="dd"><span>${b}</span><span>⌄</span></div>`,'slc'));
+ G.cards.forEach(([n,l,c],i)=>add(20+i*250,80,236,100,`<div class="card"><div class="n" style="color:${c||T.card}">${n}</div><div class="l">${l}</div></div>`));
+ vis(20,194,620,340,G.main.t,(W,H)=>CH[G.main.tipo](G.main,W,H));
+ vis(660,194,360,340,G.second.t,(W,H)=>CH[G.second.tipo](G.second,W,H));
+ const Tb=G.tabla,ac=T.alert||'#D64550';
+ add(1040,194,220,340,`<div class="vt" style="white-space:normal">${Tb.t}</div><div style="padding:6px"><table><tr><th>${Tb.h[0]}</th><th class="r">${Tb.h[1]}</th></tr>${Tb.rows.map(([a,b])=>`<tr><td>${a}</td><td class="r" style="${Tb.alert?`color:${ac};font-weight:600`:''}">${b}</td></tr>`).join('')}<tr class="tot"><td>${Tb.tot[0]}</td><td class="r">${Tb.tot[1]}</td></tr></table></div>`);
+ vis(20,550,1240,160,G.bottom.t,(W,H)=>CH[G.bottom.tipo](G.bottom,W,H));
+ window.DONE=true});
+</script></body></html>

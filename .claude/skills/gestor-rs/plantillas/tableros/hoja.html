@@ -1,0 +1,7 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{margin:0;box-sizing:border-box}body{width:1960px;background:#E1DFDD;padding:20px;display:grid;grid-template-columns:950px 950px;gap:20px;font-family:sans-serif}
+figure{background:#fff;box-shadow:0 1px 4px #0003}img{width:950px;display:block}figcaption{font:600 15px sans-serif;color:#252423;padding:8px 12px}
+</style><script src="giros.js"></script></head><body><script>
+const N={hbar:'barras + meta',col:'columnas',pie:'pastel',donut:'dona',halfdonut:'media dona',treemap:'treemap',stack100:'barra 100 % apilada',line:'línea',area:'área',coltime:'columnas en el tiempo'};const nm=v=>v.tipo==='col'&&v.mode==='clu'?'columnas agrupadas':v.tipo==='col'?'columnas + línea de meta':v.tipo==='hbar'&&v.rows[0].length<3?'barras ordenadas':v.tipo==='line'&&v.s.length>1?'2 líneas':N[v.tipo];
+GIROS.forEach(g=>document.body.insertAdjacentHTML('beforeend',`<figure><img src="out/${g.slug}.png"><figcaption>${g.titulo} · tema ${g.theme.nombre} · ${nm(g.main)} / ${nm(g.second)} / ${nm(g.bottom)}</figcaption></figure>`));
+</script></body></html>
