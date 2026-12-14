@@ -1,17 +1,21 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import useSWR from "swr";
+import useSWR, { useSWRConfig } from "swr";
+import { enqueueSnackbar } from "notistack";
 import { fetcherWithToken } from "@/lib/fetcher";
+import { pedir } from "@/lib/cobranza/api";
 import {
   AlertTriangle,
   Ban,
   Building2,
+  CheckCircle2,
   ChevronDown,
   ChevronRight,
   CreditCard,
   Download,
   FileText,
+  RefreshCw,
   Search,
   Wallet,
   X,
@@ -54,6 +58,13 @@ const TONO = {
   Cancelada: "neutro",
 };
 const esPendiente = (e) => e === "Pendiente" || e === "Vencida";
+function mensajeRecalc(r, nombre) {
+  if (!r) return "Recalculado.";
+  if (r.ok === false) return `${nombre}: ${r.reason || "sin cambios"}`;
+  if (r.action === "sin_cobro") return `${nombre}: ya estaba al corriente, sin cobro.`;
+  if (r.action === "incluido_en_factura_mensual") return `${nombre}: los nuevos entran en la factura mensual.`;
+  return `${nombre}: facturación recalculada ✓`;
+}
 const SELECT =
   "h-10 rounded-xl border border-slate-200 bg-white px-3 text-base sm:text-[13px] font-semibold text-slate-700 focus:border-[#2563eb] focus:outline-none";
 
@@ -84,7 +95,7 @@ export default function FacturacionDashboardPage() {
     for (const f of filtradas) {
       const nombre = f.nombre_empresa || f.cliente_nombre || f.cliente_email || "Sin empresa";
       const k = f.empresa_id ? `e${f.empresa_id}` : `n${nombre}`;
-      if (!m.has(k)) m.set(k, { k, nombre, facturas: [], saldo: 0, pend: 0 });
+      if (!m.has(k)) m.set(k, { k, nombre, empresaId: f.empresa_id || null, facturas: [], saldo: 0, pend: 0 });
       const g = m.get(k);
       g.facturas.push(f);
       if (esPendiente(f.estado)) {
@@ -98,6 +109,54 @@ export default function FacturacionDashboardPage() {
   const limpiar = () => { setBuscar(""); setEstado(""); };
   const toggle = (k) =>
     setCerrados((s) => { const n = new Set(s); n.has(k) ? n.delete(k) : n.add(k); return n; });
+
+  const { mutate } = useSWRConfig();
+  const refrescar = () => { mutate("/stripe/facturas-recientes?limit=100"); mutate("/stripe/dashboard-financiero"); };
+
+  const [pago, setPago] = useState(null);
+  const [pagoForm, setPagoForm] = useState({ metodo_pago: "Transferencia", referencia_pago: "", notas: "" });
+  const [pagando, setPagando] = useState(false);
+  const abrirPago = (f) => { setPago(f); setPagoForm({ metodo_pago: "Transferencia", referencia_pago: "", notas: "" }); };
+  const confirmarPago = async (e) => {
+    e.preventDefault();
+    if (!pago?.id) return;
+    setPagando(true);
+    try {
+      await pedir(`/stripe/facturas/${pago.id}/pago-externo`, {
+        metodo: "POST",
+        cuerpo: {
+          metodo_pago: pagoForm.metodo_pago || "Transferencia",
+          referencia_pago: pagoForm.referencia_pago?.trim() || `MANUAL-${Date.now()}`,
+          reflect_in_stripe: true,
+          extender_periodo: true,
+          notas: pagoForm.notas?.trim() || "Pago externo registrado desde Facturación",
+        },
+      });
+      enqueueSnackbar("Factura marcada como pagada externa.", { variant: "success" });
+      setPago(null);
+      refrescar();
+    } catch {
+      enqueueSnackbar("No se pudo marcar la factura.", { variant: "error" });
+    } finally {
+      setPagando(false);
+    }
+  };
+
+  const [recalc, setRecalc] = useState(null);
+  const recalcular = async (empresaId, nombre) => {
+    if (!empresaId || recalc) return;
+    setRecalc(empresaId);
+    try {
+      const r = await pedir(`/stripe/recalcular-empleados/${empresaId}`, { metodo: "POST" });
+      enqueueSnackbar(mensajeRecalc(r, nombre), { variant: r?.ok === false ? "warning" : "success" });
+      mutate("/stripe/facturas-recientes?limit=100");
+      mutate("/stripe/dashboard-financiero");
+    } catch {
+      enqueueSnackbar("No se pudo recalcular la facturación.", { variant: "error" });
+    } finally {
+      setRecalc(null);
+    }
+  };
 
   if (isLoading) return <p className="text-sm text-gray-500">Cargando facturación…</p>;
   if (error)
@@ -171,24 +230,38 @@ export default function FacturacionDashboardPage() {
               const abierto = !cerrados.has(g.k);
               return (
                 <div key={g.k}>
-                  <button
-                    type="button"
-                    onClick={() => toggle(g.k)}
-                    className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-slate-50 sm:px-5"
-                  >
-                    {abierto ? <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" /> : <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />}
-                    <Building2 className="h-4 w-4 shrink-0 text-slate-400" />
-                    <span className="flex-1 truncate font-semibold text-slate-800">{g.nombre}</span>
-                    <span className="hidden text-[12px] text-slate-400 sm:inline">{g.facturas.length} factura{g.facturas.length === 1 ? "" : "s"}</span>
+                  <div className="flex w-full items-center gap-2 px-4 py-3 hover:bg-slate-50 sm:px-5 sm:gap-3">
+                    <button
+                      type="button"
+                      onClick={() => toggle(g.k)}
+                      className="flex min-w-0 flex-1 items-center gap-2 text-left sm:gap-3"
+                    >
+                      {abierto ? <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" /> : <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />}
+                      <Building2 className="h-4 w-4 shrink-0 text-slate-400" />
+                      <span className="truncate font-semibold text-slate-800">{g.nombre}</span>
+                      <span className="hidden text-[12px] text-slate-400 sm:inline">{g.facturas.length} factura{g.facturas.length === 1 ? "" : "s"}</span>
+                    </button>
                     {g.pend > 0 ? (
                       <span className={etiqueta("error")}>{g.pend} por cobrar · {money(g.saldo)}</span>
                     ) : (
                       <span className={etiqueta("exito")}>Al corriente</span>
                     )}
-                  </button>
+                    {g.empresaId ? (
+                      <button
+                        type="button"
+                        onClick={() => recalcular(g.empresaId, g.nombre)}
+                        disabled={recalc === g.empresaId}
+                        title="Recalcular empleados facturados y generar el ajuste del mes"
+                        className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+                      >
+                        <RefreshCw className={`h-3.5 w-3.5 ${recalc === g.empresaId ? "animate-spin" : ""}`} />
+                        <span className="hidden sm:inline">Recalcular</span>
+                      </button>
+                    ) : null}
+                  </div>
                   {abierto ? (
                     <div className={DESPLAZA_TABLA}>
-                      <Tabla filas={g.facturas} />
+                      <Tabla filas={g.facturas} onPagar={abrirPago} />
                     </div>
                   ) : null}
                 </div>
@@ -197,15 +270,49 @@ export default function FacturacionDashboardPage() {
           </div>
         ) : (
           <div className={DESPLAZA_TABLA}>
-            <Tabla filas={filtradas} conEmpresa />
+            <Tabla filas={filtradas} conEmpresa onPagar={abrirPago} />
           </div>
         )}
       </div>
+
+      {pago ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4" onClick={() => !pagando && setPago(null)}>
+          <form onClick={(e) => e.stopPropagation()} onSubmit={confirmarPago} className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl">
+            <div className="mb-3">
+              <h3 className="text-base font-semibold text-slate-800">Marcar factura como pagada</h3>
+              <p className="text-[13px] text-slate-500">Confirma el pago externo de esta factura.</p>
+            </div>
+            <div className="mb-4 grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-3 text-[13px]">
+              <div><div className="text-[11px] text-slate-400">Factura</div><div className="font-semibold text-slate-800">{pago.numero_factura || pago.stripe_invoice_id || `#${pago.id}`}</div></div>
+              <div><div className="text-[11px] text-slate-400">Monto</div><div className="font-semibold text-slate-800">{money(pago.total)}</div></div>
+              <div className="col-span-2"><div className="text-[11px] text-slate-400">Empresa</div><div className="text-slate-700">{pago.nombre_empresa || pago.cliente_nombre || "—"}</div></div>
+            </div>
+            <label className="mb-1 block text-[12px] font-semibold text-slate-600">Método de pago</label>
+            <select value={pagoForm.metodo_pago} onChange={(e) => setPagoForm((p) => ({ ...p, metodo_pago: e.target.value }))} className={`mb-3 w-full ${SELECT}`}>
+              <option value="Transferencia">Transferencia</option>
+              <option value="Efectivo">Efectivo</option>
+              <option value="Cortesia">Cortesía</option>
+              <option value="Otro">Otro</option>
+            </select>
+            <label className="mb-1 block text-[12px] font-semibold text-slate-600">Referencia</label>
+            <input value={pagoForm.referencia_pago} onChange={(e) => setPagoForm((p) => ({ ...p, referencia_pago: e.target.value }))} placeholder="Ej. SPEI-12345, comprobante, folio…" className="mb-3 h-10 w-full rounded-xl border border-slate-200 px-3 text-base sm:text-[13px] text-slate-900 focus:border-[#2563eb] focus:outline-none" />
+            <label className="mb-1 block text-[12px] font-semibold text-slate-600">Notas</label>
+            <textarea value={pagoForm.notas} onChange={(e) => setPagoForm((p) => ({ ...p, notas: e.target.value }))} placeholder="Observaciones del pago…" className="mb-3 min-h-20 w-full rounded-xl border border-slate-200 px-3 py-2 text-base sm:text-[13px] text-slate-900 focus:border-[#2563eb] focus:outline-none" />
+            <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[12px] text-amber-800">
+              Al confirmar, la factura se marcará como <b>Pagada Externa</b>, se reflejará en Stripe como pago externo y se registrará en el historial de pagos.
+            </div>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setPago(null)} disabled={pagando} className="h-10 rounded-xl border border-slate-200 px-4 text-[13px] font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50">Cancelar</button>
+              <button type="submit" disabled={pagando} className="h-10 rounded-xl bg-green-600 px-4 text-[13px] font-semibold text-white hover:bg-green-700 disabled:opacity-50">{pagando ? "Registrando…" : "Confirmar pago"}</button>
+            </div>
+          </form>
+        </div>
+      ) : null}
     </div>
   );
 }
 
-function Tabla({ filas, conEmpresa = false }) {
+function Tabla({ filas, conEmpresa = false, onPagar }) {
   return (
     <table className="w-full border-collapse text-[13px]">
       <thead>
@@ -239,13 +346,19 @@ function Tabla({ filas, conEmpresa = false }) {
                     <CreditCard className="h-3.5 w-3.5" /> Pagar
                   </a>
                 ) : null}
+                {onPagar && esPendiente(f.estado) ? (
+                  <button type="button" onClick={() => onPagar(f)}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-green-700">
+                    <CheckCircle2 className="h-3.5 w-3.5" /> Marcar pagada
+                  </button>
+                ) : null}
                 {f.invoice_pdf ? (
                   <a href={f.invoice_pdf} target="_blank" rel="noopener noreferrer" title="Descargar PDF"
                     className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50">
                     <Download className="h-3.5 w-3.5" /> PDF
                   </a>
                 ) : null}
-                {!f.hosted_invoice_url && !f.invoice_pdf ? <span className="text-xs text-slate-300">—</span> : null}
+                {!f.hosted_invoice_url && !f.invoice_pdf && !(onPagar && esPendiente(f.estado)) ? <span className="text-xs text-slate-300">—</span> : null}
               </div>
             </td>
           </tr>
