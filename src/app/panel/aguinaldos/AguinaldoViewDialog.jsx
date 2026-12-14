@@ -7,14 +7,6 @@
  */
 
 import React, { useEffect, useState } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -39,7 +31,7 @@ import {
   dibujarPieAdamia,
 } from "@/lib/pdfAdamiaTheme";
 import { nombreArchivoPdf } from "@/lib/nombreArchivo.mjs";
-import { Download, FileText } from "lucide-react";
+import { ArrowLeft, Download, FileText } from "lucide-react";
 
 export default function AguinaldoViewDialog({
   open,
@@ -1031,37 +1023,37 @@ export default function AguinaldoViewDialog({
     }
   };
 
+  // Vista de detalle a pantalla completa (reemplaza la lista); ya no es una
+  // ventana flotante. El botón «Volver» regresa al listado (setOpen(false)).
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      {/* Modal responsivo:
-         - max-w-[95vw]: ocupa el 95% del ancho en móviles
-         - sm:max-w-lg: pantallas pequeñas
-         - md:max-w-2xl: pantallas medianas
-         - lg:max-w-4xl: pantallas grandes
-         - xl:max-w-5xl: pantallas extra grandes
-         - max-h-[85vh]: altura máxima con scroll interno
-         Relación: usado en `src/app/panel/aguinaldos/page.jsx` */}
-      <DialogContent className="max-w-[95vw] sm:max-w-2xl md:max-w-4xl xl:max-w-5xl max-h-[85vh] overflow-hidden flex flex-col p-0">
-        {/* Header - patrón Contratos */}
-        <DialogHeader className="p-0 flex-shrink-0">
-          <div className="bg-brand text-white p-6">
-            <div className="flex items-center gap-3">
-              <div className="bg-white/20 p-3 rounded-lg backdrop-blur-sm">
-                <FileText className="h-6 w-6 text-white" />
-              </div>
-              <div className="min-w-0">
-                <DialogTitle className="text-white text-xl font-bold truncate">
-                  Nómina de aguinaldos #
-                  {String(maestro.id_calculo || "").padStart(3, "0")}
-                </DialogTitle>
-                <DialogDescription className="text-sm text-indigo-100 truncate">
-                  Año fiscal: {maestro.año_fiscal} · Fecha corte:{" "}
-                  {dayjs(maestro.fecha_corte).format("DD/MM/YYYY")}
-                </DialogDescription>
-              </div>
+    <div className="fixed inset-0 z-40 flex flex-col overflow-hidden bg-white" data-vista="aguinaldo-detalle">
+      {/* Encabezado con Volver */}
+      <div className="flex-shrink-0">
+        <div className="bg-brand p-6 text-white">
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            className="mb-3 inline-flex items-center gap-1.5 text-sm font-semibold text-white/90 hover:text-white"
+          >
+            <ArrowLeft className="h-4 w-4" /> Volver
+          </button>
+          <div className="flex items-center gap-3">
+            <div className="rounded-lg bg-white/20 p-3 backdrop-blur-sm">
+              <FileText className="h-6 w-6 text-white" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="truncate text-xl font-bold text-white">
+                Nómina de aguinaldos #
+                {String(maestro.id_calculo || "").padStart(3, "0")}
+              </h2>
+              <p className="truncate text-sm text-indigo-100">
+                Año fiscal: {maestro.año_fiscal} · Fecha corte:{" "}
+                {dayjs(maestro.fecha_corte).format("DD/MM/YYYY")}
+              </p>
             </div>
           </div>
-        </DialogHeader>
+        </div>
+      </div>
 
         <div className="flex-1 overflow-y-auto p-6">
           {loading ? (
@@ -1309,13 +1301,13 @@ export default function AguinaldoViewDialog({
         </div>
 
         {/* Footer con botones - Responsivo */}
-        <DialogFooter className="bg-gray-50 p-4 flex flex-col-reverse sm:flex-row justify-end gap-2 flex-shrink-0">
+        <div className="flex flex-shrink-0 flex-col-reverse justify-end gap-2 border-t border-gray-200 bg-gray-50 p-4 sm:flex-row">
           <Button
             variant="outline"
             onClick={() => setOpen(false)}
             className="w-full sm:w-auto border-gray-300"
           >
-            Cerrar
+            Volver
           </Button>
           <Button
             onClick={generarPDFFormatoNuevo}
@@ -1325,8 +1317,7 @@ export default function AguinaldoViewDialog({
             <Download className="h-4 w-4 mr-2" />
             Descargar PDF
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </div>
+    </div>
   );
 }
