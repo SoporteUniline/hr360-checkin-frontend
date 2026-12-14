@@ -1,0 +1,86 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{margin:0;box-sizing:border-box}body{background:#111;font-family:Inter,sans-serif}
+.s{width:1080px;height:1350px;position:relative;overflow:hidden;background:var(--bg);color:var(--tx);padding:96px 88px;display:flex;flex-direction:column}
+.s:before{content:"";position:absolute;right:-200px;top:-200px;width:700px;height:700px;border-radius:50%;background:radial-gradient(var(--glow),transparent 65%)}
+.top{display:flex;align-items:center;gap:22px;font-size:30px;font-weight:600;color:#AEB7C8;z-index:1}
+.av{width:78px;height:78px;border-radius:50%;background:var(--ac);display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:32px}
+.tag{display:inline-block;margin-top:70px;font:700 26px 'JetBrains Mono';color:var(--ac2);letter-spacing:2px;z-index:1}
+h1{font-size:92px;line-height:1.02;font-weight:800;letter-spacing:-2.5px;margin-top:28px;z-index:1}
+h2{font-size:70px;line-height:1.06;font-weight:800;letter-spacing:-1.5px;margin-top:28px;z-index:1}
+em{font-style:normal;color:var(--ac)}
+p{font-size:40px;line-height:1.38;color:var(--tx2);margin-top:40px;z-index:1}
+ul{list-style:none;margin-top:44px;z-index:1}li{font-size:38px;line-height:1.3;margin-bottom:30px;padding-left:64px;position:relative;color:var(--tx)}
+li b{color:var(--tx)}li:before{content:attr(data-i);position:absolute;left:0;top:0;font:800 34px 'JetBrains Mono';color:var(--ac)}
+.foot{margin-top:auto;display:flex;justify-content:space-between;font:600 26px Inter;color:#6E7891;z-index:1}
+.big{font:800 150px 'Inter Display',Inter;color:#7FA6FF;letter-spacing:-4px;line-height:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:28px;padding:36px 40px;margin-top:30px;z-index:1}
+.card .l{font-size:30px;color:#AEB7C8}.card .v{font-size:56px;font-weight:800;margin-top:6px}
+.bad .v{color:#FF7A7A}.good .v{color:#5BE3A0}
+.cta{margin-top:50px;background:var(--ac);color:var(--onac);border-radius:22px;padding:34px 40px;font-size:40px;font-weight:700;z-index:1}
+.bar{position:absolute;left:0;right:0;top:0;height:14px;background:var(--bar);z-index:2}
+:root{--bg:#0f1b3d;--tx:#F4F6FB;--tx2:#C3CCE4;--ac:#ff6a13;--ac2:#ff8a4c;--glow:#ff6a1333;--card:#16244d;--line:#2a3a6b;--onac:#fff;--bar:transparent}
+body.claude{--bg:#0f1b3d;--tx:#F5F0E8;--tx2:#D9D2C5;--ac:#D97757;--ac2:#E8A07E;--glow:#D9775740;--card:#1b2547;--line:#3a3f63;--bar:linear-gradient(90deg,#ff6a13 0 50%,#D97757 50%)}
+body.gpt{--bg:#0d1a2b;--tx:#F2F7F5;--tx2:#C2D3CC;--ac:#10A37F;--ac2:#3fd1a8;--glow:#10A37F40;--card:#12283a;--line:#24445a;--bar:linear-gradient(90deg,#ff6a13 0 50%,#10A37F 50%)}
+body.google{--bg:#0f1b3d;--tx:#F4F6FB;--tx2:#C3CCE4;--ac:#4285F4;--ac2:#8AB4F8;--glow:#4285F440;--card:#16244d;--line:#2a3a6b;--bar:linear-gradient(90deg,#4285F4 0 25%,#EA4335 25% 50%,#FBBC05 50% 75%,#34A853 75%)}
+body.claude .tag:after{content:"  ·  HECHO CON CLAUDE";color:var(--tx2)}
+body.gpt .tag:after{content:"  ·  CON CHATGPT";color:var(--tx2)}
+body.google .tag:after{content:"  ·  GOOGLE WORKSPACE";color:var(--tx2)}
+</style></head><body>
+<!-- 1 -->
+<section class="s"><div class="bar"></div><div class="top"><div class="av">DL</div>Diego León · <b style="color:#ff6a13">Uniline</b></div>
+<div class="tag">🤖 AGENTE DE LA SEMANA</div>
+<h1>Mi equipo ya no <em>opera</em>.<br>Ahora <em>piensa</em>.</h1>
+<p>Así usamos agentes de IA para multiplicar lo que sabe cada persona. No para reemplazarla.</p>
+<div class="foot"><span>Desliza →</span><span>1/7</span></div></section>
+<!-- 2 -->
+<section class="s"><div class="bar"></div><div class="top"><div class="av">DL</div>Diego León · <b style="color:#ff6a13">Uniline</b></div>
+<div class="tag">SI TIENES EMPRESA, YA LO VIVISTE</div>
+<h2>Tu gente más capaz pasa el día <em>copiando, publicando y contestando</em> lo mismo.</h2>
+<p>Y lo que solo ellos saben hacer (pensar, decidir, crear) se queda para "cuando haya tiempo".</p>
+<div class="foot"><span>Diego León</span><span>2/7</span></div></section>
+<!-- 3 -->
+<section class="s"><div class="bar"></div><div class="top"><div class="av">DL</div>Diego León · <b style="color:#ff6a13">Uniline</b></div>
+<div class="tag">EL VERDADERO PROBLEMA</div>
+<h2>El problema no es la gente.<br>Es que <em>lo operativo se come el talento.</em></h2>
+<p>Lo que se repite todos los días lo puede hacer un agente.</p>
+<p><b style="color:var(--tx)">Lo que requiere criterio se queda con tu equipo, y ahora sí tiene tiempo para hacerlo.</b></p>
+<div class="foot"><span>Diego León</span><span>3/7</span></div></section>
+<!-- 4 -->
+<section class="s"><div class="bar"></div><div class="top"><div class="av">DL</div>Diego León · <b style="color:#ff6a13">Uniline</b></div>
+<div class="tag">ASÍ TRABAJA MI AGENTE HOY</div>
+<h2>En mis redes, el agente opera:</h2>
+<ul>
+<li data-i="01"><b>Publica</b> en Facebook, LinkedIn y YouTube de ADAMIA, Mamux y Uniline.</li>
+<li data-i="02"><b>Contesta</b> comentarios y mensajes al instante, a cualquier hora.</li>
+<li data-i="03"><b>A las 7:37 am</b> me manda el reporte de ayer y qué hacer hoy.</li>
+<li data-i="04"><b>Analiza las campañas</b> y me prepara los números.</li>
+</ul>
+<p><b style="color:var(--tx)">Nosotros pensamos:</b> qué contar, en qué invertir y qué construir.</p>
+<div class="foot"><span>Diego León</span><span>4/7</span></div></section>
+<!-- 5 -->
+<section class="s"><div class="bar"></div><div class="top"><div class="av">DL</div>Diego León · <b style="color:#ff6a13">Uniline</b></div>
+<div class="tag">📊 LO QUE ENCONTRÓ EN MIS DATOS</div>
+<h2>Analizó todas nuestras campañas de Meta:</h2>
+<div class="card good"><div class="l">Anuncios a WhatsApp, público amplio</div><div class="v">$7–9 por conversación</div></div>
+<div class="card bad"><div class="l">Anuncios de "me gusta" y alcance</div><div class="v">Muchas vistas, casi cero clientes</div></div>
+<p>El agente hizo el trabajo pesado. <b style="color:var(--tx)">La decisión de dónde invertir la tomé yo,</b> en minutos y con datos.</p>
+<div class="foot"><span>Datos reales · Uniline</span><span>5/7</span></div></section>
+<!-- 6 -->
+<section class="s"><div class="bar"></div><div class="top"><div class="av">DL</div>Diego León · <b style="color:#ff6a13">Uniline</b></div>
+<div class="tag">CÓMO LO ARMAMOS PARA TU EMPRESA</div>
+<h2>3 pasos:</h2>
+<ul>
+<li data-i="01"><b>Diagnóstico gratis:</b> vemos qué operación le roba tiempo a tu gente.</li>
+<li data-i="02"><b>Llevamos lo que sabe tu equipo</b> a un agente: sus reglas, su tono, su criterio.</li>
+<li data-i="03"><b>Lo conectamos</b> a tus redes, WhatsApp, Excel o tu sistema.</li>
+</ul>
+<p><b style="color:var(--tx)">El mismo equipo, con lo que ya sabe, multiplicado.</b></p>
+<div class="foot"><span>Diego León</span><span>6/7</span></div></section>
+<!-- 7 -->
+<section class="s"><div class="bar"></div><div class="top"><div class="av">DL</div>Diego León · <b style="color:#ff6a13">Uniline</b></div>
+<div class="tag">TU TURNO</div>
+<h1>¿Qué haría tu equipo si dejara de <em>operar</em>?</h1>
+<p>Déjalo en comentarios y te digo qué parte se puede pasar a un agente.</p>
+<div class="cta">Diagnóstico gratis → uniline.mx/diagnostico</div>
+<div class="foot"><span>Diego León · Fundador de Uniline · Creador de ADAMIA y Mamux</span><span>7/7</span></div></section>
+</body></html>

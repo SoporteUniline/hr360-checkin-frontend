@@ -89,3 +89,4 @@ Si una cuenta va en rojo 2 semanas seguidas: cambiar formato/horario/gancho, no 
 - Estructura StoryBrand: héroe = la empresa que lee; villano = lo operativo que se come el talento; Diego = guía con prueba real (sistemas propios + datos reales); plan de 3 pasos; CTA uniline.mx/diagnostico.
 - Series: 🤖 Agente de la semana (lun) · 🛠️ Tip (mar/jue) · 📊 Datos sin filtro (mié) · 🔥 Tendencia explicada (vie). Carrusel PDF 7 láminas, 21:15 CDMX.
 - Todo post personal requiere aprobación de Diego antes de publicarse.
+- Colores (plantilla `plantillas/diego-li-carrusel.html`, clase en <body>): base Uniline (navy #0f1b3d + naranja #ff6a13) · `claude` (+ terracota #D97757, crema) · `gpt` (+ verde #10A37F) · `google` (+ barra azul/rojo/amarillo/verde). Elegir según el tema del post. «Uniline» siempre en naranja. Sin logos de terceros.
