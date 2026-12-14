@@ -8,6 +8,8 @@ import {
   Ban,
   Building2,
   CheckCircle2,
+  CreditCard,
+  Download,
   FileText,
   Wallet,
 } from "lucide-react";
@@ -182,6 +184,7 @@ export default function FacturacionDashboardPage() {
                   <th className="px-4 py-3 text-left">Total</th>
                   <th className="px-4 py-3 text-left">Estado</th>
                   <th className="px-4 py-3 text-left">Fecha emisión</th>
+                  <th className="px-4 py-3 text-right">Acciones</th>
                 </tr>
               </thead>
 
@@ -224,6 +227,39 @@ export default function FacturacionDashboardPage() {
                     </td>
 
                     <td className="px-4 py-3">{date(factura.fecha_emision)}</td>
+
+                    <td className="px-4 py-3">
+                      <div className="flex items-center justify-end gap-2">
+                        {factura.hosted_invoice_url &&
+                        !String(factura.estado).startsWith("Pagada") &&
+                        factura.estado !== "Cancelada" ? (
+                          <a
+                            href={factura.hosted_invoice_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
+                          >
+                            <CreditCard className="h-3.5 w-3.5" />
+                            Pagar
+                          </a>
+                        ) : null}
+                        {factura.invoice_pdf ? (
+                          <a
+                            href={factura.invoice_pdf}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title="Descargar PDF"
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                          >
+                            <Download className="h-3.5 w-3.5" />
+                            PDF
+                          </a>
+                        ) : null}
+                        {!factura.hosted_invoice_url && !factura.invoice_pdf ? (
+                          <span className="text-xs text-gray-400">—</span>
+                        ) : null}
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>
