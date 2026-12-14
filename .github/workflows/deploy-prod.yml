@@ -120,8 +120,12 @@ jobs:
             git merge --ff-only "${{ github.sha }}"
             test "$(git rev-parse HEAD)" = "${{ github.sha }}"
             cd ~/adamia
-            previous_image=$(docker inspect --format='{{.Image}}' adamia_frontend_prod)
-            docker tag "$previous_image" "adamia-frontend-prod:rollback-${{ github.sha }}"
+            previous_image=$(docker inspect --format='{{.Image}}' adamia_frontend_prod 2>/dev/null || true)
+            if [ -n "$previous_image" ] && docker image inspect "$previous_image" >/dev/null 2>&1; then
+              docker tag "$previous_image" "adamia-frontend-prod:rollback-${{ github.sha }}"
+            else
+              echo "⚠️  Sin imagen previa para respaldo de rollback (se omite)."
+            fi
             docker load --input "releases/frontend-prod-${{ github.sha }}/frontend-image.tar.gz"
             test "$(docker inspect --format='{{index .Config.Labels "org.opencontainers.image.revision"}}' adamia-frontend-prod:${{ github.sha }})" = "${{ github.sha }}"
             docker tag "adamia-frontend-prod:${{ github.sha }}" adamia-frontend-prod:latest
