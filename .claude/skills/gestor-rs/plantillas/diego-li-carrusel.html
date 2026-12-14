@@ -25,6 +25,17 @@ body.google{--bg:#0f1b3d;--tx:#F4F6FB;--tx2:#C3CCE4;--ac:#4285F4;--ac2:#8AB4F8;-
 body.claude .tag:after{content:"  ·  HECHO CON CLAUDE";color:var(--tx2)}
 body.gpt .tag:after{content:"  ·  CON CHATGPT";color:var(--tx2)}
 body.google .tag:after{content:"  ·  GOOGLE WORKSPACE";color:var(--tx2)}
+body.light{--bg:#FBF8F3;--tx:#0f1b3d;--tx2:#46506b;--card:#fff;--line:#E6E0D6;--glow:#ff6a1322}
+body.light.claude{--bg:#F7F2EA;--ac:#C8633F;--ac2:#C8633F;--glow:#D9775726}
+body.light.gpt{--bg:#F6FAF8;--ac:#0E8C6D;--ac2:#0E8C6D;--glow:#10A37F22}
+body.light.google{--bg:#FAFBFE;--ac:#1A66E0;--ac2:#1A66E0;--glow:#4285F422}
+body.light .s{border:3px solid var(--line)}
+body.light .bar{height:22px}
+body.light .bar{background:var(--bar,#ff6a13)}
+body.light:not(.claude):not(.gpt):not(.google) .bar{background:#ff6a13}
+body.light .top{color:var(--tx2)}
+body.light .good .v{color:#0B8A5F}body.light .bad .v{color:#D23A3A}
+body.light .card .l{color:var(--tx2)}body.light .foot{color:#7A8299}
 </style></head><body>
 <!-- 1 -->
 <section class="s"><div class="bar"></div><div class="top"><div class="av">DL</div>Diego León · <b style="color:#ff6a13">Uniline</b></div>
