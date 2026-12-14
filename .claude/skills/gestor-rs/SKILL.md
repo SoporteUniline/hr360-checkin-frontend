@@ -82,3 +82,10 @@ Si una cuenta va en rojo 2 semanas seguidas: cambiar formato/horario/gancho, no 
 3. Armar calendario del mes siguiente (artifact) y programar todo en Zernio (externalId + Idempotency-Key).
 4. Nuevas guías/palabras clave si hay campaña → subir PDF a hades.mx y crear automatización.
 5. Correo a diego.leon@uniline.mx por marca: qué se hizo, resultados, qué cambia y pendientes.
+
+## LinkedIn personal de Diego (6b1f87227b41c88f5c37e9db)
+- Posicionamiento: **«Multiplico lo que sabe tu equipo con agentes de IA»**. La IA OPERA, la gente PIENSA. Nunca decir «empleado digital», «reemplaza personas» ni «no cobra sueldo».
+- Objetivo: que empresas contraten a Uniline (diagnóstico) y sus sistemas (ADAMIA, Mamux, HADES).
+- Estructura StoryBrand: héroe = la empresa que lee; villano = lo operativo que se come el talento; Diego = guía con prueba real (sistemas propios + datos reales); plan de 3 pasos; CTA uniline.mx/diagnostico.
+- Series: 🤖 Agente de la semana (lun) · 🛠️ Tip (mar/jue) · 📊 Datos sin filtro (mié) · 🔥 Tendencia explicada (vie). Carrusel PDF 7 láminas, 21:15 CDMX.
+- Todo post personal requiere aprobación de Diego antes de publicarse.
