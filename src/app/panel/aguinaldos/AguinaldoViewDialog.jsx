@@ -31,7 +31,7 @@ import {
   dibujarPieAdamia,
 } from "@/lib/pdfAdamiaTheme";
 import { nombreArchivoPdf } from "@/lib/nombreArchivo.mjs";
-import { ArrowLeft, Download, FileText } from "lucide-react";
+import { ArrowLeft, Download } from "lucide-react";
 
 export default function AguinaldoViewDialog({
   open,
@@ -1023,39 +1023,30 @@ export default function AguinaldoViewDialog({
     }
   };
 
-  // Vista de detalle a pantalla completa (reemplaza la lista); ya no es una
-  // ventana flotante. El botón «Volver» regresa al listado (setOpen(false)).
+  // Vista de detalle EN LÍNEA (dentro del área de contenido, con el menú
+  // visible), estilo ADAMIA como Permisos. «Volver» regresa al listado.
   return (
-    <div className="fixed inset-0 z-40 flex flex-col overflow-hidden bg-white" data-vista="aguinaldo-detalle">
-      {/* Encabezado con Volver */}
-      <div className="flex-shrink-0">
-        <div className="bg-brand p-6 text-white">
-          <button
-            type="button"
-            onClick={() => setOpen(false)}
-            className="mb-3 inline-flex items-center gap-1.5 text-sm font-semibold text-white/90 hover:text-white"
-          >
-            <ArrowLeft className="h-4 w-4" /> Volver
-          </button>
-          <div className="flex items-center gap-3">
-            <div className="rounded-lg bg-white/20 p-3 backdrop-blur-sm">
-              <FileText className="h-6 w-6 text-white" />
-            </div>
-            <div className="min-w-0">
-              <h2 className="truncate text-xl font-bold text-white">
-                Nómina de aguinaldos #
-                {String(maestro.id_calculo || "").padStart(3, "0")}
-              </h2>
-              <p className="truncate text-sm text-indigo-100">
-                Año fiscal: {maestro.año_fiscal} · Fecha corte:{" "}
-                {dayjs(maestro.fecha_corte).format("DD/MM/YYYY")}
-              </p>
-            </div>
-          </div>
-        </div>
+    <div className="space-y-5" data-vista="aguinaldo-detalle" data-estilo="adamia">
+      {/* Encabezado estilo ADAMIA */}
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <button
+          type="button"
+          onClick={() => setOpen(false)}
+          className="-my-3 inline-flex min-h-12 items-center gap-1.5 self-start text-[15px] font-semibold text-brand no-underline hover:text-brand-hover"
+        >
+          <ArrowLeft className="size-4" aria-hidden="true" /> Aguinaldos
+        </button>
+        <h1 className="font-titulo text-titulo-pagina font-bold text-slate-900">
+          Nómina de aguinaldos #
+          {String(maestro.id_calculo || "").padStart(3, "0")}
+        </h1>
+        <p className="text-texto-apagado">
+          Año fiscal: {maestro.año_fiscal} · Fecha corte:{" "}
+          {dayjs(maestro.fecha_corte).format("DD/MM/YYYY")}
+        </p>
       </div>
 
-        <div className="flex-1 overflow-y-auto p-6">
+        <div>
           {loading ? (
             <div className="py-6 text-sm text-muted-foreground">
               Cargando...
