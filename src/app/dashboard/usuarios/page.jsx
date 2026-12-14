@@ -9,7 +9,8 @@ import LoadingTable from "@/components/LoadingTable";
 import ErrorPage from "@/components/ErrorPage";
 import NuevoUsuario from "./NuevoUsuario";
 import DetalleUsuario from "./DetalleUsuario";
-import TablePagination from "@/components/TablePagination";
+import { EncabezadoPagina } from "@/components/formulario";
+import BarraTabla from "@/components/tabla/estandar/BarraTabla";
 
 export default function Usuarios() {
   const limit = 10;
@@ -17,11 +18,11 @@ export default function Usuarios() {
   const { data, error, isLoading } = useSWR(
     `/users/user?page=${page}&limit=${limit}`,
     fetcherWithToken,
-    swr_config
+    swr_config,
   );
 
-  const [filter, setFilter] = React.useState({ search: "", status: "Todos" });
-  const [selected, setSelected] = React.useState(null);
+  const [filter, setFilter] = useState({ search: "", status: "Todos" });
+  const [selected, setSelected] = useState(null);
 
   const handleSetFilter = (newFilter) => {
     setFilter(newFilter);
@@ -31,14 +32,10 @@ export default function Usuarios() {
   const usuariosFiltrados = React.useMemo(() => {
     if (!data?.data) return [];
     return data.data.filter((item) => {
-      const nombreMatch = item.nombre
-        ?.toLowerCase()
-        ?.includes(filter.search.toLowerCase());
-      const correoMatch = item.correo
-        ?.toLowerCase()
-        ?.includes(filter.search.toLowerCase());
-      const estadoMatch =
-        filter.status === "Todos" || item.estado === filter.status;
+      const q = filter.search.toLowerCase();
+      const nombreMatch = item.nombre?.toLowerCase()?.includes(q);
+      const correoMatch = item.correo?.toLowerCase()?.includes(q);
+      const estadoMatch = filter.status === "Todos" || item.estado === filter.status;
       return (nombreMatch || correoMatch) && estadoMatch;
     });
   }, [data?.data, filter]);
@@ -48,53 +45,32 @@ export default function Usuarios() {
     await mutate(`/users/user?page=${value}&limit=${limit}`);
   };
 
+  if (selected) {
+    return <DetalleUsuario userId={selected} setSelected={setSelected} />;
+  }
+
   return (
-    <div>
-      {selected ? (
-        <DetalleUsuario userId={selected} setSelected={setSelected} />
+    <div className="space-y-5" data-vista="usuarios" data-estilo="adamia">
+      <EncabezadoPagina
+        titulo="Usuarios"
+        descripcion="Administra las cuentas con acceso al panel: altas, estado y edición."
+        acciones={<NuevoUsuario limit={limit} page={page} />}
+      />
+
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <Filters setFilter={handleSetFilter} />
+      </div>
+
+      {isLoading ? (
+        <LoadingTable rows={10} />
+      ) : error ? (
+        <ErrorPage message={error?.message} />
       ) : (
         <>
-          <div className="flex gap-3">
-            <Filters setFilter={handleSetFilter} />
-            <NuevoUsuario limit={limit} page={page} />
-          </div>
-          <TableContainer
-            error={error}
-            isLoading={isLoading}
-            data={usuariosFiltrados}
-            setSelected={setSelected}
-            limit={limit}
-            page={page}
-          />
-          <TablePagination
-            page={page}
-            limit={limit}
-            total={data?.total || 0}
-            onPageChange={onPageChange}
-          />
+          <TablaUsuarios data={usuariosFiltrados} setSelected={setSelected} limit={limit} page={page} />
+          <BarraTabla page={page} limit={limit} total={data?.total || 0} onPageChange={onPageChange} />
         </>
       )}
     </div>
   );
 }
-
-const TableContainer = ({
-  error,
-  isLoading,
-  data,
-  setSelected,
-  limit,
-  page,
-}) => {
-  if (isLoading) return <LoadingTable rows={10} />;
-  if (error) return <ErrorPage message={error?.message} />;
-
-  return (
-    <TablaUsuarios
-      data={data}
-      setSelected={setSelected}
-      limit={limit}
-      page={page}
-    />
-  );
-};
