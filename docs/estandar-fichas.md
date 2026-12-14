@@ -12,6 +12,7 @@ Maqueta aprobada: «Empleados homologado». Referencia de listas: `docs/estandar
 
 ## Fichas (`src/components/ficha/estandar/Ficha.jsx`)
 Orden: `EncabezadoFicha` → `FranjaDatos` → `AvisoFicha` (si hay pendientes) → `PestanasFicha` (si hay secciones) → `SeccionFicha` + `Campos`/`Campo`.
+- **La vista de detalle se abre SIEMPRE EN LÍNEA**, dentro del área de contenido con el **menú lateral visible** (como Permisos/Empleados): la página renderiza el detalle en lugar del listado (p. ej. `if (seleccionado) return <Detalle/>`), con cabecera `EncabezadoPagina`/breadcrumb «← [listado]». **NUNCA** como ventana flotante (`Dialog`/modal) ni como overlay a pantalla completa (`fixed inset-0`) que tape el menú. (Regla reforzada 14/12/2026 por el dueño.)
 - **Etiqueta y valor del mismo tamaño: 13 px.** (01/12/2026, aprobado por el dueño: «todo el texto negro») Etiqueta en **negritas** (`font-semibold`) `text-slate-900` (#0f172a), valor `text-slate-900`. Vacío: «Sin capturar» en cursiva slate-500. Subtítulos y descripciones `text-slate-700`.
 - Título de sección 15 px negrita con «✎ Editar» junto al título.
 - Encabezado: a la vista solo la acción principal (Editar) y la destructiva (Dar de baja/Eliminar); lo demás en «⋯».
