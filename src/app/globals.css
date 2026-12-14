@@ -794,6 +794,7 @@ body:has([data-bandeja-completa]) .panel-modules-content {
 }
 body:has([data-bandeja-completa]) .hoja-panel {
   flex: 1 1 auto;
+  min-height: 0; /* sin esto el chat de WhatsApp no se acota y no deja hacer scroll (ni ver el campo de escribir) */
   padding: 0;
   border: 0;
   border-radius: 0;
