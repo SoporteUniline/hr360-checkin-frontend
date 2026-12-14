@@ -241,12 +241,8 @@ function EditorCotizacion() {
             </div>
             <label className={LBL}>Asunto</label>
             <input className={IN} placeholder={`Cotización ADAMIA para ${cliente.empresa || "tu empresa"}`} value={asunto} onChange={(e) => setAsunto(e.target.value)} />
-            <label className={LBL}>Mensaje de presentación</label>
-            <textarea className={IN + " h-auto min-h-[90px] py-2"} value={mensaje} onChange={(e) => setMensaje(e.target.value)} />
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div><label className={LBL}>Texto del botón</label><input className={IN} value={boton.texto} onChange={(e) => setBoton({ ...boton, texto: e.target.value })} /></div>
-              <div><label className={LBL}>Enlace del botón</label><input className={IN} value={boton.url} onChange={(e) => setBoton({ ...boton, url: e.target.value })} /></div>
-            </div>
+            <label className={LBL}>Mensaje (lo que escribes en el correo)</label>
+            <textarea className={IN + " h-auto min-h-[140px] py-2"} value={mensaje} onChange={(e) => setMensaje(e.target.value)} placeholder="Escribe tu correo como en Gmail. La cotización va adjunta en PDF, abajo." />
           </div>
 
           <div className={CARD}>
@@ -281,17 +277,24 @@ function EditorCotizacion() {
                 <div className="h-2" style={{ background: estilo === "oscura" ? "#0f172a" : "#2563eb" }} />
                 <div className="p-6">
                   <div className="flex items-center gap-2 text-[15px] font-bold text-slate-900"><span className="h-6 w-6 rounded-md bg-[#2563eb]" />{emisor?.nombre || "ADAMIA"}</div>
-                  <p className="mb-1 mt-4 text-[18px] font-bold text-slate-900">Tu cotización</p>
-                  <p className="m-0 whitespace-pre-line text-[13px] text-slate-600">{mensaje}</p>
-                  <table className="mt-4 w-full text-[13px]">
-                    <tbody>
-                      {t.items.filter((c) => c.concepto).slice(0, 8).map((c, i) => (
-                        <tr key={i} className="border-b border-slate-100"><td className="py-2 font-semibold text-slate-900">{c.concepto}</td><td className="py-2 text-right tabular-nums">{dinero(c.importe)}</td></tr>
-                      ))}
-                      <tr><td className="pt-3 text-[15px] font-bold text-slate-900">Total</td><td className="pt-3 text-right text-[16px] font-bold text-[#2563eb] tabular-nums">{dinero(t.total)}</td></tr>
-                    </tbody>
-                  </table>
-                  <div className="mt-4 rounded-lg bg-[#2563eb] px-4 py-3 text-center text-[14px] font-bold text-white">{boton.texto || "Aceptar y contratar"}</div>
+                  <p className="mb-1 mt-4 text-[18px] font-bold text-slate-900">{cliente.empresa ? `Cotización para ${cliente.empresa}` : "Tu cotización"}</p>
+                  {cliente.nombre ? <p className="mb-0 text-[13px] text-slate-700">Hola {cliente.nombre},</p> : null}
+                  <p className="m-0 mt-2 whitespace-pre-line text-[13px] leading-relaxed text-slate-700">{mensaje}</p>
+                  <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+                    <table className="w-full text-[13px]">
+                      <tbody>
+                        {t.items.filter((c) => c.concepto).slice(0, 12).map((c, i) => (
+                          <tr key={i} className="border-b border-slate-100"><td className="py-2 text-slate-900">{c.concepto}{c.cantidad ? <span className="text-slate-400"> × {c.cantidad}</span> : null}</td><td className="py-2 text-right tabular-nums text-slate-900">{dinero(c.importe)}</td></tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    <div className="mt-2 space-y-0.5 border-t-2 pt-2" style={{ borderColor: "#2563eb" }}>
+                      <div className="flex justify-between text-[12px] text-slate-500"><span>Subtotal</span><span className="tabular-nums">{dinero(t.subtotal)}</span></div>
+                      {t.descuento > 0 && <div className="flex justify-between text-[12px] text-green-700"><span>Descuento</span><span className="tabular-nums">−{dinero(t.descuento)}</span></div>}
+                      {conIva && <div className="flex justify-between text-[12px] text-slate-500"><span>IVA 16%</span><span className="tabular-nums">{dinero(t.iva)}</span></div>}
+                      <div className="flex justify-between pt-1 text-[15px] font-bold text-slate-900"><span>Total</span><span className="tabular-nums text-[#2563eb]">{dinero(t.total)}</span></div>
+                    </div>
+                  </div>
                   <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3 text-[12px] text-slate-600">
                     <span className="rounded-full border border-slate-200 px-3 py-1">📎 Cotización.pdf</span>
                     {adjuntos.map((a) => <span key={a.key} className="rounded-full border border-slate-200 px-3 py-1">📎 {a.filename}</span>)}
