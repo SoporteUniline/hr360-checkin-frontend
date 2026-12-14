@@ -2,7 +2,7 @@
 // Puro: lo usan las páginas, el sitemap y las pruebas (scripts/test-cursos.mjs). El envío del registro está aparte, en
 // ./registro.js (la única pieza que habla con el backend).
 //
-// VIDEOS Y PORTADAS: los archivos NO van en el repo. Cada capítulo apunta a `${BASE_MEDIOS}/capN.mp4` y `capN.jpg`.
+// VIDEOS Y PORTADAS: en public/cursos/ley-2027 (720p comprimidos, ~7 MB c/u, pedido de Diego: se sirven desde adamia.com.mx).
 // Mientras `listo` sea false, la página muestra «Próximamente» en ese capítulo (y también si el video no carga).
 // Al subir un video: pon su `listo: true` (y su duración). Si se alojan fuera del sitio (S3/CDN), cambia BASE_MEDIOS
 // por la URL completa (https://…/cursos/ley-2027); las rutas de abajo se arman solas.
@@ -14,15 +14,16 @@ const BASE_MEDIOS = "/cursos/ley-2027";
 export const WHATSAPP_VENTAS = "523171288029";
 export const enlaceWhatsapp = (texto) => `https://wa.me/${WHATSAPP_VENTAS}?text=${encodeURIComponent(texto)}`;
 
+const DURACIONES = { 1: "3:42 min", 2: "4:02 min", 3: "3:47 min", 4: "3:29 min", 5: "3:23 min" };
+
 const capitulo = (n, titulo, resumen, extra = {}) => ({
   n,
   titulo,
   resumen,
   video: `${BASE_MEDIOS}/cap${n}.mp4`,
   portada: `${BASE_MEDIOS}/cap${n}.jpg`,
-  // FALTA el archivo mientras sea false (cap1.mp4 … cap5.mp4 y sus portadas .jpg todavía no existen).
-  listo: false,
-  duracion: null, // «4 min» cuando exista el video
+  listo: true,
+  duracion: DURACIONES[n],
   ...extra,
 });
 
