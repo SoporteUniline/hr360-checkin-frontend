@@ -2,7 +2,7 @@
 
 // (12/12/2026) Editor de cotizaciones de ADAMIA. Armas cliente + conceptos, eliges estilo de correo, adjuntas archivos y
 // envías por Gmail (sistema@adamia.com.mx) con el PDF corporativo. El total lo recalcula el backend; aquí es solo preview.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import useSWR from "swr";
 import { enqueueSnackbar } from "notistack";
 import { ArrowLeft, Paperclip, Plus, Send, FileText, Loader2, X } from "lucide-react";
@@ -22,6 +22,15 @@ const num = "numeric";
 const conceptoVacio = () => ({ concepto: "", descripcion: "", cantidad: 1, precio: 0, descuento: 0 });
 
 export default function NuevaCotizacionPage() {
+  // useSearchParams requiere un límite de Suspense en Next 15.
+  return (
+    <Suspense fallback={<div className="p-6 text-slate-500">Cargando…</div>}>
+      <EditorCotizacion />
+    </Suspense>
+  );
+}
+
+function EditorCotizacion() {
   const { dataUser } = useAuth();
   const { data: emisor } = useSWR("/checador/cotizaciones/config", lector, { revalidateOnFocus: false });
   const params = useSearchParams();
