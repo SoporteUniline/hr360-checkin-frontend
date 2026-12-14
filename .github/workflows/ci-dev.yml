@@ -732,6 +732,8 @@ jobs:
             test "$(docker inspect --format='{{index .Config.Labels "org.opencontainers.image.revision"}}' adamia-frontend-dev:${{ github.sha }})" = "${{ github.sha }}"
             docker tag "adamia-frontend-dev:${{ github.sha }}" adamia-frontend-dev:latest
             docker compose up -d --no-build --no-deps frontend-dev
+            docker exec adamia_nginx nginx -t
+            docker exec adamia_nginx nginx -s reload
             echo "✅ Imagen precompilada de dev activada"
 
   # ─────────────────────────────────────────────
