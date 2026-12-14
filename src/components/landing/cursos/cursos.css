@@ -1,0 +1,60 @@
+/* Cursos gratis en video (14/12/2026): /cursos y /cursos/<slug>. Usa las variables y botones de landing-home.css y los
+   campos y formulario de recursos.css (.rec-campo, .eb-form). Responsive hasta 360 px. */
+.lh .cur { padding-block: 24px 80px; display: grid; gap: 28px; }
+.lh .cur h1 { font-size: clamp(2rem, 4.4vw, 3rem); line-height: 1.05; font-weight: 800; }
+.lh .cur-sub { font-size: 1.15rem; color: var(--body); }
+
+/* Arriba: título y capítulos a la izquierda, registro a la derecha. */
+.lh .cur-hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(20px, 4vw, 48px); align-items: start; }
+.lh .cur-info { display: grid; gap: 14px; }
+.lh .cur-lado { display: grid; gap: 18px; scroll-margin-top: 96px; }
+.lh .cur-form h2 { font-size: 1.35rem; }
+.lh .cur-indice { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 10px; }
+.lh .cur-indice li { display: flex; align-items: center; gap: 12px; font-size: 1.06rem; font-weight: 600; color: var(--ink); }
+.lh .cur-num { flex: none; width: 32px; height: 32px; border-radius: 999px; background: var(--blue); color: #fff; display: grid; place-items: center; font: 700 .95rem/1 var(--f); }
+
+/* Capítulos. */
+.lh .cur-caps { display: grid; gap: 16px; scroll-margin-top: 96px; max-width: 880px; }
+.lh .cur-caps > h2, .lh .cur-final > h2 { font-size: clamp(1.6rem, 3.2vw, 2.2rem); line-height: 1.1; font-weight: 800; }
+.lh .cur-candado { background: var(--blue-soft); border-radius: 14px; padding: 14px 16px; color: var(--ink); font-weight: 600; }
+.lh .cur-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; }
+.lh .cur-cap { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: clamp(16px, 3vw, 24px); display: grid; gap: 14px; scroll-margin-top: 96px; }
+.lh .cur-cap-cab { display: flex; gap: 14px; align-items: flex-start; }
+.lh .cur-cap-cab > div { display: grid; gap: 4px; min-width: 0; }
+.lh .cur-cap h3 { font-size: 1.3rem; line-height: 1.2; font-weight: 800; }
+.lh .cur-cap p { color: var(--body); }
+.lh .cur-video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: var(--ink); border-radius: 12px; }
+.lh .cur-pronto, .lh .cur-bloqueado { aspect-ratio: 16 / 9; border-radius: 12px; display: grid; place-content: center; gap: 6px; text-align: center; padding: 16px; }
+.lh .cur-pronto { background: var(--soft); border: 1.5px dashed #c9cde0; color: var(--body); }
+.lh .cur-pronto b { font: 700 1.3rem/1.2 var(--fh); color: var(--ink); }
+.lh .cur-bloqueado { aspect-ratio: auto; min-height: 120px; background: var(--soft); border: 1.5px solid var(--line); color: var(--blue); text-decoration: none; font-weight: 700; }
+.lh .cur-bloqueado b { color: var(--ink); font: 700 1.15rem/1.2 var(--fh); }
+.lh .cur-bloqueado:hover { border-color: var(--blue); }
+.lh .cur-bloqueado:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+/* Venta (debajo de cada video y al final). */
+.lh .cur-venta { background: var(--blue-soft); border: 1px solid #d3ddff; border-radius: 14px; padding: 16px; display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; justify-content: space-between; }
+.lh .cur-venta-txt { font-weight: 700; color: var(--ink); font-size: 1.05rem; flex: 1 1 280px; }
+.lh .cur-venta-acc { display: flex; flex-wrap: wrap; gap: 10px; }
+.lh .cur-venta-acc .btn { min-height: 48px; padding: 0 18px; }
+.lh .cur-final { display: grid; gap: 14px; max-width: 880px; }
+.lh .cur-venta-grande { padding: clamp(20px, 3vw, 32px); border-radius: 22px; }
+.lh .cur-venta-grande .cur-venta-txt { font: 800 clamp(1.25rem, 2.4vw, 1.6rem)/1.2 var(--fh); letter-spacing: -0.02em; }
+
+.lh .cur-legal { border-top: 1px solid var(--line); padding-top: 18px; display: grid; gap: 6px; color: var(--body); font-size: .95rem; }
+.lh .cur-legal ul { margin: 0; padding-left: 20px; }
+
+/* /cursos */
+.lh .cur-lista-cab { display: grid; gap: 10px; max-width: 760px; }
+.lh .cur-card { text-decoration: none; color: var(--ink); }
+.lh .cur-card:hover { border-color: var(--blue); }
+
+@media (max-width: 900px) {
+  .lh .cur-hero { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .lh .cur-venta-acc { width: 100%; }
+  .lh .cur-venta-acc .btn { flex: 1 1 100%; }
+  .lh .cur-cap-cab .cur-num { display: none; }
+  .lh .cur-pronto { aspect-ratio: auto; min-height: 160px; }
+}

@@ -7,6 +7,7 @@ import { PAGINAS } from "@/lib/recursos/catalogo.mjs";
 import { EBOOKS } from "@/lib/ebooks/catalogo.mjs";
 import { seoDeEbook } from "@/lib/ebooks/contenido.mjs";
 import { fechaContenido } from "@/lib/ebooks/seo.mjs";
+import { CURSOS } from "@/lib/cursos/catalogo.mjs";
 
 // Mapa del sitio para buscadores: páginas públicas, artículos del blog (los fijos y los que publica el blog automático,
 // con su fecha de cambio; docs/blog-automatico.md) y el Centro de ayuda (/ayuda, temas, guías y rutas).
@@ -25,6 +26,9 @@ export default async function sitemap() {
     ...PAGINAS.map((r) => ({ url: `${SITIO}${r.ruta}`, lastModified: "2026-12-05", changeFrequency: "monthly", priority: 0.7 })),
     // (06/12/2026) Los 17 ebooks: lastmod = fecha del contenido (dateModified del Article de su seo.md) o la de publicación.
     ...EBOOKS.map((e) => ({ url: `${SITIO}/recursos/${e.slug}`, lastModified: [fechaContenido(seoDeEbook(e.slug)), e.publicado].filter(Boolean).sort().at(-1), changeFrequency: "monthly", priority: 0.8 })),
+    // (14/12/2026) Cursos gratis en video: la lista y cada curso.
+    { url: `${SITIO}/cursos`, lastModified: CURSOS.map((c) => c.publicado).sort().at(-1), changeFrequency: "monthly", priority: 0.7 },
+    ...CURSOS.map((c) => ({ url: `${SITIO}${c.ruta}`, lastModified: c.publicado, changeFrequency: "monthly", priority: 0.8 })),
     { url: `${SITIO}/ayuda`, changeFrequency: "weekly", priority: 0.8 },
     ...ayuda.modulos.map((m) => ({ url: `${SITIO}${m.url}`, changeFrequency: "weekly", priority: 0.6 })),
     ...ayuda.guias.map((g) => ({ url: `${SITIO}${g.url}`, lastModified: g.actualizado, changeFrequency: "monthly", priority: 0.7 })),
