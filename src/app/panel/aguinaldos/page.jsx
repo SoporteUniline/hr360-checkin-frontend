@@ -1675,6 +1675,22 @@ export default function PageAguinaldos() {
     }
   };
 
+  // Vista de detalle EN LÍNEA (con el menú visible), no overlay ni modal.
+  if (viewRow) {
+    return (
+      <div className={styles.aguTheme}>
+        <AguinaldoViewDialog
+          open
+          setOpen={(o) => {
+            if (!o) setViewRow(null);
+          }}
+          id={viewRow?.id_calculo || viewRow?.id}
+          onEstadoActualizado={() => mutate()}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className={`${styles.aguTheme} space-y-5`} data-vista="lista-aguinaldos" data-estilo="adamia">
       {/* ESTÁNDAR DE LISTAS ADAMIA (01/12/2026, docs/estandar-listas.md): EncabezadoPagina con las pestañas
@@ -2438,19 +2454,6 @@ export default function PageAguinaldos() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
-      {/* Ver detalle de cálculo */}
-      <AguinaldoViewDialog
-        open={!!viewRow}
-        setOpen={(o) => {
-          if (!o) setViewRow(null);
-        }}
-        id={viewRow?.id_calculo || viewRow?.id}
-        onEstadoActualizado={() => {
-          // Recargar los datos cuando se actualiza un estado individual
-          mutate();
-        }}
-      />
 
       {/* Dialog para cambiar estado */}
       <CambiarEstadoDialog
