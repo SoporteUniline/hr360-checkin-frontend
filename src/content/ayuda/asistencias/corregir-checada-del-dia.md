@@ -107,6 +107,7 @@ Luego toca **Guardar**. Si en realidad no vino, no cargues horas: usa **Qué pas
 | Trabajó fuera de la sucursal | Trabajó en otro lugar y no pudo checar ahí |
 | Checada duplicada | Checó dos veces lo mismo |
 | Por el permiso del día | La hora cambia por un permiso del día |
+| Comida que no checó | Se pone solo al agregar la comida a quien checó una sola vez (la jornada se parte alrededor de la comida) |
 | Trabajo remoto / home office | Trabajó desde casa |
 | Visita a cliente o comisión | Salió a ver clientes o a una comisión |
 | Capacitación o evento externo | Estuvo en un curso o evento |
@@ -129,7 +130,7 @@ En la tabla de Asistencias, la columna **Editado** dice «Sí» cuando el día t
 | Corrige lo marcado en rojo para guardar. | Revisa los renglones con borde rojo |
 | Falta la entrada. / Falta la salida. | Escribe la hora que falta |
 | La salida debe ser después de la entrada. | Corrige las horas (para turnos de noche, la salida puede quedar al día siguiente) |
-| Se encima con otro registro. | Dos renglones cubren el mismo horario; ajusta uno. Si agregas la comida (o cambias un renglón a **Comida**) dentro de una jornada, la jornada se parte sola en dos alrededor de la comida |
+| Se encima con otro registro. | Dos renglones cubren el mismo horario; ajusta uno. Si agregas la comida (o cambias un renglón a **Comida**) dentro de una jornada, la jornada se parte sola en dos alrededor de la comida, con el motivo **Comida que no checó** |
 | Cambiaste la hora: elige el motivo. / Registro agregado: elige el motivo. | Elige el motivo del renglón |
 | Para anular una checada del reloj elige el motivo. | Elige el motivo de la anulación |
 | Para quitar un registro agregado a mano elige el motivo. | Elige por qué lo quitas (por ejemplo **Checada duplicada** o **Error de captura**) |

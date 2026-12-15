@@ -93,7 +93,7 @@ const motivos = {
     // (24/11/2026) Claves nuevas del servidor (motivo_correccion VARCHAR(40); «otro: <texto>»).
     { clave: "permiso", nombre: "Por el permiso del día" }, { clave: "remoto", nombre: "Trabajo remoto / home office" },
     { clave: "comision", nombre: "Visita a cliente o comisión" }, { clave: "evento", nombre: "Capacitación o evento externo" },
-    { clave: "sin_dispositivo", nombre: "Sin dispositivo o reloj sin conexión" }, { clave: "otro", nombre: "Otro (escribe el motivo)" }],
+    { clave: "comida", nombre: "Comida que no checó" }, { clave: "sin_dispositivo", nombre: "Sin dispositivo o reloj sin conexión" }, { clave: "otro", nombre: "Otro (escribe el motivo)" }],
 };
 // Tipos parciales del «Permiso del día» (GET /:id/reloj → tipos_parciales).
 const parciales = [
@@ -576,11 +576,13 @@ try {
   await dC.getByRole("button", { name: "Comida", exact: true }).click();
   assert.equal(await dC.locator("[data-renglon]").count(), 3, "jornada · comida · jornada");
   assert.equal(await dC.getByText("Se encima con otro registro.").count(), 0, "ya no se enciman");
-  for (const n of [1, 2, 3]) await elegir(dC.locator(`[data-renglon="${n}"]`).getByLabel("Motivo"), "olvido");
+  // Los tres renglones ya traen el motivo «Comida que no checó»: se guarda sin elegir nada más.
+  assert.equal(await dC.locator("[data-renglon] [role=alert]").count(), 0, "sin errores ni motivos pendientes");
   await dC.getByRole("button", { name: "Guardar" }).click();
   await dC.waitFor({ state: "detached", timeout: 10000 });
   assert.deepEqual(pet.reloj.at(-1).cuerpo.registros.map((r) => [r.id ?? null, r.entrada.slice(11, 16), r.salida.slice(11, 16), r.concepto]),
     [[7501, "09:00", "12:30", "jornada"], [null, "12:30", "13:30", "comida"], [null, "13:30", "16:00", "jornada"]]);
+  assert.deepEqual(pet.reloj.at(-1).cuerpo.registros.map((r) => r.motivo), ["comida", "comida", "comida"]);
 
   // 7c) (25/11/2026) Comida marcada con «Salir a comer»: se dibuja entre los tramos (antes no aparecía en el reloj).
   await page.getByRole("button", { name: "Abrir el reloj de Frida Serrano" }).click();

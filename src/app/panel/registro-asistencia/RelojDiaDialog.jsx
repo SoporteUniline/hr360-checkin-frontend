@@ -77,7 +77,7 @@ function Hora({ nota: texto, className = "", children }) {
 }
 
 // Nombre de respaldo si el servidor aún no manda esas claves en motivos.correccion (la lista sale del servidor).
-const RESPALDO = { permiso: "Por el permiso del día", otro: "Otro (escribe el motivo)" };
+const RESPALDO = { permiso: "Por el permiso del día", comida: "Comida que no checó", otro: "Otro (escribe el motivo)" };
 function opcionesCorreccion(motivos, actual) {
   const correccion = motivos.correccion ?? [];
   const claves = correccion.map((m) => m.clave);
