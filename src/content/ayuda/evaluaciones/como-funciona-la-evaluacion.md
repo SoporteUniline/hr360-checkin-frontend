@@ -16,7 +16,7 @@ fuentes: [src/app/panel/evaluaciones/[[...secciones]]/page.jsx, src/app/empleado
 
 Esta guía es el mapa del módulo: el ciclo de una campaña y dónde está cada cosa.
 
-![Campañas de evaluación](/ayuda/capturas/evaluaciones/campanas.webp "Campañas: la primera vista de RH")
+![Evaluación de desempeño](/ayuda/capturas/evaluaciones/campanas.webp "Evaluaciones: la primera vista de RH")
 
 ## Quién la usa
 

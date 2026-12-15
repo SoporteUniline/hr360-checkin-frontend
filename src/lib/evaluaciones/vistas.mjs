@@ -5,7 +5,7 @@
 // (02/12/2026, menú ordenado) `enConfiguracion`: en el menú lateral la vista vive en Configuración › Talento con ese
 // nombre; las demás van en Talento › Evaluación de desempeño. Las pestañas del módulo no cambian.
 export const VISTAS_RH = [
-  { path: "campanas", texto: "Campañas", scope: "campaigns" },
+  { path: "campanas", texto: "Evaluaciones", scope: "campaigns" },
   { path: "plantillas", texto: "Plantillas", scope: "templates", enConfiguracion: "Plantillas de evaluación" },
   { path: "mis-pendientes", texto: "Por responder", scope: "assignments", soloConPendientes: true },
   // (22/12/2026) Talento (docs/evaluaciones/talento.md).

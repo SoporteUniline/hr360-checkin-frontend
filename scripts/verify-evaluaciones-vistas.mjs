@@ -85,7 +85,7 @@ try {
   // (02/12/2026, menú ordenado) Las vistas de RH están en Talento › Evaluación de desempeño; «Plantillas» y «Configuración»
   // en Configuración › Talento («Plantillas de evaluación» y «Config. de evaluaciones»). Solo está abierto el grupo de la
   // pantalla: para leer todas las entradas se usa «Expandir todo».
-  const EV = ["Campañas", "Por responder", "Objetivos", "Calibración y bono", "Feedback", "Plantillas de evaluación", "Config. de evaluaciones"];
+  const EV = ["Evaluaciones", "Por responder", "Objetivos", "Calibración y bono", "Feedback", "Plantillas de evaluación", "Config. de evaluaciones"];
   const entrada = (t) => menu.getByRole("button", { name: t, exact: true });
   const entradas = async () => {
     const expandir = menu.getByRole("button", { name: "Expandir todo" });
@@ -111,11 +111,11 @@ try {
   await ctx.addCookies([{ name: "token", value: token("Recruiter"), url: base }]);
   await ir("/panel/evaluaciones");
   await page.waitForURL("**/panel/evaluaciones/campanas", { timeout: 30000 });
-  await titulo("Campañas de evaluación");
-  await esperarEntradas(["Campañas", "Plantillas de evaluación", "Config. de evaluaciones"]);
+  await titulo("Evaluación de desempeño");
+  await esperarEntradas(["Evaluaciones", "Plantillas de evaluación", "Config. de evaluaciones"]);
   // (01/12/2026, «no quiero tabs cuando tienen vista») RH no ve pestañas del módulo: navega con el menú lateral.
   assert.deepEqual(await pestanas(), [], "RH: sin pestañas, solo el menú");
-  assert.deepEqual(await resaltada(), ["Campañas"]);
+  assert.deepEqual(await resaltada(), ["Evaluaciones"]);
   assert.ok(await grupoActivo(), "grupo Talento activo");
   await captura(page, "evaluaciones-campanas");
   console.log("PASS: la entrada del módulo abre Campañas y el menú muestra Campañas (Talento) y Plantillas y Configuración de evaluaciones (Configuración › Talento)");
@@ -124,7 +124,7 @@ try {
   const vistas = [
     ["Plantillas de evaluación", "/panel/evaluaciones/plantillas", "Plantillas de evaluación"],
     ["Config. de evaluaciones", "/panel/evaluaciones/configuracion", "Configuración de evaluaciones"],
-    ["Campañas", "/panel/evaluaciones/campanas", "Campañas de evaluación"],
+    ["Evaluaciones", "/panel/evaluaciones/campanas", "Evaluación de desempeño"],
   ];
   for (const [t, ruta, h1] of vistas) {
     await entradas();
@@ -133,7 +133,7 @@ try {
     await titulo(h1);
     assert.deepEqual(await resaltada(), [t], `${t} resaltada`);
     assert.equal((await menu.locator('[data-sidebar="menu-button"][aria-current="page"]').innerText()).trim(), t);
-    assert.ok(await grupoActivo(t === "Campañas" ? "Talento" : "Configuración"), `${t}: su grupo activo`);
+    assert.ok(await grupoActivo(t === "Evaluaciones" ? "Talento" : "Configuración"), `${t}: su grupo activo`);
   }
   console.log("PASS: cada entrada del menú abre su vista con su dirección y queda resaltada");
 
@@ -152,7 +152,7 @@ try {
     assert.equal(await sub.locator('a[aria-current="page"]').innerText(), t);
     // Cada sección muestra solo lo suyo.
     for (const [, , otro] of secciones) if (otro !== panel) assert.equal(await page.getByRole("heading", { name: otro, exact: true }).count(), 0, `${otro} no debe verse en ${t}`);
-    await esperarEntradas(["Campañas", "Plantillas de evaluación", "Config. de evaluaciones"]);
+    await esperarEntradas(["Evaluaciones", "Plantillas de evaluación", "Config. de evaluaciones"]);
     assert.deepEqual(await resaltada(), ["Config. de evaluaciones"]);
     if (t === "Niveles") await captura(page, "evaluaciones-configuracion-niveles");
   }
@@ -168,8 +168,8 @@ try {
   // Una vista de detalle mantiene resaltada su entrada.
   await ir("/panel/evaluaciones/campanas/nueva");
   await page.locator(".ev-module").waitFor({ timeout: 30000 });
-  await esperarEntradas(["Campañas", "Plantillas de evaluación", "Config. de evaluaciones"]);
-  assert.deepEqual(await resaltada(), ["Campañas"]);
+  await esperarEntradas(["Evaluaciones", "Plantillas de evaluación", "Config. de evaluaciones"]);
+  assert.deepEqual(await resaltada(), ["Evaluaciones"]);
   assert.equal(await page.getByText("Vista no encontrada").count(), 0);
   console.log("PASS: el detalle (nueva campaña) resalta Campañas");
 
@@ -183,8 +183,8 @@ try {
   // 2) RH con una evaluación asignada: aparece «Por responder» (menú y pestaña).
   pendientes = 1;
   await ir("/panel/evaluaciones/campanas");
-  await titulo("Campañas de evaluación");
-  await esperarEntradas(["Campañas", "Por responder", "Plantillas de evaluación", "Config. de evaluaciones"]);
+  await titulo("Evaluación de desempeño");
+  await esperarEntradas(["Evaluaciones", "Por responder", "Plantillas de evaluación", "Config. de evaluaciones"]);
   await entrada("Por responder").click();
   await page.waitForURL("**/panel/evaluaciones/mis-pendientes");
   await titulo("Por responder");
@@ -196,8 +196,8 @@ try {
   // 3) Perfil sin permiso de plantillas ni configuración (Dirección, solo consulta): no ve esas entradas ni abre sus rutas.
   perfil = "direction"; pendientes = 0;
   await ir("/panel/evaluaciones/campanas");
-  await titulo("Campañas de evaluación");
-  await esperarEntradas(["Campañas"]);
+  await titulo("Evaluación de desempeño");
+  await esperarEntradas(["Evaluaciones"]);
   assert.deepEqual(await pestanas(), [], "Dirección: sin pestañas");
   for (const ruta of ["/panel/evaluaciones/plantillas", "/panel/evaluaciones/configuracion", "/panel/evaluaciones/configuracion/niveles", "/panel/evaluaciones/configuracion/acceso"]) {
     await ir(ruta);

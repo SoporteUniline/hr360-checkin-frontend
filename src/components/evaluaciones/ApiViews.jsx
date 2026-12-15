@@ -168,7 +168,7 @@ export function Campaigns() {
   return (
     <>
       <Heading
-        title="Campañas de evaluación"
+        title="Evaluación de desempeño"
         description="Organiza cada periodo y consulta su avance."
         actions={
           capabilities.flags?.canManageCampaigns && (
@@ -307,7 +307,7 @@ export function CampaignDetail({ id }) {
       {c && (
         <>
           <EncabezadoFicha
-            volver={{ href: href("campanas"), texto: "Campañas" }}
+            volver={{ href: href("campanas"), texto: "Evaluaciones" }}
             titulo={c.name}
             subtitulo={`${dateText(c.periodStart)} — ${dateText(c.periodEnd)}`}
             estado={estadoFicha(c.status)}
