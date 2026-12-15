@@ -1,7 +1,7 @@
 // Menú del Super Admin (tipo_usuario «Admin», rutas /dashboard/*). Lo usan el menú lateral (Sidebar/nav-main.jsx) y
 // los accesos rápidos del Resumen (/dashboard). La paleta de búsqueda (CommandPalette.jsx) usa las mismas secciones.
 import {
-  BadgeDollarSign, BellRing, Building, CircleUserRoundIcon, Contact, FileText, Gift, HandCoins, Handshake, Landmark, LayoutDashboard,
+  BadgeDollarSign, BellRing, Building, CalendarPlus, CircleUserRoundIcon, Contact, FileText, Gift, HandCoins, Handshake, Landmark, LayoutDashboard,
   LayoutGrid, Mail, Megaphone, MessageCircle, MessageSquareText, Monitor, Newspaper, ReceiptText, Settings2, ShieldCheck,
   Stamp, Table2, UsersIcon, Wallet,
 } from "lucide-react";
@@ -12,6 +12,7 @@ import {
 //   Resumen (/dashboard) · Clientes · Ventas · Cobranza · Marketing · WhatsApp · Sistema
 // (27/11/2026) Prospectos: quienes dejaron sus datos en los pop-ups y en Contacto, con su permiso de noticias y CSV.
 // (05/12/2026, docs/ventas-partners.md) Ventas: el CRM de prospectos y los partners que recomiendan ADAMIA.
+// (15/12/2026, docs/correos-reuniones.md) Correos y reuniones: invitaciones con .ics y correos con documentos por Gmail.
 // (03/12/2026) Una sola lista de precios: la usan la facturación, Contratar plan, el cotizador y la página /precios.
 // (04/12/2026) Blog automático: un artículo cada lunes con fuentes verificadas (docs/blog-automatico.md).
 // (15/01/2027) Redes sociales: el blog y los ebooks salen solos en Facebook (Adamia.oficial) por Zernio.
@@ -45,6 +46,7 @@ export const menuGroupsAdmin = [
       itemAdmin("Prospectos", "/dashboard/prospectos", Contact, { matchPrefix: true }),
       itemAdmin("Partners", "/dashboard/partners", Handshake, { matchPrefix: true }),
       itemAdmin("Cotizaciones", "/dashboard/cotizaciones", FileText),
+      itemAdmin("Correos y reuniones", "/dashboard/correos-reuniones", CalendarPlus, { corto: "Correos" }),
       itemAdmin("Cupones", "/dashboard/cupones", Gift),
     ],
   },
