@@ -19,7 +19,7 @@ import { useEmpresaTimezone } from "@/context/AuthContext";
 import { useGuardiaSalida } from "@/components/cambios/CambiosPendientes";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
-  CONCEPTOS, TOLERANCIA_MIN, aHHMM, aMin, agregarComida, pausaComidaTras, pausaPermisoTras, quitarComida, quitarPermiso, agregarRegistro, autorizaValor, claseEstado, conAutoriza,
+  CONCEPTOS, TOLERANCIA_MIN, aHHMM, aMin, agregarComida, encajarComida, pausaComidaTras, pausaPermisoTras, quitarComida, quitarPermiso, agregarRegistro, autorizaValor, claseEstado, conAutoriza,
   cuerpoPut, desdeApi, diaFila, durTexto, editado, errores as validar, erroresPorRenglon, estadoFila, etiquetaQuitar,
   fechaTxt, hora12Txt, horarioMin, horarioNormal, minDeCampo, ordenar, origenTexto, puedeComida, quitarORestaurar,
   resumen, resumenServidor, separarExtra, separarExtraAntes, vivos, esMotivoOtro, textoMotivoOtro, motivoOtro, MAX_TEXTO_OTRO, extraTodoEnJornada,
@@ -418,7 +418,11 @@ export default function RelojDiaDialog({ registro, onCerrar, onGuardado }) {
                         <Fragment key={r.k}>
                           <Renglon r={r} n={i + 1} error={errs[r.k] || servidor.renglones[r.k]} motivos={data?.motivos ?? {}}
                             autorizadores={data?.autorizadores ?? []} nocturno={Boolean(h?.nocturno)} horario={horario} h={h}
-                            onCambio={(c) => cambiar((p) => p.map((x) => (x.k === r.k ? { ...x, ...c } : x)))}
+                            onCambio={(c) => cambiar((p) => {
+                              const n = p.map((x) => (x.k === r.k ? { ...x, ...c } : x));
+                              // Al volverse «Comida» parte la jornada que la contiene; al mover horas no (no deja huecos ocultos).
+                              return c.concepto === "comida" && r.concepto !== "comida" ? encajarComida(n, r.k) : n;
+                            })}
                             onQuitar={() => cambiar((p) => quitarORestaurar(p, r.k))} />
                           {pausa ? (
                             // Comida marcada con «Salir a comer»: fila delgada entre los dos tramos.
