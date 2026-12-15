@@ -3,26 +3,27 @@
 // «Documentos adjuntos» de Correos y reuniones (15/12/2026, docs/correos-reuniones.md): lista con nombre y tamaño y
 // «Quitar», y la zona para arrastrar o elegir del equipo. PDF, imágenes, Office, texto y .zip; hasta 10 archivos y 20 MB
 // en total (lo vuelve a revisar el servidor, también el tipo REAL por el contenido).
+// (15/12/2026) La «Propuesta ADAMIA» la reutiliza con otro id, otra etiqueta y su propio tope (`tope`, `ayudaVacia`).
 import { useRef, useState } from "react";
 import { CampoFormulario, RENGLON_COMPLETO } from "@/components/formulario";
 import { BotonTexto } from "@/components/tabla/estandar/Acciones";
 import { ACEPTA, quitarArchivo, sumarArchivos, tamanoLegible, totalBytes } from "@/lib/correosReuniones/reglas.mjs";
 
-export default function Adjuntos({ archivos, onCambiar, error }) {
+export default function Adjuntos({ archivos, onCambiar, error, id = "cr-adjuntos", etiqueta = "Documentos adjuntos", tope, ayudaVacia = "PDF, imágenes, Word, Excel, PowerPoint, texto o .zip." }) {
   const entrada = useRef(null);
   const [arrastrando, setArrastrando] = useState(false);
   const [rechazados, setRechazados] = useState([]);
 
   const sumar = (lista) => {
-    const r = sumarArchivos(archivos, [...(lista ?? [])]);
+    const r = sumarArchivos(archivos, [...(lista ?? [])], tope ? { tope } : undefined);
     setRechazados(r.rechazados);
     onCambiar(r.archivos);
   };
   const aviso = rechazados.length ? rechazados.map((x) => `«${x.nombre}»: ${x.motivo}.`).join(" ") : null;
 
   return (
-    <CampoFormulario id="cr-adjuntos" etiqueta="Documentos adjuntos" error={error || aviso} className={RENGLON_COMPLETO}
-      ayuda={archivos.length ? `${archivos.length} ${archivos.length === 1 ? "archivo" : "archivos"} · ${tamanoLegible(totalBytes(archivos))} de 20 MB` : "PDF, imágenes, Word, Excel, PowerPoint, texto o .zip."}>
+    <CampoFormulario id={id} etiqueta={etiqueta} error={error || aviso} className={RENGLON_COMPLETO}
+      ayuda={archivos.length ? `${archivos.length} ${archivos.length === 1 ? "archivo" : "archivos"} · ${tamanoLegible(totalBytes(archivos))} de 20 MB` : ayudaVacia}>
       {(c) => (
         <div className="flex flex-col gap-2" data-adjuntos>
           {archivos.length ? (

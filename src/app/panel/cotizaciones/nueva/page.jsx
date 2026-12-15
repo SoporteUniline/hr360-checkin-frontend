@@ -2,6 +2,9 @@
 
 // (12/12/2026) Editor de cotizaciones de ADAMIA. Armas cliente + conceptos, eliges estilo de correo, adjuntas archivos y
 // envías por Gmail (sistema@adamia.com.mx) con el PDF corporativo. El total lo recalcula el backend; aquí es solo preview.
+// (15/12/2026, «Propuesta ADAMIA», docs/propuesta-adamia.md) Arriba, el selector «Cotización libre | Propuesta ADAMIA».
+// Todos los correos de Cotizaciones usan la plantilla única de ADAMIA: ya no hay selector de estilo (el estilo que traía
+// una cotización guardada se conserva solo como histórico) y la vista previa es la del SERVIDOR («Así le llega»).
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import useSWR from "swr";
 import { enqueueSnackbar } from "notistack";
@@ -10,8 +13,10 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { pedir, lector } from "@/lib/ventas/api";
-import { calcularTotales, dinero, ESTILOS_CORREO } from "@/lib/cotizaciones/totales.mjs";
+import { calcularTotales, dinero } from "@/lib/cotizaciones/totales.mjs";
 import { generarPdfCotizacion } from "@/lib/cotizaciones/pdf.mjs";
+import VistaPrevia from "../../../dashboard/correos-reuniones/VistaPrevia";
+import SelectorTipo from "../SelectorTipo";
 
 const IN = "h-10 w-full rounded-xl border border-slate-200 px-3 text-base sm:text-[13px] text-slate-900 focus:border-[#2563eb] focus:outline-none";
 const LBL = "block text-[12px] font-semibold text-slate-600 mb-1.5 mt-3";
@@ -40,6 +45,7 @@ function EditorCotizacion() {
 
   const [cliente, setCliente] = useState({ nombre: "", empresa: "", correo: "", telefono: "" });
   const [conceptos, setConceptos] = useState([conceptoVacio()]);
+  // Solo histórico (cotizaciones_emitidas.estilo_correo): el correo siempre sale con la plantilla única.
   const [estilo, setEstilo] = useState("moderna");
   const [asunto, setAsunto] = useState("");
   const [mensaje, setMensaje] = useState("Hola, gracias por tu interés. Te comparto la cotización de ADAMIA con el detalle de lo que incluye. Quedo al pendiente para activarlo cuando gustes.");
@@ -73,6 +79,11 @@ function EditorCotizacion() {
     setDescGeneral(String(Math.max(0, Math.round((Number(c.descuento) - descLineas) * 100) / 100) || ""));
     setAdjuntos(Array.isArray(c.adjuntos) ? c.adjuntos : []);
   }, [previa, cargada]);
+
+  // «Así le llega»: el mismo cuerpo que /enviar (sin el PDF), armado por el servidor.
+  const cuerpoPrevia = useMemo(() => ({
+    cliente, conceptos: t.items, asunto, mensaje, boton, vence: vence || null, con_iva: conIva, descuento_general: Number(descGeneral) || 0, adjuntos,
+  }), [cliente, t.items, asunto, mensaje, boton, vence, conIva, descGeneral, adjuntos]);
 
   const setC = (i, campo, val) => setConceptos((cs) => cs.map((c, j) => (j === i ? { ...c, [campo]: val } : c)));
   const quitar = (i) => setConceptos((cs) => (cs.length > 1 ? cs.filter((_, j) => j !== i) : cs));
@@ -172,6 +183,7 @@ function EditorCotizacion() {
             <p className="m-0 text-[13px] text-slate-500">Se envía por Gmail desde {emisor?.correo || "sistema@adamia.com.mx"}.</p>
           </div>
         </div>
+        <SelectorTipo valor="libre" />
         <div className="flex flex-wrap gap-2">
           <button onClick={guardarBorrador} className="h-9 rounded-xl border border-slate-200 px-3 font-semibold text-slate-700 hover:bg-slate-50">Guardar borrador</button>
           <button onClick={verPdf} className="inline-flex h-9 items-center gap-2 rounded-xl border border-slate-200 px-3 font-semibold text-slate-700 hover:bg-slate-50"><FileText className="h-4 w-4" />Ver PDF</button>
@@ -233,12 +245,6 @@ function EditorCotizacion() {
 
           <div className={CARD}>
             <p className={CT}><span className="grid h-5 w-5 place-items-center rounded-full bg-blue-50 text-[11px] text-[#2563eb]">3</span> Correo</p>
-            <label className={LBL}>Estilo</label>
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-              {ESTILOS_CORREO.map((e) => (
-                <button key={e.id} onClick={() => setEstilo(e.id)} className={`rounded-xl border-2 p-2 text-center text-[11px] font-semibold ${estilo === e.id ? "border-[#2563eb] bg-blue-50 text-[#2563eb]" : "border-slate-200 text-slate-600"}`}>{e.nombre}</button>
-              ))}
-            </div>
             <label className={LBL}>Asunto</label>
             <input className={IN} placeholder={`Cotización ADAMIA para ${cliente.empresa || "tu empresa"}`} value={asunto} onChange={(e) => setAsunto(e.target.value)} />
             <label className={LBL}>Mensaje (lo que escribes en el correo)</label>
@@ -263,47 +269,10 @@ function EditorCotizacion() {
           </div>
         </div>
 
-        {/* ── Preview ── */}
-        <div className="lg:sticky lg:top-4 lg:self-start">
-          <p className="mb-2 text-[12px] text-slate-500">Vista previa del correo</p>
-          <div className="overflow-hidden rounded-2xl border border-slate-200">
-            <div className="border-b border-slate-200 bg-white px-4 py-2 text-[12px] text-slate-500">
-              <b className="text-slate-900">De:</b> {emisor?.nombre || "ADAMIA"} &lt;{emisor?.correo || "sistema@adamia.com.mx"}&gt;<br />
-              <b className="text-slate-900">Para:</b> {cliente.correo || "cliente@correo.com"}<br />
-              <b className="text-slate-900">Asunto:</b> {asunto || `Cotización ADAMIA para ${cliente.empresa || "tu empresa"}`}
-            </div>
-            <div className="bg-slate-100 p-5">
-              <div className="mx-auto max-w-[520px] overflow-hidden rounded-xl bg-white shadow-sm">
-                <div className="h-2" style={{ background: estilo === "oscura" ? "#0f172a" : "#2563eb" }} />
-                <div className="p-6">
-                  <div className="flex items-center gap-2 text-[15px] font-bold text-slate-900"><span className="h-6 w-6 rounded-md bg-[#2563eb]" />{emisor?.nombre || "ADAMIA"}</div>
-                  <p className="mb-1 mt-4 text-[18px] font-bold text-slate-900">{cliente.empresa ? `Cotización para ${cliente.empresa}` : "Tu cotización"}</p>
-                  {cliente.nombre ? <p className="mb-0 text-[13px] text-slate-700">Hola {cliente.nombre},</p> : null}
-                  <p className="m-0 mt-2 whitespace-pre-line text-[13px] leading-relaxed text-slate-700">{mensaje}</p>
-                  <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
-                    <table className="w-full text-[13px]">
-                      <tbody>
-                        {t.items.filter((c) => c.concepto).slice(0, 12).map((c, i) => (
-                          <tr key={i} className="border-b border-slate-100"><td className="py-2 text-slate-900">{c.concepto}{c.cantidad ? <span className="text-slate-400"> × {c.cantidad}</span> : null}</td><td className="py-2 text-right tabular-nums text-slate-900">{dinero(c.importe)}</td></tr>
-                        ))}
-                      </tbody>
-                    </table>
-                    <div className="mt-2 space-y-0.5 border-t-2 pt-2" style={{ borderColor: "#2563eb" }}>
-                      <div className="flex justify-between text-[12px] text-slate-500"><span>Subtotal</span><span className="tabular-nums">{dinero(t.subtotal)}</span></div>
-                      {t.descuento > 0 && <div className="flex justify-between text-[12px] text-green-700"><span>Descuento</span><span className="tabular-nums">−{dinero(t.descuento)}</span></div>}
-                      {conIva && <div className="flex justify-between text-[12px] text-slate-500"><span>IVA 16%</span><span className="tabular-nums">{dinero(t.iva)}</span></div>}
-                      <div className="flex justify-between pt-1 text-[15px] font-bold text-slate-900"><span>Total</span><span className="tabular-nums text-[#2563eb]">{dinero(t.total)}</span></div>
-                    </div>
-                  </div>
-                  <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3 text-[12px] text-slate-600">
-                    <span className="rounded-full border border-slate-200 px-3 py-1">📎 Cotización.pdf</span>
-                    {adjuntos.map((a) => <span key={a.key} className="rounded-full border border-slate-200 px-3 py-1">📎 {a.filename}</span>)}
-                  </div>
-                </div>
-                <div className="bg-slate-50 px-6 py-4 text-center text-[12px] text-slate-500">{emisor?.nombre || "ADAMIA"} · {emisor?.correo || "sistema@adamia.com.mx"}</div>
-              </div>
-            </div>
-          </div>
+        {/* ── Así le llega (el servidor arma el correo con la plantilla única) ── */}
+        <div className="min-w-0 lg:sticky lg:top-4 lg:self-start">
+          <VistaPrevia cuerpo={cuerpoPrevia} remitente={emisor?.correo ? `${emisor?.nombre || "ADAMIA"} <${emisor.correo}>` : null}
+            ruta="/checador/cotizaciones/vista-previa" vacio="Escribe el correo del cliente" />
         </div>
       </div>
     </div>
