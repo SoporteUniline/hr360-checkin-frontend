@@ -568,6 +568,20 @@ try {
     permiso_dia: { id_tipo: 33, id_motivo: 1, motivo: "Visita al médico", horas: "reponen" },
   } });
 
+  // (15/12/2026) Checó una sola vez (9:00 → 4:00) y le agregan la comida: la jornada se parte alrededor de la comida
+  // (antes los dos renglones decían «Se encima con otro registro.» y no dejaba guardar).
+  await page.getByRole("button", { name: "Abrir el reloj de Tomás Ruiz" }).click();
+  const dC = page.getByRole("dialog", { name: /Tomás Ruiz/ });
+  await dC.locator('[data-renglon="1"]').waitFor({ timeout: 10000 });
+  await dC.getByRole("button", { name: "Comida", exact: true }).click();
+  assert.equal(await dC.locator("[data-renglon]").count(), 3, "jornada · comida · jornada");
+  assert.equal(await dC.getByText("Se encima con otro registro.").count(), 0, "ya no se enciman");
+  for (const n of [1, 2, 3]) await elegir(dC.locator(`[data-renglon="${n}"]`).getByLabel("Motivo"), "olvido");
+  await dC.getByRole("button", { name: "Guardar" }).click();
+  await dC.waitFor({ state: "detached", timeout: 10000 });
+  assert.deepEqual(pet.reloj.at(-1).cuerpo.registros.map((r) => [r.id ?? null, r.entrada.slice(11, 16), r.salida.slice(11, 16), r.concepto]),
+    [[7501, "09:00", "12:30", "jornada"], [null, "12:30", "13:30", "comida"], [null, "13:30", "16:00", "jornada"]]);
+
   // 7c) (25/11/2026) Comida marcada con «Salir a comer»: se dibuja entre los tramos (antes no aparecía en el reloj).
   await page.getByRole("button", { name: "Abrir el reloj de Frida Serrano" }).click();
   const dlgFrida = page.getByRole("dialog");

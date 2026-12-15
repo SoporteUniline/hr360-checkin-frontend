@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  agregarComida, agregarRegistro, aMin, claseEstado, resumenServidor, conAutoriza, cuerpoPut, desdeApi, diaFila, durTexto, editado, errorDe, errores,
+  agregarComida, encajarComida, agregarRegistro, aMin, claseEstado, resumenServidor, conAutoriza, cuerpoPut, desdeApi, diaFila, durTexto, editado, errorDe, errores,
   erroresPorRenglon, estadoFila, extraFila, horarioNormal, minDeCampo, minutosProgramados, nuevoRenglon, ordenar,
   origenTexto, etiquetaQuitar, planMasivo, puedeComida, quitarORestaurar, requisitoEstado, resumen, separarExtra, textoConIcono, tiposEstadoDia, gruposEstadoDia,
   esMotivoOtro, errorMotivoOtro, motivoOtro, textoMotivoOtro, MAX_TEXTO_OTRO, errorExtraEnJornada, extraTodoEnJornada, sinCambio,
@@ -372,4 +372,28 @@ test("«Separar X después de la salida» siempre cumple la regla", () => {
   assert.deepEqual(errores(sep, { entrada: "08:00", salida: "17:00" }), {});
   const tras = agregarRegistro(cargar([api(1, "09:00", "16:00")]), horario);
   assert.equal(errorExtraEnJornada(tras[1], horario), "", "«Agregar registro» tras la salida");
+});
+
+// (15/12/2026) Checó una sola vez (9:00 → 16:15) y le agregan la comida: la jornada se parte alrededor de la comida
+// para que no se encimen (antes salía «Se encima con otro registro.» en los dos renglones).
+test("agregar la comida dentro de una jornada continua la parte en dos sin encimarse", () => {
+  const carlos = { entrada: "09:00", salida: "16:00", salida_comida: "11:00", regreso_comida: "11:30" };
+  const base = cargar([api(1, "09:00", "16:15")]);
+  const con = agregarComida(base, carlos);
+  assert.deepEqual(ordenar(con).map((r) => [r.ini, r.fin, r.concepto]), [[540, 660, "jornada"], [660, 690, "comida"], [690, 975, "jornada"]]);
+  const errs = errores(con, carlos);
+  assert.equal(Object.values(errs).some((e) => /encima/.test(e)), false, "ya no se enciman");
+  assert.equal(con.find((r) => r.id === 1).fin, 660, "la checada del reloj termina donde empieza la comida");
+  assert.equal(resumen(con, carlos).comida, 30);
+  // Cambiar a «Comida» un renglón agregado también parte la jornada (el caso de la captura: «Agregar registro» → Comida).
+  const agregado = [...base, nuevoRenglon(aMin("11:00"), aMin("11:30"), "jornada")];
+  const k = agregado[1].k;
+  const cambiado = encajarComida(agregado.map((r) => (r.k === k ? { ...r, concepto: "comida" } : r)), k);
+  assert.deepEqual(ordenar(cambiado).map((r) => [r.ini, r.fin, r.concepto]), [[540, 660, "jornada"], [660, 690, "comida"], [690, 975, "jornada"]]);
+  // No toca nada si la comida no cae dentro de una jornada, ni si el renglón no es comida.
+  const fuera = [...base, nuevoRenglon(aMin("16:15"), aMin("16:45"), "comida")];
+  assert.deepEqual(encajarComida(fuera, fuera[1].k), fuera);
+  assert.deepEqual(encajarComida(agregado, k), agregado);
+  // Idempotente: aplicarlo dos veces no vuelve a partir.
+  assert.deepEqual(encajarComida(cambiado, k), cambiado);
 });
