@@ -130,8 +130,10 @@ try {
   await page.getByText("Empleado0", { exact: false }).first().waitFor({ timeout: 30000 });
   // (24/11/2026) Con «Hoy» la tabla se divide por situación; esta prueba revisa columnas y orden, así que va sin agrupar
   // (la división se verifica en verify-asistencias-hoy-grupos.mjs).
-  await page.getByRole("combobox").filter({ has: page.locator("svg.lucide-layers") }).click();
-  await page.getByRole("option", { name: "Sin agrupar", exact: true }).click();
+  // (30/11/2026) «Agrupar» es un menú de niveles: «Sin agrupar» limpia.
+  await page.locator("[data-agrupar-boton]").click();
+  await page.locator("[data-selector-niveles]").getByRole("button", { name: "Sin agrupar", exact: true }).click();
+  await page.keyboard.press("Escape");
   await page.locator("tr[data-grupo]").first().waitFor({ state: "detached", timeout: 10000 });
 
   // (24/11/2026) «El día se corrige en el reloj»: la tabla ya no tiene Tipo, Editado, Balance, Asistió/Goce, pagos ni

@@ -7,7 +7,9 @@
 // Lo nuevo: se quitó «Generar reporte». El reporte se vuelve a pedir solo al cambiar un filtro, 300 ms después del
 // último cambio (si cambias varios seguidos sale una sola petición), cancela la petición anterior y, por si una
 // respuesta vieja llega tarde, solo se aplica la de la última petición (número de secuencia).
-import { useEffect, useRef, useState } from "react";
+// (30/11/2026) `recargar()`: tras corregir un día en el reloj, se vuelve a pedir el reporte DE INMEDIATO (sin los 300 ms)
+// y sin borrar el que se ve (la persona abierta y la posición se conservan; solo cambian los números).
+import { useCallback, useEffect, useRef, useState } from "react";
 import axios from "@/lib/axios";
 import Cookies from "js-cookie";
 
@@ -76,14 +78,22 @@ export function usePersonasReporte(empresaActiva, dataUser, enqueueSnackbar) {
 
 /**
  * Reporte en tiempo real: `ids` es «200,201» (las personas elegidas o todas las del filtro). Regresa
- * { reportes (null hasta la primera respuesta), cargando }.
+ * { reportes (null hasta la primera respuesta), cargando, recargar }.
  */
 export function useReporteHoras({ ids, fechaInicio, fechaFin, enqueueSnackbar }) {
   const [reportes, setReportes] = useState(null);
   const [cargando, setCargando] = useState(false);
   const secuencia = useRef(0);
+  const [vuelta, setVuelta] = useState(0); // sube con recargar(): mismo filtro, petición nueva
+  const inmediata = useRef(false);
+  const recargar = useCallback(() => {
+    inmediata.current = true;
+    setVuelta((v) => v + 1);
+  }, []);
 
   useEffect(() => {
+    const espera = inmediata.current ? 0 : ESPERA_FILTRO_MS;
+    inmediata.current = false;
     if (!ids || !fechaInicio || !fechaFin) {
       secuencia.current += 1; // lo que estuviera en camino ya no aplica
       setCargando(false);
@@ -93,7 +103,7 @@ export function useReporteHoras({ ids, fechaInicio, fechaFin, enqueueSnackbar })
     const vigente = () => numero === secuencia.current;
     const control = new AbortController();
     setCargando(true);
-    const espera = setTimeout(async () => {
+    const temporizador = setTimeout(async () => {
       try {
         // Una sola llamada para todos los empleados, con el cálculo de la LFT por semana.
         const { data: respuesta } = await axios.get(`/checador/reportes/horas-ley`, {
@@ -120,13 +130,13 @@ export function useReporteHoras({ ids, fechaInicio, fechaFin, enqueueSnackbar })
       } finally {
         if (vigente()) setCargando(false);
       }
-    }, ESPERA_FILTRO_MS);
+    }, espera);
     return () => {
-      clearTimeout(espera);
+      clearTimeout(temporizador);
       control.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ids, fechaInicio, fechaFin]);
+  }, [ids, fechaInicio, fechaFin, vuelta]);
 
-  return { reportes, cargando };
+  return { reportes, cargando, recargar };
 }

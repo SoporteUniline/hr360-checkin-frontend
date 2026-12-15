@@ -8,6 +8,7 @@ import {
   Plus,
   ListFilter,
   Download,
+  Layers,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import dayjs from "dayjs";
@@ -27,6 +28,9 @@ import ClockNavigation from '@/components/Clock/ClockNavigation';
 import LocalClockCaptures from '@/components/Clock/LocalClockCaptures';
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { hora12 } from "@/lib/hora12.mjs";
+import { SIN_PORCENTAJE, aplanarArbol, armarArbol, rutasDelNivel, textoPorcentaje, textoRegistros } from "@/lib/asistencia/agruparNiveles.mjs";
+import { BarraPlegado, HojaAgruparNiveles, resumenNiveles } from "./AgruparNiveles";
+import { Avatar, PUNTO_GRUPO, TONO_GRUPO } from "@/app/panel/monitor/comunes";
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -100,7 +104,9 @@ const GRUPO_CONFIG = {
 
 // memo: con 200 personas, cada render del padre (llegada de datos, abrir filtros, escribir en el buscador) volvía a
 // pintar todas las tarjetas (cada una con dayjs.tz). Solo se repinta la tarjeta cuyo registro cambió.
-const EmpleadoCard = memo(function EmpleadoCard({ registro, index, totalCount, onClick }) {
+// grupoMonitor (30/11/2026): con «Agrupar por niveles» el círculo de iniciales va como en el Monitor (color de su grupo si
+// se agrupa por «Situación de hoy», gris neutro con otros campos); undefined = el cuadro azul de siempre.
+const EmpleadoCard = memo(function EmpleadoCard({ registro, index, totalCount, onClick, grupoMonitor = undefined }) {
   const nombreCompleto = [
     registro.nombre,
     registro.apellido_paterno,
@@ -136,9 +142,13 @@ const EmpleadoCard = memo(function EmpleadoCard({ registro, index, totalCount, o
       className="w-[calc(100%-1.5rem)] mx-3 my-1.5 min-h-[64px] flex items-center gap-3 px-3.5 py-3 bg-white rounded-2xl border border-gray-100 shadow-sm hover:bg-gray-50/60 active:bg-gray-50 text-left transition-colors"
     >
       {/* Avatar */}
-      <div className="w-10 h-10 rounded-xl bg-brand flex items-center justify-center text-sm font-bold text-white shrink-0">
-        {initials}
-      </div>
+      {grupoMonitor !== undefined ? (
+        <Avatar registro={registro} tono={TONO_GRUPO[grupoMonitor] ?? "neutro"} data-avatar-grupo={grupoMonitor ?? "neutro"} className="size-10 text-[13px]" />
+      ) : (
+        <div className="w-10 h-10 rounded-xl bg-brand flex items-center justify-center text-sm font-bold text-white shrink-0">
+          {initials}
+        </div>
+      )}
 
       {/* Info */}
       <div className="flex-1 min-w-0">
@@ -261,6 +271,58 @@ const GrupoSection = memo(function GrupoSection({
   );
 });
 
+// Filtro de los chips (Todos, Presentes, Tarde…), en pantalla, sin pedir nada al servidor.
+function filtrarPorTab(registros, tab) {
+  if (tab === "all") return registros;
+  if (tab === "extra") return registros.filter(tieneExtra);
+  if (tab === "Pendiente") return registros.filter((r) => !r.estadoAsistencia || r.estadoAsistencia === "Pendiente");
+  return registros.filter((r) => r.estadoAsistencia === tab);
+}
+
+// (30/11/2026) «Agrupar por niveles» en celular: encabezados con sangría por nivel que se pliegan, el número de registros
+// y el % de asistencia del grupo; dentro, las mismas tarjetas de siempre. Reglas en lib/asistencia/agruparNiveles.mjs.
+function GruposPorNiveles({ filas, niveles, onEmpleadoClick }) {
+  const arbol = useMemo(() => armarArbol(filas, niveles), [filas, niveles]);
+  const [plegados, setPlegados] = useState(() => new Set());
+  const clave = niveles.join(">");
+  useEffect(() => { setPlegados(new Set()); }, [clave]);
+  const renglones = useMemo(() => aplanarArbol(arbol, plegados), [arbol, plegados]);
+  const alternar = (ruta) => setPlegados((prev) => {
+    const s = new Set(prev);
+    if (s.has(ruta)) s.delete(ruta); else s.add(ruta);
+    return s;
+  });
+  return (
+    <div data-grupos-movil>
+      <BarraPlegado className="px-4 py-2" niveles={niveles}
+        onPlegarHasta={(nivel) => setPlegados(rutasDelNivel(arbol, nivel))} onDesplegar={() => setPlegados(new Set())} />
+      {renglones.map((r, i) => (r.tipo === "fila" ? (
+        <div key={`f-${r.fila.id ?? i}`} style={{ paddingLeft: `${(r.nivel - 1) * 12}px` }}>
+          <EmpleadoCard registro={r.fila} index={i} totalCount={filas.length} onClick={onEmpleadoClick} grupoMonitor={r.grupoMonitor} />
+        </div>
+      ) : (
+        <button key={r.grupo.ruta} type="button" data-grupo={r.grupo.etiqueta} data-nivel={r.grupo.nivel}
+          aria-expanded={!r.plegado} onClick={() => alternar(r.grupo.ruta)}
+          style={{ paddingLeft: `${16 + r.grupo.nivel * 12}px` }}
+          className={cn("flex min-h-12 w-full items-center gap-2 border-b border-gray-100 py-2 pr-4 text-left",
+            r.grupo.nivel === 0 ? "bg-slate-100" : "bg-gray-50")}>
+          <ChevronDown aria-hidden="true" className={cn("size-4 shrink-0 text-gray-500 transition-transform", r.plegado && "-rotate-90")} />
+          {r.grupoMonitor ? <span aria-hidden="true" data-punto-grupo={r.grupoMonitor} className={cn("size-2.5 shrink-0 rounded-full", PUNTO_GRUPO[r.grupoMonitor])} /> : null}
+          <span className="min-w-0 flex-1">
+            <span className={cn("block break-words text-[15px] text-gray-900", r.grupo.nivel === 0 ? "font-bold" : "font-semibold")}>
+              {r.grupo.etiqueta}
+            </span>
+            <span className="block text-[14px] text-gray-600" data-grupo-cuenta>
+              {textoRegistros(r.grupo.total)}
+              {SIN_PORCENTAJE.has(r.grupo.campo) ? "" : ` · ${textoPorcentaje(r.grupo.porcentaje)}`}
+            </span>
+          </span>
+        </button>
+      )))}
+    </div>
+  );
+}
+
 export default function MobileAsistenciaView({
   localEvents = [],
   registros = [],
@@ -287,8 +349,16 @@ export default function MobileAsistenciaView({
   abrirFormulario,
   isLoading,
   onResetFilters,
+  // (30/11/2026) Agrupar por niveles: la elección, cómo cambiarla y TODO el periodo (las páginas de 500 no bastan).
+  niveles = [],
+  onNiveles = null,
+  esHoy = false,
+  filasPeriodo = null,
+  periodoEstado = "completo",
 }) {
   const [activeTab, setActiveTab] = useState("all");
+  const [showAgrupar, setShowAgrupar] = useState(false);
+  const agrupando = niveles.length > 0;
   const [showFilters, setShowFilters] = useState(false);
   const [selectedEmpleado, setSelectedEmpleado] = useState(null);
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -358,21 +428,17 @@ export default function MobileAsistenciaView({
     totalEmpleados > 0 ? (totalTardanzas / totalEmpleados) * 100 : 0;
 
   // Local tab filtering (client-side, no API call)
-  const displayedRegistros = useMemo(() => {
-    if (activeTab === "all") return registros;
-    if (activeTab === "extra") return registros.filter(tieneExtra);
-    if (activeTab === "Pendiente")
-      return registros.filter(
-        (r) => !r.estadoAsistencia || r.estadoAsistencia === "Pendiente",
-      );
-    if (activeTab === "Presente")
-      return registros.filter((r) => r.estadoAsistencia === "Presente");
-    return registros.filter((r) => r.estadoAsistencia === activeTab);
-  }, [registros, activeTab]);
+  const displayedRegistros = useMemo(() => filtrarPorTab(registros, activeTab), [registros, activeTab]);
+  // Con niveles se agrupa todo el periodo (si no se pudo descargar, la página, con aviso).
+  const filasAgrupar = useMemo(() => {
+    if (!agrupando || periodoEstado === "cargando") return null;
+    const base = periodoEstado === "completo" && Array.isArray(filasPeriodo) ? filasPeriodo : registros;
+    return filtrarPorTab(base, activeTab);
+  }, [agrupando, periodoEstado, filasPeriodo, registros, activeTab]);
 
   // Grouped when tab === "all"
   const grouped = useMemo(() => {
-    if (activeTab !== "all") return null;
+    if (activeTab !== "all" || agrupando) return null;
     return {
       Presente: registros.filter((r) => r.estadoAsistencia === "Presente"),
       Tardanza: registros.filter((r) => r.estadoAsistencia === "Tardanza"),
@@ -381,7 +447,7 @@ export default function MobileAsistenciaView({
       ),
       Ausente: registros.filter((r) => r.estadoAsistencia === "Ausente"),
     };
-  }, [registros, activeTab]);
+  }, [registros, activeTab, agrupando]);
 
   // Tab counts — always from loaded registros so badges match what's visible in the list
   const tabCounts = useMemo(
@@ -607,6 +673,20 @@ export default function MobileAsistenciaView({
             </button>
           )}
         </div>
+        {onNiveles ? (
+          <button
+            type="button"
+            onClick={() => setShowAgrupar(true)}
+            aria-label={agrupando ? `Agrupar: ${resumenNiveles(niveles)}` : "Agrupar"}
+            aria-pressed={agrupando}
+            className={cn(
+              "w-11 h-11 flex items-center justify-center rounded-xl border shrink-0",
+              agrupando ? "border-brand bg-seleccion text-seleccion-texto" : "border-gray-200 bg-white text-gray-600",
+            )}
+          >
+            <Layers className="w-4 h-4" aria-hidden="true" />
+          </button>
+        ) : null}
         <button
           onClick={() => setShowFilters(true)}
           className="relative w-11 h-11 flex items-center justify-center bg-brand rounded-xl text-white shadow-[0_8px_20px_rgba(37,99,235,0.32)] shrink-0 active:opacity-90"
@@ -619,6 +699,17 @@ export default function MobileAsistenciaView({
           )}
         </button>
       </div>
+
+      {agrupando ? (
+        <div className="flex shrink-0 items-center gap-2 bg-white px-4 pb-2" data-agrupado-movil>
+          <button type="button" onClick={() => setShowAgrupar(true)}
+            className="min-h-11 min-w-0 flex-1 rounded-full border border-gray-200 px-3.5 text-left text-[14px] font-semibold text-gray-700">
+            <span className="block truncate">Agrupado: {resumenNiveles(niveles)}</span>
+          </button>
+          <button type="button" onClick={() => onNiveles([])}
+            className="min-h-11 shrink-0 px-2 text-[14px] font-semibold text-brand">Quitar</button>
+        </div>
+      ) : null}
 
       {/* ─── Status tabs ─── */}
       <div className="bg-white border-b border-gray-100 shrink-0">
@@ -692,7 +783,20 @@ export default function MobileAsistenciaView({
           </div>
         )}
 
-        {activeTab === "all" && grouped ? (
+        {agrupando ? (
+          periodoEstado === "cargando" ? (
+            <p className="px-4 py-10 text-center text-[15px] text-gray-500" data-cargando-periodo>Cargando todo el periodo para agrupar…</p>
+          ) : (
+            <>
+              {periodoEstado === "error" ? (
+                <p role="alert" className="mx-4 mt-2 rounded-xl bg-estado-aviso px-3 py-2 text-[14px] font-semibold text-estado-aviso-texto">
+                  No se pudo cargar todo el periodo: los grupos solo cuentan esta página.
+                </p>
+              ) : null}
+              <GruposPorNiveles filas={filasAgrupar ?? []} niveles={niveles} onEmpleadoClick={handleEmpleadoClick} />
+            </>
+          )
+        ) : activeTab === "all" && grouped ? (
           <>
             <GrupoSection
               estado="Presente"
@@ -812,6 +916,10 @@ export default function MobileAsistenciaView({
         departamentos={departamentos}
         onResetFilters={onResetFilters}
       />
+
+      {onNiveles ? (
+        <HojaAgruparNiveles open={showAgrupar} onOpenChange={setShowAgrupar} niveles={niveles} onChange={onNiveles} esHoy={esHoy} />
+      ) : null}
 
       <MobileEmpleadoDetalle
         open={showDetalle}

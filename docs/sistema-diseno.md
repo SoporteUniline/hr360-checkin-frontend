@@ -148,6 +148,15 @@ EN PESTAÑAS).** Alta, edición y detalle (la lista no se rediseñó, solo a dó
   subtotal de cada semana con su texto de siempre. «PDF de su hoja para firmar» = la exportación de siempre con esa sola
   persona. **Las firmas ya solo están en el PDF**. El aviso de días medidos con el horario actual sigue en ámbar en la
   hoja (y uno general arriba de la tabla).
+- **Corregir un día desde la hoja (30/11/2026, pedido del dueño).** Cada renglón de día se toca completo (mano y fondo
+  #F5F8FF al pasar) y el día es un botón azul con lápiz, «Corregir Lun 18 ene de <persona>» para teclado y lector. Abre
+  **la misma ventana del reloj del día** de Asistencias, el Monitor y Nómina (`EditarDiaAsistencia` → `RelojDiaDialog`,
+  sin copiarla); en celular, a pantalla completa. Al guardar se cierra y `recargar()` de `useReporteHoras.js` pide
+  `/horas-ley` de inmediato (una sola petición, mismos filtros) sin borrar lo que se ve: la hoja sigue abierta y la
+  posición se conserva; tarjetas, resumen y TOTAL se actualizan. Quién puede corregir y el candado de **nómina
+  autorizada** los decide el servidor igual que en Asistencias (`permitirEdicion` + `bloqueoNomina`): la ventana muestra
+  su mensaje y el reporte no se recarga. Día sin asistencia: la ventana lo dice («no checó y no se le capturó nada»).
+  Lógica en `src/lib/reporte-horas/corregirDia.mjs`.
 - La banda morada de la LFT es un `<details>` gris «Cómo se calculan…» cerrado (`ResumenLey.jsx`, que además exporta `Chip`).
 - **Excel y PDF sin cambios**: `exportarExcel.js` y `exportarPdf.js` son el código anterior movido tal cual;
   `scripts/verify-reporte-horas.mjs` compara el Excel byte a byte y el texto del PDF (todas y una persona) contra
