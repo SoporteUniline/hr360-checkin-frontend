@@ -7,6 +7,8 @@
 // misma función que el envío. El servidor recalcula el total; si cambió, no manda nada (409) y aquí se recargan precios.
 // Estándar de editar (docs/estandar-editar.md): PaginaFormulario + EncabezadoFormulario + secciones planas con campos en
 // línea + barra de acciones abajo.
+// (15/12/2026, maqueta «PropuestaCelular» aprobada) En celular (< 768 px) se pinta PropuestaCelular («Datos | Así le
+// llega», barra fija con el total y «⋯»); el escritorio queda igual. Las acciones son las MISMAS funciones de aquí.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import useSWR from "swr";
@@ -26,13 +28,17 @@ import {
 } from "@/lib/propuesta/calculo.mjs";
 import Adjuntos from "../../../dashboard/correos-reuniones/Adjuntos";
 import VistaPrevia from "../../../dashboard/correos-reuniones/VistaPrevia";
-import SelectorTipo from "../SelectorTipo";
+import { useBajoMd } from "@/hooks/use-mobile";
+import SelectorTipo, { TIPOS_COTIZACION } from "../SelectorTipo";
 import ParaQuien from "./ParaQuien";
 import Empleados from "./Empleados";
+import PropuestaCelular from "./PropuestaCelular";
 
 // Avisos arriba: abajo taparían la barra de Enviar (en celular ocupa todo el ancho).
 const ARRIBA = { anchorOrigin: { vertical: "top", horizontal: "center" } };
 const RUTA = "/checador/cotizaciones/propuesta";
+// En celular los campos van en otro orden (empleados, empresa, nombre…): el foco va al primero que falta de arriba abajo.
+const ORDEN_CELULAR = ["activos", "archivados", "empresa", "nombre", "correo", "asunto", "mensaje", "adjuntos"];
 
 function descargar(blob, nombre) {
   const url = URL.createObjectURL(blob);
@@ -55,6 +61,16 @@ export default function PaginaPropuesta() {
   const [confirmar, setConfirmar] = useState(false);
   const [ocupado, setOcupado] = useState(null); // "ver" | "prueba" | "enviar"
   const generados = useRef({ clave: null, promesa: null });
+  const celular = useBajoMd();
+  const [vistaCelular, setVistaCelular] = useState("datos"); // "datos" | "asi"
+  const [editando, setEditando] = useState({}); // { asunto, mensaje }: renglones desplegados en celular
+  // En celular el campo con error puede estar en la otra vista o plegado: se enfoca después de pintarlo.
+  const focoPendiente = useRef(null);
+  useEffect(() => {
+    if (!focoPendiente.current) return;
+    document.getElementById(`pa-${focoPendiente.current}`)?.focus();
+    focoPendiente.current = null;
+  });
 
   // La firma del mensaje (tu primer nombre) en cuanto llega, si el texto no se ha tocado.
   useEffect(() => {
@@ -102,19 +118,36 @@ export default function PaginaPropuesta() {
     return generados.current.promesa;
   };
 
-  const verPresentacion = async () => {
+  /** Abre un documento generado (la presentación o la cotización en PDF) en otra pestaña. */
+  const verDocumento = async (cual) => {
     if (!calculo) return;
     // La ventana se abre YA (con el clic) para que el navegador no la bloquee; el PDF llega en cuanto está listo.
     const ventana = window.open("", "_blank");
-    setOcupado("ver");
+    setOcupado(cual === "presentacion" ? "ver" : cual);
     try {
       const g = await generar();
-      if (ventana && !ventana.closed) ventana.location.href = URL.createObjectURL(g.presentacion);
-      else descargar(g.presentacion, nombres.presentacion);
+      if (ventana && !ventana.closed) ventana.location.href = URL.createObjectURL(g[cual]);
+      else descargar(g[cual], nombres[cual]);
     } catch (err) {
       ventana?.close();
-      console.error("[propuesta] presentación:", err);
-      enqueueSnackbar("No se pudo generar la presentación. Vuelve a intentar.", { variant: "error", ...ARRIBA });
+      console.error(`[propuesta] ${cual}:`, err);
+      enqueueSnackbar(`No se pudo generar la ${cual === "presentacion" ? "presentación" : "cotización"}. Vuelve a intentar.`, { variant: "error", ...ARRIBA });
+    } finally {
+      setOcupado(null);
+    }
+  };
+  const verPresentacion = () => verDocumento("presentacion");
+
+  /** El mismo .pptx que se adjunta (src/lib/propuesta/generar.jsx), para guardarlo en el teléfono o la computadora. */
+  const descargarPptx = async () => {
+    if (!calculo) return;
+    setOcupado("pptx");
+    try {
+      const g = await generar();
+      descargar(g.pptx, nombres.presentacion_pptx);
+    } catch (err) {
+      console.error("[propuesta] pptx:", err);
+      enqueueSnackbar("No se pudo generar el PowerPoint. Vuelve a intentar.", { variant: "error", ...ARRIBA });
     } finally {
       setOcupado(null);
     }
@@ -125,7 +158,11 @@ export default function PaginaPropuesta() {
     if (!calculo) errs.activos = "Falta la lista de precios.";
     setErrores(errs);
     if (Object.keys(errs).length) {
-      document.getElementById(`pa-${Object.keys(errs)[0]}`)?.focus();
+      if (celular) {
+        focoPendiente.current = ORDEN_CELULAR.find((k) => errs[k]) || Object.keys(errs)[0];
+        setVistaCelular("datos");
+        setEditando((x) => ({ asunto: x.asunto || Boolean(errs.asunto), mensaje: x.mensaje || Boolean(errs.mensaje) }));
+      } else document.getElementById(`pa-${Object.keys(errs)[0]}`)?.focus();
       return;
     }
     if (tipo === "enviar" && !confirmar) { setConfirmar(true); return; }
@@ -163,6 +200,46 @@ export default function PaginaPropuesta() {
     [nombres.presentacion_pptx, "la misma presentación para editarla en PowerPoint"],
   ];
 
+  const avisos = (
+    <>
+      {config && !config.gmail_listo ? <Nota tono="error" role="alert">Falta configurar la cuenta de Gmail del sistema (GMAIL_USER y GMAIL_PASS en el servidor). Hasta entonces no se puede enviar ni probar.</Nota> : null}
+      {config?.aviso_migracion ? <Nota tono="aviso" role="status">{`${config.aviso_migracion} Puedes ver la vista previa, la presentación y mandarte una prueba; para enviar hace falta la migración.`}</Nota> : null}
+      {errorConfig ? <Nota tono="error" role="alert">{`No se pudo leer la configuración: ${errorConfig.message}`}</Nota> : null}
+    </>
+  );
+  const confirmacion = (
+    <AlertDialog open={confirmar} onOpenChange={(v) => { if (!v) setConfirmar(false); }}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>¿Enviar la propuesta?</AlertDialogTitle>
+          <AlertDialogDescription>
+            {`Se manda a ${e.nombre} (${e.correo}) con la cotización, la presentación en PDF y en PowerPoint${e.archivos.length ? ` y ${e.archivos.length === 1 ? "1 documento más" : `${e.archivos.length} documentos más`}` : ""}. Total: ${calculo ? dinero(calculo.total) : "…"} al mes.`}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel onClick={() => setConfirmar(false)} data-accion="no">Cancelar</AlertDialogCancel>
+          <AlertDialogAction onClick={() => enviar("enviar")} data-accion="si">Sí, enviar propuesta</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+
+  if (celular) {
+    return (
+      <PaginaFormulario data-pagina="propuesta-adamia" data-vista-celular={vistaCelular}>
+        <PropuestaCelular e={e} errores={errores} calculo={calculo} precios={precios} onCambiar={cambiar} remitente={remitente} cuerpo={cuerpo}
+          nombres={nombres} ocupado={ocupado} nErrores={nErrores} vista={vistaCelular} onVista={setVistaCelular}
+          editando={editando} onEditar={(clave, si) => setEditando((x) => ({ ...x, [clave]: si }))}
+          avisos={<div className="mt-3 flex flex-col gap-2 empty:hidden">{avisos}</div>}
+          acciones={{
+            enviar: () => enviar("enviar"), prueba: () => enviar("prueba"), verPresentacion, descargarPptx,
+            verCotizacion: () => verDocumento("cotizacion"), cotizacionLibre: () => router.push(TIPOS_COTIZACION.find((t) => t.id === "libre").ruta),
+          }} />
+        {confirmacion}
+      </PaginaFormulario>
+    );
+  }
+
   return (
     <PaginaFormulario data-pagina="propuesta-adamia"
       encabezado={(
@@ -189,9 +266,7 @@ export default function PaginaPropuesta() {
             ? <span className="font-medium text-red-600">{`Faltan o hay que corregir ${nErrores} ${nErrores === 1 ? "dato" : "datos"}`}</span>
             : <span data-resumen-envio>{resumenBarra(e, calculo)}</span>} />
       )}>
-      {config && !config.gmail_listo ? <Nota tono="error" role="alert">Falta configurar la cuenta de Gmail del sistema (GMAIL_USER y GMAIL_PASS en el servidor). Hasta entonces no se puede enviar ni probar.</Nota> : null}
-      {config?.aviso_migracion ? <Nota tono="aviso" role="status">{`${config.aviso_migracion} Puedes ver la vista previa, la presentación y mandarte una prueba; para enviar hace falta la migración.`}</Nota> : null}
-      {errorConfig ? <Nota tono="error" role="alert">{`No se pudo leer la configuración: ${errorConfig.message}`}</Nota> : null}
+      {avisos}
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-9">
         <form onSubmit={(ev) => ev.preventDefault()} noValidate className="flex min-w-0 flex-col gap-6" aria-label="Propuesta">
@@ -235,20 +310,7 @@ export default function PaginaPropuesta() {
         </div>
       </div>
 
-      <AlertDialog open={confirmar} onOpenChange={(v) => { if (!v) setConfirmar(false); }}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>¿Enviar la propuesta?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {`Se manda a ${e.nombre} (${e.correo}) con la cotización, la presentación en PDF y en PowerPoint${e.archivos.length ? ` y ${e.archivos.length === 1 ? "1 documento más" : `${e.archivos.length} documentos más`}` : ""}. Total: ${calculo ? dinero(calculo.total) : "…"} al mes.`}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setConfirmar(false)} data-accion="no">Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={() => enviar("enviar")} data-accion="si">Sí, enviar propuesta</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {confirmacion}
     </PaginaFormulario>
   );
 }

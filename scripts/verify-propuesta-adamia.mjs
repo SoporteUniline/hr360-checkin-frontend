@@ -12,6 +12,11 @@
 //  6) Enviar con confirmación; si los precios cambiaron (409) avisa y recarga la lista; al reintentar se manda y regresa
 //     a Cotizaciones.
 // Revisa el estándar (13 px, campos y botones de 36 px, sin grises claros ni degradados) y que no haya desborde.
+//  7) (15/12/2026, maqueta «PropuestaCelular») En celular (390 y 360) la pantalla es otra: conmutador «Datos | Así le
+//     llega», Sus empleados primero con − / + de 48 px que cambian el total de la barra FIJA (visible sin hacer scroll),
+//     Asunto y Mensaje con «Editar», adjuntos en renglones, «⋯» abre la hoja con sus 5 opciones (Ver presentación,
+//     Descargar PowerPoint = el .pptx de 11 láminas, Enviarme una prueba, Cambiar a cotización libre, Cancelar), letra
+//     de 13 px o más, toques de 44 px o más y sin desborde. El escritorio (1440) sigue con las aserciones de siempre.
 // CAPTURAS=<carpeta> guarda capturas y los archivos generados. PROPUESTA_BACKEND=<ruta del backend> (opcional, solo para
 // capturas locales) arma la vista previa con la función REAL (modules/cotizaciones/services/propuesta.js).
 // Uso: NEXT_PUBLIC_RUTA_BACKEND=https://api.prueba.invalid/api npx next build && node scripts/verify-propuesta-adamia.mjs
@@ -188,7 +193,7 @@ try {
   assert.doesNotMatch(new URL(pr.url()).pathname, /^\/dashboard/);
   await ctxR.close();
 
-  for (const [ancho, alto, nombre] of [[1440, 900, "1440"], [390, 844, "390"]]) {
+  for (const [ancho, alto, nombre] of [[1440, 900, "1440"]]) {
     const movil = ancho < 500;
     Object.assign(estado, { config: 0, previas: [], previasLibre: [], pruebas: [], envios: [], rechazar: movil ? 0 : 1 });
     const ctx = await contexto(browser, { viewport: { width: ancho, height: alto }, ...(movil ? { isMobile: true, hasTouch: true } : {}) });
@@ -364,9 +369,272 @@ try {
     await pg.waitForURL(/\/dashboard\/cotizaciones$/, { timeout: 10000 });
     await ctx.close();
   }
+  // 7) Celular: otro acomodo, las mismas acciones.
+  {
+    const [ancho, alto, nombre] = [390, 844, "390"];
+    Object.assign(estado, { config: 0, previas: [], previasLibre: [], pruebas: [], envios: [], rechazar: 0 });
+    const ctx = await contexto(browser, { viewport: { width: ancho, height: alto }, isMobile: true, hasTouch: true, acceptDownloads: true });
+    await ctx.addCookies([{ name: "token", value: jwt("Admin"), url: base }]);
+    // El nombre que la página pone a la descarga (Chromium sin locale UTF-8 lo cambia por «download» al guardarla).
+    await ctx.addInitScript(() => {
+      const clic = HTMLAnchorElement.prototype.click;
+      window.__descargas = [];
+      HTMLAnchorElement.prototype.click = function () { if (this.download) window.__descargas.push(this.download); return clic.call(this); };
+    });
+    const pg = await ctx.newPage();
+    vigilar(pg);
+    // La cotización libre en celular y su selector, como antes.
+    await pg.goto(base + "/dashboard/cotizaciones/nueva", { waitUntil: "domcontentloaded" });
+    const selector = pg.getByRole("tablist", { name: "Tipo de cotización" });
+    await selector.waitFor({ timeout: 20000 });
+    for (const t of await selector.getByRole("tab").all()) {
+      const b = await t.boundingBox();
+      assert.ok(b.x >= 0 && b.x + b.width <= ancho, `«${await t.innerText()}» se sale de la pantalla (${b.x}+${b.width})`);
+    }
+    await esperar(async () => estado.previasLibre.length > 0, 8000, "vista previa de la cotización libre");
+    await sinDesborde(pg, ancho, `cotización libre ${nombre}`);
+    await capturar(pg, `cotizacion-libre-${nombre}`);
+    await selector.getByRole("tab", { name: "Propuesta ADAMIA" }).click();
+    await pg.waitForURL(/\/dashboard\/cotizaciones\/propuesta$/, { timeout: 10000 });
+    await pg.getByRole("heading", { name: "Propuesta ADAMIA", exact: true }).waitFor({ timeout: 20000 });
+    const raiz = pg.locator("[data-pagina=propuesta-adamia]");
+    await raiz.locator("[data-celular]").waitFor({ timeout: 4000 });
+    assert.equal(await pg.getByRole("tablist", { name: "Tipo de cotización" }).count(), 0, "en celular el selector va en «⋯»");
+
+    // Conmutador «Datos | Así le llega» y orden de las secciones.
+    const conmutador = pg.getByRole("tablist", { name: "Qué ver" });
+    const tabDatos = conmutador.getByRole("tab", { name: "Datos" });
+    const tabAsi = conmutador.getByRole("tab", { name: "Así le llega" });
+    assert.equal(await tabDatos.getAttribute("aria-selected"), "true");
+    assert.deepEqual(await raiz.locator("[data-panel=datos] [data-seccion]").evaluateAll((xs) => xs.map((x) => x.dataset.seccion)), ["empleados", "para", "correo", "adjuntos"]);
+    assert.equal(await raiz.locator("[data-vista-previa]").count(), 0, "la vista previa no va en Datos");
+
+    // La barra fija: visible sin hacer scroll, con el total y «Enviar propuesta».
+    const barra = pg.locator("[data-barra-celular]");
+    const enVentana = async (que) => {
+      const b = await barra.boundingBox();
+      assert.ok(b && b.y >= 0 && b.y + b.height <= alto + 0.5, `${que}: la barra fija está en la pantalla (${b?.y}+${b?.height})`);
+    };
+    await pg.evaluate(() => window.scrollTo(0, 0));
+    await enVentana("al abrir");
+    assert.equal(await barra.evaluate((x) => getComputedStyle(x).position), "fixed");
+    await esperar(async () => (await total(pg)) === "$95.12", 8000, "precios cargados en la barra");
+    assert.match(await barra.innerText(), /Total al mes · IVA incluido/);
+
+    // Asunto y mensaje: renglones con «Editar» que despliegan el campo.
+    assert.equal(await pg.locator("#pa-asunto").count(), 0, "el asunto está plegado");
+    await pg.locator("[data-accion=editar-mensaje]").click();
+    await esperar(async () => /Saludos,\nDiego$/.test(await pg.locator("#pa-mensaje").inputValue()), 6000, "firma en el mensaje");
+    await esperar(async () => (await pg.evaluate(() => document.activeElement?.id)) === "pa-mensaje", 2000, "al editar, el foco va al mensaje");
+    await pg.locator("[data-accion=editar-mensaje]").click();
+    assert.equal(await pg.locator("#pa-mensaje").count(), 0);
+    await pg.locator("[data-accion=editar-asunto]").click();
+    assert.equal(await pg.locator("#pa-asunto").inputValue(), "Gracias por la reunión: la propuesta de ADAMIA para tu empresa");
+    await pg.locator("[data-accion=editar-asunto]").click();
+
+    // Sin datos: marca lo que falta (de arriba abajo: la empresa primero) y no manda nada.
+    await pg.locator("[data-accion=enviar]").click();
+    await pg.getByText("Escribe el nombre de la empresa.").waitFor({ timeout: 4000 });
+    await pg.getByText("Escribe el correo de la persona.").waitFor({ timeout: 4000 });
+    await esperar(async () => (await pg.evaluate(() => document.activeElement?.id)) === "pa-empresa", 2000, "foco en la empresa");
+    assert.match(await barra.innerText(), /Faltan o hay que corregir 3 datos/);
+    assert.equal(estado.envios.length + estado.pruebas.length, 0);
+
+    // CRM desde la empresa: «No contactar» no entra; elegir uno llena los tres.
+    await pg.locator("#pa-empresa").fill("demo");
+    const tres = pg.getByRole("option", { name: /Empresa Tres Demo/ });
+    await tres.waitFor({ timeout: 4000 });
+    assert.equal(await tres.getAttribute("aria-disabled"), "true");
+    await pg.getByRole("option", { name: /Empresa Uno Demo/ }).click();
+    assert.equal(await pg.locator("#pa-nombre").inputValue(), "Persona Uno Demo");
+    assert.equal(await pg.locator("#pa-empresa").inputValue(), "Empresa Uno Demo");
+    assert.equal(await pg.locator("#pa-correo").inputValue(), "uno@empresa-demo.mx");
+    assert.equal(await raiz.locator("[data-prospecto-elegido]").getAttribute("data-prospecto-elegido"), "4");
+
+    // − / + de 48 px cambian el total de la barra al momento.
+    const pasos = raiz.locator("[data-contador] [data-paso]");
+    for (const b of await pasos.all()) {
+      const r = await b.boundingBox();
+      assert.ok(r.width >= 47.5 && r.height >= 47.5, `botón − / + de 48 px (${r.width}×${r.height})`);
+    }
+    await pg.locator("[data-contador=pa-activos] [data-paso=mas]").click();
+    assert.equal(await pg.locator("#pa-activos").inputValue(), "2");
+    await esperar(async () => (await total(pg)) === "$190.24", 4000, "+ suma en la barra"); // (2×62 + 2×20) × 1.16
+    await pg.locator("[data-contador=pa-activos] [data-paso=menos]").click();
+    await esperar(async () => (await total(pg)) === "$95.12", 4000, "− resta en la barra");
+    await pg.locator("#pa-activos").fill("23");
+    await pg.locator("[data-contador=pa-activos] [data-paso=mas]").click();
+    await pg.locator("#pa-archivados").fill("7");
+    await pg.locator("[data-contador=pa-archivados] [data-paso=menos]").click();
+    assert.equal(await pg.locator("#pa-archivados").inputValue(), "6");
+    await esperar(async () => (await total(pg)) === "$2,394.24", 4000, "total con módulo e IVA");
+    await pg.locator("[data-modulo=nomina]").uncheck();
+    await esperar(async () => (await total(pg)) === "$1,837.44", 4000, "total sin módulo");
+    await pg.locator("#pa-iva").uncheck();
+    await esperar(async () => (await total(pg)) === "$1,584.00", 4000, "total sin IVA");
+    assert.match(await barra.innerText(), /Total al mes · más IVA/);
+    await pg.locator("#pa-iva").check();
+    await esperar(async () => (await total(pg)) === "$1,837.44", 4000, "total con IVA otra vez");
+    assert.match(await raiz.locator("[data-renglon=cupon]").innerText(), /Cupón de la web WEB10/);
+
+    // Lo que se adjunta en renglones; un documento extra.
+    assert.equal(await raiz.locator("[data-adjunto-automatico]").count(), 2, "Cotización · PDF y Presentación · PDF y PowerPoint");
+    await pg.locator("input[type=file]").setInputFiles([pdf("Contrato demo.pdf", 4096)]);
+    await raiz.locator("[data-adjunto='Contrato demo.pdf']").waitFor({ timeout: 4000 });
+    await pg.getByText(/^Siempre van: tu costo mensual/).waitFor({ timeout: 2000 });
+    await pg.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await enVentana("hasta abajo");
+    // Lo último de la página no queda tapado por la barra.
+    const ultimo = await pg.getByText(/^Siempre van: tu costo mensual/).boundingBox();
+    assert.ok(ultimo.y + ultimo.height <= (await barra.boundingBox()).y, "la barra no tapa lo último");
+
+    // Letra y toques para personas mayores: 13 px o más, toques de 44 px o más; y el estándar.
+    const revisarCelular = async (donde) => {
+      const r = await pg.evaluate(() => {
+        const raiz = document.querySelector("[data-pagina=propuesta-adamia]");
+        const visible = (el) => { const b = el.getBoundingClientRect(); const s = getComputedStyle(el); return b.width > 0 && b.height > 0 && s.visibility !== "hidden" && s.display !== "none"; };
+        const chicos = []; const toques = []; const pesos = [];
+        for (const el of raiz.querySelectorAll("*")) {
+          if (!visible(el) || el.closest(".sr-only, iframe")) continue;
+          const s = getComputedStyle(el);
+          const texto = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+          if (texto && parseFloat(s.fontSize) < 13) chicos.push(`${el.tagName} ${s.fontSize} «${el.textContent.trim().slice(0, 30)}»`);
+          if (Number(s.fontWeight) >= 800) pesos.push(`${el.tagName} ${s.fontWeight}`);
+          if (el.matches("button, a[href], [role=tab], [role=option], input:not([type=checkbox]):not([type=file]), textarea")) {
+            const b = el.getBoundingClientRect();
+            if (b.height < 43.5) toques.push(`${el.tagName} «${(el.textContent || el.getAttribute("aria-label") || el.id).trim().slice(0, 30)}» ${Math.round(b.width)}×${Math.round(b.height)}`);
+          }
+          if (el.matches("input[type=checkbox]")) {
+            const fila = el.closest("label").getBoundingClientRect();
+            if (fila.height < 43.5) toques.push(`casilla #${el.id} renglón de ${Math.round(fila.height)} px`);
+          }
+        }
+        return { chicos, toques, pesos };
+      });
+      assert.deepEqual(r.chicos, [], `${donde}: letra de menos de 13 px`);
+      assert.deepEqual(r.toques, [], `${donde}: toques de menos de 44 px`);
+      assert.deepEqual(r.pesos, [], `${donde}: peso 800`);
+    };
+    await revisarCelular(`propuesta datos ${nombre}`);
+    await revisarDiseno(pg, true, `propuesta datos ${nombre}`, "[data-pagina=propuesta-adamia]", { estandar: true });
+    await sinDesborde(pg, ancho, `propuesta datos ${nombre}`);
+    await pg.evaluate(() => window.scrollTo(0, 0));
+    if (CAPTURAS) {
+      await pg.addStyleTag({ content: SIN_FLOTANTES }).catch(() => {});
+      await pg.screenshot({ path: `${CAPTURAS}/propuesta-${nombre}-pantalla.png` }); // lo que se ve al abrir, con la barra
+    }
+    await capturar(pg, `propuesta-${nombre}`);
+
+    // «Así le llega»: la vista previa del servidor a lo ancho, al día con lo capturado.
+    await tabAsi.click();
+    assert.equal(await tabAsi.getAttribute("aria-selected"), "true");
+    const previa = pg.locator("[data-vista-previa]");
+    await previa.waitFor({ timeout: 4000 });
+    assert.equal(await raiz.locator("[data-panel=datos]").count(), 0, "Datos se oculta");
+    await esperar(async () => {
+      const c = estado.previas.at(-1);
+      return c?.para?.correo === "uno@empresa-demo.mx" && c.activos === 24 && c.archivados === 6 && c.con_iva === true && c.adjuntos?.length === 1 && c.modulos?.length === 0;
+    }, 8000, "vista previa al día");
+    await esperar(async () => (await previa.locator("[data-asunto]").innerText()) === "Gracias por la reunión: la propuesta de ADAMIA para Empresa Uno Demo", 8000, "asunto en la vista previa");
+    assert.equal(await previa.locator("[data-para]").innerText(), "Persona Uno Demo · uno@empresa-demo.mx");
+    await pg.frameLocator("[data-html-previa]").getByText("Quiero empezar con ADAMIA").first().waitFor({ timeout: 8000 });
+    const ancho_previa = (await previa.boundingBox()).width;
+    assert.ok(ancho_previa >= ancho - 34, `la vista previa va a lo ancho (${ancho_previa})`);
+    await enVentana("en «Así le llega»");
+    await revisarCelular(`propuesta así le llega ${nombre}`);
+    await sinDesborde(pg, ancho, `propuesta así le llega ${nombre}`);
+    if (CAPTURAS) {
+      await pg.addStyleTag({ content: SIN_FLOTANTES }).catch(() => {});
+      await pg.screenshot({ path: `${CAPTURAS}/propuesta-asi-le-llega-${nombre}.png` });
+    }
+    await tabDatos.click();
+    await raiz.locator("[data-panel=datos]").waitFor({ timeout: 4000 });
+    assert.equal(await pg.locator("#pa-activos").inputValue(), "24", "al volver a Datos sigue lo capturado");
+
+    // «⋯» abre la hoja con sus 5 opciones (≥ 48 px).
+    const hoja = pg.locator("[data-hoja-acciones]");
+    const abrirHoja = async () => {
+      await pg.locator("[data-accion=mas]").click();
+      await hoja.waitFor({ timeout: 4000 });
+    };
+    await abrirHoja();
+    const opciones = await hoja.locator("button:visible").evaluateAll((xs) => xs.map((x) => [x.textContent.trim(), x.getBoundingClientRect().height, x.getBoundingClientRect().right]));
+    assert.deepEqual(opciones.map((o) => o[0]), ["Ver presentación (PDF)", "Descargar PowerPoint", "Enviarme una prueba", "Cambiar a cotización libre", "Cancelar"]);
+    for (const [t, h, der] of opciones) assert.ok(h >= 48 && der <= ancho, `«${t}» de ${h} px dentro de la pantalla`);
+    await sinDesborde(pg, ancho, `hoja de acciones ${nombre}`);
+    if (CAPTURAS) { await dormir(700); await pg.screenshot({ path: `${CAPTURAS}/propuesta-hoja-${nombre}.png` }); } // ya sin la animación
+    await hoja.getByRole("button", { name: "Cancelar" }).click();
+    await hoja.waitFor({ state: "detached", timeout: 4000 });
+
+    // Ver presentación (PDF) desde la hoja: la misma acción del escritorio.
+    await abrirHoja();
+    const [ventana] = await Promise.all([ctx.waitForEvent("page", { timeout: 60000 }), hoja.getByRole("button", { name: "Ver presentación (PDF)" }).click()]);
+    await hoja.waitFor({ state: "detached", timeout: 4000 });
+    const descargaVentana = ventana.waitForEvent("download", { timeout: 90000 }).catch(() => null);
+    await esperar(async () => ventana.isClosed() || ventana.url().startsWith("blob:") || (await Promise.race([descargaVentana, dormir(50).then(() => undefined)])) !== undefined, 90000, "la presentación se abre");
+    if (!ventana.isClosed()) await ventana.close();
+    await esperar(async () => (await pg.locator("[data-accion=enviar]").isEnabled()), 60000, "termina de preparar");
+
+    // Descargar PowerPoint: el mismo .pptx de 11 láminas que se adjunta.
+    await abrirHoja();
+    const [bajada] = await Promise.all([pg.waitForEvent("download", { timeout: 90000 }), hoja.getByRole("button", { name: "Descargar PowerPoint" }).click()]);
+    assert.deepEqual(await pg.evaluate(() => window.__descargas), ["Presentación ADAMIA — Empresa Uno Demo.pptx"]);
+    assert.ok(["Presentación ADAMIA — Empresa Uno Demo.pptx", "download"].includes(bajada.suggestedFilename()), bajada.suggestedFilename());
+    const pptx = await JSZip.loadAsync(readFileSync(await bajada.path()));
+    assert.equal(Object.keys(pptx.files).filter((f) => /^ppt\/slides\/slide\d+\.xml$/.test(f)).length, 11, "el .pptx descargado tiene 11 láminas");
+
+    // Enviarme una prueba desde la hoja.
+    await esperar(async () => (await pg.locator("[data-accion=enviar]").isEnabled()), 60000, "termina de preparar");
+    await abrirHoja();
+    await hoja.getByRole("button", { name: "Enviarme una prueba" }).click();
+    await pg.getByText("Prueba enviada a admin@empresa-demo.mx. Revisa tu bandeja.").waitFor({ timeout: 60000 });
+    const prueba = estado.pruebas.at(-1);
+    assert.deepEqual(prueba.datos, { ...sinAdjuntos(estado.previas.at(-1)), total_visto: 1837.44 }, "la prueba lleva los mismos datos que la vista previa");
+    assert.deepEqual(Object.keys(prueba.partes).sort(), ["archivos", "cotizacion", "presentacion", "presentacion_pptx"]);
+
+    // Enviar con confirmación y regresa a Cotizaciones.
+    await pg.locator("[data-accion=enviar]").click();
+    const confirma = pg.getByRole("alertdialog");
+    await confirma.getByText("¿Enviar la propuesta?").waitFor({ timeout: 4000 });
+    assert.match(await confirma.innerText(), /Persona Uno Demo \(uno@empresa-demo\.mx\)[\s\S]*1 documento más[\s\S]*\$1,837\.44 al mes/);
+    await capturar(pg, `propuesta-confirmar-${nombre}`);
+    await confirma.getByRole("button", { name: "Sí, enviar propuesta" }).click();
+    await esperar(async () => estado.envios.length === 1, 60000, "envío");
+    assert.deepEqual(estado.envios[0].datos, prueba.datos, "lo enviado = lo que se vio");
+    await pg.waitForURL(/\/dashboard\/cotizaciones$/, { timeout: 10000 });
+
+    // «Cambiar a cotización libre» desde la hoja.
+    await pg.goto(base + "/dashboard/cotizaciones/propuesta", { waitUntil: "domcontentloaded" });
+    await raiz.locator("[data-celular]").waitFor({ timeout: 20000 });
+    await abrirHoja();
+    await hoja.getByRole("button", { name: "Cambiar a cotización libre" }).click();
+    await pg.waitForURL(/\/dashboard\/cotizaciones\/nueva$/, { timeout: 10000 });
+    await ctx.close();
+
+    // 360 px: nada se sale en Datos, en «Así le llega» ni en la hoja.
+    const ctx3 = await contexto(browser, { viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true });
+    await ctx3.addCookies([{ name: "token", value: jwt("Admin"), url: base }]);
+    const p3 = await ctx3.newPage();
+    vigilar(p3);
+    await p3.goto(base + "/dashboard/cotizaciones/propuesta", { waitUntil: "domcontentloaded" });
+    await p3.locator("[data-celular]").waitFor({ timeout: 20000 });
+    await esperar(async () => (await p3.locator("[data-total]").innerText()) === "$95.12", 8000, "precios a 360");
+    await p3.locator("#pa-activos").fill("125000");
+    await p3.locator("[data-accion=editar-mensaje]").click();
+    await sinDesborde(p3, 360, "propuesta datos 360");
+    if (CAPTURAS) await p3.screenshot({ path: `${CAPTURAS}/propuesta-360-pantalla.png` });
+    await p3.getByRole("tab", { name: "Así le llega" }).click();
+    await p3.locator("[data-html-previa]").waitFor({ timeout: 8000 });
+    await sinDesborde(p3, 360, "propuesta así le llega 360");
+    await p3.locator("[data-accion=mas]").click();
+    await p3.locator("[data-hoja-acciones]").waitFor({ timeout: 4000 });
+    await sinDesborde(p3, 360, "hoja 360");
+    await ctx3.close();
+  }
+
   assert.deepEqual(errores, []);
   exito = true;
-  console.log("OK propuesta ADAMIA: solo Super Admin, selector libre/propuesta (la libre con vista previa del servidor y sin estilos), faltantes marcados, CRM con «No contactar», asunto con la empresa, total en vivo con la lista del servidor (módulo, cupón, IVA sí/no), vista previa = prueba = envío, presentación PDF 11 páginas 960×540 y .pptx 11 láminas con texto, cotización PDF, 409 recarga precios, envío con confirmación; estándar 13 px/36 px; 1440 y 390 sin desborde");
+  console.log("OK propuesta ADAMIA: solo Super Admin, selector libre/propuesta (la libre con vista previa del servidor y sin estilos), faltantes marcados, CRM con «No contactar», asunto con la empresa, total en vivo con la lista del servidor (módulo, cupón, IVA sí/no), vista previa = prueba = envío, presentación PDF 11 páginas 960×540 y .pptx 11 láminas con texto, cotización PDF, 409 recarga precios, envío con confirmación; estándar 13 px/36 px; celular: Datos | Así le llega, − / + de 48 px con el total en la barra fija, «⋯» con 5 opciones (PDF, .pptx de 11 láminas, prueba, cotización libre), letra ≥ 13 px y toques ≥ 44 px; 1440, 390 y 360 sin desborde");
 } finally {
   await browser.close();
   try { process.kill(-next.pid); } catch { next.kill(); }
