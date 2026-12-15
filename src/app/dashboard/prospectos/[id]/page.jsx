@@ -29,7 +29,7 @@ import { useMoverEtapa } from "../useMoverEtapa";
 import { useNoContactar } from "../useNoContactar";
 
 // (15/12/2026) «reunion» y «correo»: lo que se manda desde Correos y reuniones (docs/correos-reuniones.md).
-const TIPO_HISTORIAL = { alta: "Alta", nota: "Nota", etapa: "Etapa", accion: "Siguiente acción", tarea: "Tarea", partner: "Partner", importacion: "Importación", edicion: "Edición", reunion: "Invitación a reunión", correo: "Correo enviado" };
+const TIPO_HISTORIAL = { alta: "Alta", nota: "Nota", etapa: "Etapa", accion: "Siguiente acción", tarea: "Tarea", partner: "Partner", importacion: "Importación", edicion: "Edición", reunion: "Invitación a reunión", correo: "Correo enviado", propuesta: "Propuesta enviada" };
 const aFormulario = (p) => ({
   empresa: p.empresa ?? "", contacto: p.nombre ?? "", puesto: p.puesto ?? "", whatsapp: p.celular ?? "", correo: p.correo ?? "",
   empleados_rango: p.empleados_rango ?? "", ubicacion: p.ubicacion ?? "", giro: p.giro ?? "", canal: p.canal ?? "otro", partner_id: p.partner_id ?? "",
