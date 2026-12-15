@@ -14,9 +14,22 @@ if (demoBasePath && !/^\/demo\/[a-z0-9-]+$/.test(demoBasePath)) {
   throw new Error("La ruta base de la instancia demo debe tener el formato /demo/<visita>.");
 }
 
+// (15/12/2026, «Propuesta ADAMIA», docs/propuesta-adamia.md) pptxgenjs (el .pptx de la presentación, se genera en el
+// navegador) trae `import("node:fs")` y `import("node:https")` que SOLO corren en Node; webpack no entiende el esquema
+// «node:» al compilar para el navegador y falla. En el navegador se cambian por un módulo vacío (nunca se ejecutan).
+function webpackBase(config, { isServer, webpack }) {
+  if (!isServer) {
+    config.plugins.push(new webpack.NormalModuleReplacementPlugin(/^node:(fs|https)$/, (r) => {
+      r.request = "data:text/javascript,export default {};";
+    }));
+  }
+  return config;
+}
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: "standalone",
+  webpack: webpackBase,
   // (06/12/2026) El sitemap y los artículos del blog (tarjeta «Guía gratis relacionada») leen al pedirse los seo.md de
   // los ebooks (src/content/recursos): que viajen con el servidor. Las páginas /recursos/<slug> ya salen al compilar.
   outputFileTracingIncludes: {
@@ -33,7 +46,8 @@ const nextConfig = {
       NEXT_PUBLIC_ADAMIA_DEMO_BASE_PATH: demoBasePath,
       NEXT_PUBLIC_RUTA_BACKEND: demoBasePath + "/demo/api",
     },
-    webpack(config) {
+    webpack(config, opciones) {
+      webpackBase(config, opciones);
       config.resolve.alias["js-cookie$"] = fileURLToPath(new URL("./src/lib/demo-cookies.js", import.meta.url));
       config.resolve.alias["js-cookie-original$"] = require.resolve("js-cookie");
       return config;
@@ -42,7 +56,8 @@ const nextConfig = {
   ...(!compartida && demoBasePath ? {
     basePath: demoBasePath,
     env: { NEXT_PUBLIC_ADAMIA_DEMO_BASE_PATH: demoBasePath },
-    webpack(config) {
+    webpack(config, opciones) {
+      webpackBase(config, opciones);
       config.resolve.alias["js-cookie$"] = fileURLToPath(new URL("./src/lib/demo-cookies.js", import.meta.url));
       config.resolve.alias["js-cookie-original$"] = require.resolve("js-cookie");
       return config;

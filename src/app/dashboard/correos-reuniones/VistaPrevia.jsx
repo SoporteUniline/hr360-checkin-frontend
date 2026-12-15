@@ -3,10 +3,12 @@
 // «Así le llega» (15/12/2026, docs/correos-reuniones.md): el correo tal como lo arma el SERVIDOR con la misma función
 // que el envío (POST /correos-reuniones/vista-previa con el mismo cuerpo que /enviar). Se pinta en un iframe aislado
 // (sandbox sin scripts) y se actualiza 350 ms después del último cambio.
+// (15/12/2026) También la usan Cotizaciones (cotización libre y «Propuesta ADAMIA»): `ruta` es el endpoint de vista
+// previa de cada pantalla (por omisión, el de Correos y reuniones) y `vacio` el texto de «Para» sin destinatario.
 import { useEffect, useRef, useState } from "react";
 import { pedir } from "@/lib/ventas/api";
 
-export default function VistaPrevia({ cuerpo, remitente }) {
+export default function VistaPrevia({ cuerpo, remitente, ruta = "/checador/correos-reuniones/vista-previa", vacio = "Elige a quién se lo mandas" }) {
   const [res, setRes] = useState(null);
   const [error, setError] = useState(null);
   const [cargando, setCargando] = useState(false);
@@ -20,7 +22,7 @@ export default function VistaPrevia({ cuerpo, remitente }) {
     const id = window.setTimeout(async () => {
       setCargando(true);
       try {
-        const r = await pedir("/checador/correos-reuniones/vista-previa", { metodo: "POST", cuerpo: JSON.parse(clave) });
+        const r = await pedir(ruta, { metodo: "POST", cuerpo: JSON.parse(clave) });
         if (n === turno.current) { setRes(r); setError(null); }
       } catch (e) {
         if (n === turno.current) setError(e.message);
@@ -29,7 +31,7 @@ export default function VistaPrevia({ cuerpo, remitente }) {
       }
     }, 350);
     return () => window.clearTimeout(id);
-  }, [clave]);
+  }, [clave, ruta]);
 
   const ajustar = () => {
     try {
@@ -48,7 +50,7 @@ export default function VistaPrevia({ cuerpo, remitente }) {
         <dl className="m-0 mb-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-[13px]" data-encabezados>
           <dt className="font-semibold text-slate-900">De</dt><dd className="m-0 truncate text-slate-700">{remitente || "Cuenta de Gmail del sistema"}</dd>
           <dt className="font-semibold text-slate-900">Para</dt>
-          <dd className="m-0 truncate text-slate-700" data-para>{res?.para ? `${res.para.nombre ? `${res.para.nombre} · ` : ""}${res.para.correo}` : "Elige a quién se lo mandas"}</dd>
+          <dd className="m-0 truncate text-slate-700" data-para>{res?.para ? `${res.para.nombre ? `${res.para.nombre} · ` : ""}${res.para.correo}` : vacio}</dd>
           <dt className="font-semibold text-slate-900">Asunto</dt><dd className="m-0 truncate text-slate-900" data-asunto>{res?.asunto ?? "…"}</dd>
         </dl>
         {error ? <p className="m-0 rounded-xl border border-red-200 bg-white px-4 py-2.5 text-[13px] text-red-700" role="alert">{error}</p> : null}

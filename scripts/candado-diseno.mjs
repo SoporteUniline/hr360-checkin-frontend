@@ -93,6 +93,11 @@ export const MIGRADOS = [
   "src/app/dashboard/correos-reuniones/Adjuntos.jsx",
   "src/app/dashboard/correos-reuniones/VistaPrevia.jsx",
   "src/app/dashboard/correos-reuniones/Enviados.jsx",
+  // (15/12/2026, maqueta «Propuesta ADAMIA») Selector de Cotizaciones y la propuesta después de la reunión.
+  "src/app/panel/cotizaciones/SelectorTipo.jsx",
+  "src/app/panel/cotizaciones/propuesta/page.jsx",
+  "src/app/panel/cotizaciones/propuesta/ParaQuien.jsx",
+  "src/app/panel/cotizaciones/propuesta/Empleados.jsx",
 ];
 const esMigrado = (ruta) => MIGRADOS.includes(ruta) || ruta.startsWith("src/components/formulario/");
 
