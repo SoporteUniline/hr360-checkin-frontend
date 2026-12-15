@@ -374,8 +374,14 @@ export function encajarComida(regs, k) {
     && r.ini < c.ini && r.fin > c.fin);
   if (i < 0) return regs;
   const j = regs[i];
-  return [...regs.slice(0, i), { ...j, fin: c.ini }, nuevoRenglon(c.fin, j.fin, "jornada"), ...regs.slice(i + 1)];
+  // (15/12/2026) Los renglones que se ajustan solos llevan «Comida que no checó» (y la comida, si no tiene motivo): el
+  // usuario no tiene que elegir motivo en cada uno. Un motivo ya elegido no se pisa.
+  const conMotivo = (r) => (r.motivoElegido || r.motivo ? r : { ...r, motivo: MOTIVO_COMIDA });
+  const partida = conMotivo({ ...j, fin: c.ini, motivo: j.motivoElegido ? j.motivo : "" });
+  const out = [...regs.slice(0, i), partida, nuevoRenglon(c.fin, j.fin, "jornada", MOTIVO_COMIDA), ...regs.slice(i + 1)];
+  return out.map((r) => (r.k === k ? conMotivo(r) : r));
 }
+export const MOTIVO_COMIDA = "comida";
 
 // «+ Comida»: la del horario; si no tiene, una hora a media jornada. Parte la jornada que la contenga.
 export function agregarComida(regs, horario) {
