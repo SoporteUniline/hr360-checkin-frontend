@@ -31,19 +31,8 @@ const template = {
     { id: 2, name: "Seguridad e higiene", weight: 40, questionWeights: "equal", questions: [{ id: 21, text: "Usa siempre el equipo de protección.", type: "scale", required: true, scored: true, options: [] }] },
   ],
 };
-const biblioteca = ["operativo", "administrativo", "ventas", "liderazgo"].map((key, i) => ({
-  key, version: "2026-11-26",
-  name: `Desempeño · ${["Personal operativo", "Personal administrativo", "Ventas y atención a clientes", "Jefes y supervisores"][i]}`,
-  description: "Competencias con conductas observables, escala de 5 niveles y pesos que suman 100 %.",
-  suggestedPreset: "180", questions: 13,
-  competencies: [
-    { key: "calidad", name: "Calidad del trabajo", weight: 25, behaviors: ["Entrega sin retrabajos.", "Revisa antes de entregar."] },
-    { key: "productividad", name: "Productividad", weight: 20, behaviors: ["Cumple la cantidad asignada."] },
-    { key: "seguridad", name: "Seguridad e higiene", weight: 20, behaviors: ["Usa equipo de protección."] },
-    { key: "responsabilidad", name: "Responsabilidad y puntualidad", weight: 20, behaviors: ["Llega a tiempo."] },
-    { key: "equipo", name: "Trabajo en equipo", weight: 15, behaviors: ["Ayuda a sus compañeros."] },
-  ],
-}));
+// (15/12/2026) La galería de plantillas base: salida real de GET /template-library del backend.
+const biblioteca = require("./fixtures/evaluaciones-plantillas-base.json");
 const campaign = {
   id: 7, name: "Evaluación anual 2026", description: "", model: "180", revision: 3, status: "active", storedStatus: "active",
   periodStart: "2026-01-01", periodEnd: "2026-11-30", opensOn: "2026-11-01", dueOn: "2026-12-15", timezone: "America/Mexico_City",
@@ -215,13 +204,13 @@ async function revisarMovil(page, nombre, ancho) {
 
       // 1. Plantillas base.
       profile = "hr";
-      await ir("/plantillas", "Plantillas base listas para usar");
-      // (01/12/2026, homologación) Las plantillas base ya son filas de la tabla estándar (no tarjetas).
-      await page.locator("[data-plantilla-base]:visible").nth(3).waitFor();
-      assert.equal(await page.locator("[data-plantilla-base]:visible").count(), 4);
+      await ir("/plantillas", "Plantillas profesionales");
+      // (15/12/2026) Galería en tarjetas (mockup aprobado); la revisión completa está en verify-evaluaciones-plantillas.mjs.
+      await page.locator("[data-ev-plantilla-base]:visible").nth(biblioteca.length - 1).waitFor();
+      assert.equal(await page.locator("[data-ev-plantilla-base]:visible").count(), biblioteca.length);
       await page.screenshot({ path: path.join(capturas, `plantillas-base-${ancho}.png`), fullPage: true });
       await revisarMovil(page, "plantillas", ancho);
-      await page.getByRole("button", { name: "Usar esta plantilla" }).first().click();
+      await page.getByRole("button", { name: "Usar esta plantilla: Personal operativo y de planta" }).click();
       await page.waitForURL(/plantillas\/8/);
       assert.ok(calls.some((c) => c.p === "/template-library/operativo/copy" && c.method === "POST"));
 

@@ -1,0 +1,1736 @@
+[
+ {
+  "key": "liderazgo360",
+  "version": "2026-12-15",
+  "name": "Liderazgo 360°",
+  "description": "Para jefes y supervisores. Lo califican su jefe, su equipo, sus pares y él mismo: comunicación, desarrollo del equipo, toma de decisiones, trato y resultados.",
+  "type": "360",
+  "typeLabel": "360°",
+  "featured": "La más usada para jefes",
+  "note": "equipo y pares anónimos",
+  "minutes": 12,
+  "suggestedPreset": "360",
+  "presetLabel": "360°",
+  "evaluators": [
+   {
+    "key": "descending",
+    "label": "Jefe",
+    "weight": 40
+   },
+   {
+    "key": "ascending",
+    "label": "Su equipo",
+    "weight": 25
+   },
+   {
+    "key": "peer",
+    "label": "Pares",
+    "weight": 25
+   },
+   {
+    "key": "self",
+    "label": "Él mismo",
+    "weight": 10
+   }
+  ],
+  "competencies": [
+   {
+    "key": "comunicacion",
+    "name": "Comunicación",
+    "weight": 20,
+    "behaviors": [
+     "Explica con claridad qué espera de cada persona y para cuándo.",
+     "Escucha y toma en cuenta las ideas de su equipo.",
+     "Da avisos a tiempo cuando algo cambia (prioridades, horarios, procesos).",
+     "Mantiene informado a su equipo de los resultados y las decisiones del área.",
+     "Cuando hay un desacuerdo, lo habla de frente y con calma."
+    ]
+   },
+   {
+    "key": "desarrollo-equipo",
+    "name": "Desarrollo del equipo",
+    "weight": 20,
+    "behaviors": [
+     "Da retroalimentación concreta y a tiempo, no solo cuando hay errores.",
+     "Enseña y delega para que su gente crezca.",
+     "Reconoce los logros de su equipo frente a otros.",
+     "Acuerda con cada persona qué debe mejorar y le da seguimiento.",
+     "Impulsa la capacitación de su equipo y da oportunidades a quien demuestra interés."
+    ]
+   },
+   {
+    "key": "toma-decisiones",
+    "name": "Toma de decisiones",
+    "weight": 20,
+    "behaviors": [
+     "Decide a tiempo con la información disponible, sin dejar asuntos detenidos.",
+     "Explica el porqué de sus decisiones a quienes afectan.",
+     "Reconoce cuando se equivoca y corrige el rumbo.",
+     "Consulta al equipo antes de decidir cuando el cambio les afecta."
+    ]
+   },
+   {
+    "key": "trato-respeto",
+    "name": "Trato y respeto",
+    "weight": 20,
+    "behaviors": [
+     "Trata a todos con respeto, aun bajo presión.",
+     "Es justo: aplica las mismas reglas a todo su equipo, sin favoritismos.",
+     "No tolera el maltrato, el acoso ni la discriminación y actúa cuando los ve.",
+     "Está disponible cuando su equipo lo necesita."
+    ]
+   },
+   {
+    "key": "resultados-area",
+    "name": "Resultados del área",
+    "weight": 20,
+    "behaviors": [
+     "Su área cumple los objetivos acordados del periodo.",
+     "Detecta los problemas a tiempo y toma medidas para corregirlos.",
+     "Organiza el trabajo para que la carga quede repartida de forma justa.",
+     "Cumple y hace cumplir las políticas de la empresa con congruencia."
+    ]
+   }
+  ],
+  "categories": [
+   {
+    "key": "comunicacion",
+    "name": "Comunicación",
+    "weight": 20,
+    "questions": [
+     {
+      "text": "Explica con claridad qué espera de cada persona y para cuándo.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Escucha y toma en cuenta las ideas de su equipo.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Da avisos a tiempo cuando algo cambia (prioridades, horarios, procesos).",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Mantiene informado a su equipo de los resultados y las decisiones del área.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Cuando hay un desacuerdo, lo habla de frente y con calma.",
+      "type": "scale",
+      "scored": true
+     }
+    ]
+   },
+   {
+    "key": "desarrollo-equipo",
+    "name": "Desarrollo del equipo",
+    "weight": 20,
+    "questions": [
+     {
+      "text": "Da retroalimentación concreta y a tiempo, no solo cuando hay errores.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Enseña y delega para que su gente crezca.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Reconoce los logros de su equipo frente a otros.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Acuerda con cada persona qué debe mejorar y le da seguimiento.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Impulsa la capacitación de su equipo y da oportunidades a quien demuestra interés.",
+      "type": "scale",
+      "scored": true
+     }
+    ]
+   },
+   {
+    "key": "toma-decisiones",
+    "name": "Toma de decisiones",
+    "weight": 20,
+    "questions": [
+     {
+      "text": "Decide a tiempo con la información disponible, sin dejar asuntos detenidos.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Explica el porqué de sus decisiones a quienes afectan.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Reconoce cuando se equivoca y corrige el rumbo.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Consulta al equipo antes de decidir cuando el cambio les afecta.",
+      "type": "scale",
+      "scored": true
+     }
+    ]
+   },
+   {
+    "key": "trato-respeto",
+    "name": "Trato y respeto",
+    "weight": 20,
+    "questions": [
+     {
+      "text": "Trata a todos con respeto, aun bajo presión.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Es justo: aplica las mismas reglas a todo su equipo, sin favoritismos.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "No tolera el maltrato, el acoso ni la discriminación y actúa cuando los ve.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Está disponible cuando su equipo lo necesita.",
+      "type": "scale",
+      "scored": true
+     }
+    ]
+   },
+   {
+    "key": "resultados-area",
+    "name": "Resultados del área",
+    "weight": 20,
+    "questions": [
+     {
+      "text": "Su área cumple los objetivos acordados del periodo.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Detecta los problemas a tiempo y toma medidas para corregirlos.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Organiza el trabajo para que la carga quede repartida de forma justa.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Cumple y hace cumplir las políticas de la empresa con congruencia.",
+      "type": "scale",
+      "scored": true
+     }
+    ]
+   },
+   {
+    "key": "comentarios",
+    "name": "Comentarios",
+    "weight": 0,
+    "questions": [
+     {
+      "text": "¿Qué es lo que mejor hace como jefe? Da un ejemplo concreto.",
+      "type": "text",
+      "scored": false
+     },
+     {
+      "text": "¿Qué debería empezar, dejar o seguir haciendo para dirigir mejor al equipo?",
+      "type": "text",
+      "scored": false
+     }
+    ]
+   }
+  ],
+  "scale": [
+   {
+    "value": 1,
+    "label": "No lo hace",
+    "description": "Casi nunca muestra la conducta; requiere supervisión constante."
+   },
+   {
+    "value": 2,
+    "label": "A veces",
+    "description": "La muestra de forma irregular; necesita recordatorios."
+   },
+   {
+    "value": 3,
+    "label": "Lo esperado",
+    "description": "La muestra de forma constante, como se espera en su puesto."
+   },
+   {
+    "value": 4,
+    "label": "Por encima",
+    "description": "La muestra siempre y la mejora por iniciativa propia."
+   },
+   {
+    "value": 5,
+    "label": "Ejemplo a seguir",
+    "description": "Es referente: la enseña a otros y eleva el estándar del equipo."
+   }
+  ],
+  "questions": 24,
+  "openQuestions": 2
+ },
+ {
+  "key": "general",
+  "version": "2026-12-15",
+  "name": "Desempeño general",
+  "description": "Para cualquier puesto. Lo evalúa su jefe y él mismo: calidad, productividad, responsabilidad, trabajo en equipo y actitud.",
+  "type": "180",
+  "typeLabel": "180°",
+  "featured": null,
+  "note": null,
+  "minutes": 6,
+  "suggestedPreset": "180",
+  "presetLabel": "180°",
+  "evaluators": [
+   {
+    "key": "descending",
+    "label": "Jefe",
+    "weight": 80
+   },
+   {
+    "key": "self",
+    "label": "Él mismo",
+    "weight": 20
+   }
+  ],
+  "competencies": [
+   {
+    "key": "calidad",
+    "name": "Calidad del trabajo",
+    "weight": 25,
+    "behaviors": [
+     "Entrega su trabajo completo y sin errores, conforme a lo que pide su puesto.",
+     "Revisa lo que hace antes de entregarlo y corrige por iniciativa propia.",
+     "Sigue los procedimientos y estándares establecidos."
+    ]
+   },
+   {
+    "key": "productividad",
+    "name": "Productividad y cumplimiento",
+    "weight": 25,
+    "behaviors": [
+     "Cumple con el trabajo asignado en el tiempo acordado.",
+     "Organiza sus pendientes y atiende primero lo más importante.",
+     "Avisa con tiempo cuando no podrá cumplir una entrega."
+    ]
+   },
+   {
+    "key": "responsabilidad",
+    "name": "Responsabilidad",
+    "weight": 20,
+    "behaviors": [
+     "Llega a tiempo y avisa con anticipación cuando faltará.",
+     "Cuida las herramientas, equipo e información a su cargo.",
+     "Termina lo que empieza sin necesidad de que se lo recuerden."
+    ]
+   },
+   {
+    "key": "equipo",
+    "name": "Trabajo en equipo",
+    "weight": 15,
+    "behaviors": [
+     "Ayuda a sus compañeros cuando hay carga de trabajo.",
+     "Comparte información y conocimientos con su equipo."
+    ]
+   },
+   {
+    "key": "actitud",
+    "name": "Actitud y disposición",
+    "weight": 15,
+    "behaviors": [
+     "Recibe las indicaciones y la retroalimentación con apertura.",
+     "Se adapta a los cambios y propone soluciones en lugar de quejas."
+    ]
+   }
+  ],
+  "categories": [
+   {
+    "key": "calidad",
+    "name": "Calidad del trabajo",
+    "weight": 25,
+    "questions": [
+     {
+      "text": "Entrega su trabajo completo y sin errores, conforme a lo que pide su puesto.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Revisa lo que hace antes de entregarlo y corrige por iniciativa propia.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Sigue los procedimientos y estándares establecidos.",
+      "type": "scale",
+      "scored": true
+     }
+    ]
+   },
+   {
+    "key": "productividad",
+    "name": "Productividad y cumplimiento",
+    "weight": 25,
+    "questions": [
+     {
+      "text": "Cumple con el trabajo asignado en el tiempo acordado.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Organiza sus pendientes y atiende primero lo más importante.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Avisa con tiempo cuando no podrá cumplir una entrega.",
+      "type": "scale",
+      "scored": true
+     }
+    ]
+   },
+   {
+    "key": "responsabilidad",
+    "name": "Responsabilidad",
+    "weight": 20,
+    "questions": [
+     {
+      "text": "Llega a tiempo y avisa con anticipación cuando faltará.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Cuida las herramientas, equipo e información a su cargo.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Termina lo que empieza sin necesidad de que se lo recuerden.",
+      "type": "scale",
+      "scored": true
+     }
+    ]
+   },
+   {
+    "key": "equipo",
+    "name": "Trabajo en equipo",
+    "weight": 15,
+    "questions": [
+     {
+      "text": "Ayuda a sus compañeros cuando hay carga de trabajo.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Comparte información y conocimientos con su equipo.",
+      "type": "scale",
+      "scored": true
+     }
+    ]
+   },
+   {
+    "key": "actitud",
+    "name": "Actitud y disposición",
+    "weight": 15,
+    "questions": [
+     {
+      "text": "Recibe las indicaciones y la retroalimentación con apertura.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Se adapta a los cambios y propone soluciones en lugar de quejas.",
+      "type": "scale",
+      "scored": true
+     }
+    ]
+   },
+   {
+    "key": "comentarios",
+    "name": "Comentarios",
+    "weight": 0,
+    "questions": [
+     {
+      "text": "Logros principales del periodo (con ejemplos concretos).",
+      "type": "text",
+      "scored": false
+     },
+     {
+      "text": "Qué debe empezar, dejar o seguir haciendo para el siguiente periodo.",
+      "type": "text",
+      "scored": false
+     }
+    ]
+   }
+  ],
+  "scale": [
+   {
+    "value": 1,
+    "label": "No lo hace",
+    "description": "Casi nunca muestra la conducta; requiere supervisión constante."
+   },
+   {
+    "value": 2,
+    "label": "A veces",
+    "description": "La muestra de forma irregular; necesita recordatorios."
+   },
+   {
+    "value": 3,
+    "label": "Lo esperado",
+    "description": "La muestra de forma constante, como se espera en su puesto."
+   },
+   {
+    "value": 4,
+    "label": "Por encima",
+    "description": "La muestra siempre y la mejora por iniciativa propia."
+   },
+   {
+    "value": 5,
+    "label": "Ejemplo a seguir",
+    "description": "Es referente: la enseña a otros y eleva el estándar del equipo."
+   }
+  ],
+  "questions": 15,
+  "openQuestions": 2
+ },
+ {
+  "key": "competencias",
+  "version": "2026-12-15",
+  "name": "Por competencias",
+  "description": "Mide las competencias que pide el puesto, cada una con conductas que se ven en el día a día. Ideal para planes de desarrollo.",
+  "type": "competencias",
+  "typeLabel": "Competencias",
+  "featured": null,
+  "note": null,
+  "minutes": 8,
+  "suggestedPreset": "270",
+  "presetLabel": "270°",
+  "evaluators": [
+   {
+    "key": "descending",
+    "label": "Jefe",
+    "weight": 50
+   },
+   {
+    "key": "peer",
+    "label": "Pares",
+    "weight": 30
+   },
+   {
+    "key": "self",
+    "label": "Él mismo",
+    "weight": 20
+   }
+  ],
+  "competencies": [
+   {
+    "key": "orientacion-resultados",
+    "name": "Orientación a resultados",
+    "weight": 20,
+    "behaviors": [
+     "Cumple las metas de su puesto en tiempo y con la calidad acordada.",
+     "Da seguimiento a sus pendientes hasta cerrarlos.",
+     "Busca la forma de lograr el resultado cuando surgen obstáculos."
+    ]
+   },
+   {
+    "key": "calidad-mejora",
+    "name": "Calidad y mejora continua",
+    "weight": 15,
+    "behaviors": [
+     "Entrega su trabajo sin errores ni retrabajos.",
+     "Propone mejoras concretas a la forma de trabajar de su área.",
+     "Aprende de sus errores y no los repite."
+    ]
+   },
+   {
+    "key": "comunicacion",
+    "name": "Comunicación efectiva",
+    "weight": 15,
+    "behaviors": [
+     "Se expresa con claridad, de forma oral y por escrito.",
+     "Escucha con atención antes de responder.",
+     "Mantiene informadas a las personas que dependen de su trabajo."
+    ]
+   },
+   {
+    "key": "colaboracion",
+    "name": "Trabajo en equipo y colaboración",
+    "weight": 20,
+    "behaviors": [
+     "Colabora con otras personas y áreas para lograr un objetivo común.",
+     "Comparte información y conocimientos sin que se lo pidan.",
+     "Trata con respeto a todos, aun en desacuerdo."
+    ]
+   },
+   {
+    "key": "solucion-problemas",
+    "name": "Solución de problemas",
+    "weight": 15,
+    "behaviors": [
+     "Identifica la causa de un problema antes de actuar.",
+     "Propone alternativas de solución con sus pros y contras.",
+     "Resuelve por su cuenta lo que está dentro de su responsabilidad."
+    ]
+   },
+   {
+    "key": "adaptabilidad",
+    "name": "Adaptabilidad y aprendizaje",
+    "weight": 15,
+    "behaviors": [
+     "Se adapta con rapidez a cambios de prioridades, procesos o herramientas.",
+     "Aprende por su cuenta lo que necesita su puesto.",
+     "Pide ayuda o retroalimentación cuando la necesita."
+    ]
+   }
+  ],
+  "categories": [
+   {
+    "key": "orientacion-resultados",
+    "name": "Orientación a resultados",
+    "weight": 20,
+    "questions": [
+     {
+      "text": "Cumple las metas de su puesto en tiempo y con la calidad acordada.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Da seguimiento a sus pendientes hasta cerrarlos.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Busca la forma de lograr el resultado cuando surgen obstáculos.",
+      "type": "scale",
+      "scored": true
+     }
+    ]
+   },
+   {
+    "key": "calidad-mejora",
+    "name": "Calidad y mejora continua",
+    "weight": 15,
+    "questions": [
+     {
+      "text": "Entrega su trabajo sin errores ni retrabajos.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Propone mejoras concretas a la forma de trabajar de su área.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Aprende de sus errores y no los repite.",
+      "type": "scale",
+      "scored": true
+     }
+    ]
+   },
+   {
+    "key": "comunicacion",
+    "name": "Comunicación efectiva",
+    "weight": 15,
+    "questions": [
+     {
+      "text": "Se expresa con claridad, de forma oral y por escrito.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Escucha con atención antes de responder.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Mantiene informadas a las personas que dependen de su trabajo.",
+      "type": "scale",
+      "scored": true
+     }
+    ]
+   },
+   {
+    "key": "colaboracion",
+    "name": "Trabajo en equipo y colaboración",
+    "weight": 20,
+    "questions": [
+     {
+      "text": "Colabora con otras personas y áreas para lograr un objetivo común.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Comparte información y conocimientos sin que se lo pidan.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Trata con respeto a todos, aun en desacuerdo.",
+      "type": "scale",
+      "scored": true
+     }
+    ]
+   },
+   {
+    "key": "solucion-problemas",
+    "name": "Solución de problemas",
+    "weight": 15,
+    "questions": [
+     {
+      "text": "Identifica la causa de un problema antes de actuar.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Propone alternativas de solución con sus pros y contras.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Resuelve por su cuenta lo que está dentro de su responsabilidad.",
+      "type": "scale",
+      "scored": true
+     }
+    ]
+   },
+   {
+    "key": "adaptabilidad",
+    "name": "Adaptabilidad y aprendizaje",
+    "weight": 15,
+    "questions": [
+     {
+      "text": "Se adapta con rapidez a cambios de prioridades, procesos o herramientas.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Aprende por su cuenta lo que necesita su puesto.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Pide ayuda o retroalimentación cuando la necesita.",
+      "type": "scale",
+      "scored": true
+     }
+    ]
+   },
+   {
+    "key": "comentarios",
+    "name": "Comentarios",
+    "weight": 0,
+    "questions": [
+     {
+      "text": "Logros principales del periodo (con ejemplos concretos).",
+      "type": "text",
+      "scored": false
+     },
+     {
+      "text": "Qué debe empezar, dejar o seguir haciendo para el siguiente periodo.",
+      "type": "text",
+      "scored": false
+     }
+    ]
+   }
+  ],
+  "scale": [
+   {
+    "value": 1,
+    "label": "No lo hace",
+    "description": "Casi nunca muestra la conducta; requiere supervisión constante."
+   },
+   {
+    "value": 2,
+    "label": "A veces",
+    "description": "La muestra de forma irregular; necesita recordatorios."
+   },
+   {
+    "value": 3,
+    "label": "Lo esperado",
+    "description": "La muestra de forma constante, como se espera en su puesto."
+   },
+   {
+    "value": 4,
+    "label": "Por encima",
+    "description": "La muestra siempre y la mejora por iniciativa propia."
+   },
+   {
+    "value": 5,
+    "label": "Ejemplo a seguir",
+    "description": "Es referente: la enseña a otros y eleva el estándar del equipo."
+   }
+  ],
+  "questions": 20,
+  "openQuestions": 2
+ },
+ {
+  "key": "objetivos",
+  "version": "2026-12-15",
+  "name": "Por objetivos",
+  "description": "Califica qué tanto cumplió los objetivos del periodo y cómo los logró. El jefe anota los objetivos y su avance en la primera pregunta abierta.",
+  "type": "objetivos",
+  "typeLabel": "Objetivos",
+  "featured": null,
+  "note": "con espacio para anotar los objetivos",
+  "minutes": 7,
+  "suggestedPreset": "descending",
+  "presetLabel": "Descendente",
+  "evaluators": [
+   {
+    "key": "descending",
+    "label": "Jefe",
+    "weight": 100
+   }
+  ],
+  "competencies": [
+   {
+    "key": "cumplimiento-objetivos",
+    "name": "Cumplimiento de objetivos",
+    "weight": 60,
+    "behaviors": [
+     "Cumplió los objetivos acordados para el periodo, en cantidad y en fecha.",
+     "Lo que entregó en cada objetivo tiene la calidad acordada.",
+     "Cumplió los indicadores de su puesto (ventas, producción, servicio u otros) durante el periodo."
+    ]
+   },
+   {
+    "key": "como-logro",
+    "name": "Cómo los logró",
+    "weight": 40,
+    "behaviors": [
+     "Planeó su trabajo y revisó su avance sin que se lo pidieran.",
+     "Avisó a tiempo de riesgos o retrasos y propuso alternativas.",
+     "Logró sus resultados respetando las políticas, a su equipo y a los clientes."
+    ]
+   }
+  ],
+  "categories": [
+   {
+    "key": "cumplimiento-objetivos",
+    "name": "Cumplimiento de objetivos",
+    "weight": 60,
+    "questions": [
+     {
+      "text": "Cumplió los objetivos acordados para el periodo, en cantidad y en fecha.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Lo que entregó en cada objetivo tiene la calidad acordada.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Cumplió los indicadores de su puesto (ventas, producción, servicio u otros) durante el periodo.",
+      "type": "scale",
+      "scored": true
+     }
+    ]
+   },
+   {
+    "key": "como-logro",
+    "name": "Cómo los logró",
+    "weight": 40,
+    "questions": [
+     {
+      "text": "Planeó su trabajo y revisó su avance sin que se lo pidieran.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Avisó a tiempo de riesgos o retrasos y propuso alternativas.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Logró sus resultados respetando las políticas, a su equipo y a los clientes.",
+      "type": "scale",
+      "scored": true
+     }
+    ]
+   },
+   {
+    "key": "comentarios",
+    "name": "Comentarios",
+    "weight": 0,
+    "questions": [
+     {
+      "text": "Objetivos del periodo: escribe cada objetivo y qué tanto lo cumplió.",
+      "type": "text",
+      "scored": false
+     },
+     {
+      "text": "Logros principales del periodo (con ejemplos concretos).",
+      "type": "text",
+      "scored": false
+     },
+     {
+      "text": "Qué debe empezar, dejar o seguir haciendo para el siguiente periodo.",
+      "type": "text",
+      "scored": false
+     }
+    ]
+   }
+  ],
+  "scale": [
+   {
+    "value": 1,
+    "label": "No lo hace",
+    "description": "Casi nunca muestra la conducta; requiere supervisión constante."
+   },
+   {
+    "value": 2,
+    "label": "A veces",
+    "description": "La muestra de forma irregular; necesita recordatorios."
+   },
+   {
+    "value": 3,
+    "label": "Lo esperado",
+    "description": "La muestra de forma constante, como se espera en su puesto."
+   },
+   {
+    "value": 4,
+    "label": "Por encima",
+    "description": "La muestra siempre y la mejora por iniciativa propia."
+   },
+   {
+    "value": 5,
+    "label": "Ejemplo a seguir",
+    "description": "Es referente: la enseña a otros y eleva el estándar del equipo."
+   }
+  ],
+  "questions": 9,
+  "openQuestions": 3
+ },
+ {
+  "key": "periodo_prueba",
+  "version": "2026-12-15",
+  "name": "Fin de periodo de prueba",
+  "description": "Para decidir si la persona se queda: aprendizaje, cumplimiento y adaptación al equipo. Aplícala antes de que termine su periodo de prueba (art. 39-A de la LFT).",
+  "type": "periodo_prueba",
+  "typeLabel": "Periodo de prueba",
+  "featured": null,
+  "note": "pregunta final «¿Se queda?»",
+  "minutes": 5,
+  "suggestedPreset": "descending",
+  "presetLabel": "Descendente",
+  "evaluators": [
+   {
+    "key": "descending",
+    "label": "Jefe",
+    "weight": 100
+   }
+  ],
+  "competencies": [
+   {
+    "key": "aprendizaje",
+    "name": "Aprendizaje del puesto",
+    "weight": 25,
+    "behaviors": [
+     "Ya realiza las tareas principales de su puesto sin ayuda.",
+     "Aprende rápido lo que se le enseña y lo aplica.",
+     "Pregunta cuando tiene dudas en lugar de suponer."
+    ]
+   },
+   {
+    "key": "cumplimiento",
+    "name": "Cumplimiento y calidad",
+    "weight": 25,
+    "behaviors": [
+     "Cumple con el trabajo asignado en el tiempo establecido.",
+     "Su trabajo cumple el estándar de calidad del puesto.",
+     "Sigue las reglas de seguridad y los procedimientos de la empresa."
+    ]
+   },
+   {
+    "key": "adaptacion",
+    "name": "Adaptación al equipo",
+    "weight": 25,
+    "behaviors": [
+     "Se integra al equipo y trata con respeto a compañeros y jefes.",
+     "Acepta las indicaciones y la retroalimentación con buena actitud."
+    ]
+   },
+   {
+    "key": "responsabilidad",
+    "name": "Responsabilidad y puntualidad",
+    "weight": 25,
+    "behaviors": [
+     "Llega a tiempo y avisa con anticipación cuando no podrá asistir.",
+     "Cuida las herramientas, el equipo y los materiales a su cargo."
+    ]
+   }
+  ],
+  "categories": [
+   {
+    "key": "aprendizaje",
+    "name": "Aprendizaje del puesto",
+    "weight": 25,
+    "questions": [
+     {
+      "text": "Ya realiza las tareas principales de su puesto sin ayuda.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Aprende rápido lo que se le enseña y lo aplica.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Pregunta cuando tiene dudas en lugar de suponer.",
+      "type": "scale",
+      "scored": true
+     }
+    ]
+   },
+   {
+    "key": "cumplimiento",
+    "name": "Cumplimiento y calidad",
+    "weight": 25,
+    "questions": [
+     {
+      "text": "Cumple con el trabajo asignado en el tiempo establecido.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Su trabajo cumple el estándar de calidad del puesto.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Sigue las reglas de seguridad y los procedimientos de la empresa.",
+      "type": "scale",
+      "scored": true
+     }
+    ]
+   },
+   {
+    "key": "adaptacion",
+    "name": "Adaptación al equipo",
+    "weight": 25,
+    "questions": [
+     {
+      "text": "Se integra al equipo y trata con respeto a compañeros y jefes.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Acepta las indicaciones y la retroalimentación con buena actitud.",
+      "type": "scale",
+      "scored": true
+     }
+    ]
+   },
+   {
+    "key": "responsabilidad",
+    "name": "Responsabilidad y puntualidad",
+    "weight": 25,
+    "questions": [
+     {
+      "text": "Llega a tiempo y avisa con anticipación cuando no podrá asistir.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Cuida las herramientas, el equipo y los materiales a su cargo.",
+      "type": "scale",
+      "scored": true
+     }
+    ]
+   },
+   {
+    "key": "recomendacion-final",
+    "name": "Recomendación final",
+    "weight": 0,
+    "questions": [
+     {
+      "text": "¿Recomiendas que se quede en la empresa?",
+      "type": "boolean",
+      "scored": false
+     },
+     {
+      "text": "¿Por qué? Explica tu recomendación con ejemplos concretos.",
+      "type": "text",
+      "scored": false
+     }
+    ]
+   }
+  ],
+  "scale": [
+   {
+    "value": 1,
+    "label": "No lo hace",
+    "description": "Casi nunca muestra la conducta; requiere supervisión constante."
+   },
+   {
+    "value": 2,
+    "label": "A veces",
+    "description": "La muestra de forma irregular; necesita recordatorios."
+   },
+   {
+    "value": 3,
+    "label": "Lo esperado",
+    "description": "La muestra de forma constante, como se espera en su puesto."
+   },
+   {
+    "value": 4,
+    "label": "Por encima",
+    "description": "La muestra siempre y la mejora por iniciativa propia."
+   },
+   {
+    "value": 5,
+    "label": "Ejemplo a seguir",
+    "description": "Es referente: la enseña a otros y eleva el estándar del equipo."
+   }
+  ],
+  "questions": 12,
+  "openQuestions": 1
+ },
+ {
+  "key": "operativo",
+  "version": "2026-12-15",
+  "name": "Personal operativo y de planta",
+  "description": "Para piso, producción, almacén o mantenimiento. Preguntas cortas y claras: calidad, seguridad, puntualidad y trabajo en equipo.",
+  "type": "operativo",
+  "typeLabel": "Operativo",
+  "featured": null,
+  "note": "se contesta fácil en el celular",
+  "minutes": 5,
+  "suggestedPreset": "180",
+  "presetLabel": "180°",
+  "evaluators": [
+   {
+    "key": "descending",
+    "label": "Jefe",
+    "weight": 80
+   },
+   {
+    "key": "self",
+    "label": "Él mismo",
+    "weight": 20
+   }
+  ],
+  "competencies": [
+   {
+    "key": "calidad",
+    "name": "Calidad del trabajo",
+    "weight": 25,
+    "behaviors": [
+     "Entrega su trabajo conforme al estándar del puesto, sin retrabajos ni devoluciones.",
+     "Revisa su trabajo antes de entregarlo y corrige errores por iniciativa propia.",
+     "Mantiene limpia y ordenada su área de trabajo (5S)."
+    ]
+   },
+   {
+    "key": "productividad",
+    "name": "Productividad",
+    "weight": 20,
+    "behaviors": [
+     "Cumple con la cantidad de trabajo asignada en el tiempo establecido.",
+     "Aprovecha su tiempo de trabajo y avisa cuando termina para recibir más tareas."
+    ]
+   },
+   {
+    "key": "seguridad",
+    "name": "Seguridad e higiene",
+    "weight": 20,
+    "behaviors": [
+     "Usa siempre el equipo de protección y sigue los procedimientos de seguridad.",
+     "Reporta de inmediato riesgos, fallas de equipo o accidentes."
+    ]
+   },
+   {
+    "key": "responsabilidad",
+    "name": "Responsabilidad y puntualidad",
+    "weight": 20,
+    "behaviors": [
+     "Llega a tiempo y avisa con anticipación cuando no podrá asistir.",
+     "Cuida las herramientas, materiales y equipo a su cargo."
+    ]
+   },
+   {
+    "key": "equipo",
+    "name": "Trabajo en equipo",
+    "weight": 15,
+    "behaviors": [
+     "Ayuda a sus compañeros cuando terminan sus tareas o hay carga de trabajo.",
+     "Trata con respeto a compañeros y jefes, aun en desacuerdo."
+    ]
+   }
+  ],
+  "categories": [
+   {
+    "key": "calidad",
+    "name": "Calidad del trabajo",
+    "weight": 25,
+    "questions": [
+     {
+      "text": "Entrega su trabajo conforme al estándar del puesto, sin retrabajos ni devoluciones.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Revisa su trabajo antes de entregarlo y corrige errores por iniciativa propia.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Mantiene limpia y ordenada su área de trabajo (5S).",
+      "type": "scale",
+      "scored": true
+     }
+    ]
+   },
+   {
+    "key": "productividad",
+    "name": "Productividad",
+    "weight": 20,
+    "questions": [
+     {
+      "text": "Cumple con la cantidad de trabajo asignada en el tiempo establecido.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Aprovecha su tiempo de trabajo y avisa cuando termina para recibir más tareas.",
+      "type": "scale",
+      "scored": true
+     }
+    ]
+   },
+   {
+    "key": "seguridad",
+    "name": "Seguridad e higiene",
+    "weight": 20,
+    "questions": [
+     {
+      "text": "Usa siempre el equipo de protección y sigue los procedimientos de seguridad.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Reporta de inmediato riesgos, fallas de equipo o accidentes.",
+      "type": "scale",
+      "scored": true
+     }
+    ]
+   },
+   {
+    "key": "responsabilidad",
+    "name": "Responsabilidad y puntualidad",
+    "weight": 20,
+    "questions": [
+     {
+      "text": "Llega a tiempo y avisa con anticipación cuando no podrá asistir.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Cuida las herramientas, materiales y equipo a su cargo.",
+      "type": "scale",
+      "scored": true
+     }
+    ]
+   },
+   {
+    "key": "equipo",
+    "name": "Trabajo en equipo",
+    "weight": 15,
+    "questions": [
+     {
+      "text": "Ayuda a sus compañeros cuando terminan sus tareas o hay carga de trabajo.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Trata con respeto a compañeros y jefes, aun en desacuerdo.",
+      "type": "scale",
+      "scored": true
+     }
+    ]
+   },
+   {
+    "key": "comentarios",
+    "name": "Comentarios",
+    "weight": 0,
+    "questions": [
+     {
+      "text": "Logros principales del periodo (con ejemplos concretos).",
+      "type": "text",
+      "scored": false
+     },
+     {
+      "text": "Qué debe empezar, dejar o seguir haciendo para el siguiente periodo.",
+      "type": "text",
+      "scored": false
+     }
+    ]
+   }
+  ],
+  "scale": [
+   {
+    "value": 1,
+    "label": "No lo hace",
+    "description": "Casi nunca muestra la conducta; requiere supervisión constante."
+   },
+   {
+    "value": 2,
+    "label": "A veces",
+    "description": "La muestra de forma irregular; necesita recordatorios."
+   },
+   {
+    "value": 3,
+    "label": "Lo esperado",
+    "description": "La muestra de forma constante, como se espera en su puesto."
+   },
+   {
+    "value": 4,
+    "label": "Por encima",
+    "description": "La muestra siempre y la mejora por iniciativa propia."
+   },
+   {
+    "value": 5,
+    "label": "Ejemplo a seguir",
+    "description": "Es referente: la enseña a otros y eleva el estándar del equipo."
+   }
+  ],
+  "questions": 13,
+  "openQuestions": 2
+ },
+ {
+  "key": "administrativo",
+  "version": "2026-12-15",
+  "name": "Personal administrativo",
+  "description": "Oficina, contabilidad, compras o RH: organización, comunicación, cumplimiento de plazos y calidad del trabajo.",
+  "type": "puesto",
+  "typeLabel": "Puesto",
+  "featured": null,
+  "note": null,
+  "minutes": 6,
+  "suggestedPreset": "180",
+  "presetLabel": "180°",
+  "evaluators": [
+   {
+    "key": "descending",
+    "label": "Jefe",
+    "weight": 80
+   },
+   {
+    "key": "self",
+    "label": "Él mismo",
+    "weight": 20
+   }
+  ],
+  "competencies": [
+   {
+    "key": "exactitud",
+    "name": "Exactitud y calidad",
+    "weight": 25,
+    "behaviors": [
+     "Entrega documentos, reportes y registros sin errores.",
+     "Verifica la información antes de enviarla o capturarla."
+    ]
+   },
+   {
+    "key": "organizacion",
+    "name": "Organización y cumplimiento",
+    "weight": 25,
+    "behaviors": [
+     "Cumple los plazos de sus entregas y avisa con tiempo si habrá retraso.",
+     "Prioriza sus pendientes según su urgencia e impacto.",
+     "Mantiene sus archivos y expedientes ordenados y localizables."
+    ]
+   },
+   {
+    "key": "comunicacion",
+    "name": "Comunicación",
+    "weight": 20,
+    "behaviors": [
+     "Escribe correos y mensajes claros, completos y a tiempo.",
+     "Mantiene informado a su jefe del avance de sus pendientes."
+    ]
+   },
+   {
+    "key": "mejora",
+    "name": "Mejora e iniciativa",
+    "weight": 15,
+    "behaviors": [
+     "Propone formas de simplificar o mejorar los procesos de su área.",
+     "Aprende por su cuenta las herramientas que necesita su puesto."
+    ]
+   },
+   {
+    "key": "servicio-interno",
+    "name": "Servicio a otras áreas",
+    "weight": 15,
+    "behaviors": [
+     "Atiende las solicitudes de otras áreas con amabilidad y en tiempo.",
+     "Da seguimiento hasta resolver, sin dejar solicitudes a medias."
+    ]
+   }
+  ],
+  "categories": [
+   {
+    "key": "exactitud",
+    "name": "Exactitud y calidad",
+    "weight": 25,
+    "questions": [
+     {
+      "text": "Entrega documentos, reportes y registros sin errores.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Verifica la información antes de enviarla o capturarla.",
+      "type": "scale",
+      "scored": true
+     }
+    ]
+   },
+   {
+    "key": "organizacion",
+    "name": "Organización y cumplimiento",
+    "weight": 25,
+    "questions": [
+     {
+      "text": "Cumple los plazos de sus entregas y avisa con tiempo si habrá retraso.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Prioriza sus pendientes según su urgencia e impacto.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Mantiene sus archivos y expedientes ordenados y localizables.",
+      "type": "scale",
+      "scored": true
+     }
+    ]
+   },
+   {
+    "key": "comunicacion",
+    "name": "Comunicación",
+    "weight": 20,
+    "questions": [
+     {
+      "text": "Escribe correos y mensajes claros, completos y a tiempo.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Mantiene informado a su jefe del avance de sus pendientes.",
+      "type": "scale",
+      "scored": true
+     }
+    ]
+   },
+   {
+    "key": "mejora",
+    "name": "Mejora e iniciativa",
+    "weight": 15,
+    "questions": [
+     {
+      "text": "Propone formas de simplificar o mejorar los procesos de su área.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Aprende por su cuenta las herramientas que necesita su puesto.",
+      "type": "scale",
+      "scored": true
+     }
+    ]
+   },
+   {
+    "key": "servicio-interno",
+    "name": "Servicio a otras áreas",
+    "weight": 15,
+    "questions": [
+     {
+      "text": "Atiende las solicitudes de otras áreas con amabilidad y en tiempo.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Da seguimiento hasta resolver, sin dejar solicitudes a medias.",
+      "type": "scale",
+      "scored": true
+     }
+    ]
+   },
+   {
+    "key": "comentarios",
+    "name": "Comentarios",
+    "weight": 0,
+    "questions": [
+     {
+      "text": "Logros principales del periodo (con ejemplos concretos).",
+      "type": "text",
+      "scored": false
+     },
+     {
+      "text": "Qué debe empezar, dejar o seguir haciendo para el siguiente periodo.",
+      "type": "text",
+      "scored": false
+     }
+    ]
+   }
+  ],
+  "scale": [
+   {
+    "value": 1,
+    "label": "No lo hace",
+    "description": "Casi nunca muestra la conducta; requiere supervisión constante."
+   },
+   {
+    "value": 2,
+    "label": "A veces",
+    "description": "La muestra de forma irregular; necesita recordatorios."
+   },
+   {
+    "value": 3,
+    "label": "Lo esperado",
+    "description": "La muestra de forma constante, como se espera en su puesto."
+   },
+   {
+    "value": 4,
+    "label": "Por encima",
+    "description": "La muestra siempre y la mejora por iniciativa propia."
+   },
+   {
+    "value": 5,
+    "label": "Ejemplo a seguir",
+    "description": "Es referente: la enseña a otros y eleva el estándar del equipo."
+   }
+  ],
+  "questions": 13,
+  "openQuestions": 2
+ },
+ {
+  "key": "ventas",
+  "version": "2026-12-15",
+  "name": "Ventas y atención a clientes",
+  "description": "Trato al cliente, cumplimiento de metas, seguimiento y conocimiento del producto.",
+  "type": "puesto",
+  "typeLabel": "Puesto",
+  "featured": null,
+  "note": null,
+  "minutes": 6,
+  "suggestedPreset": "180",
+  "presetLabel": "180°",
+  "evaluators": [
+   {
+    "key": "descending",
+    "label": "Jefe",
+    "weight": 80
+   },
+   {
+    "key": "self",
+    "label": "Él mismo",
+    "weight": 20
+   }
+  ],
+  "competencies": [
+   {
+    "key": "atencion-cliente",
+    "name": "Atención al cliente",
+    "weight": 25,
+    "behaviors": [
+     "Saluda, escucha y atiende al cliente con amabilidad desde el primer contacto.",
+     "Resuelve quejas con calma y busca una solución antes de escalarlas."
+    ]
+   },
+   {
+    "key": "resultados-venta",
+    "name": "Resultados de venta",
+    "weight": 25,
+    "behaviors": [
+     "Alcanza sus metas de venta o de atención del periodo.",
+     "Ofrece productos o servicios complementarios cuando son útiles para el cliente."
+    ]
+   },
+   {
+    "key": "conocimiento-producto",
+    "name": "Conocimiento del producto",
+    "weight": 20,
+    "behaviors": [
+     "Explica con exactitud precios, características, promociones y políticas.",
+     "Resuelve dudas del cliente sin tener que preguntar a otros."
+    ]
+   },
+   {
+    "key": "seguimiento",
+    "name": "Seguimiento y registro",
+    "weight": 15,
+    "behaviors": [
+     "Registra ventas, cobros y datos del cliente de forma completa y correcta.",
+     "Da seguimiento a cotizaciones, pedidos y pendientes del cliente."
+    ]
+   },
+   {
+    "key": "imagen",
+    "name": "Imagen y orden",
+    "weight": 15,
+    "behaviors": [
+     "Cumple con el uniforme o la imagen personal establecida.",
+     "Mantiene limpio, surtido y ordenado su punto de venta o de atención."
+    ]
+   }
+  ],
+  "categories": [
+   {
+    "key": "atencion-cliente",
+    "name": "Atención al cliente",
+    "weight": 25,
+    "questions": [
+     {
+      "text": "Saluda, escucha y atiende al cliente con amabilidad desde el primer contacto.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Resuelve quejas con calma y busca una solución antes de escalarlas.",
+      "type": "scale",
+      "scored": true
+     }
+    ]
+   },
+   {
+    "key": "resultados-venta",
+    "name": "Resultados de venta",
+    "weight": 25,
+    "questions": [
+     {
+      "text": "Alcanza sus metas de venta o de atención del periodo.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Ofrece productos o servicios complementarios cuando son útiles para el cliente.",
+      "type": "scale",
+      "scored": true
+     }
+    ]
+   },
+   {
+    "key": "conocimiento-producto",
+    "name": "Conocimiento del producto",
+    "weight": 20,
+    "questions": [
+     {
+      "text": "Explica con exactitud precios, características, promociones y políticas.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Resuelve dudas del cliente sin tener que preguntar a otros.",
+      "type": "scale",
+      "scored": true
+     }
+    ]
+   },
+   {
+    "key": "seguimiento",
+    "name": "Seguimiento y registro",
+    "weight": 15,
+    "questions": [
+     {
+      "text": "Registra ventas, cobros y datos del cliente de forma completa y correcta.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Da seguimiento a cotizaciones, pedidos y pendientes del cliente.",
+      "type": "scale",
+      "scored": true
+     }
+    ]
+   },
+   {
+    "key": "imagen",
+    "name": "Imagen y orden",
+    "weight": 15,
+    "questions": [
+     {
+      "text": "Cumple con el uniforme o la imagen personal establecida.",
+      "type": "scale",
+      "scored": true
+     },
+     {
+      "text": "Mantiene limpio, surtido y ordenado su punto de venta o de atención.",
+      "type": "scale",
+      "scored": true
+     }
+    ]
+   },
+   {
+    "key": "comentarios",
+    "name": "Comentarios",
+    "weight": 0,
+    "questions": [
+     {
+      "text": "Logros principales del periodo (con ejemplos concretos).",
+      "type": "text",
+      "scored": false
+     },
+     {
+      "text": "Qué debe empezar, dejar o seguir haciendo para el siguiente periodo.",
+      "type": "text",
+      "scored": false
+     }
+    ]
+   }
+  ],
+  "scale": [
+   {
+    "value": 1,
+    "label": "No lo hace",
+    "description": "Casi nunca muestra la conducta; requiere supervisión constante."
+   },
+   {
+    "value": 2,
+    "label": "A veces",
+    "description": "La muestra de forma irregular; necesita recordatorios."
+   },
+   {
+    "value": 3,
+    "label": "Lo esperado",
+    "description": "La muestra de forma constante, como se espera en su puesto."
+   },
+   {
+    "value": 4,
+    "label": "Por encima",
+    "description": "La muestra siempre y la mejora por iniciativa propia."
+   },
+   {
+    "value": 5,
+    "label": "Ejemplo a seguir",
+    "description": "Es referente: la enseña a otros y eleva el estándar del equipo."
+   }
+  ],
+  "questions": 12,
+  "openQuestions": 2
+ }
+]

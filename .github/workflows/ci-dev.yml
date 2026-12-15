@@ -220,6 +220,18 @@ jobs:
           mkdir -p capturas-ayuda
           CAPTURAS=capturas-ayuda node scripts/verify-ayuda.mjs
 
+      # (15/12/2026) Evaluación de desempeño › «Plantillas de evaluación» con el backend simulado (1440, 1280, 820 y 390):
+      # tarjetas de GET /template-library (scripts/fixtures, salida real del backend), vista previa que abre y cierra,
+      # «Usar esta plantilla» / «Duplicar y editar» llaman la copia y abren el editor, «Empezar en blanco», sin desborde
+      # ni texto recortado y botones de 44 px en celular. Reusa la compilación anterior.
+      - name: Evaluación de desempeño — galería de plantillas (Playwright)
+        env:
+          NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
+        run: |
+          set -euo pipefail
+          mkdir -p capturas-evaluaciones-plantillas
+          CAPTURAS=capturas-evaluaciones-plantillas node scripts/verify-evaluaciones-plantillas.mjs
+
       # (29/12/2026) Permisos › «Respuestas de WhatsApp sin aplicar» con el backend simulado (1440 y 390): tarjeta, confirmar
       # antes de aplicar (PATCH normal de la tabla) y oculta sin número de notificaciones. Reusa la compilación anterior.
       - name: Permisos — respuestas de WhatsApp sin aplicar (Playwright)

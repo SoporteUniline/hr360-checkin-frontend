@@ -20,7 +20,7 @@ RH y el dueño. Dirección puede consultar sin modificar.
 
 ## Antes de empezar
 
-Entra a **Talento › Evaluación de desempeño › Campañas**. Arriba verás **Resumen de todas las campañas** con indicadores (campañas activas, evaluaciones completadas y pendientes, publicados, promedio y semáforo) y **Exportar CSV**. Abajo, la lista de campañas con su estado (Borrador, Programada, Activa, Vencida o Cerrada), recibidas y pendientes. Presiona **Ver campaña**.
+Entra a **Talento › Evaluación de desempeño › Evaluaciones**. Arriba verás **Resumen de todas las campañas** con indicadores (campañas activas, evaluaciones completadas y pendientes, publicados, promedio y semáforo) y **Exportar CSV**. Abajo, la lista de campañas con su estado (Borrador, Programada, Activa, Vencida o Cerrada), recibidas y pendientes. Presiona **Ver campaña**.
 
 ## Cómo leer el avance de la campaña
 

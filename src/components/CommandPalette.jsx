@@ -69,7 +69,7 @@ import {
 // rol: "Admin" | "Recruiter" (User también mapea a Recruiter)
 const ALL_NAV_ITEMS = [
   {title:"Evaluación de desempeño",url:"/panel/evaluaciones",rol:"Recruiter",section:"Talento › Evaluación de desempeño",icon:ClipboardCheck},
-  {title:"Campañas de evaluación",url:"/panel/evaluaciones/campanas",rol:"Recruiter",section:"Talento › Evaluación de desempeño",icon:ClipboardCheck},
+  {title:"Evaluación de desempeño",url:"/panel/evaluaciones/campanas",rol:"Recruiter",section:"Talento › Evaluación de desempeño",icon:ClipboardCheck},
   {title:"Plantillas de evaluación",url:"/panel/evaluaciones/plantillas",rol:"Recruiter",section:"Configuración › Talento",icon:ClipboardCheck},
   {title:"Config. de evaluaciones",url:"/panel/evaluaciones/configuracion",rol:"Recruiter",section:"Configuración › Talento",palabras:"configuración de evaluaciones",icon:ClipboardCheck},
   {title:"Mis evaluaciones",url:"/empleado/panel/evaluaciones",rol:"Empleado",section:"Evaluaciones",icon:ClipboardCheck},
