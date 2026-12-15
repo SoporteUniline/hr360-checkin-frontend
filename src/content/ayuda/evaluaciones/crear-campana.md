@@ -22,7 +22,7 @@ Solo RH (y el dueño) puede programar campañas.
 
 - Necesitas al menos una plantilla. Si no tienes, verás «Primero crea una plantilla» con el botón **Crear plantilla**. Ver [Plantillas](/ayuda/evaluaciones/plantillas).
 - Revisa que tus empleados tengan **jefe inmediato** en su ficha: con eso ADAMIA propone las asignaciones.
-- Entra a **Talento › Evaluación de desempeño › Campañas** y presiona **Nueva evaluación**. Se abre un asistente de cuatro pasos. Puedes guardar un borrador en cualquier momento con **Guardar borrador**.
+- Entra a **Talento › Evaluación de desempeño › Evaluaciones** y presiona **Nueva evaluación**. Se abre un asistente de cuatro pasos. Puedes guardar un borrador en cualquier momento con **Guardar borrador**.
 
 ## Cómo crear una campaña
 

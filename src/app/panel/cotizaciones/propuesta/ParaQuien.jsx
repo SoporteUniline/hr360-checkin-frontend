@@ -4,6 +4,8 @@
 // en un renglón (1 columna en celular). Al escribir el nombre (o la empresa) busca prospectos del CRM (la misma búsqueda
 // de «Correos y reuniones»); al elegir uno se llenan los tres y el envío queda anotado en su ficha. Un prospecto
 // «No contactar» aparece pero no se puede elegir. Si cambias el correo, se suelta el prospecto.
+// (15/12/2026, maqueta «PropuestaCelular» aprobada) Con `celular`: la Empresa primero (ahí se busca en el CRM), luego Nombre
+// y Correo, campos en línea de 48 px y letra de 16; la misma búsqueda, las mismas reglas.
 import { useEffect, useId, useRef, useState } from "react";
 import { CampoFormulario, RENGLON_COMPLETO } from "@/components/formulario";
 import { BotonTexto } from "@/components/tabla/estandar/Acciones";
@@ -29,7 +31,7 @@ function useBusqueda(texto) {
 }
 
 /** Campo con lista de prospectos (combobox). */
-function CampoConCrm({ id, etiqueta, valor, onCambiar, onElegir, error, enlazado, ...resto }) {
+function CampoConCrm({ id, etiqueta, valor, onCambiar, onElegir, error, enlazado, claseCampo = null, ...resto }) {
   const [buscar, setBuscar] = useState("");
   const [abierta, setAbierta] = useState(false);
   const [activa, setActiva] = useState(-1);
@@ -52,7 +54,7 @@ function CampoConCrm({ id, etiqueta, valor, onCambiar, onElegir, error, enlazado
     <CampoFormulario id={id} etiqueta={etiqueta} obligatorio error={error || null} {...resto}>
       {(c) => (
         <div className="relative">
-          <input {...c} value={valor} maxLength={150} autoComplete="off" spellCheck={false}
+          <input {...(claseCampo ? { ...c, className: `${c.className} ${claseCampo}` } : c)} value={valor} maxLength={150} autoComplete="off" spellCheck={false}
             role="combobox" aria-expanded={visibles.length > 0} aria-controls={idLista} aria-autocomplete="list"
             aria-activedescendant={activa >= 0 && visibles.length ? `${idLista}-${activa}` : undefined}
             onChange={(ev) => { onCambiar(ev.target.value); if (!enlazado) { setBuscar(ev.target.value); setAbierta(true); setActiva(-1); } }}
@@ -79,20 +81,28 @@ function CampoConCrm({ id, etiqueta, valor, onCambiar, onElegir, error, enlazado
   );
 }
 
-export default function ParaQuien({ e, errores, onCambiar }) {
+// En celular: campos de 48 px y letra de 16 (la línea de abajo y el foco son los del estándar).
+const CAMPO_CELULAR = "!h-12 !text-[16px]";
+
+export default function ParaQuien({ e, errores, onCambiar, celular = false }) {
   const enlazado = Boolean(e.prospecto_id);
   const elegir = (o) => onCambiar({
     nombre: o.nombre || "", empresa: o.empresa || e.empresa, correo: o.correo || "", prospecto_id: o.id, prospecto: { id: o.id, correo: o.correo, empresa: o.empresa, nombre: o.nombre },
   });
+  const nombre = (
+    <CampoConCrm key="nombre" id="pa-nombre" etiqueta="Nombre" valor={e.nombre} error={errores.nombre} enlazado={enlazado} claseCampo={celular ? CAMPO_CELULAR : null}
+      onCambiar={(v) => onCambiar({ nombre: v })} onElegir={elegir} />
+  );
+  const empresa = (
+    <CampoConCrm key="empresa" id="pa-empresa" etiqueta={celular ? "Empresa: búscala en el CRM o escríbela" : "Empresa"} valor={e.empresa} error={errores.empresa} enlazado={enlazado}
+      claseCampo={celular ? CAMPO_CELULAR : null} onCambiar={(v) => onCambiar({ empresa: v })} onElegir={elegir} />
+  );
   return (
     <>
-      <CampoConCrm id="pa-nombre" etiqueta="Nombre" valor={e.nombre} error={errores.nombre} enlazado={enlazado}
-        onCambiar={(v) => onCambiar({ nombre: v })} onElegir={elegir} />
-      <CampoConCrm id="pa-empresa" etiqueta="Empresa" valor={e.empresa} error={errores.empresa} enlazado={enlazado}
-        onCambiar={(v) => onCambiar({ empresa: v })} onElegir={elegir} />
+      {celular ? [empresa, nombre] : [nombre, empresa]}
       <CampoFormulario id="pa-correo" etiqueta="Correo" obligatorio error={errores.correo || null}>
         {(c) => (
-          <input {...c} type="email" inputMode="email" autoComplete="off" spellCheck={false} maxLength={254} value={e.correo}
+          <input {...c} className={celular ? `${c.className} ${CAMPO_CELULAR}` : c.className} type="email" inputMode="email" autoComplete="off" spellCheck={false} maxLength={254} value={e.correo}
             onChange={(ev) => {
               const correo = ev.target.value;
               // Otro correo ya no es el del prospecto: se suelta (el CRM se anota solo si el correo es el suyo).
@@ -101,14 +111,14 @@ export default function ParaQuien({ e, errores, onCambiar }) {
             }} />
         )}
       </CampoFormulario>
-      <div className={`${RENGLON_COMPLETO} flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-slate-700`} data-prospecto-elegido={e.prospecto_id || undefined}>
+      <div className={`${RENGLON_COMPLETO} flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1 ${celular ? "text-[14px]" : "text-[13px]"} text-slate-700`} data-prospecto-elegido={e.prospecto_id || undefined}>
         {enlazado ? (
           <>
             <span><b className="font-semibold text-slate-900">Prospecto del CRM:</b> {e.prospecto?.empresa || e.prospecto?.nombre}. El envío queda anotado en su ficha.</span>
             <BotonTexto variante="secundario" Icono={false} onClick={() => onCambiar({ prospecto_id: null, prospecto: null })} data-accion="soltar-prospecto"
-              className="border-0 px-1 text-brand shadow-none hover:underline">Quitar</BotonTexto>
+              className={`border-0 px-1 text-brand shadow-none hover:underline${celular ? " min-h-11 px-2 !text-[15px] !text-[#1d4ed8]" : ""}`}>Quitar</BotonTexto>
           </>
-        ) : <span>Escribe el nombre o la empresa para buscar en el CRM. Si eliges un prospecto se llena solo y el envío queda anotado en su ficha.</span>}
+        ) : <span>{celular ? "Escribe la empresa o el nombre para buscar en el CRM; al elegir un prospecto se llena solo." : "Escribe el nombre o la empresa para buscar en el CRM. Si eliges un prospecto se llena solo y el envío queda anotado en su ficha."}</span>}
       </div>
     </>
   );

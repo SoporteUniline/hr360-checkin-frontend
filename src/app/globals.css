@@ -801,7 +801,9 @@ body:has([data-bandeja-completa]) .hoja-panel {
   box-shadow: none;
   background: transparent;
 }
-.hoja-panel :is(div, section, article, aside, dl, ul, form, fieldset):is([class~="rounded-2xl"], [class~="rounded-xl"], [class~="rounded-3xl"])[class~="border"][class~="bg-white"]:not([role="dialog"]),
+/* (15/12/2026, mockup aprobado «Plantillas de evaluación») data-tarjeta-catalogo: las tarjetas de un catálogo para elegir
+   (no registros ni secciones) conservan su borde y sus esquinas, como en el mockup. */
+.hoja-panel :is(div, section, article, aside, dl, ul, form, fieldset):is([class~="rounded-2xl"], [class~="rounded-xl"], [class~="rounded-3xl"])[class~="border"][class~="bg-white"]:not([role="dialog"]):not([data-tarjeta-catalogo]),
 .hoja-panel [data-slot="card"] {
   border-width: 1px 0 !important;
   border-color: #eef1f5 !important;

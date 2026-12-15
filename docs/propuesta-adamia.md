@@ -23,6 +23,27 @@ Opción de **Ventas › Cotizaciones** del Super Admin (`/dashboard/cotizaciones
   guardar ni tocar el CRM) y «Enviar propuesta» (con confirmación). Se manda `total_visto`; si el servidor calcula otro
   total responde 409 y la pantalla recarga la lista de precios.
 
+## En celular (< 768 px) — 15/12/2026, maqueta «PropuestaCelular» aprobada
+
+El escritorio (≥ 768 px) no cambia (comparado pixel a pixel a 1440 contra la versión anterior). Bajo 768 px `page.jsx`
+pinta `PropuestaCelular.jsx` (hook `useBajoMd` de `src/hooks/use-mobile.js`, la misma frontera que `md:`):
+
+- «‹ Propuesta ADAMIA» y el conmutador **«Datos | Así le llega»** (`Pestanas` del estándar). «Así le llega» es la misma
+  vista previa del servidor, a lo ancho; se pide al abrir esa vista.
+- **Datos**, en este orden: Sus empleados (`EmpleadosCelular`: Activos y Archivados con el precio c/u, − / + de 48 px
+  y el número grande en medio, que también se escribe; IVA y módulos como casillas de 48 px; el cupón como nota; sin
+  desglose: el total va en la barra) → Para quién (Empresa primero, ahí se busca en el CRM; luego Nombre y Correo) →
+  El correo (Asunto y Mensaje como renglones; «Editar» despliega el campo ahí mismo y cambia a «Listo») → Lo que se
+  adjunta (Cotización · PDF «Ver», Presentación · PDF y PowerPoint «Ver», Otros documentos «Agregar» con
+  `Adjuntos renglon`) y la nota «Siempre van…».
+- **Barra fija abajo** (respeta la zona segura): «Total al mes · IVA incluido / más IVA» y el total en grande (o lo que
+  falta / lo que se está preparando), «⋯» y «Enviar propuesta». «⋯» abre una hoja (`Sheet` `menu`, se cierra al tocar
+  afuera) con Ver presentación (PDF), Descargar PowerPoint (el mismo .pptx que se adjunta), Enviarme una prueba,
+  Cambiar a cotización libre y Cancelar.
+- Las acciones son las mismas funciones de `page.jsx` (`verDocumento`, `descargarPptx`, `enviar`). Si falta algo al
+  enviar, vuelve a «Datos», despliega Asunto/Mensaje si son ellos y enfoca el primero de arriba abajo.
+- Letra de 13 px o más (15–16 lo principal), toques de 44 px o más, sin desborde a 390 ni a 360.
+
 ## Cómo se generan la presentación y el .pptx (en el navegador)
 
 1. `Diapositivas.jsx` pinta las 11 láminas (copia de la maqueta, 1280 × 720 px) fuera de la vista.
@@ -46,6 +67,7 @@ Opción de **Ventas › Cotizaciones** del Super Admin (`/dashboard/cotizaciones
 | Pieza | Archivo |
 |---|---|
 | Página | `src/app/panel/cotizaciones/propuesta/page.jsx` (+ `src/app/dashboard/cotizaciones/propuesta/page.jsx`) |
+| Celular | `propuesta/PropuestaCelular.jsx`, `EmpleadosCelular` de `propuesta/Empleados.jsx`, `ParaQuien celular` |
 | Para quién / Sus empleados | `propuesta/ParaQuien.jsx`, `propuesta/Empleados.jsx` |
 | Selector | `src/app/panel/cotizaciones/SelectorTipo.jsx` |
 | Cálculo, textos y cuerpos | `src/lib/propuesta/calculo.mjs` (espejo del backend) |
@@ -55,4 +77,7 @@ Opción de **Ventas › Cotizaciones** del Super Admin (`/dashboard/cotizaciones
 ## Pruebas
 
 - `scripts/test-propuesta-adamia.mjs` (línea de unidad de CI): cálculo, textos, cuerpos, PDF (960×540, fuentes) y PPTX.
-- `scripts/verify-propuesta-adamia.mjs` (paso «Propuesta ADAMIA (Playwright)» de CI), backend simulado a 1440 y 390.
+- `scripts/verify-propuesta-adamia.mjs` (paso «Propuesta ADAMIA (Playwright)» de CI), backend simulado a 1440, 390 y
+  360: en celular, conmutador, − / + que cambian el total de la barra fija (visible sin scroll y sin tapar lo último),
+  la hoja «⋯» con sus 5 opciones (PDF, .pptx de 11 láminas, prueba con los mismos datos que la vista previa, cotización
+  libre), envío con confirmación, letra ≥ 13 px, toques ≥ 44 px y sin desborde.

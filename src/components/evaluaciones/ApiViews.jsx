@@ -34,13 +34,16 @@ import { filasCampana, pasosCampana } from "@/lib/evaluaciones/avance.mjs";
 import { EncabezadoFicha, FranjaDatos } from "@/components/ficha/estandar/Ficha";
 import { BotonTexto } from "@/components/tabla/estandar/Acciones";
 import { Indicadores } from "./Indicadores";
-import { PlantillasBase, TableroCampania, AvisoPrivacidad } from "./InsightViews";
+import { TableroCampania, AvisoPrivacidad } from "./InsightViews";
+import { GaleriaPlantillas } from "./GaleriaPlantillas";
 // Paginación del servidor con 10 / 50 / 100 registros (BarraTabla); al cambiar un filtro se vuelve a la página 1.
 function usePaginas() {
   const [page, setPage] = useState(1),
     [limit, setLimit] = useState(10);
   return { page, setPage, limit, setLimit: (n) => { setLimit(n); setPage(1); } };
 }
+// El servidor manda archivedAt (fecha o null) en la lista de plantillas; `archived` queda por compatibilidad.
+const archivada = (t) => t?.archived ?? !!t?.archivedAt;
 export function Templates() {
   const { api, perform, busy, navigate, capabilities, href } = useEvaluations();
   const [q, setQ] = useState(""),
@@ -66,7 +69,7 @@ export function Templates() {
         return api.mutate(
           duplicate ? "POST" : "PATCH",
           `/templates/${t.id}/${duplicate ? "duplicate" : "archive"}`,
-          duplicate ? {} : { archived: !t.archived },
+          duplicate ? {} : { archived: !archivada(t) },
           { version: detail.revision }
         );
       },
@@ -81,65 +84,74 @@ export function Templates() {
     <>
       <Heading
         title="Plantillas de evaluación"
-        description="Define qué evaluar y reutiliza tus formatos en cada campaña."
+        description="Elige una plantilla lista (se puede editar todo) o crea la tuya. Después decides a quién evaluar en cada evaluación."
         actions={
           manage && (
             <ActionLink to="plantillas/nueva" primary>
-              Nueva plantilla
+              Crear la mía
             </ActionLink>
           )
         }
       />
-      <div role="search" aria-label="Filtros de plantillas" className={FILTROS}>
-        <SearchInput
-          value={q}
-          onChange={change(setQ)}
-          placeholder="Buscar plantilla…"
-        />
-        <Select
-          label="Estado de plantillas"
-          className={SELECT_FILTRO}
-          value={archived}
-          onChange={(e) => change(setArchived)(e.target.value)}
-        >
-          <option value="active">Disponibles</option>
-          <option value="archived">Archivadas</option>
-          <option value="all">Todas</option>
-        </Select>
-      </div>
-      <QueryState query={query}>
-        <DataTable
-          etiqueta="Plantillas"
-          query={query}
-          {...paginas}
-          rows={query.data || []}
-          columns={[
-            { key: "name", label: "Plantilla" },
-            { key: "description", label: "Descripción" },
-            { key: "version", label: "Versión" },
-          ]}
-          acciones={(t) =>
-            manage
-              ? [
-                  { accion: "editar", href: href(`plantillas/${t.id}`) },
-                  { accion: "duplicar", disabled: busy, onClick: () => action(t, true) },
-                  {
-                    accion: t.archived ? "restaurar" : "archivar",
-                    etiqueta: t.archived ? "Restaurar" : "Archivar",
-                    Icono: t.archived ? ArchiveRestore : Archive,
-                    disabled: busy,
-                    onClick: () => setConfirm(t),
-                  },
-                ]
-              : []
-          }
-        />
-      </QueryState>
-      <PlantillasBase />
+      <GaleriaPlantillas />
+      <Panel
+        title="Tus plantillas"
+        description="Las que usaste o creaste; las evaluaciones ya iniciadas conservan su versión."
+        data-ev-tus-plantillas
+      >
+        <div role="search" aria-label="Filtros de plantillas" className={FILTROS}>
+          <SearchInput
+            value={q}
+            onChange={change(setQ)}
+            placeholder="Buscar plantilla…"
+          />
+          <Select
+            label="Estado de plantillas"
+            className={SELECT_FILTRO}
+            value={archived}
+            onChange={(e) => change(setArchived)(e.target.value)}
+          >
+            <option value="active">Disponibles</option>
+            <option value="archived">Archivadas</option>
+            <option value="all">Todas</option>
+          </Select>
+        </div>
+        <QueryState query={query}>
+          {/* (15/12/2026) Tipo y Quién evalúa no se guardan en la plantilla de la empresa (se eligen en cada
+              evaluación), por eso la tabla muestra Preguntas y Versión. */}
+          <DataTable
+            etiqueta="Tus plantillas"
+            query={query}
+            {...paginas}
+            rows={query.data || []}
+            empty="Todavía no tienes plantillas: usa una profesional o crea la tuya."
+            columns={[
+              { key: "name", label: "Plantilla" },
+              { key: "questions", label: "Preguntas" },
+              { key: "version", label: "Versión", render: (t) => t.currentVersion ?? t.version ?? "—" },
+            ]}
+            acciones={(t) =>
+              manage
+                ? [
+                    { accion: "editar", href: href(`plantillas/${t.id}`) },
+                    { accion: "duplicar", disabled: busy, onClick: () => action(t, true) },
+                    {
+                      accion: archivada(t) ? "restaurar" : "archivar",
+                      etiqueta: archivada(t) ? "Restaurar" : "Archivar",
+                      Icono: archivada(t) ? ArchiveRestore : Archive,
+                      disabled: busy,
+                      onClick: () => setConfirm(t),
+                    },
+                  ]
+                : []
+            }
+          />
+        </QueryState>
+      </Panel>
       <Confirm
         open={!!confirm}
         onOpenChange={() => setConfirm(null)}
-        title={confirm?.archived ? "Restaurar plantilla" : "Archivar plantilla"}
+        title={archivada(confirm) ? "Restaurar plantilla" : "Archivar plantilla"}
         description="Las campañas existentes conservarán su versión."
         onConfirm={() => action(confirm, false)}
       />
@@ -168,7 +180,7 @@ export function Campaigns() {
   return (
     <>
       <Heading
-        title="Campañas de evaluación"
+        title="Evaluación de desempeño"
         description="Organiza cada periodo y consulta su avance."
         actions={
           capabilities.flags?.canManageCampaigns && (
@@ -307,7 +319,7 @@ export function CampaignDetail({ id }) {
       {c && (
         <>
           <EncabezadoFicha
-            volver={{ href: href("campanas"), texto: "Campañas" }}
+            volver={{ href: href("campanas"), texto: "Evaluaciones" }}
             titulo={c.name}
             subtitulo={`${dateText(c.periodStart)} — ${dateText(c.periodEnd)}`}
             estado={estadoFicha(c.status)}
