@@ -84,7 +84,8 @@ const extensionDe = (nombre) => (/\.([a-z0-9]{1,5})$/i.exec(String(nombre ?? "")
  * Suma archivos nuevos ({ name, size }) a los que ya hay: tipos permitidos, sin repetir (nombre + tamaño), máximo 10 y
  * 20 MB en total. → { archivos, rechazados: [{ nombre, motivo }] }
  */
-export function sumarArchivos(actuales, nuevos) {
+// (15/12/2026) tope / topeBytes: la «Propuesta ADAMIA» admite menos archivos (ya lleva 3 automáticos).
+export function sumarArchivos(actuales, nuevos, { tope = TOPE_ARCHIVOS, topeBytes = TOPE_BYTES } = {}) {
   const archivos = [...actuales];
   const rechazados = [];
   for (const a of nuevos) {
@@ -92,8 +93,8 @@ export function sumarArchivos(actuales, nuevos) {
     if (!EXTENSIONES.includes(extensionDe(nombre))) { rechazados.push({ nombre, motivo: "ese tipo de archivo no se puede adjuntar" }); continue; }
     if (!a.size) { rechazados.push({ nombre, motivo: "está vacío" }); continue; }
     if (archivos.some((x) => x.name === nombre && x.size === a.size)) continue;
-    if (archivos.length >= TOPE_ARCHIVOS) { rechazados.push({ nombre, motivo: `ya hay ${TOPE_ARCHIVOS} archivos` }); continue; }
-    if (totalBytes(archivos) + a.size > TOPE_BYTES) { rechazados.push({ nombre, motivo: `pasaría de 20 MB en total (${tamanoLegible(totalBytes(archivos) + a.size)})` }); continue; }
+    if (archivos.length >= tope) { rechazados.push({ nombre, motivo: `ya hay ${tope} archivos` }); continue; }
+    if (totalBytes(archivos) + a.size > topeBytes) { rechazados.push({ nombre, motivo: `pasaría de 20 MB en total (${tamanoLegible(totalBytes(archivos) + a.size)})` }); continue; }
     archivos.push(a);
   }
   return { archivos, rechazados };
