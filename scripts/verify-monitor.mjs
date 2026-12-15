@@ -735,7 +735,7 @@ try {
   );
   assert.equal(tarjetasM.length, 26);
   for (const x of tarjetasM)
-    assert.ok(x.h >= 44 && x.w >= 340 && x.boton[0] >= 340 && x.boton[1] >= 44 && !x.fuera, `tarjeta ${JSON.stringify(x)}`);
+    assert.ok(x.h >= 44 && x.w >= 340 && x.boton[0] >= x.w - 4 && x.boton[1] >= 44 && !x.fuera, `tarjeta ${JSON.stringify(x)}`);
   // Nombre arriba; qué pasa; horario · entrada abajo.
   const orden = await renglonDe(tablaM, "Frida Serrano").evaluate((tr) =>
     ["[data-nombre]", "[data-frase]", "[data-horario]", "[data-entrada]"].map((q) => Math.round(tr.querySelector(q).getBoundingClientRect().top))

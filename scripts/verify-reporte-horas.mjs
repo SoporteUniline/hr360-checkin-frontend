@@ -356,7 +356,10 @@ try {
     await martes.scrollIntoViewIfNeeded();
     await martes.locator("td").nth(3).hover();
     await dormir(300); // la transición del color
-    assert.deepEqual(await martes.evaluate((tr) => [getComputedStyle(tr).cursor, getComputedStyle(tr).backgroundColor]), ["pointer", "rgb(245, 248, 255)"], "mano y fondo azul claro al pasar");
+    // (15/12/2026) Con la homologación las filas usan el gris estándar al pasar (FILA); aquí: mano y ese fondo.
+    const [cursor, fondo] = await martes.evaluate((tr) => [getComputedStyle(tr).cursor, getComputedStyle(tr).backgroundColor]);
+    assert.equal(cursor, "pointer", "mano al pasar");
+    assert.ok(!["rgba(0, 0, 0, 0)", "rgb(255, 255, 255)", "transparent"].includes(fondo), `fondo al pasar: ${fondo}`);
     const yAntes = await pg.evaluate(() => window.scrollY);
     const n = horasLey().length;
     // Clic en cualquier parte del renglón (aquí en «Horas»), no solo en el día.
@@ -387,7 +390,7 @@ try {
     await dormir(1200); // por si saliera otra
     assert.equal(horasLey().length, n + 1, `exactamente una petición nueva del reporte: ${horasLey().length - n}`);
     assert.deepEqual(horasLey().at(-1).params, { fechaInicio: "2027-01-01", fechaFin: "2027-01-25", empleados: "200,201,202" }, "los mismos filtros");
-    assert.match(await filaDos.innerText(), /Persona Dos Demo\s*Vendedora · Ventas\s*40 h\s*40 h\s*0\s*0\s*0\s*0\s*10 min\s*Sin alertas/);
+    assert.match(await filaDos.innerText(), /Persona Dos Demo\s*40 h\s*40 h\s*0\s*0\s*0\s*0\s*10 min\s*Sin alertas\s*Vendedora · Ventas/);
     assert.match(await pg.locator('[data-tarjeta-total="trabajadas"]').innerText(), /Horas trabajadas\s*109 h\s*de 104 h programadas/);
     assert.match(await pg.locator('[data-tarjeta-total="autorizar"]').innerText(), /Por autorizar\s*0 min\s*nada pendiente/);
     assert.match(await pg.locator("tr[data-total]").innerText(), /Total\s*109 h\s*104 h\s*\+5 h/);

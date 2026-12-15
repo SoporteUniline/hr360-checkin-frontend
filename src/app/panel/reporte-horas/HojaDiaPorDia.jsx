@@ -5,7 +5,7 @@
 // una tras otra: las firmas quedan solo en el PDF («PDF de su hoja para firmar» usa la misma exportación de siempre con
 // solo esta persona). Los días se agrupan por semana con su subtotal (texto de antes) y el aviso de días medidos con
 // el horario actual se conserva en ámbar arriba de la tabla.
-// (30/11/2026, pedido del dueño) Cada día se puede tocar (todo el renglón, cursor de mano y fondo azul claro al pasar) y
+// (30/11/2026, pedido del dueño) Cada día se puede tocar (todo el renglón, cursor de mano y el gris estándar al pasar) y
 // abre el reloj de ese día de esa persona para corregirlo. Para teclado y lector de pantalla, el día es un botón
 // «Corregir Lun 18 ene de <persona>». Sin `alCorregirDia` los días se ven como antes (no se tocan).
 import { Fragment } from "react";
@@ -29,8 +29,9 @@ const TH = TH_ESTANDAR;
 const NUM = "text-right tabular-nums";
 // Lo que puede ser largo (motivo, nota, la línea de la semana) sí se parte en renglones.
 const PARTE = "!whitespace-normal";
-// (30/11/2026) Renglón que se toca: mano y fondo azul claro al pasar; el aro de foco lo pone el botón del día.
-const TOCABLE = "cursor-pointer transition-colors hover:bg-[#F5F8FF]";
+// (30/11/2026) Renglón que se toca: mano; el fondo al pasar es el gris estándar de FILA (homologación 01/12/2026).
+// El aro de foco lo pone el botón del día.
+const TOCABLE = "cursor-pointer";
 
 function Dia({ d, conLey, columnas, nombre, alCorregir }) {
   const { primeraEntrada, ultimaSalida, totalHorasTrabajadas } = consolidarDia(d);

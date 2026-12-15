@@ -149,7 +149,7 @@ EN PESTAÑAS).** Alta, edición y detalle (la lista no se rediseñó, solo a dó
   persona. **Las firmas ya solo están en el PDF**. El aviso de días medidos con el horario actual sigue en ámbar en la
   hoja (y uno general arriba de la tabla).
 - **Corregir un día desde la hoja (30/11/2026, pedido del dueño).** Cada renglón de día se toca completo (mano y fondo
-  #F5F8FF al pasar) y el día es un botón azul con lápiz, «Corregir Lun 18 ene de <persona>» para teclado y lector. Abre
+  el gris estándar de las filas al pasar) y el día es un botón azul con lápiz, «Corregir Lun 18 ene de <persona>» para teclado y lector. Abre
   **la misma ventana del reloj del día** de Asistencias, el Monitor y Nómina (`EditarDiaAsistencia` → `RelojDiaDialog`,
   sin copiarla); en celular, a pantalla completa. Al guardar se cierra y `recargar()` de `useReporteHoras.js` pide
   `/horas-ley` de inmediato (una sola petición, mismos filtros) sin borrar lo que se ve: la hoja sigue abierta y la
