@@ -2,7 +2,9 @@
 
 // Ficha del prospecto (Dashboard › Ventas): datos editables, etapa («Mover a…»), siguiente acción, tareas de
 // seguimiento, consentimiento, comisión del partner e historial (notas, cambios de etapa, siguiente acción). Las
-// conversaciones de WhatsApp y los correos se sumarán al mismo historial en fases siguientes (canales en la respuesta).
+// conversaciones de WhatsApp se sumarán al mismo historial en fases siguientes (canales en la respuesta). (15/12/2026) Los
+// correos e invitaciones de «Correos y reuniones» ya llegan al historial (tipos «correo» y «reunion») y el botón
+// «Invitar a reunión» abre esa pantalla con el prospecto elegido.
 // (05/12/2026, estándar de fichas: docs/estandar-fichas.md) EncabezadoFicha → FranjaDatos → AvisoFicha → secciones planas
 // (SeccionFicha) de 13 px. «Datos» se ve como Campos y «✎ Editar» lo vuelve formulario (mismos campos, misma llamada).
 // «Marcar No contactar» pide el motivo en una VentanaChica (antes, window.prompt).
@@ -10,7 +12,7 @@ import { use, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import useSWR from "swr";
 import { enqueueSnackbar } from "notistack";
-import { CheckCircle2, Mail, MessageCircle, Pencil, UserCheck, UserX } from "lucide-react";
+import { CalendarPlus, CheckCircle2, Mail, MessageCircle, Pencil, UserCheck, UserX } from "lucide-react";
 import {
   CANALES, ETAPAS, NOMBRE_CANAL, NOMBRE_ETAPA, NOMBRE_RANGO, RANGOS, TONO_ETAPA, dinero, enlaceWhatsapp, fechaRelativa, iniciales, siguienteAccion, telefonoLegible,
   textoOrigenVenta, vencida,
@@ -26,7 +28,8 @@ import { ENLACE, Etiqueta, SELECT_NATIVO, fechaDia, tonoOrigen } from "../piezas
 import { useMoverEtapa } from "../useMoverEtapa";
 import { useNoContactar } from "../useNoContactar";
 
-const TIPO_HISTORIAL = { alta: "Alta", nota: "Nota", etapa: "Etapa", accion: "Siguiente acción", tarea: "Tarea", partner: "Partner", importacion: "Importación", edicion: "Edición" };
+// (15/12/2026) «reunion» y «correo»: lo que se manda desde Correos y reuniones (docs/correos-reuniones.md).
+const TIPO_HISTORIAL = { alta: "Alta", nota: "Nota", etapa: "Etapa", accion: "Siguiente acción", tarea: "Tarea", partner: "Partner", importacion: "Importación", edicion: "Edición", reunion: "Invitación a reunión", correo: "Correo enviado" };
 const aFormulario = (p) => ({
   empresa: p.empresa ?? "", contacto: p.nombre ?? "", puesto: p.puesto ?? "", whatsapp: p.celular ?? "", correo: p.correo ?? "",
   empleados_rango: p.empleados_rango ?? "", ubicacion: p.ubicacion ?? "", giro: p.giro ?? "", canal: p.canal ?? "otro", partner_id: p.partner_id ?? "",
@@ -134,6 +137,8 @@ export default function FichaProspecto({ params }) {
               {ETAPAS.filter((x) => x.clave !== p.etapa).map((x) => <option key={x.clave} value={x.clave}>{x.nombre}</option>)}
             </select>
             {p.celular ? <BotonTexto variante="secundario" Icono={MessageCircle} href={enlaceWhatsapp(p.celular)} target="_blank" rel="noopener noreferrer">WhatsApp</BotonTexto> : null}
+            {/* (15/12/2026) Abre Correos y reuniones con este prospecto ya elegido (si tiene correo y no es «No contactar»). */}
+            {p.correo && !p.no_contactar ? <BotonTexto variante="secundario" Icono={CalendarPlus} href={`/dashboard/correos-reuniones?prospecto=${p.id}`} data-accion="invitar-reunion">Invitar a reunión</BotonTexto> : null}
             <BotonTexto variante="primario" Icono={Pencil} onClick={editar} disabled={editando}>Editar</BotonTexto>
           </>
         )}
@@ -275,7 +280,7 @@ export default function FichaProspecto({ params }) {
           ))}
           <li className="grid gap-0.5 border-l-2 border-slate-100 pl-3 text-slate-500">
             <p className="m-0">{`Prospecto desde ${fechaCorta(p.creado_en)}${p.envios > 1 ? ` · dejó sus datos ${p.envios} veces` : ""}.`}</p>
-            {!data.canales?.whatsapp ? <p className="m-0">Próximamente: aquí también verás sus conversaciones de WhatsApp y los correos.</p> : null}
+            {!data.canales?.whatsapp ? <p className="m-0">Próximamente: aquí también verás sus conversaciones de WhatsApp. Los correos y las invitaciones enviados desde «Correos y reuniones» ya aparecen arriba.</p> : null}
           </li>
         </ol>
       </SeccionFicha>

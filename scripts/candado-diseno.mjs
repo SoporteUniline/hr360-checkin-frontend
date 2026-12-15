@@ -87,6 +87,12 @@ export const MIGRADOS = [
   "src/app/dashboard/partners/[id]/page.jsx",
   "src/app/dashboard/partners/nuevo/page.jsx",
   "src/app/dashboard/partners/[id]/editar/page.jsx",
+  // (15/12/2026, maqueta «Correos y reuniones») Invitaciones y correos con documentos del Super Admin.
+  "src/app/dashboard/correos-reuniones/page.jsx",
+  "src/app/dashboard/correos-reuniones/Destinatarios.jsx",
+  "src/app/dashboard/correos-reuniones/Adjuntos.jsx",
+  "src/app/dashboard/correos-reuniones/VistaPrevia.jsx",
+  "src/app/dashboard/correos-reuniones/Enviados.jsx",
 ];
 const esMigrado = (ruta) => MIGRADOS.includes(ruta) || ruta.startsWith("src/components/formulario/");
 
