@@ -62,7 +62,7 @@ export const ICONO_TIPO_HORAS = {
 };
 // Motivos de corrección del reloj (motivos.correccion del servidor).
 const CORRECCION = {
-  olvido: AlarmClock, reloj: Wrench, captura: Keyboard, fuera: MapPin, duplicada: Copy, permiso: CalendarCheck,
+  olvido: AlarmClock, reloj: Wrench, captura: Keyboard, fuera: MapPin, duplicada: Copy, permiso: CalendarCheck, comida: Utensils,
   remoto: HouseWifi, comision: Car, evento: Presentation, sin_dispositivo: WifiOff, otro: Pencil,
 };
 export const iconoCorreccion = (clave) => ({ icono: CORRECCION[String(clave ?? "").replace(/:.*$/, "")] ?? Tag, tono: TONOS.gris });

@@ -385,6 +385,15 @@ test("agregar la comida dentro de una jornada continua la parte en dos sin encim
   assert.equal(Object.values(errs).some((e) => /encima/.test(e)), false, "ya no se enciman");
   assert.equal(con.find((r) => r.id === 1).fin, 660, "la checada del reloj termina donde empieza la comida");
   assert.equal(resumen(con, carlos).comida, 30);
+  // (15/12/2026) Los tres renglones llevan el motivo «Comida que no checó»: no obliga a elegirlo en cada uno.
+  assert.deepEqual(ordenar(con).map((r) => r.motivo), ["comida", "comida", "comida"]);
+  assert.deepEqual(errores(con, carlos), {}, "se puede guardar sin tocar nada más");
+  // Un motivo ya elegido no se pisa.
+  const elegido = encajarComida([...base.map((r) => ({ ...r, motivo: "reloj", motivoElegido: true })), nuevoRenglon(aMin("11:00"), aMin("11:30"), "comida", "olvido")], "x");
+  assert.ok(elegido);
+  const kc = nuevoRenglon(aMin("11:00"), aMin("11:30"), "comida", "olvido");
+  const resp = encajarComida([{ ...base[0], motivo: "reloj", motivoElegido: true }, kc], kc.k);
+  assert.deepEqual(ordenar(resp).map((r) => r.motivo), ["reloj", "olvido", "comida"]);
   // Cambiar a «Comida» un renglón agregado también parte la jornada (el caso de la captura: «Agregar registro» → Comida).
   const agregado = [...base, nuevoRenglon(aMin("11:00"), aMin("11:30"), "jornada")];
   const k = agregado[1].k;
