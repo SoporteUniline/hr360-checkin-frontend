@@ -1,12 +1,12 @@
 "use client";
-// (26/11/2026, desemp1) Plantillas base, tablero de campaña, PDF, Adamia AI, evidencia objetiva, aviso de privacidad y
+// (26/11/2026, desemp1) Tablero de campaña, PDF, Adamia AI, evidencia objetiva, aviso de privacidad y
 // estado de WhatsApp. Todos los números y permisos vienen del servidor; aquí solo se muestran. La IA nunca guarda ni
 // envía: sus sugerencias llenan el formulario y la persona decide.
-// (01/12/2026, homologación; docs/homologacion.md) Secciones planas: las plantillas base pasan de tarjetas a la tabla
-// estándar (con sus conductas en una ventana), las cifras del tablero a una fila compacta (FranjaDatos) y el resto sin
-// cajas grises. Los data-ev-* marcan los bloques que revisa scripts/verify-evaluaciones-tablero.cjs.
+// (15/12/2026) Las plantillas base salieron a GaleriaPlantillas.jsx (tarjetas y vista previa, mockup aprobado).
+// (01/12/2026, homologación; docs/homologacion.md) Secciones planas: las cifras del tablero a una fila compacta
+// (FranjaDatos) y el resto sin cajas grises. Los data-ev-* marcan los bloques que revisa scripts/verify-evaluaciones-tablero.cjs.
 import { useEffect, useState } from "react";
-import { FileDown, Sparkles, CopyPlus } from "lucide-react";
+import { FileDown, Sparkles } from "lucide-react";
 import { useEvaluations, useEvaluationQuery } from "./EvaluationContext";
 import {
   Panel,
@@ -19,7 +19,6 @@ import {
   Progress,
   DataTable,
   ExportButton,
-  Modal,
   PILA,
   ACCIONES,
   ENLACE,
@@ -85,72 +84,6 @@ function useIa() {
     }
   };
   return [estado, pedir, setEstado];
-}
-
-// ───────── Plantillas base ─────────
-export function PlantillasBase() {
-  const { api, perform, busy, navigate, capabilities } = useEvaluations();
-  const query = useEvaluationQuery("/template-library", {}, { enabled: !!capabilities.flags?.canManageTemplates });
-  const [abierta, setAbierta] = useState(null);
-  if (!capabilities.flags?.canManageTemplates) return null;
-  async function usar(key) {
-    const r = await perform(() => api.mutate("POST", `/template-library/${key}/copy`, {}), "Plantilla copiada: ya puedes editarla");
-    if (r?.id) navigate(`plantillas/${r.id}`);
-  }
-  const plantillas = (query.data || []).map((p) => ({ ...p, id: p.key }));
-  const vista = plantillas.find((p) => p.key === abierta);
-  return (
-    <Panel title="Plantillas base listas para usar" description="Competencias con conductas observables, escala de 5 niveles y pesos. Al usarla se crea una copia de tu empresa que puedes editar.">
-      <QueryState query={query}>
-        <DataTable
-          etiqueta="Plantillas base"
-          rows={plantillas}
-          columns={[
-            { key: "name", label: "Plantilla", render: (p) => <span data-plantilla-base={p.key}>{p.name.replace("Desempeño · ", "")}</span> },
-            { key: "competencies", label: "Competencias", render: (p) => p.competencies.map((c) => `${c.name} · ${c.weight}%`).join(", ") },
-            { key: "questions", label: "Preguntas" },
-          ]}
-          acciones={(p) => [
-            { accion: "ver", etiqueta: `Ver ${p.questions} preguntas`, onClick: () => setAbierta(p.key) },
-            { accion: "duplicar", etiqueta: "Usar esta plantilla", Icono: CopyPlus, disabled: busy, onClick: () => usar(p.key) },
-          ]}
-        />
-      </QueryState>
-      <Modal
-        open={!!vista}
-        onOpenChange={() => setAbierta(null)}
-        title={vista ? vista.name.replace("Desempeño · ", "") : ""}
-        description={vista?.description}
-        footer={
-          <>
-            <Button variant="outline" onClick={() => setAbierta(null)}>
-              Cerrar
-            </Button>
-            <Button disabled={busy} onClick={() => usar(vista.key)}>
-              Usar esta plantilla
-            </Button>
-          </>
-        }
-      >
-        {vista && (
-          <div className={PILA}>
-            {vista.competencies.map((c) => (
-              <div key={c.key} className="flex flex-col gap-1">
-                <h3 className={SUBTITULO}>
-                  {c.name} · {c.weight}%
-                </h3>
-                <ul className="m-0 list-disc pl-[18px] text-[13px] leading-relaxed text-slate-600">
-                  {c.behaviors.map((b) => (
-                    <li key={`${c.key}:${b}`}>{b}</li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        )}
-      </Modal>
-    </Panel>
-  );
 }
 
 // ───────── Tablero de campaña ─────────

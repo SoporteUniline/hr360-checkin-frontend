@@ -1,13 +1,13 @@
 ---
 titulo: Cómo crear y editar plantillas de evaluación
-resumen: Usa una plantilla base o diseña la tuya con categorías, preguntas, pesos, escala y semáforo de resultados.
+resumen: Usa una plantilla profesional o diseña la tuya con categorías, preguntas, pesos, escala y semáforo de resultados.
 modulo: evaluaciones
 audiencia: [rh, dueno]
 pantallas: [/panel/evaluaciones/plantillas]
-palabras: [plantilla de evaluación, competencias, categorías, pesos, escala, semáforo, plantillas base, duplicar, archivar]
+palabras: [plantilla de evaluación, plantillas profesionales, 360, 180, competencias, objetivos, periodo de prueba, categorías, pesos, escala, semáforo, plantillas base, vista previa, duplicar, archivar]
 orden: 10
-actualizado: 2026-12-02
-fuentes: [src/components/evaluaciones/ApiViews.jsx, src/components/evaluaciones/TemplateViews.jsx, src/components/evaluaciones/InsightViews.jsx, src/lib/evaluaciones/model.mjs]
+actualizado: 2026-12-15
+fuentes: [src/components/evaluaciones/ApiViews.jsx, src/components/evaluaciones/GaleriaPlantillas.jsx, src/components/evaluaciones/TemplateViews.jsx, src/lib/evaluaciones/model.mjs, src/lib/evaluaciones/plantillas.mjs]
 ---
 
 ## Para qué sirve
@@ -22,18 +22,24 @@ RH y el dueño (quien tenga permiso de administrar plantillas).
 
 Entra a **Configuración › Talento › Plantillas de evaluación**.
 
-## Cómo usar una plantilla base
+## Cómo usar una plantilla profesional
 
-ADAMIA trae cuatro plantillas base listas para usar: **Personal operativo**, **Personal administrativo**, **Ventas y atención a clientes** y **Jefes y supervisores**. Cada una tiene competencias con conductas observables, escala de 5 niveles y pesos que suman 100 %.
+En **Plantillas profesionales** ADAMIA trae ocho plantillas listas para usar, sin costo: **Liderazgo 360°** (para jefes y supervisores), **Desempeño general** (180°), **Por competencias**, **Por objetivos**, **Fin de periodo de prueba**, **Personal operativo y de planta**, **Personal administrativo** y **Ventas y atención a clientes**. Cada una tiene conductas observables, escala de 5 niveles y pesos que suman 100 %.
 
-1. En **Plantillas base listas para usar**, revisa sus competencias. Con **Ver N preguntas** ves las conductas de cada una.
-2. Presiona **Usar esta plantilla**. Se crea una copia de tu empresa («Plantilla copiada: ya puedes editarla») y se abre el editor.
+Cada tarjeta muestra su tipo (360°, 180°, Competencias, Objetivos, Periodo de prueba, Operativo o Puesto), quién la contesta y cuánto pesa cada quien (por ejemplo, «Jefe 40 %», «Su equipo 25 %», «Pares 25 %», «Él mismo 10 %»), el número de preguntas y los minutos que toma contestarla. Quién evalúa es una sugerencia: lo decides al crear cada evaluación.
 
-![Plantillas base listas para usar con sus competencias](/ayuda/capturas/evaluaciones/plantillas-base.webp "Las cuatro plantillas base")
+1. Presiona **Vista previa** para ver sus categorías, el peso de cada una, sus preguntas y la escala de 1 a 5.
+2. Presiona **Usar esta plantilla** (en la tarjeta o en la vista previa) o **Duplicar y editar**. Se crea una copia de tu empresa («Plantilla copiada: ya puedes editarla») y se abre el editor. La plantilla profesional no cambia.
+
+**Por objetivos** no trae sola los objetivos del periodo: el jefe los anota en la primera pregunta abierta y califica qué tanto los cumplió y cómo. **Fin de periodo de prueba** termina con «¿Recomiendas que se quede en la empresa?» (Sí / No, obligatoria): queda como la recomendación del jefe y no cambia la calificación.
+
+Las plantillas que ya copiaste o creaste están abajo, en **Tus plantillas**, con **Editar**, **Duplicar** y **Archivar**.
+
+![Plantillas profesionales en tarjetas](/ayuda/capturas/evaluaciones/plantillas-base.webp "Las plantillas profesionales")
 
 ## Cómo crear una plantilla desde cero
 
-1. Presiona **Nueva plantilla**.
+1. Presiona **Crear la mía** (arriba a la derecha) o **Empezar en blanco** en la última tarjeta.
 2. En la pestaña **Contenido**, llena **Información de la plantilla**: **Nombre** (por ejemplo, «Evaluación trimestral de desempeño»), **Descripción**, y si quieres un **Área objetivo** y un **Puesto objetivo** (o «Todas» y «Todos»).
 3. En cada categoría escribe su **Nombre de categoría** y su **Peso en el resultado (%)**.
 4. Agrega preguntas con **Agregar pregunta**. En cada una:
@@ -96,7 +102,7 @@ Para identificar para quién está pensada la plantilla. Quién se evalúa con e
 
 Revisa que los pesos de las categorías sumen exactamente 100 % y que el semáforo no tenga huecos ni rangos encimados.
 
-### …no veo «Nueva plantilla» ni «Usar esta plantilla»
+### …no veo «Crear la mía» ni «Usar esta plantilla»
 
 Tu perfil solo puede consultar. Pide a RH o al dueño que te dé acceso de Recursos Humanos en [Configuración](/ayuda/evaluaciones/configuracion).
 

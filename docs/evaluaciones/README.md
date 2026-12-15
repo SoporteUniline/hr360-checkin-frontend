@@ -47,8 +47,13 @@ La guía requiere aplicar `hr360-checkin-backend/migrations/20261013_produccion_
 Backend y reglas: `hr360-checkin-backend/docs/evaluaciones-desempeno.md` (migración `20261221_desempeno_plantillas_ia.sql`).
 Pantallas (`src/components/evaluaciones/InsightViews.jsx`; funciones puras en `src/lib/evaluaciones/tablero.mjs`):
 
-- **Plantillas**: galería «Plantillas base listas para usar» (operativo, administrativo, ventas/atención, jefes). «Usar esta
-  plantilla» crea una copia de la empresa y abre el editor. Ya no se empieza en blanco.
+- **Plantillas** (15/12/2026, mockup aprobado; `GaleriaPlantillas.jsx` y `src/lib/evaluaciones/plantillas.mjs`):
+  «Plantillas profesionales» en tarjetas (3 columnas desde 1280 px, 2 en tableta, 1 en celular) con etiqueta de tipo,
+  chips de quién evalúa con su %, preguntas · minutos, «Vista previa» (categorías, %, preguntas y escala 1–5) y «Usar esta
+  plantilla» (la 360° destacada). «Usar» y «Duplicar y editar» crean la copia de la empresa y abren el editor; «Crear la
+  mía» / «Empezar en blanco» abren el editor vacío. Debajo, «Tus plantillas» (tabla de la empresa con Plantilla,
+  Preguntas, Versión y Editar/Duplicar/Archivar; Tipo y Quién evalúa no se guardan en la plantilla, se eligen en cada
+  evaluación). Prueba: `scripts/verify-evaluaciones-plantillas.mjs` (1440, 1280, 820 y 390).
 - **Campaña** (RH y Dirección): «Tablero de la campaña» en lugar de los indicadores mínimos: avance por perspectiva y quién
   falta, distribución por área, competencias de menor a mayor, mapa de calor competencia × área (en el teléfono, tarjetas
   por competencia), brecha autoevaluación vs jefe, indicador NOM-035, CSV y **PDF de campaña**. «Pregúntale a tus

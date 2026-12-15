@@ -6,6 +6,9 @@ import {
   answerScore, civilToday, copy, newQuestion, newTemplate, validateAnswers, validateTemplate,
 } from "../src/lib/evaluaciones/model.mjs";
 import { filasCampana, pasosCampana } from "../src/lib/evaluaciones/avance.mjs";
+import {
+  COLOR_TIPO, chipsQuienEvalua, colorTipo, metaTarjeta, ordenGaleria, resumenCategoria,
+} from "../src/lib/evaluaciones/plantillas.mjs";
 
 // Plantilla válida: 4 categorías de 25 % con una pregunta de escala cada una.
 function plantilla() {
@@ -114,4 +117,21 @@ test("vistas por perfil: RH, Dirección, jefe y colaborador ven lo mismo que ant
   assert.equal(seccionConfiguracion("configuracion/otra"), null);
   assert.equal(SCOPE_DE_RUTA.configuracion, "settings");
   assert.equal(SCOPE_DE_RUTA.responder, "assignments");
+});
+
+// (15/12/2026) Galería «Plantillas de evaluación»: textos de la tarjeta y de la vista previa.
+test("galería de plantillas: chips de quién evalúa, meta, resumen de categoría, color por tipo y destacada primero", () => {
+  const p = {
+    key: "liderazgo360", type: "360", questions: 24, minutes: 12, note: "equipo y pares anónimos", featured: "La más usada para jefes",
+    evaluators: [{ key: "descending", label: "Jefe", weight: 40 }, { key: "ascending", label: "Su equipo", weight: 25 }, { key: "peer", label: "Pares", weight: 25 }, { key: "self", label: "Él mismo", weight: 10 }],
+  };
+  assert.deepEqual(chipsQuienEvalua(p.evaluators), ["Jefe 40 %", "Su equipo 25 %", "Pares 25 %", "Él mismo 10 %"]);
+  assert.equal(metaTarjeta(p), "24 preguntas · 12 min · equipo y pares anónimos");
+  assert.equal(metaTarjeta({ questions: 1, minutes: 1 }), "1 pregunta · 1 min");
+  assert.equal(resumenCategoria({ weight: 20, questions: [{ type: "scale" }, { type: "scale" }] }), "20 % · 2 preguntas");
+  assert.equal(resumenCategoria({ weight: 0, questions: [{ type: "text" }, { type: "text" }] }), "2 preguntas abiertas");
+  assert.equal(resumenCategoria({ weight: 0, questions: [{ type: "boolean" }, { type: "text" }] }), "Sin calificación · 2 preguntas");
+  for (const t of Object.keys(COLOR_TIPO)) assert.doesNotMatch(colorTipo(t), /gradient/);
+  assert.equal(colorTipo("otro"), COLOR_TIPO.puesto);
+  assert.deepEqual(ordenGaleria([{ key: "a" }, p, { key: "b" }]).map((x) => x.key), ["liderazgo360", "a", "b"]);
 });
