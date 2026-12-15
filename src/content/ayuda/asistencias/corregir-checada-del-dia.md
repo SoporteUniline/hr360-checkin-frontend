@@ -129,7 +129,7 @@ En la tabla de Asistencias, la columna **Editado** dice «Sí» cuando el día t
 | Corrige lo marcado en rojo para guardar. | Revisa los renglones con borde rojo |
 | Falta la entrada. / Falta la salida. | Escribe la hora que falta |
 | La salida debe ser después de la entrada. | Corrige las horas (para turnos de noche, la salida puede quedar al día siguiente) |
-| Se encima con otro registro. | Dos renglones cubren el mismo horario; ajusta uno |
+| Se encima con otro registro. | Dos renglones cubren el mismo horario; ajusta uno. Si agregas la comida (o cambias un renglón a **Comida**) dentro de una jornada, la jornada se parte sola en dos alrededor de la comida |
 | Cambiaste la hora: elige el motivo. / Registro agregado: elige el motivo. | Elige el motivo del renglón |
 | Para anular una checada del reloj elige el motivo. | Elige el motivo de la anulación |
 | Para quitar un registro agregado a mano elige el motivo. | Elige por qué lo quitas (por ejemplo **Checada duplicada** o **Error de captura**) |

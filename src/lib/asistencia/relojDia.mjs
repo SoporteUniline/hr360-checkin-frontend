@@ -363,12 +363,26 @@ export function agregarRegistro(regs, horario) {
   return [...regs, nuevoRenglon(desde, null, h && desde >= h.ps ? "extra" : "jornada")];
 }
 
-// «+ Comida»: la del horario; si no tiene, una hora a media jornada.
+// (15/12/2026) La comida no puede encimarse con la jornada. Si checó una sola vez (9:00 → 16:15) y le ponen la comida
+// 11:00–11:30, la jornada que la contiene completa se parte en dos: termina al empezar la comida y un renglón nuevo
+// sigue al terminar. Ambos piden motivo (cambian horas). Solo parte si la comida cae entera dentro de UNA jornada;
+// un cruce parcial sigue marcando «Se encima…» para que se ajuste a mano.
+export function encajarComida(regs, k) {
+  const c = regs.find((r) => r.k === k);
+  if (!c || c.anulado || c.concepto !== "comida" || c.ini == null || c.fin == null) return regs;
+  const i = regs.findIndex((r) => r.k !== k && !r.anulado && r.concepto === "jornada" && r.ini != null && r.fin != null
+    && r.ini < c.ini && r.fin > c.fin);
+  if (i < 0) return regs;
+  const j = regs[i];
+  return [...regs.slice(0, i), { ...j, fin: c.ini }, nuevoRenglon(c.fin, j.fin, "jornada"), ...regs.slice(i + 1)];
+}
+
+// «+ Comida»: la del horario; si no tiene, una hora a media jornada. Parte la jornada que la contenga.
 export function agregarComida(regs, horario) {
   const h = horarioMin(horario);
-  if (h?.sc != null) return [...regs, nuevoRenglon(h.sc, h.rc, "comida")];
   const mitad = h ? h.pe + Math.round((h.ps - h.pe) / 2 / 30) * 30 : 780;
-  return [...regs, nuevoRenglon(mitad, mitad + 60, "comida")];
+  const comida = h?.sc != null ? nuevoRenglon(h.sc, h.rc, "comida") : nuevoRenglon(mitad, mitad + 60, "comida");
+  return encajarComida([...regs, comida], comida.k);
 }
 export const puedeComida = (regs) => vivos(regs).length > 0 && !vivos(regs).some((r) => r.concepto === "comida");
 
