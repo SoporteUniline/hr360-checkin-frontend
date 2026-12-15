@@ -45,3 +45,10 @@ next-env.d.ts
 !.env.project
 !.env.vault
 /android/.idea/
+
+# Herramientas de agentes: solo locales, no van a dev ni a producción
+/.claude/
+/.uniline/
+/CLAUDE.md
+/AGENTS.md
+/.github/workflows/uniline-agents-sync.yml
