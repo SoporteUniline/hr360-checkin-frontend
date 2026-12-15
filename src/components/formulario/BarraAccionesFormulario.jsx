@@ -17,13 +17,15 @@ import { cn } from "@/lib/utils";
  *   atras       secundario con flecha. Por defecto «Atrás».
  *   siguiente   secundario con flecha (para moverse entre pasos sin guardar; opcional).
  * aviso: texto o nodo chico junto a los botones. enRenglon: se acepta (ya todo va en un renglón).
+ * extra: (15/12/2026, «Correos y reuniones») botones propios (BotonTexto secundarios) justo antes de la principal, p. ej.
+ *        «Enviarme una prueba». Opcional; sin él la barra queda igual.
  * Cada botón deja data-accion="<clave>" para las pruebas.
  *
  * Ejemplo:
  *   <BarraAccionesFormulario cancelar={{ onClick: salir }} atras={paso > 1 ? { onClick: anterior } : null}
  *     principal={{ texto: "Continuar", flecha: true, onClick: continuar, cargando: guardando }} aviso="Borrador guardado hace 1 min" />
  */
-export default function BarraAccionesFormulario({ principal, cancelar = null, atras = null, siguiente = null, aviso = null, etiqueta = "Acciones del formulario", enRenglon = false, className = "" }) {
+export default function BarraAccionesFormulario({ principal, cancelar = null, atras = null, siguiente = null, extra = null, aviso = null, etiqueta = "Acciones del formulario", enRenglon = false, className = "" }) {
   const secundario = (accion, { clave, texto, Icono = false, alFinal = false }) => (
     <BotonTexto
       variante="secundario"
@@ -41,10 +43,11 @@ export default function BarraAccionesFormulario({ principal, cancelar = null, at
     <div role="toolbar" aria-label={etiqueta} data-barra-formulario
       className={cn("sticky bottom-0 z-20 flex flex-wrap items-center gap-2 border-t border-slate-200 bg-white px-4 py-3 lg:flex-nowrap lg:px-10", className)}>
       {aviso ? <div data-chico data-aviso-barra className="w-full min-w-0 text-[12.5px] text-slate-700 lg:mr-auto lg:w-auto">{aviso}</div> : <span className="hidden lg:mr-auto lg:block" aria-hidden="true" />}
-      <div className="flex w-full items-center justify-end gap-2 lg:w-auto">
+      <div className="flex w-full flex-wrap items-center justify-end gap-2 lg:w-auto lg:flex-nowrap">
         {cancelar ? secundario(cancelar, { clave: "cancelar", texto: "Cancelar" }) : null}
         {atras ? secundario(atras, { clave: "atras", texto: "Atrás", Icono: ArrowLeft }) : null}
         {siguiente ? secundario(siguiente, { clave: "siguiente", texto: "Siguiente", Icono: ArrowRight, alFinal: true }) : null}
+        {extra}
         {principal ? (
           <BotonTexto
             variante="primario"

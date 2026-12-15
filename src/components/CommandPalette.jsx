@@ -62,6 +62,7 @@ import {
   Mail,
   Megaphone,
   Table2,
+  CalendarPlus,
 } from "lucide-react";
 
 // ─── Nav items estáticos (espejo del sidebar) ────────────────────────────────
@@ -100,6 +101,8 @@ const ALL_NAV_ITEMS = [
   { title: "Nuevo prospecto", url: "/dashboard/prospectos/nuevo", rol: "Admin", section: "Ventas", palabras: "alta lead", icon: UserPlus },
   { title: "Partners", url: "/dashboard/partners", rol: "Admin", section: "Ventas", palabras: "contadores consultores comisiones referidos", icon: Handshake },
   { title: "Cotizaciones", url: "/dashboard/cotizaciones", rol: "Admin", section: "Ventas", icon: FileText },
+  // (15/12/2026, docs/correos-reuniones.md) Invitaciones con .ics y correos con documentos por Gmail.
+  { title: "Correos y reuniones", url: "/dashboard/correos-reuniones", rol: "Admin", section: "Ventas", palabras: "invitar reunion demo calendario correo documentos adjuntos gmail", icon: CalendarPlus },
   { title: "Cupones", url: "/dashboard/cupones", rol: "Admin", section: "Ventas", icon: Gift },
   { title: "Facturación", url: "/dashboard/facturacion", rol: "Admin", section: "Cobranza", icon: ReceiptText },
   { title: "Precios", url: "/dashboard/precios", rol: "Admin", section: "Cobranza", icon: BadgeDollarSign },
