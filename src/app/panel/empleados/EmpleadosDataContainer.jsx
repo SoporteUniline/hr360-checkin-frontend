@@ -1,12 +1,12 @@
 "use client";
 
+import { demoCompartida } from "@/lib/demo-compartida.mjs";
 import useEmpleadosData from "@/hooks/useEmpleadosData";
 import EmpleadosTable from "./EmpleadosTable";
-import TablePagination from "@/components/TablePagination";
 import LoadingTable from "@/components/LoadingTable";
 import ErrorPage from "@/components/ErrorPage";
 import { useEffect, useState } from "react";
-import { fetcherWithToken } from "@/lib/fetcher";
+import { cargarListadoEmpleados, fetcherWithToken } from "@/lib/fetcher";
 
 const EMPTY_FILTERS = {};
 
@@ -20,7 +20,14 @@ export default function EmpleadosDataContainer({
   departamento,
   estado,
   setPage,
+  // (01/12/2026, estándar de listas) Registros por página (10/50/100) en la barra de la tabla; la pestaña de estado
+  // vive en page.jsx y los conteos por estado suben con onConteosEstado.
+  setLimit,
+  estadoTab,
+  onConteosEstado,
   abrirFormulario,
+  // (29/11/2026) El lápiz «Editar» de cada renglón va a /panel/empleados/[id]/editar.
+  editarEmpleado,
   fechaDesde,
   resetFilters,
   visibleColumns,
@@ -73,6 +80,12 @@ export default function EmpleadosDataContainer({
 
         if (Object.keys(camposFiltros).length) countParams.append("campos", JSON.stringify(camposFiltros));
 
+        if (demoCompartida) {
+          const { data: filas } = await cargarListadoEmpleados(`/checador/empleados?${countParams}`);
+          if (!isCancelled) setFilterOptionsRows(filas);
+          return;
+        }
+
         const countData = await fetcherWithToken(
           `/checador/empleados?${countParams.toString()}`,
         );
@@ -124,42 +137,45 @@ export default function EmpleadosDataContainer({
     if (page > totalPages) setPage(1);
   }, [headerFilterMeta, page, limit, setPage]);
 
-  if (isLoading && !effectiveData) return <LoadingTable rows={10} />;
+  // Antes estos dos casos devolvían el elemento suelto y page.jsx no lo pintaba (destructura { ui }).
+  if (isLoading && !effectiveData)
+    return { ui: <LoadingTable rows={10} />, data: null, mutate };
   if (error)
-    return (
-      <ErrorPage message={error?.message || "Error al cargar empleados"} />
-    );
+    return {
+      ui: <ErrorPage message={error?.message || "Error al cargar empleados"} />,
+      data: null,
+      mutate,
+    };
 
   const empleados = effectiveData?.data || [];
 
   return {
     ui: (
-      <>
-        <EmpleadosTable
-          camposConfigurados={camposConfigurados}
-          empleados={empleados}
-          filterOptionsRows={filterOptionsRows}
-          abrirFormulario={abrirFormulario} // 🔑
-          mutate={mutate}
-          page={page}
-          limit={limit}
-          resetFilters={resetFilters}
-          onHeaderFilteringMetaChange={setHeaderFilterMeta}
-          visibleColumns={visibleColumns}
-          limpiarFiltrosToken={limpiarFiltrosToken}
-          onEmployeeChanged={onEmployeeChanged}
-        />
-        <TablePagination
-          page={page}
-          limit={limit}
-          total={
-            headerFilterMeta.active
-              ? headerFilterMeta.total
-              : effectiveData?.total || 0
-          }
-          onPageChange={setPage}
-        />
-      </>
+      <EmpleadosTable
+        camposConfigurados={camposConfigurados}
+        empleados={empleados}
+        filterOptionsRows={filterOptionsRows}
+        abrirFormulario={abrirFormulario}
+        editarEmpleado={editarEmpleado}
+        mutate={mutate}
+        page={page}
+        limit={limit}
+        resetFilters={resetFilters}
+        onHeaderFilteringMetaChange={setHeaderFilterMeta}
+        visibleColumns={visibleColumns}
+        limpiarFiltrosToken={limpiarFiltrosToken}
+        onEmployeeChanged={onEmployeeChanged}
+        estadoTab={estadoTab}
+        onConteosEstado={onConteosEstado}
+        // La paginación va arriba, en la barra de la tabla (ya no hay TablePagination abajo).
+        total={
+          headerFilterMeta.active
+            ? headerFilterMeta.total
+            : effectiveData?.total || 0
+        }
+        onPageChange={setPage}
+        onLimitChange={setLimit}
+      />
     ),
     data: effectiveData,
     mutate,

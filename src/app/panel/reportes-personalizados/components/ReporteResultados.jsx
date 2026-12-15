@@ -342,10 +342,32 @@ const ReporteResultados = forwardRef(function ReporteResultados({
     }
   };
 
+  // (12/12/2026) Exportar CSV: mismas columnas y filas que Excel, texto plano con BOM para que Excel abra bien los
+  // acentos. Separador coma; comillas/comas/saltos de línea se escapan.
+  const handleExportCSV = () => {
+    const esc = (v) => {
+      const s = v === null || v === undefined || v === "—" ? "" : String(v);
+      return /[",\n\r;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const header = columnas.map((c) => esc(c.label)).join(",");
+    const lineas = filasTodas.map((fila) => columnas.map((c) => esc(fila[c.key])).join(","));
+    const csv = "﻿" + [header, ...lineas].join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const nombre = `reporte_${plantilla.fuente}_${filtros?.fechaInicio || ""}_${filtros?.fechaFin || ""}.csv`;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = nombre;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(a.href);
+  };
+
   // Expone funciones de exportación al componente padre vía ref
   useImperativeHandle(ref, () => ({
     exportPDF: handleExportPDF,
     exportExcel: handleExportExcel,
+    exportCSV: handleExportCSV,
   }));
 
   // ── Estado de carga ─────────────────────────────────────────────────────────
@@ -425,6 +447,14 @@ const ReporteResultados = forwardRef(function ReporteResultados({
           )}
         </div>
         <div className="flex gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleExportCSV}
+            className="border-slate-300 text-slate-600 hover:bg-slate-50"
+          >
+            CSV
+          </Button>
           <Button
             variant="outline"
             size="sm"

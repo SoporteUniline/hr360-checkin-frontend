@@ -73,9 +73,9 @@ export default function LandingHeader() {
                 "shadow-[0_10px_30px_rgba(0,0,0,0.14)] transition hover:-translate-y-0.5"
               )}
             >
-              <a href="/contratar-plan">
+              <Link href="/contratar-plan">
                 Contratar <ArrowRight className="ml-2 h-4 w-4" />
-              </a>
+              </Link>
             </Button>
           </nav>
 
@@ -92,7 +92,7 @@ export default function LandingHeader() {
                   <Menu className="h-5 w-5" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="right" className="w-[320px] sm:w-[360px]">
+              <SheetContent side="right" menu className="w-[320px] sm:w-[360px]">
                 <div className="flex items-center gap-3">
                   <Image
                     src="/assets/adamia.png"
@@ -129,9 +129,9 @@ export default function LandingHeader() {
 
                 <div className="mt-6">
                   <Button asChild className="w-full rounded-xl">
-                    <a href="/contratar-plan">
+                    <Link href="/contratar-plan">
                       Contratar ahora
-                    </a>
+                    </Link>
                   </Button>
                 </div>
               </SheetContent>

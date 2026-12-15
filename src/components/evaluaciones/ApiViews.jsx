@@ -1,5 +1,9 @@
 "use client";
+// (01/12/2026, homologación ADAMIA; docs/homologacion.md) Listas con el estándar de listas (EncabezadoPagina → cifras →
+// fila de filtros → tabla con BarraTabla arriba y AccionesFila) y la campaña con el estándar de fichas
+// (EncabezadoFicha → FranjaDatos → secciones planas). Las llamadas a la API, permisos y diálogos no cambian.
 import { useState } from "react";
+import { Archive, ArchiveRestore, BellRing, CalendarPlus, Check, Lock, Rocket } from "lucide-react";
 import { useEvaluations, useEvaluationQuery } from "./EvaluationContext";
 import {
   Heading,
@@ -10,92 +14,45 @@ import {
   SearchInput,
   Select,
   Status,
-  Metrics,
-  Notice,
   Field,
   Input,
   Textarea,
   Modal,
   Confirm,
+  QueryState,
+  FILTROS,
+  SELECT_FILTRO,
+  estadoFicha,
 } from "./ui";
-import { PRESETS, PERSPECTIVES, dateText } from "@/lib/evaluaciones/model.mjs";
-export function QueryState({ query, children }) {
-  if (query.loading)
-    return (
-      <div className="ev-pad" role="status">
-        Cargando…
-      </div>
-    );
-  if (query.error)
-    return (
-      <Notice tone="red">
-        <p role="alert">{query.error}</p>
-        <Button variant="outline" onClick={query.reload}>
-          Reintentar
-        </Button>
-      </Notice>
-    );
-  return children;
-}
-export function Pagination({ query, page, setPage }) {
-  const p = query.pagination;
-  return p ? (
-    <div className="ev-footer">
-      <span>
-        {p.total} registros · Página {page}
-      </span>
-      <div className="ev-actions">
-        <Button
-          variant="outline"
-          disabled={page <= 1 || query.loading}
-          onClick={() => setPage(page - 1)}
-        >
-          Anterior
-        </Button>
-        <Button
-          variant="outline"
-          disabled={page * p.pageSize >= p.total || query.loading}
-          onClick={() => setPage(page + 1)}
-        >
-          Siguiente
-        </Button>
-      </div>
-    </div>
-  ) : null;
-}
-export function ExportButton({ kind = "results", filters = {} }) {
-  const { api, perform, busy } = useEvaluations();
-  return (
-    <Button
-      variant="outline"
-      disabled={busy}
-      onClick={() =>
-        perform(async () => {
-          const { blob, filename } = await api.exportCsv(kind, filters);
-          const url = URL.createObjectURL(blob),
-            a = document.createElement("a");
-          a.href = url;
-          a.download = filename;
-          a.click();
-          setTimeout(() => URL.revokeObjectURL(url), 1000);
-        })
-      }
-    >
-      Exportar CSV
-    </Button>
-  );
+import {
+  PRESETS,
+  PERSPECTIVES,
+  dateText,
+  scoreText,
+} from "@/lib/evaluaciones/model.mjs";
+import { filasCampana, pasosCampana } from "@/lib/evaluaciones/avance.mjs";
+import { EncabezadoFicha, FranjaDatos } from "@/components/ficha/estandar/Ficha";
+import { BotonTexto } from "@/components/tabla/estandar/Acciones";
+import { Indicadores } from "./Indicadores";
+import { PlantillasBase, TableroCampania, AvisoPrivacidad } from "./InsightViews";
+// Paginación del servidor con 10 / 50 / 100 registros (BarraTabla); al cambiar un filtro se vuelve a la página 1.
+function usePaginas() {
+  const [page, setPage] = useState(1),
+    [limit, setLimit] = useState(10);
+  return { page, setPage, limit, setLimit: (n) => { setLimit(n); setPage(1); } };
 }
 export function Templates() {
-  const { api, perform, busy, navigate, capabilities } = useEvaluations();
+  const { api, perform, busy, navigate, capabilities, href } = useEvaluations();
   const [q, setQ] = useState(""),
     [archived, setArchived] = useState("active"),
-    [page, setPage] = useState(1),
     [confirm, setConfirm] = useState(null);
+  const paginas = usePaginas(),
+    { page, setPage, limit } = paginas;
   const query = useEvaluationQuery("/templates", {
     q,
     archived,
     page,
-    pageSize: 25,
+    pageSize: limit,
   });
   const change = (setter) => (value) => {
     setter(value);
@@ -133,60 +90,52 @@ export function Templates() {
           )
         }
       />
-      <Panel>
-        <div className="ev-filters">
-          <SearchInput
-            value={q}
-            onChange={change(setQ)}
-            placeholder="Buscar plantilla…"
-          />
-          <Select
-            label="Estado de plantillas"
-            value={archived}
-            onChange={(e) => change(setArchived)(e.target.value)}
-          >
-            <option value="active">Disponibles</option>
-            <option value="archived">Archivadas</option>
-            <option value="all">Todas</option>
-          </Select>
-        </div>
-        <QueryState query={query}>
-          <DataTable
-            serverPaginated
-            rows={query.data || []}
-            columns={[
-              { key: "name", label: "Plantilla" },
-              { key: "description", label: "Descripción" },
-              { key: "version", label: "Versión" },
-              {
-                key: "actions",
-                label: "Acciones",
-                render: (t) =>
-                  manage && (
-                    <div className="ev-actions">
-                      <ActionLink to={`plantillas/${t.id}`}>Editar</ActionLink>
-                      <Button
-                        variant="outline"
-                        disabled={busy}
-                        onClick={() => action(t, true)}
-                      >
-                        Duplicar
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        disabled={busy}
-                        onClick={() => setConfirm(t)}
-                      >
-                        {t.archived ? "Restaurar" : "Archivar"}
-                      </Button>
-                    </div>
-                  ),
-              },
-            ]}
-          />
-          <Pagination query={query} page={page} setPage={setPage} />
-        </QueryState>
-      </Panel>
+      <div role="search" aria-label="Filtros de plantillas" className={FILTROS}>
+        <SearchInput
+          value={q}
+          onChange={change(setQ)}
+          placeholder="Buscar plantilla…"
+        />
+        <Select
+          label="Estado de plantillas"
+          className={SELECT_FILTRO}
+          value={archived}
+          onChange={(e) => change(setArchived)(e.target.value)}
+        >
+          <option value="active">Disponibles</option>
+          <option value="archived">Archivadas</option>
+          <option value="all">Todas</option>
+        </Select>
+      </div>
+      <QueryState query={query}>
+        <DataTable
+          etiqueta="Plantillas"
+          query={query}
+          {...paginas}
+          rows={query.data || []}
+          columns={[
+            { key: "name", label: "Plantilla" },
+            { key: "description", label: "Descripción" },
+            { key: "version", label: "Versión" },
+          ]}
+          acciones={(t) =>
+            manage
+              ? [
+                  { accion: "editar", href: href(`plantillas/${t.id}`) },
+                  { accion: "duplicar", disabled: busy, onClick: () => action(t, true) },
+                  {
+                    accion: t.archived ? "restaurar" : "archivar",
+                    etiqueta: t.archived ? "Restaurar" : "Archivar",
+                    Icono: t.archived ? ArchiveRestore : Archive,
+                    disabled: busy,
+                    onClick: () => setConfirm(t),
+                  },
+                ]
+              : []
+          }
+        />
+      </QueryState>
+      <PlantillasBase />
       <Confirm
         open={!!confirm}
         onOpenChange={() => setConfirm(null)}
@@ -197,16 +146,24 @@ export function Templates() {
     </>
   );
 }
+const ESTADOS_CAMPANA = {
+  draft: "Borrador",
+  scheduled: "Programada",
+  active: "Activa",
+  overdue: "Vencida",
+  closed: "Cerrada",
+};
 export function Campaigns() {
-  const { capabilities } = useEvaluations();
+  const { capabilities, href } = useEvaluations();
   const [q, setQ] = useState(""),
-    [status, setStatus] = useState(""),
-    [page, setPage] = useState(1);
+    [status, setStatus] = useState("");
+  const paginas = usePaginas(),
+    { page, setPage, limit } = paginas;
   const query = useEvaluationQuery("/campaigns", {
     q,
     status,
     page,
-    pageSize: 25,
+    pageSize: limit,
   });
   return (
     <>
@@ -221,80 +178,79 @@ export function Campaigns() {
           )
         }
       />
-      <Panel>
-        <div className="ev-filters">
-          <SearchInput
-            value={q}
-            onChange={(v) => {
-              setQ(v);
-              setPage(1);
-            }}
-          />
-          <Select
-            label="Estado"
-            value={status}
-            onChange={(e) => {
-              setStatus(e.target.value);
-              setPage(1);
-            }}
-          >
-            <option value="">Todas</option>
-            {["draft", "scheduled", "active", "overdue", "closed"].map((s) => (
-              <option key={s} value={s}>
-                {
-                  {
-                    draft: "Borrador",
-                    scheduled: "Programada",
-                    active: "Activa",
-                    overdue: "Vencida",
-                    closed: "Cerrada",
-                  }[s]
-                }
-              </option>
-            ))}
-          </Select>
-        </div>
-        <QueryState query={query}>
-          <DataTable
-            serverPaginated
-            rows={query.data || []}
-            columns={[
-              { key: "name", label: "Campaña" },
-              {
-                key: "model",
-                label: "Modelo",
-                render: (c) => PRESETS[c.model]?.label || c.model,
-              },
-              {
-                key: "dueOn",
-                label: "Fecha límite",
-                render: (c) => dateText(c.dueOn),
-              },
-              {
-                key: "status",
-                label: "Estado",
-                render: (c) => <Status value={c.status} />,
-              },
-              { key: "submitted", label: "Recibidas" },
-              { key: "pending", label: "Pendientes" },
-              {
-                key: "action",
-                label: "",
-                render: (c) => (
-                  <ActionLink to={`campanas/${c.id}`}>Ver campaña</ActionLink>
-                ),
-              },
-            ]}
-          />
-          <Pagination query={query} page={page} setPage={setPage} />
-        </QueryState>
-      </Panel>
+      <Indicadores />
+      <div role="search" aria-label="Filtros de campañas" className={FILTROS}>
+        <SearchInput
+          value={q}
+          onChange={(v) => {
+            setQ(v);
+            setPage(1);
+          }}
+        />
+        <Select
+          label="Estado"
+          className={SELECT_FILTRO}
+          value={status}
+          onChange={(e) => {
+            setStatus(e.target.value);
+            setPage(1);
+          }}
+        >
+          <option value="">Todas</option>
+          {Object.entries(ESTADOS_CAMPANA).map(([s, texto]) => (
+            <option key={s} value={s}>
+              {texto}
+            </option>
+          ))}
+        </Select>
+      </div>
+      <QueryState query={query}>
+        <DataTable
+          etiqueta="Campañas"
+          query={query}
+          {...paginas}
+          rows={query.data || []}
+          columns={[
+            { key: "name", label: "Campaña" },
+            {
+              key: "model",
+              label: "Modelo",
+              render: (c) => PRESETS[c.model]?.label || c.model,
+            },
+            {
+              key: "dueOn",
+              label: "Fecha límite",
+              render: (c) => dateText(c.dueOn),
+            },
+            {
+              key: "status",
+              label: "Estado",
+              render: (c) => <Status value={c.status} />,
+            },
+            { key: "submitted", label: "Recibidas" },
+            { key: "pending", label: "Pendientes" },
+          ]}
+          acciones={(c) => [{ accion: "ver", etiqueta: "Ver campaña", href: href(`campanas/${c.id}`) }]}
+        />
+      </QueryState>
     </>
   );
 }
 export function CampaignDetail({ id }) {
-  const { api, perform, busy, navigate, actor } = useEvaluations(),
+  const { api, perform, busy, navigate, actor, href } = useEvaluations(),
     query = useEvaluationQuery(`/campaigns/${id}`);
+  // Resultados y planes de esta campaña para la fila de cada persona (en borrador aún no hay).
+  const abierta = !!query.data && query.data.status !== "draft",
+    resultados = useEvaluationQuery(
+      "/results",
+      { campaignId: id },
+      { enabled: abierta, all: true }
+    ),
+    planes = useEvaluationQuery(
+      "/plans",
+      { campaignId: id },
+      { enabled: abierta, all: true }
+    );
   const [action, setAction] = useState(""),
     [reason, setReason] = useState(""),
     [due, setDue] = useState("");
@@ -324,70 +280,71 @@ export function CampaignDetail({ id }) {
       if (action === "duplicate") navigate(`campanas/${result.id}/editar`);
     }
   }
+  const asignaciones = Array.isArray(c?.assignments) ? c.assignments : [];
+  // Encabezado de la ficha: a la vista lo principal (Editar / Lanzar) y lo que cierra; lo demás en «⋯».
+  const menu = c
+    ? [
+        flags.canDuplicate && { accion: "duplicar", disabled: busy, onClick: () => setAction("duplicate") },
+        flags.canExtend && {
+          accion: "ampliar",
+          etiqueta: "Ampliar plazo",
+          Icono: CalendarPlus,
+          onClick: () => {
+            setDue(c.dueOn);
+            setAction("extend");
+          },
+        },
+        actor.role === "hr" && c.status === "active" && {
+          accion: "recordar",
+          etiqueta: "Recordar pendientes",
+          Icono: BellRing,
+          onClick: () => setAction("reminders"),
+        },
+      ].filter(Boolean)
+    : [];
   return (
     <QueryState query={query}>
       {c && (
         <>
-          <Heading
-            title={c.name}
-            description={`${dateText(c.periodStart)} — ${dateText(
-              c.periodEnd
-            )}`}
-            back="campanas"
-            actions={
+          <EncabezadoFicha
+            volver={{ href: href("campanas"), texto: "Campañas" }}
+            titulo={c.name}
+            subtitulo={`${dateText(c.periodStart)} — ${dateText(c.periodEnd)}`}
+            estado={estadoFicha(c.status)}
+            acciones={
               <>
-                <Status value={c.status} />
                 {flags.canEdit && (
-                  <ActionLink to={`campanas/${id}/editar`}>Editar</ActionLink>
+                  <BotonTexto accion="editar" href={href(`campanas/${id}/editar`)} variante={flags.canLaunch ? "secundario" : "primario"} />
                 )}
                 {flags.canLaunch && (
-                  <Button disabled={busy} onClick={() => setAction("launch")}>
-                    Lanzar campaña
-                  </Button>
+                  <BotonTexto Icono={Rocket} etiqueta="Lanzar campaña" variante="primario" disabled={busy} onClick={() => setAction("launch")} />
                 )}
-                {flags.canDuplicate && (
-                  <Button
-                    variant="outline"
-                    disabled={busy}
-                    onClick={() => setAction("duplicate")}
-                  >
-                    Duplicar
-                  </Button>
+                {flags.canClose && (
+                  <BotonTexto Icono={Lock} etiqueta="Cerrar campaña" variante="peligro" onClick={() => setAction("close")} />
                 )}
               </>
             }
+            menu={menu}
           />
-          <Metrics
-            items={[
-              {
-                label: "Colaboradores",
-                value: c.subjects?.length ?? c.subjectIds?.length ?? 0,
-              },
-              { label: "Recibidas", value: c.submitted ?? 0 },
-              { label: "Pendientes", value: c.pending ?? 0 },
+          <FranjaDatos
+            datos={[
+              { etiqueta: "Modelo", valor: PRESETS[c.model]?.label || c.model },
+              { etiqueta: "Periodo evaluado", valor: `${dateText(c.periodStart)} — ${dateText(c.periodEnd)}` },
+              { etiqueta: "Fecha límite", valor: dateText(c.dueOn), destacado: true },
+              { etiqueta: "Evaluaciones", valor: asignaciones.length, destacado: true },
             ]}
           />
-          <Panel title="Colaboradores">
+          <CampaignProgress
+            campaign={c}
+            results={abierta ? resultados.data : []}
+            plans={abierta ? planes.data : []}
+            loading={abierta && (!resultados.data || !planes.data)}
+          />
+          {abierta && <TableroCampania campaignId={id} />}
+          <Panel title={`Cada evaluación (${asignaciones.length})`} description="Quién evalúa a quién y en qué va cada evaluación.">
             <DataTable
-              rows={c.subjects || []}
-              columns={[
-                { key: "name", label: "Nombre" },
-                {
-                  key: "result",
-                  label: "Resultado",
-                  render: (s) =>
-                    c.status !== "draft" && (
-                      <ActionLink to={`resultados/${id}/${s.employeeId}`}>
-                        Consultar
-                      </ActionLink>
-                    ),
-                },
-              ]}
-            />
-          </Panel>
-          <Panel title="Asignaciones">
-            <DataTable
-              rows={Array.isArray(c.assignments) ? c.assignments : []}
+              etiqueta="Evaluaciones de la campaña"
+              rows={asignaciones}
               columns={[
                 {
                   key: "subjectId",
@@ -408,39 +365,10 @@ export function CampaignDetail({ id }) {
                   label: "Estado",
                   render: (a) => <Status value={a.status} />,
                 },
-                {
-                  key: "open",
-                  label: "",
-                  render: (a) => (
-                    <ActionLink to={`responder/${a.id}`}>Consultar</ActionLink>
-                  ),
-                },
               ]}
+              acciones={(a) => [{ accion: "ver", etiqueta: "Consultar", href: href(`responder/${a.id}`) }]}
             />
           </Panel>
-          <div className="ev-actions">
-            {flags.canExtend && (
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setDue(c.dueOn);
-                  setAction("extend");
-                }}
-              >
-                Ampliar plazo
-              </Button>
-            )}
-            {flags.canClose && (
-              <Button variant="outline" onClick={() => setAction("close")}>
-                Cerrar campaña
-              </Button>
-            )}
-            {actor.role === "hr" && c.status === "active" && (
-              <Button variant="outline" onClick={() => setAction("reminders")}>
-                Recordar pendientes
-              </Button>
-            )}
-          </div>
           <Modal
             open={!!action}
             onOpenChange={() => setAction("")}
@@ -498,118 +426,199 @@ export function CampaignDetail({ id }) {
     </QueryState>
   );
 }
+// Círculo de cada paso (como PestanasPasos): ✓ verde si está hecho, azul el actual y gris lo que falta.
+const PASO = {
+  hecho: ["bg-green-600 text-white", "text-slate-700", "border-green-600"],
+  actual: ["bg-[#2563eb] text-white", "text-[#2563eb]", "border-[#2563eb]"],
+  pendiente: ["bg-slate-200 text-slate-600", "text-slate-500", "border-slate-200"],
+};
+// Los 5 pasos de la campaña y una fila por persona (respuestas, resultado y plan).
+// Al abrir a la persona se ven sus respuestas, su resultado y su plan de acción (ResultDetail).
+function CampaignProgress({ campaign, results, plans, loading }) {
+  const { href } = useEvaluations();
+  const filas = filasCampana(campaign, results || [], plans || []);
+  const pasos = pasosCampana(campaign, filas);
+  const abierta = campaign.status !== "draft";
+  return (
+    <Panel title="Avance" description="Los pasos de la campaña y en qué va cada persona.">
+      <ol
+        className="m-0 grid list-none grid-cols-1 gap-2 p-0 sm:grid-cols-5"
+        aria-label="Pasos de la campaña"
+        data-pasos-campana
+      >
+        {pasos.map((p, i) => {
+          const [circulo, texto, borde] = PASO[p.estado] || PASO.pendiente;
+          return (
+            <li
+              key={p.clave}
+              data-estado={p.estado}
+              aria-current={p.estado === "actual" ? "step" : undefined}
+              className={`flex min-w-0 items-start gap-2.5 border-b-2 pb-2.5 text-[13px] ${borde}`}
+            >
+              <span aria-hidden="true" className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full ${circulo}`}>
+                {p.estado === "hecho" ? <Check className="h-3 w-3" strokeWidth={3} /> : null}
+              </span>
+              <span className="flex min-w-0 flex-col">
+                <strong className={`font-semibold ${texto}`}>
+                  {i + 1} · {p.titulo}
+                </strong>
+                <span className="text-slate-500">{loading && i > 1 ? "Calculando…" : p.detalle}</span>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <DataTable
+        etiqueta="Personas"
+        rows={filas}
+        columns={[
+          { key: "nombre", label: "Persona" },
+          {
+            key: "respuestas",
+            label: "Respuestas",
+            render: (f) =>
+              f.total ? (
+                <span
+                  className={
+                    f.faltan.length ? "text-amber-700" : "text-green-700"
+                  }
+                >
+                  {f.respondidas} de {f.total}
+                  {f.faltan.length > 0 && ` · falta ${f.faltan.join(", ")}`}
+                </span>
+              ) : (
+                "—"
+              ),
+          },
+          {
+            key: "resultado",
+            label: "Resultado",
+            render: (f) =>
+              f.resultado?.score != null ? (
+                `${scoreText(f.resultado.score)} / 5`
+              ) : (
+                <Status
+                  value={
+                    f.resultado?.status || (abierta ? "pending" : "draft")
+                  }
+                />
+              ),
+          },
+          {
+            key: "planes",
+            label: "Plan",
+            render: (f) =>
+              f.planes ? `${f.planes} plan${f.planes > 1 ? "es" : ""}` : "—",
+          },
+        ]}
+        acciones={(f) =>
+          abierta ? [{ accion: "ver", etiqueta: "Abrir", href: href(`resultados/${campaign.id}/${f.id}`) }] : []
+        }
+      />
+    </Panel>
+  );
+}
 export function Assignments() {
-  const [page, setPage] = useState(1),
-    query = useEvaluationQuery("/my/assignments", { page, pageSize: 25 });
+  const { href } = useEvaluations();
+  const paginas = usePaginas(),
+    query = useEvaluationQuery("/my/assignments", { page: paginas.page, pageSize: paginas.limit });
   return (
     <>
       <Heading
-        title="Mis pendientes"
+        title="Por responder"
         description="Evaluaciones asignadas a tu cuenta."
       />
-      <Panel>
-        <QueryState query={query}>
-          <DataTable
-            serverPaginated
-            rows={query.data || []}
-            columns={[
-              {
-                key: "subjectName",
-                label: "Colaborador",
-                render: (a) => a.subjectName || a.subject?.name || a.name,
-              },
-              {
-                key: "campaignName",
-                label: "Campaña",
-                render: (a) => a.campaignName || a.campaign?.name,
-              },
-              {
-                key: "perspective",
-                label: "Perspectiva",
-                render: (a) => PERSPECTIVES[a.perspective],
-              },
-              {
-                key: "dueOn",
-                label: "Fecha límite",
-                render: (a) => dateText(a.dueOn || a.campaign?.dueOn),
-              },
-              {
-                key: "status",
-                label: "Estado",
-                render: (a) => <Status value={a.status} />,
-              },
-              {
-                key: "action",
-                label: "",
-                render: (a) => (
-                  <ActionLink to={`responder/${a.id}`}>
-                    {a.status === "submitted" ? "Consultar" : "Responder"}
-                  </ActionLink>
-                ),
-              },
-            ]}
-          />
-          <Pagination query={query} page={page} setPage={setPage} />
-        </QueryState>
-      </Panel>
+      <AvisoPrivacidad />
+      <QueryState query={query}>
+        <DataTable
+          etiqueta="Evaluaciones por responder"
+          query={query}
+          {...paginas}
+          rows={query.data || []}
+          columns={[
+            {
+              key: "subjectName",
+              label: "Colaborador",
+              render: (a) => a.subjectName || a.subject?.name || a.name,
+            },
+            {
+              key: "campaignName",
+              label: "Campaña",
+              render: (a) => a.campaignName || a.campaign?.name,
+            },
+            {
+              key: "perspective",
+              label: "Perspectiva",
+              render: (a) => PERSPECTIVES[a.perspective],
+            },
+            {
+              key: "dueOn",
+              label: "Fecha límite",
+              render: (a) => dateText(a.dueOn || a.campaign?.dueOn),
+            },
+            {
+              key: "status",
+              label: "Estado",
+              render: (a) => <Status value={a.status} />,
+            },
+          ]}
+          acciones={(a) => [
+            a.status === "submitted"
+              ? { accion: "ver", etiqueta: "Consultar", href: href(`responder/${a.id}`) }
+              : { accion: "editar", etiqueta: "Responder", href: href(`responder/${a.id}`) },
+          ]}
+        />
+      </QueryState>
     </>
   );
 }
 export function Team() {
-  const [q, setQ] = useState(""),
-    [page, setPage] = useState(1),
-    query = useEvaluationQuery("/team", { q, page, pageSize: 25 });
+  const { href } = useEvaluations();
+  const [q, setQ] = useState("");
+  const paginas = usePaginas(),
+    query = useEvaluationQuery("/team", { q, page: paginas.page, pageSize: paginas.limit });
   return (
     <>
       <Heading
         title="Mi equipo"
         description="Avance de las evaluaciones de tu equipo."
       />
-      <Panel>
+      <div role="search" aria-label="Filtros de mi equipo" className={FILTROS}>
         <SearchInput
           value={q}
           onChange={(v) => {
             setQ(v);
-            setPage(1);
+            paginas.setPage(1);
           }}
         />
-        <QueryState query={query}>
-          <DataTable
-            serverPaginated
-            rows={(query.data || []).map((r) => ({
-              ...r,
-              id: r.id ?? `${r.campaignId}:${r.subjectId ?? r.employeeId}`,
-            }))}
-            columns={[
-              {
-                key: "name",
-                label: "Colaborador",
-                render: (r) => r.name || r.subjectName,
-              },
-              { key: "area", label: "Área" },
-              { key: "position", label: "Puesto" },
-              { key: "pending", label: "Pendientes" },
-              { key: "submitted", label: "Completadas" },
-              {
-                key: "action",
-                label: "",
-                render: (r) =>
-                  r.campaignId &&
-                  (r.subjectId || r.employeeId) && (
-                    <ActionLink
-                      to={`resultados/${r.campaignId}/${
-                        r.subjectId || r.employeeId
-                      }`}
-                    >
-                      Ver resultado
-                    </ActionLink>
-                  ),
-              },
-            ]}
-          />
-          <Pagination query={query} page={page} setPage={setPage} />
-        </QueryState>
-      </Panel>
+      </div>
+      <QueryState query={query}>
+        <DataTable
+          etiqueta="Mi equipo"
+          query={query}
+          {...paginas}
+          rows={(query.data || []).map((r) => ({
+            ...r,
+            id: r.id ?? `${r.campaignId}:${r.subjectId ?? r.employeeId}`,
+          }))}
+          columns={[
+            {
+              key: "name",
+              label: "Colaborador",
+              render: (r) => r.name || r.subjectName,
+            },
+            { key: "area", label: "Área" },
+            { key: "position", label: "Puesto" },
+            { key: "pending", label: "Pendientes" },
+            { key: "submitted", label: "Completadas" },
+          ]}
+          acciones={(r) =>
+            r.campaignId && (r.subjectId || r.employeeId)
+              ? [{ accion: "ver", etiqueta: "Ver resultado", href: href(`resultados/${r.campaignId}/${r.subjectId || r.employeeId}`) }]
+              : []
+          }
+        />
+      </QueryState>
     </>
   );
 }

@@ -7,14 +7,6 @@
  */
 
 import React, { useEffect, useState } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -25,13 +17,21 @@ import {
 } from "@/components/ui/select";
 import { aguinaldosApi } from "@/lib/aguinaldosApi";
 import dayjs from "dayjs";
+import { NOTA_BRUTO, formulaAguinaldo } from "@/lib/calculos/calculosLft.mjs";
 import { jsPDF } from "jspdf";
 import { useAuth } from "@/context/AuthContext";
 import useSWR from "swr";
 import { fetcherWithToken, swr_config } from "@/lib/fetcher";
 import { fetchImageAsDataUrl } from "@/lib/pdfCompanyLogo";
-import { ADAMIA, gradientLine, applyAdamiaFont } from "@/lib/pdfAdamiaTheme";
-import { Download, FileText } from "lucide-react";
+import {
+  ADAMIA,
+  gradientLine,
+  applyAdamiaFont,
+  loadAdamiaMarca,
+  dibujarPieAdamia,
+} from "@/lib/pdfAdamiaTheme";
+import { nombreArchivoPdf } from "@/lib/nombreArchivo.mjs";
+import { ArrowLeft, Download } from "lucide-react";
 
 export default function AguinaldoViewDialog({
   open,
@@ -127,6 +127,7 @@ export default function AguinaldoViewDialog({
 
     const doc = new jsPDF("p", "mm", "a4");
     const FONT = await applyAdamiaFont(doc);
+    const marcaAdamia = await loadAdamiaMarca();
     const pageWidth = 210;
     const pageHeight = 297;
     const marginLeft = 20;
@@ -303,15 +304,6 @@ export default function AguinaldoViewDialog({
     });
 
     const totalPages = doc.internal.getNumberOfPages();
-    const fechaGenerado = new Date().toLocaleDateString("es-MX", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    });
-    const horaGenerado = new Date().toLocaleTimeString("es-MX", {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
     for (let p = 1; p <= totalPages; p++) {
       doc.setPage(p);
       if (p === totalPages) {
@@ -344,31 +336,23 @@ export default function AguinaldoViewDialog({
           align: "center",
         });
       }
-      gradientLine(doc, marginLeft, pageWidth - marginRight, pageHeight - 14, 0.35);
-      doc.setFont(FONT, "bold");
-      doc.setFontSize(7.5);
-      doc.setTextColor(...ADAMIA.blue);
-      doc.text("Adamia", marginLeft, pageHeight - 9);
-      const adamiaW = doc.getTextWidth("Adamia");
-      doc.setFont(FONT, "normal");
-      doc.setTextColor(...ADAMIA.muted);
-      doc.text(" · Aguinaldos", marginLeft + adamiaW, pageHeight - 9);
-      doc.setFontSize(7);
-      doc.text(
-        `Generado el ${fechaGenerado} a las ${horaGenerado}`,
-        pageWidth / 2,
-        pageHeight - 9,
-        { align: "center" },
-      );
-      doc.text(`Página ${p} de ${totalPages}`, pageWidth - marginRight, pageHeight - 9, {
-        align: "right",
-      });
     }
 
-    const nombreArchivo = `Nomina_Aguinaldos_${
-      maestro.año_fiscal || "NA"
-    }_${String(maestro.id_calculo || "").padStart(3, "0")}.pdf`;
-    doc.save(nombreArchivo.replace(/\s+/g, "_"));
+    // Pie homologado ADAMIA en cada página (logotipo, fecha, Página X de Y).
+    dibujarPieAdamia(doc, {
+      font: FONT,
+      logo: marcaAdamia,
+      documento: "Nómina de aguinaldos",
+      detalle: `Año fiscal ${maestro.año_fiscal || "—"}`,
+      margenMm: marginLeft,
+    });
+
+    doc.save(
+      nombreArchivoPdf({
+        documento: `Nomina aguinaldos ${maestro.año_fiscal || ""}`,
+        folio: maestro.id_calculo,
+      }),
+    );
   };
 
   /**
@@ -380,6 +364,7 @@ export default function AguinaldoViewDialog({
 
     const doc = new jsPDF("p", "mm", "a4");
     const FONT = await applyAdamiaFont(doc);
+    const marcaAdamia = await loadAdamiaMarca();
     const pageWidth = 210;
     const pageHeight = 297;
     const marginLeft = 20;
@@ -580,8 +565,15 @@ export default function AguinaldoViewDialog({
       ["Dias aguinaldo (ley)", Number(ag.dias_aguinaldo_ley || 0).toFixed(2)],
       ["Dias aguinaldo calculado", Number(ag.dias_aguinaldo_calculado || 0).toFixed(2)],
       ["Tipo", ag.es_proporcional ? "Proporcional" : "Completo"],
-      ["Monto aguinaldo", money(ag.monto_aguinaldo)],
+      ["Monto aguinaldo (bruto)", money(ag.monto_aguinaldo)],
     ]);
+
+    // (27/11/2026) Fórmula del servidor (motor LFT), la misma de la pantalla y de la calculadora pública.
+    drawWrappedSectionText({
+      sectionName: "Formula",
+      textValue: [formulaAguinaldo(ag), ag.explicacion || null, NOTA_BRUTO].filter(Boolean).join("\n"),
+      emptyFallback: NOTA_BRUTO,
+    });
 
     drawWrappedSectionText({
       sectionName: "Observaciones",
@@ -590,15 +582,6 @@ export default function AguinaldoViewDialog({
     });
 
     const totalPages = doc.internal.getNumberOfPages();
-    const fechaGenerado = new Date().toLocaleDateString("es-MX", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    });
-    const horaGenerado = new Date().toLocaleTimeString("es-MX", {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
     for (let p = 1; p <= totalPages; p++) {
       doc.setPage(p);
       if (p === totalPages) {
@@ -640,31 +623,24 @@ export default function AguinaldoViewDialog({
           align: "center",
         });
       }
-      gradientLine(doc, marginLeft, pageWidth - marginRight, pageHeight - 14, 0.35);
-      doc.setFont(FONT, "bold");
-      doc.setFontSize(7.5);
-      doc.setTextColor(...ADAMIA.blue);
-      doc.text("Adamia", marginLeft, pageHeight - 9);
-      const adamiaW = doc.getTextWidth("Adamia");
-      doc.setFont(FONT, "normal");
-      doc.setTextColor(...ADAMIA.muted);
-      doc.text(" · Aguinaldos", marginLeft + adamiaW, pageHeight - 9);
-      doc.setFontSize(7);
-      doc.text(
-        `Generado el ${fechaGenerado} a las ${horaGenerado}`,
-        pageWidth / 2,
-        pageHeight - 9,
-        { align: "center" },
-      );
-      doc.text(`Página ${p} de ${totalPages}`, pageWidth - marginRight, pageHeight - 9, {
-        align: "right",
-      });
     }
 
-    const nombreArchivo = `Aguinaldo_${maestro.año_fiscal || "NA"}_${String(
-      empleado,
-    ).replace(/\s+/g, "_")}.pdf`;
-    doc.save(nombreArchivo);
+    // Pie homologado ADAMIA en cada página (logotipo, fecha, Página X de Y).
+    dibujarPieAdamia(doc, {
+      font: FONT,
+      logo: marcaAdamia,
+      documento: "Recibo de aguinaldo",
+      detalle: `Año fiscal ${maestro.año_fiscal || "—"}`,
+      margenMm: marginLeft,
+    });
+
+    // Nombre sin datos personales: documento, número de empleado y fecha.
+    doc.save(
+      nombreArchivoPdf({
+        documento: `Aguinaldo ${maestro.año_fiscal || ""}`,
+        empleado: ag,
+      }),
+    );
   };
 
   const generarPDF = () => {
@@ -1047,39 +1023,30 @@ export default function AguinaldoViewDialog({
     }
   };
 
+  // Vista de detalle EN LÍNEA (dentro del área de contenido, con el menú
+  // visible), estilo ADAMIA como Permisos. «Volver» regresa al listado.
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      {/* Modal responsivo:
-         - max-w-[95vw]: ocupa el 95% del ancho en móviles
-         - sm:max-w-lg: pantallas pequeñas
-         - md:max-w-2xl: pantallas medianas
-         - lg:max-w-4xl: pantallas grandes
-         - xl:max-w-5xl: pantallas extra grandes
-         - max-h-[85vh]: altura máxima con scroll interno
-         Relación: usado en `src/app/panel/aguinaldos/page.jsx` */}
-      <DialogContent className="max-w-[95vw] sm:max-w-2xl md:max-w-4xl xl:max-w-5xl max-h-[85vh] overflow-hidden flex flex-col p-0">
-        {/* Header - patrón Contratos */}
-        <DialogHeader className="p-0 flex-shrink-0">
-          <div className="bg-gradient-to-r from-indigo-500 to-indigo-600 text-white p-6">
-            <div className="flex items-center gap-3">
-              <div className="bg-white/20 p-3 rounded-lg backdrop-blur-sm">
-                <FileText className="h-6 w-6 text-white" />
-              </div>
-              <div className="min-w-0">
-                <DialogTitle className="text-white text-xl font-bold truncate">
-                  Nómina de aguinaldos #
-                  {String(maestro.id_calculo || "").padStart(3, "0")}
-                </DialogTitle>
-                <DialogDescription className="text-sm text-indigo-100 truncate">
-                  Año fiscal: {maestro.año_fiscal} · Fecha corte:{" "}
-                  {dayjs(maestro.fecha_corte).format("DD/MM/YYYY")}
-                </DialogDescription>
-              </div>
-            </div>
-          </div>
-        </DialogHeader>
+    <div className="space-y-5" data-vista="aguinaldo-detalle" data-estilo="adamia">
+      {/* Encabezado estilo ADAMIA */}
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <button
+          type="button"
+          onClick={() => setOpen(false)}
+          className="-my-3 inline-flex min-h-12 items-center gap-1.5 self-start text-[15px] font-semibold text-brand no-underline hover:text-brand-hover"
+        >
+          <ArrowLeft className="size-4" aria-hidden="true" /> Aguinaldos
+        </button>
+        <h1 className="font-titulo text-titulo-pagina font-bold text-slate-900">
+          Nómina de aguinaldos #
+          {String(maestro.id_calculo || "").padStart(3, "0")}
+        </h1>
+        <p className="text-texto-apagado">
+          Año fiscal: {maestro.año_fiscal} · Fecha corte:{" "}
+          {dayjs(maestro.fecha_corte).format("DD/MM/YYYY")}
+        </p>
+      </div>
 
-        <div className="flex-1 overflow-y-auto p-6">
+        <div>
           {loading ? (
             <div className="py-6 text-sm text-muted-foreground">
               Cargando...
@@ -1115,7 +1082,7 @@ export default function AguinaldoViewDialog({
               </div>
 
               {/* Total General */}
-              <div className="bg-gradient-to-r from-[#2563EB] to-[#1d4ed8] text-white p-4 sm:p-6 rounded-xl text-center shadow-sm">
+              <div className="bg-brand text-white p-4 sm:p-6 rounded-xl text-center shadow-sm">
                 <div className="text-xs sm:text-sm uppercase tracking-wider mb-2 opacity-90 font-bold">
                   Total general a pagar
                 </div>
@@ -1252,11 +1219,21 @@ export default function AguinaldoViewDialog({
                                 </span>
                               )}
                             </td>
-                            <td className="p-1.5 sm:p-2 font-bold whitespace-nowrap">
-                              $
-                              {parseFloat(ag.monto_aguinaldo).toLocaleString(
-                                "es-MX",
-                                { minimumFractionDigits: 2 },
+                            <td className="p-1.5 sm:p-2 font-bold">
+                              <span className="whitespace-nowrap">
+                                $
+                                {parseFloat(ag.monto_aguinaldo).toLocaleString(
+                                  "es-MX",
+                                  { minimumFractionDigits: 2 },
+                                )}
+                              </span>
+                              <span className="block text-[10px] sm:text-[11px] font-normal text-gray-500 min-w-[180px]">
+                                {formulaAguinaldo(ag)}
+                              </span>
+                              {ag.calculado_version_anterior && (
+                                <span className="block text-[10px] font-normal text-amber-700">
+                                  Versión anterior: se muestra como se guardó
+                                </span>
                               )}
                             </td>
                             <td className="p-1.5 sm:p-2 whitespace-nowrap">
@@ -1303,6 +1280,7 @@ export default function AguinaldoViewDialog({
                       </tbody>
                     </table>
                   </div>
+                  <p className="mt-2 text-[11px] text-gray-500">{NOTA_BRUTO}</p>
                 </div>
               </div>
             </div>
@@ -1314,13 +1292,13 @@ export default function AguinaldoViewDialog({
         </div>
 
         {/* Footer con botones - Responsivo */}
-        <DialogFooter className="bg-gray-50 p-4 flex flex-col-reverse sm:flex-row justify-end gap-2 flex-shrink-0">
+        <div className="flex flex-shrink-0 flex-col-reverse justify-end gap-2 border-t border-gray-200 bg-gray-50 p-4 sm:flex-row">
           <Button
             variant="outline"
             onClick={() => setOpen(false)}
             className="w-full sm:w-auto border-gray-300"
           >
-            Cerrar
+            Volver
           </Button>
           <Button
             onClick={generarPDFFormatoNuevo}
@@ -1330,8 +1308,7 @@ export default function AguinaldoViewDialog({
             <Download className="h-4 w-4 mr-2" />
             Descargar PDF
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </div>
+    </div>
   );
 }

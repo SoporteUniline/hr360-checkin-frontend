@@ -31,6 +31,8 @@ export default function FestivoFormDialog({
   const [idEmpresaSeleccionada, setIdEmpresaSeleccionada] = useState("");
   const [error, setError] = useState("");
   const { enqueueSnackbar } = useSnackbar();
+  // Valor fijo (no la lista): así el efecto no reinicia el formulario en cada render.
+  const empresaUnica = empresas.length === 1 ? String(empresas[0].id_empresa) : "";
 
   useEffect(() => {
     if (editFestivo) {
@@ -40,14 +42,13 @@ export default function FestivoFormDialog({
     } else {
       setFecha("");
       setDescripcion("");
-      // Lógica de pre-selección:
-      // Si el filtro de la página es una empresa específica, la usamos.
-      // Si es "all", dejamos que el usuario elija o ponemos la primera de la lista.
-      const preseleccionada = id_empresa === "all" ? "" : id_empresa;
+      // Preselección: la empresa del filtro de la página; con "all", la primera de la lista.
+      // Con una sola empresa el selector no se muestra, así que se usa esa.
+      const preseleccionada = id_empresa === "all" ? empresaUnica : id_empresa;
       setIdEmpresaSeleccionada(preseleccionada);
     }
     setError("");
-  }, [editFestivo, open, id_empresa]);
+  }, [editFestivo, open, id_empresa, empresaUnica]);
 
   const handleSubmit = async () => {
     if (!fecha) {
@@ -103,7 +104,7 @@ export default function FestivoFormDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="p-0 overflow-hidden sm:max-w-lg">
-        <DialogHeader className="p-5 bg-gradient-to-r from-indigo-600 to-blue-600 text-white">
+        <DialogHeader className="p-5 bg-brand text-white">
           <DialogTitle className="flex items-center gap-2 text-base font-bold">
             <span className="grid size-9 place-items-center rounded-lg bg-white/15">
               <CalendarDays className="size-5 text-white" />

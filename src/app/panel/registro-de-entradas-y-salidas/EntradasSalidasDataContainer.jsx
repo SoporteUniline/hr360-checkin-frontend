@@ -3,11 +3,11 @@
 import useRelojChecadorData from "@/hooks/useRelojChecador";
 import useEntradaSalida from "@/hooks/useEntradaSalida";
 import EntradasSalidasTable from "./EntradasSalidasTable";
-import TablePagination from "@/components/TablePagination";
 import LoadingTable from "@/components/LoadingTable";
 import ErrorPage from "@/components/ErrorPage";
 import { useEffect, useRef, useState } from "react";
 import { fetcherWithToken } from "@/lib/fetcher";
+import useLocalClockEvents from '@/hooks/useLocalClockEvents';
 
 export default function EntradasSalidasDataContainer({
   idEmpresa,
@@ -38,6 +38,7 @@ export default function EntradasSalidasDataContainer({
     total: 0,
   });
   const [cachedData, setCachedData] = useState(null);
+  const localEvents = useLocalClockEvents({ company: idEmpresa, from: desde || fecha, to: hasta || fecha, search: filtroNombre });
 
   const { data, error, isLoading, mutate } = useRelojChecadorData(
     idEmpresa,
@@ -59,6 +60,17 @@ export default function EntradasSalidasDataContainer({
   useEffect(() => {
     mutateRef.current = mutate;
   }, [mutate]);
+
+  useEffect(() => {
+    // Solo recarga cuando cambió la cola de checadas: preparar el reloj ('perfil') no cambia datos y
+    // provocaría una segunda descarga completa del periodo.
+    const refresh = (event) => {
+      if (event?.detail?.motivo === 'perfil') return;
+      if (navigator.onLine && window.__adamiaOffline !== true) void mutateRef.current().catch(() => {});
+    };
+    window.addEventListener('adamia-queue', refresh);
+    return () => window.removeEventListener('adamia-queue', refresh);
+  }, []);
 
   // SSE: actualización en tiempo real cuando llega una checada
   useEffect(() => {
@@ -160,6 +172,9 @@ export default function EntradasSalidasDataContainer({
     handleCancelMovimientoEdit,
     handleMovimientoFieldChange,
     handleSaveMovimientoClick,
+    motivoMovimiento,
+    errorMotivoMovimiento,
+    cambiarMotivoMovimiento,
   } = useEntradaSalida(mutate);
 
   // Panel lateral de detalle (clic en una fila)
@@ -170,8 +185,8 @@ export default function EntradasSalidasDataContainer({
     if (page > totalPages) setPage(1);
   }, [headerFilterMeta, page, limit, setPage]);
 
-  if (isLoading && !effectiveData) return <LoadingTable rows={10} />;
-  if (error) {
+  if (isLoading && !effectiveData && !localEvents.length) return <LoadingTable rows={10} />;
+  if (error && (!localEvents.length || [401, 403].includes(error.response?.status))) {
     console.error(error);
     return (
       <ErrorPage message="Error al cargar los registros de entradas y salidas" />
@@ -181,8 +196,10 @@ export default function EntradasSalidasDataContainer({
   return {
     ui: (
       <>
+        {error && <p className="mb-3 rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-800">No se pudo actualizar el servidor. Se muestran las capturas de este dispositivo.</p>}
         <EntradasSalidasTable
           registros={registros}
+          localEvents={localEvents}
           filterOptionsRows={filterOptionsRows}
           page={page}
           limit={limit}
@@ -198,27 +215,22 @@ export default function EntradasSalidasDataContainer({
           handleCancelMovimientoEdit={handleCancelMovimientoEdit}
           handleMovimientoFieldChange={handleMovimientoFieldChange}
           handleSaveMovimientoClick={handleSaveMovimientoClick}
+          motivoMovimiento={motivoMovimiento}
+          errorMotivoMovimiento={errorMotivoMovimiento}
+          cambiarMotivoMovimiento={cambiarMotivoMovimiento}
           empresaActiva={empresaActiva}
           onResetFilters={onResetFilters}
           agrupar={agrupar}
           visibleColumns={visibleColumns}
+          // (01/12/2026) La paginación va arriba, en la BarraTabla de la tabla (estándar de listas); el total es el mismo
+          // que usaba la paginación de abajo, y sigue visible aunque una página venga vacía para poder regresar.
+          total={
+            headerFilterMeta.active
+              ? headerFilterMeta.total
+              : effectiveData?.total || 0
+          }
+          onLimitChange={onLimitChange}
         />
-        {/* IMPORTANTE (UX):
-            Aunque una página venga vacía por cambios de filtros o desajustes temporales,
-            dejamos la paginación visible si el backend reporta total > 0, para poder regresar. */}
-        {(effectiveData?.total || 0) > 0 && (
-          <TablePagination
-            page={page}
-            limit={limit}
-            total={
-              headerFilterMeta.active
-                ? headerFilterMeta.total
-                : effectiveData?.total || 0
-            }
-            onPageChange={setPage}
-            onLimitChange={onLimitChange}
-          />
-        )}
       </>
     ),
     data: {

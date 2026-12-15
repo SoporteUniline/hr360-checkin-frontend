@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect, useRef } from "react";
+import { memo, useCallback, useState, useMemo, useEffect, useRef } from "react";
 import {
   Search,
   ChevronUp,
@@ -17,7 +17,16 @@ import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useAuth } from "@/context/AuthContext";
 import MobileFiltersDrawer from "./MobileFiltersDrawer";
 import MobileEmpleadoDetalle from "./MobileEmpleadoDetalle";
+import EtiquetaPermisoHoras from "./EtiquetaPermisoHoras";
+import { estadoHorasExtra } from "@/lib/asistencia/horasExtra.mjs";
+import { permisoFila } from "@/lib/asistencia/tiposGoce.mjs";
+import { estadoMotivo } from "@/lib/asistencia/quePasoMotivo.mjs";
+import { actaFila } from "@/lib/actasEstatus.mjs";
+import { formatearMinutos, sinSalidaAComer } from "@/lib/asistencia/jornada.mjs";
+import ClockNavigation from '@/components/Clock/ClockNavigation';
+import LocalClockCaptures from '@/components/Clock/LocalClockCaptures';
 import { ArrowLeft, ArrowRight } from "lucide-react";
+import { hora12 } from "@/lib/hora12.mjs";
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -48,23 +57,6 @@ const DIAS_ES = [
   "Sábado",
 ];
 
-const AVATAR_COLORS = [
-  "#F97316",
-  "#3B82F6",
-  "#10B981",
-  "#8B5CF6",
-  "#EF4444",
-  "#F59E0B",
-  "#EC4899",
-  "#14B8A6",
-];
-
-function getAvatarColor(str = "") {
-  let hash = 0;
-  for (let i = 0; i < str.length; i++)
-    hash = str.charCodeAt(i) + ((hash << 5) - hash);
-  return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
-}
 
 function getInitials(nombre = "", apellido = "") {
   return `${nombre[0] || ""}${apellido[0] || ""}`.toUpperCase();
@@ -76,7 +68,12 @@ const TABS = [
   { key: "Tardanza", label: "Tarde", dotClass: "bg-amber-500" },
   // { key: "Pendiente", label: "Pendiente", dotClass: "bg-slate-400" },
   { key: "Ausente", label: "Ausente", dotClass: "bg-red-500" },
+  { key: "extra", label: "H. extra", dotClass: "bg-brand-accent" },
 ];
+
+// Mismo cálculo que escritorio: lo que manda el servidor (regla diaria: trabajado del día − su jornada).
+const infoExtra = (r) => estadoHorasExtra(r, r.zona_horaria || DB_TZ);
+const tieneExtra = (r) => infoExtra(r).estado !== "sin";
 
 const GRUPO_CONFIG = {
   Presente: {
@@ -101,7 +98,9 @@ const GRUPO_CONFIG = {
   },
 };
 
-function EmpleadoCard({ registro, index, totalCount, onClick }) {
+// memo: con 200 personas, cada render del padre (llegada de datos, abrir filtros, escribir en el buscador) volvía a
+// pintar todas las tarjetas (cada una con dayjs.tz). Solo se repinta la tarjeta cuyo registro cambió.
+const EmpleadoCard = memo(function EmpleadoCard({ registro, index, totalCount, onClick }) {
   const nombreCompleto = [
     registro.nombre,
     registro.apellido_paterno,
@@ -118,13 +117,18 @@ function EmpleadoCard({ registro, index, totalCount, onClick }) {
     "";
 
   const entradaFmt = registro.entrada
-    ? dayjs.tz(registro.entrada, DB_TZ).format("HH:mm")
+    ? hora12(dayjs.tz(registro.entrada, DB_TZ))
     : null;
   const salidaFmt = registro.salida
-    ? dayjs.tz(registro.salida, DB_TZ).format("HH:mm")
+    ? hora12(dayjs.tz(registro.salida, DB_TZ))
     : null;
 
   const esTarde = registro.estadoAsistencia === "Tardanza";
+  const extra = infoExtra(registro);
+  // «⌚ Entrada tarde · Visita al médico · 2 h · las repone» / «📝 Inasistencia · Permiso personal · sin goce».
+  const linea = estadoMotivo(registro, null, { ley: false });
+  const permiso = linea ? null : permisoFila(registro);
+  const acta = actaFila(registro);
 
   return (
     <button
@@ -132,7 +136,7 @@ function EmpleadoCard({ registro, index, totalCount, onClick }) {
       className="w-[calc(100%-1.5rem)] mx-3 my-1.5 min-h-[64px] flex items-center gap-3 px-3.5 py-3 bg-white rounded-2xl border border-gray-100 shadow-sm hover:bg-gray-50/60 active:bg-gray-50 text-left transition-colors"
     >
       {/* Avatar */}
-      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand to-brand-accent flex items-center justify-center text-sm font-bold text-white shrink-0">
+      <div className="w-10 h-10 rounded-xl bg-brand flex items-center justify-center text-sm font-bold text-white shrink-0">
         {initials}
       </div>
 
@@ -145,6 +149,23 @@ function EmpleadoCard({ registro, index, totalCount, onClick }) {
           {registro.departamento}
           {empresa ? ` · ${empresa}` : ""}
         </p>
+        {extra.estado === "pendiente" && (
+          <p className="mt-0.5 truncate text-[11px] font-semibold text-orange-700">
+            {formatearMinutos(extra.minutos)} extra por autorizar
+          </p>
+        )}
+        {sinSalidaAComer(registro) && (
+          <p className="mt-0.5 truncate text-[11px] font-semibold text-amber-700">⚠ No marcó salida a comer</p>
+        )}
+        {registro.permiso_horas && <EtiquetaPermisoHoras permiso={registro.permiso_horas} className="mt-1" />}
+        {linea ? <p data-permiso-movil className="mt-0.5 whitespace-normal break-words text-[12px] font-medium leading-snug text-slate-700">{linea}</p> : null}
+        {permiso ? (
+          <p data-permiso-movil className="mt-0.5 whitespace-normal break-words text-[12px] leading-snug text-slate-500">
+            {permiso.tipo ? <span className="font-medium text-slate-700">{permiso.tipo}</span> : null}
+            {permiso.tipo && permiso.detalle ? " · " : ""}{permiso.detalle}
+          </p>
+        ) : null}
+        {acta ? <p data-acta-movil className="mt-0.5 text-[12px] font-medium text-blue-700">{acta.texto}</p> : null}
       </div>
 
       {/* Times */}
@@ -184,9 +205,9 @@ function EmpleadoCard({ registro, index, totalCount, onClick }) {
       </div>
     </button>
   );
-}
+});
 
-function GrupoSection({
+const GrupoSection = memo(function GrupoSection({
   estado,
   registros,
   allRegistros,
@@ -210,7 +231,7 @@ function GrupoSection({
           <span className="text-[10px] font-bold uppercase tracking-widest text-gray-500">
             {config.label}
           </span>
-          <span className="text-xs font-extrabold bg-gradient-to-br from-brand to-brand-accent bg-clip-text text-transparent tabular-nums">
+          <span className="text-xs font-extrabold text-brand tabular-nums">
             {totalFromStats ?? registros.length}
           </span>
         </div>
@@ -238,9 +259,10 @@ function GrupoSection({
         })}
     </div>
   );
-}
+});
 
 export default function MobileAsistenciaView({
+  localEvents = [],
   registros = [],
   data,
   mutate,
@@ -271,12 +293,8 @@ export default function MobileAsistenciaView({
   const [selectedEmpleado, setSelectedEmpleado] = useState(null);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [showDetalle, setShowDetalle] = useState(false);
-  const [lastUpdated, setLastUpdated] = useState(Date.now());
-
-  // Track last data update
-  useEffect(() => {
-    setLastUpdated(Date.now());
-  }, [registros]);
+  // (27/11/2026) Se quitó «lastUpdated»: no se mostraba en ningún lado y su efecto repintaba toda la lista cada vez
+  // que llegaban datos.
 
   const today = dayjs().tz(DB_TZ).format("YYYY-MM-DD");
   const isToday = fechaInicio === today && fechaFin === today;
@@ -342,6 +360,7 @@ export default function MobileAsistenciaView({
   // Local tab filtering (client-side, no API call)
   const displayedRegistros = useMemo(() => {
     if (activeTab === "all") return registros;
+    if (activeTab === "extra") return registros.filter(tieneExtra);
     if (activeTab === "Pendiente")
       return registros.filter(
         (r) => !r.estadoAsistencia || r.estadoAsistencia === "Pendiente",
@@ -376,6 +395,7 @@ export default function MobileAsistenciaView({
         (r) => !r.estadoAsistencia || r.estadoAsistencia === "Pendiente",
       ).length,
       Ausente: registros.filter((r) => r.estadoAsistencia === "Ausente").length,
+      extra: registros.filter(tieneExtra).length,
     }),
     [registros],
   );
@@ -388,11 +408,12 @@ export default function MobileAsistenciaView({
     !isToday,
   ].filter(Boolean).length;
 
-  const handleEmpleadoClick = (registro, index) => {
+  // Estable (solo usa setters): así las tarjetas memoizadas no se repintan por recibir una función nueva.
+  const handleEmpleadoClick = useCallback((registro, index) => {
     setSelectedEmpleado(registro);
     setSelectedIndex(index);
     setShowDetalle(true);
-  };
+  }, []);
 
   // Pagination info
   const totalRegistros = data?.total ?? registros.length;
@@ -405,12 +426,13 @@ export default function MobileAsistenciaView({
     <div className="flex flex-col h-full bg-gray-50 overflow-hidden">
       {/* ─── Header ─── */}
       <div className="bg-white px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 shrink-0">
+        <div className="mb-3"><ClockNavigation companyId={empresaActiva} /></div>
         {/* Title row */}
         <div className="mb-3">
           <h1 className="text-xl font-extrabold tracking-tight text-gray-900 leading-tight">
             Asistencia
           </h1>
-          <div className="mt-1.5 h-0.5 w-12 rounded-full bg-gradient-to-r from-brand to-brand-accent" />
+          <div className="mt-1.5 h-0.5 w-12 rounded-full bg-brand" />
         </div>
 
         {/* Date navigator */}
@@ -485,7 +507,7 @@ export default function MobileAsistenciaView({
               </div>
               <button
                 onClick={handleGoToToday}
-                className="text-xs font-semibold px-4 min-h-[44px] rounded-xl bg-gradient-to-br from-brand to-[#4f46e5] text-white shadow-[0_8px_20px_rgba(37,99,235,0.32)] shrink-0 cursor-pointer active:opacity-90"
+                className="text-xs font-semibold px-4 min-h-[44px] rounded-xl bg-brand text-white shadow-[0_8px_20px_rgba(37,99,235,0.32)] shrink-0 cursor-pointer active:opacity-90"
               >
                 × Hoy
               </button>
@@ -587,7 +609,7 @@ export default function MobileAsistenciaView({
         </div>
         <button
           onClick={() => setShowFilters(true)}
-          className="relative w-11 h-11 flex items-center justify-center bg-gradient-to-br from-brand to-[#4f46e5] rounded-xl text-white shadow-[0_8px_20px_rgba(37,99,235,0.32)] shrink-0 active:opacity-90"
+          className="relative w-11 h-11 flex items-center justify-center bg-brand rounded-xl text-white shadow-[0_8px_20px_rgba(37,99,235,0.32)] shrink-0 active:opacity-90"
         >
           <ListFilter className="w-4 h-4" />
           {activeFiltersCount > 0 && (
@@ -612,7 +634,7 @@ export default function MobileAsistenciaView({
                 className={cn(
                   "flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-colors shrink-0",
                   isActive
-                    ? "bg-gradient-to-br from-brand to-[#4f46e5] text-white shadow-[0_8px_20px_rgba(37,99,235,0.32)]"
+                    ? "bg-brand text-white shadow-[0_8px_20px_rgba(37,99,235,0.32)]"
                     : "text-gray-600 border border-gray-200 bg-white hover:bg-gray-50",
                 )}
               >
@@ -641,6 +663,7 @@ export default function MobileAsistenciaView({
 
       {/* ─── List ─── */}
       <div className="flex-1 overflow-y-auto">
+        <div className="px-3 py-2"><LocalClockCaptures events={localEvents} /></div>
         {isLoading && registros.length === 0 && (
           <div className="flex flex-col gap-3 p-3">
             {[...Array(8)].map((_, i) => (
@@ -720,7 +743,7 @@ export default function MobileAsistenciaView({
       <div className="shrink-0 bg-white border-t border-gray-100 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center justify-between gap-3">
         <div className="text-[11px] text-gray-400 leading-tight min-w-0">
           <span className="text-[10px] font-bold uppercase tracking-widest text-gray-500">
-            <span className="text-sm font-extrabold bg-gradient-to-br from-brand to-brand-accent bg-clip-text text-transparent tabular-nums normal-case tracking-normal">
+            <span className="text-sm font-extrabold text-brand tabular-nums normal-case tracking-normal">
               {totalRegistros}
             </span>{" "}
             registros
@@ -759,13 +782,15 @@ export default function MobileAsistenciaView({
             </div>
           )}
         </div>
+        {abrirFormulario ? (
         <button
           onClick={abrirFormulario}
-          className="flex items-center gap-1.5 bg-gradient-to-br from-brand to-[#4f46e5] text-white text-xs font-semibold px-4 min-h-[44px] rounded-xl shadow-[0_8px_20px_rgba(37,99,235,0.32)] shrink-0 active:opacity-90"
+          className="flex items-center gap-1.5 bg-brand text-white text-xs font-semibold px-4 min-h-[44px] rounded-xl shadow-[0_8px_20px_rgba(37,99,235,0.32)] shrink-0 active:opacity-90"
         >
           <Plus className="w-3.5 h-3.5" />
           Masivo
         </button>
+        ) : null}
       </div>
 
       {/* ─── Drawers ─── */}
@@ -795,6 +820,7 @@ export default function MobileAsistenciaView({
         currentIndex={selectedIndex}
         totalCount={registros.length}
         mutateAsistencia={mutate}
+        idEmpresa={empresaActiva}
       />
     </div>
   );

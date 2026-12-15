@@ -6,10 +6,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { porcentajeDeFilas } from "@/lib/asistencia/porcentajeAsistencia.mjs";
+import LocalClockRows from '@/components/Clock/LocalClockRows';
 import AsistenciaRow from "./AsistenciaRow";
 import { Button } from "@/components/ui/button";
 import { Plus, FileSpreadsheet } from "lucide-react";
-import { exportToExcel } from "@/utils/exportExcelJS";
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 import timezone from "dayjs/plugin/timezone";
@@ -18,7 +19,29 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import HeaderMultiFilter from "@/components/tabla/HeaderMultiFilter";
 import ActiveFilterChips from "@/components/tabla/ActiveFilterChips";
 import { ArrowUpDown, ArrowUp, ArrowDown, ChevronDown } from "lucide-react";
-import { calcularResumenJornada } from "@/utils/asistenciaHoras";
+import { calcularResumenJornada, formatearMinutos } from "@/utils/asistenciaHoras";
+import { resumenCambios } from "@/lib/asistencia/cambios.mjs";
+import { crearFormateadorCambios } from "./CeldaEditado";
+import { esEditado, resumenHorasSaldadas } from "@/lib/asistencia/horasSaldadas.mjs";
+import { useSnackbar } from "notistack";
+import useHorasExtra from "@/hooks/useHorasExtra";
+import AccionesMasivas from "./AccionesMasivas";
+import { diaFila, estadoFila } from "@/lib/asistencia/relojDia.mjs";
+import { minutosDescanso, sinSalidaAComer } from "@/lib/asistencia/jornada.mjs";
+import { ahoraBase, textoComida } from "@/lib/reporte/comida.mjs";
+import {
+  ETIQUETAS_ESTADO, cambiosAutorizar, cambiosNoAutorizar, cambiosQuitar,
+  estadoHorasExtra, etiquetaHorasExtra, ordenarPorHorasExtra,
+} from "@/lib/asistencia/horasExtra.mjs";
+
+import { FIJA_RELOJ, derechaEstado, derechaMotivo, fijaEstado, fijaMotivo } from "./columnasFijas";
+import { permisoFila } from "@/lib/asistencia/tiposGoce.mjs";
+import { estadoMotivo, textoColumnaEstado } from "@/lib/asistencia/quePasoMotivo.mjs";
+import { AGRUPAR_SITUACION, agruparPorSituacion } from "@/lib/asistencia/situacionHoy.mjs";
+import { compararNombres } from "@/lib/ordenEmpleados.mjs";
+
+// ExcelJS (~900 KB) se descarga y evalúa solo al exportar, no al entrar a Asistencias (27/11/2026, rendimiento en celular).
+const cargarExportador = () => import("@/utils/exportExcelJS").then((m) => m.exportToExcel);
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -31,30 +54,22 @@ export const COLUMNAS_ASISTENCIA = [
   { key: "unidad", label: "Unidad", extra: false },
   { key: "codigo", label: "Código", extra: true },
   { key: "departamento", label: "Departamento", extra: false },
-  { key: "tipo", label: "Tipo", extra: false },
   { key: "fecha", label: "Fecha", extra: false },
-  { key: "correccion", label: "Corrección", extra: true },
   { key: "entrada", label: "Entrada", extra: false },
   { key: "salida", label: "Salida", extra: false },
   { key: "jornada", label: "Jornada", extra: false },
-  { key: "hrs_diferencia", label: "Hrs +/-", extra: false },
-  { key: "autorizado_por", label: "Autorizado", extra: true },
-  { key: "asistio", label: "Asistió", extra: false },
+  { key: "comida", label: "Comida", extra: false },
+  { key: "hrs_extra", label: "Horas extra", extra: false },
   { key: "goce", label: "Goce", extra: false },
-  { key: "pago_triple", label: "Pago triple", extra: true },
-  { key: "domingo", label: "Domingo", extra: true },
-  { key: "prima_dominical", label: "Prima dom.", extra: true },
-  { key: "festivo", label: "Festivo", extra: true },
-  { key: "porcentaje_festivo", label: "% festivo", extra: true },
-  { key: "hrs_extra", label: "Hrs extra", extra: false },
-  { key: "forma_pago", label: "Forma pago", extra: true },
-  { key: "aut_extra", label: "Aut. extra", extra: true },
-  { key: "hrs_comida", label: "Hrs comida", extra: true },
-  { key: "notas", label: "Notas", extra: false },
-  { key: "notas_extra", label: "Notas extra", extra: true },
+  { key: "correccion", label: "Editado", extra: false },
+  { key: "dia", label: "Día (festivo / domingo)", extra: false },
   { key: "estado_asistencia", label: "Estado", extra: false },
-  { key: "acciones", label: "Acciones", extra: false },
+  { key: "motivo", label: "Motivo", extra: false },
+  { key: "reloj", label: "Reloj", extra: false },
+  { key: "notas", label: "Observaciones", extra: true },
 ];
+// Columnas nuevas del reloj: se muestran una vez aunque haya columnas guardadas (ver page.jsx).
+export const COLUMNAS_RELOJ_NUEVAS = ["dia", "estado_asistencia", "motivo", "reloj"];
 
 const EXTRA_COLUMN_KEYS = new Set(
   COLUMNAS_ASISTENCIA.filter((col) => col.extra).map((col) => col.key),
@@ -64,6 +79,7 @@ const EXTRA_COLUMN_KEYS = new Set(
 const TH_STICKY = "sticky top-0 z-10 h-10 whitespace-nowrap bg-slate-50 align-middle text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500";
 
 export default function AsistenciaTable({
+  localEvents = [],
   filtrados,
   departamentosCatalogo,
   fecha,
@@ -75,6 +91,8 @@ export default function AsistenciaTable({
   tiposPermiso,
   handleEditClick,
   handleCancelEdit,
+  handleActualizarBase,
+  handleRestoreOriginal,
   handleFieldChange,
   handleSaveClick,
   mutateAsistencia,
@@ -83,6 +101,8 @@ export default function AsistenciaTable({
   onResetFilters,
   empresaActiva,
   filterOptionsRows,
+  cargarPeriodoParaExportar,
+  indiceFestivos = null,
   page = 1,
   limit = 10,
   onHeaderFilteringMetaChange,
@@ -93,6 +113,13 @@ export default function AsistenciaTable({
   onRowClick,
   agrupar = null,
   footer = null,
+  soloHorasExtra = false,
+  soloSinComida = false,
+  // «Control de horas extra»: columnas Decidió / Semana / Alertas y filtro de estados desde las tarjetas.
+  control = null,
+  estadosHorasExtra = null,
+  ocultarRegistroMasivo = false,
+  onAbrirReloj = null,
 }) {
   // Para el Excel usamos la zona de la primera empresa visible (o la activa como fallback)
   const fallbackTimezone = useEmpresaTimezone(empresaActiva);
@@ -105,6 +132,9 @@ export default function AsistenciaTable({
   const [asistioSeleccionado, setAsistioSeleccionado] = useState([]);
   const [goceSeleccionado, setGoceSeleccionado] = useState([]);
   const [horasExtraSeleccionado, setHorasExtraSeleccionado] = useState([]);
+  useEffect(() => {
+    if (Array.isArray(estadosHorasExtra)) setHorasExtraSeleccionado(estadosHorasExtra);
+  }, [estadosHorasExtra]);
   const [festivoSeleccionado, setFestivoSeleccionado] = useState([]);
   const [autorizacionSeleccionada, setAutorizacionSeleccionada] = useState([]);
   const [correccionSeleccionada, setCorreccionSeleccionada] = useState([]);
@@ -126,9 +156,8 @@ export default function AsistenciaTable({
   const visibleColumnCount =
     COLUMNAS_ASISTENCIA.filter((col) => {
       if (col.key === "unidad" && empresaActiva !== "all") return false;
-      if (col.key === "acciones" && readOnly) return false;
       return colVisible(col.key);
-    }).length || 1;
+    }).length + (control ? 3 : 0) || 1;
 
   const optionSourceRows = useMemo(
     () => (Array.isArray(filterOptionsRows) ? filterOptionsRows : filtrados),
@@ -142,14 +171,15 @@ export default function AsistenciaTable({
       .trim();
 
   const uniqueOptions = (values) =>
-    [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    [...new Set(values.filter(Boolean))].sort(compararNombres); // A→Z (español, sin acentos ni mayúsculas)
+  const zonaDe = (registro) => registro.zona_horaria || fallbackTimezone;
+  // Vistas guardadas antes de los estados de horas extra usan "Sí" / "No".
+  const ETIQUETA_HX_ANTERIOR = { Sí: ETIQUETAS_ESTADO.autorizada, No: ETIQUETAS_ESTADO.sin };
   const toYesNo = (value) => (value === 1 || value === true ? "Sí" : "No");
-  const toCorreccion = (registro) =>
-    registro.correccion === 1 || registro.correccion === true
-      ? "Corregida"
-      : "Sin corregir";
+  // (09/12/2026) Igual que la columna: corrección a mano, checadas corregidas u horas condonadas/rebajadas de nómina.
+  const toCorreccion = (registro) => (esEditado(registro) ? "Editado" : "Sin editar");
 
-  const correccionOptions = ["Corregida", "Sin corregir"];
+  const correccionOptions = ["Editado", "Sin editar"];
 
   const toAutorizacion = (registro) =>
     registro.autorizado_por || registro.nombre_autorizador
@@ -207,7 +237,7 @@ export default function AsistenciaTable({
   const horasExtraOptions = useMemo(
     () =>
       uniqueOptions(
-        optionSourceRows.map((registro) => toYesNo(registro.hrs_extra)),
+        optionSourceRows.map((registro) => etiquetaHorasExtra(registro, zonaDe(registro))),
       ),
     [optionSourceRows],
   );
@@ -221,9 +251,9 @@ export default function AsistenciaTable({
   const estadoAsistenciaOptions = useMemo(
     () =>
       uniqueOptions(
-        optionSourceRows.map((registro) => registro.estadoAsistencia),
+        optionSourceRows.map((registro) => textoColumnaEstado(registro, tiposPermiso)),
       ),
-    [optionSourceRows],
+    [optionSourceRows, tiposPermiso],
   );
   const autorizacionOptions = useMemo(
     () =>
@@ -233,62 +263,72 @@ export default function AsistenciaTable({
     [optionSourceRows],
   );
 
-  const filteredRowsAll = useMemo(
-    () =>
-      optionSourceRows.filter((registro) => {
-        const nombreEmpleado = getEmpleadoNombre(registro);
-        const pasaEmpleado =
-          empleadoSeleccionado.length === 0 ||
-          empleadoSeleccionado.includes(nombreEmpleado);
-        const unidadRegistro =
-          registro.unidad_negocio ||
-          registro.sucursal ||
-          registro.empresa_nombre;
-        const pasaUnidad =
-          unidadSeleccionada.length === 0 ||
-          unidadSeleccionada.includes(unidadRegistro);
-        const pasaDepartamento =
-          departamentoSeleccionado.length === 0 ||
-          departamentoSeleccionado.includes(registro.departamento);
-        const pasaTipo =
-          tipoSeleccionado.length === 0 ||
-          tipoSeleccionado.includes(registro.tipo_registro_nombre);
-        const pasaCorreccion =
-          correccionSeleccionada.length === 0 ||
-          correccionSeleccionada.includes(toCorreccion(registro));
-        const pasaAsistio =
-          asistioSeleccionado.length === 0 ||
-          asistioSeleccionado.includes(toYesNo(registro.asistencia));
-        const pasaGoce =
-          goceSeleccionado.length === 0 ||
-          goceSeleccionado.includes(toYesNo(registro.goce_sueldo));
-        const pasaHorasExtra =
-          horasExtraSeleccionado.length === 0 ||
-          horasExtraSeleccionado.includes(toYesNo(registro.hrs_extra));
-        const pasaFestivo =
-          festivoSeleccionado.length === 0 ||
-          festivoSeleccionado.includes(toYesNo(registro.es_festivo));
-        const pasaAutorizacion =
-          autorizacionSeleccionada.length === 0 ||
-          autorizacionSeleccionada.includes(toAutorizacion(registro));
-        const pasaEstadoAsistencia =
-          estadoAsistenciaSeleccionado.length === 0 ||
-          estadoAsistenciaSeleccionado.includes(registro.estadoAsistencia);
+  // Filtros por columna: se aplican igual a la vista y a lo que se exporta.
+  const pasaFiltrosEncabezado = (registro) => {
+    const nombreEmpleado = getEmpleadoNombre(registro);
+    const pasaEmpleado =
+      empleadoSeleccionado.length === 0 ||
+      empleadoSeleccionado.includes(nombreEmpleado);
+    const unidadRegistro =
+      registro.unidad_negocio ||
+      registro.sucursal ||
+      registro.empresa_nombre;
+    const pasaUnidad =
+      unidadSeleccionada.length === 0 ||
+      unidadSeleccionada.includes(unidadRegistro);
+    const pasaDepartamento =
+      departamentoSeleccionado.length === 0 ||
+      departamentoSeleccionado.includes(registro.departamento);
+    const pasaTipo =
+      tipoSeleccionado.length === 0 ||
+      tipoSeleccionado.includes(registro.tipo_registro_nombre);
+    const pasaCorreccion =
+      correccionSeleccionada.length === 0 ||
+      correccionSeleccionada.map(
+        // Vistas guardadas antes del cambio de nombre usan "Corregida" / "Sin corregir".
+        (v) => ({ Corregida: "Editado", "Sin corregir": "Sin editar" })[v] ?? v,
+      ).includes(toCorreccion(registro));
+    const pasaAsistio =
+      asistioSeleccionado.length === 0 ||
+      asistioSeleccionado.includes(toYesNo(registro.asistencia));
+    const pasaGoce =
+      goceSeleccionado.length === 0 ||
+      goceSeleccionado.includes(toYesNo(registro.goce_sueldo));
+    const estadoExtra = horasExtraSeleccionado.length || soloHorasExtra
+      ? etiquetaHorasExtra(registro, zonaDe(registro))
+      : null;
+    const pasaHorasExtra =
+      (horasExtraSeleccionado.length === 0 ||
+        horasExtraSeleccionado.map((v) => ETIQUETA_HX_ANTERIOR[v] ?? v).includes(estadoExtra)) &&
+      (!soloHorasExtra || estadoExtra !== ETIQUETAS_ESTADO.sin) &&
+      (!soloSinComida || sinSalidaAComer(registro));
+    const pasaFestivo =
+      festivoSeleccionado.length === 0 ||
+      festivoSeleccionado.includes(toYesNo(registro.es_festivo));
+    const pasaAutorizacion =
+      autorizacionSeleccionada.length === 0 ||
+      autorizacionSeleccionada.includes(toAutorizacion(registro));
+    const pasaEstadoAsistencia =
+      estadoAsistenciaSeleccionado.length === 0 ||
+      estadoAsistenciaSeleccionado.includes(textoColumnaEstado(registro, tiposPermiso));
 
-        return (
-          pasaEmpleado &&
-          pasaUnidad &&
-          pasaDepartamento &&
-          pasaTipo &&
-          pasaCorreccion &&
-          pasaAsistio &&
-          pasaGoce &&
-          pasaHorasExtra &&
-          pasaFestivo &&
-          pasaAutorizacion &&
-          pasaEstadoAsistencia
-        );
-      }),
+    return (
+      pasaEmpleado &&
+      pasaUnidad &&
+      pasaDepartamento &&
+      pasaTipo &&
+      pasaCorreccion &&
+      pasaAsistio &&
+      pasaGoce &&
+      pasaHorasExtra &&
+      pasaFestivo &&
+      pasaAutorizacion &&
+      pasaEstadoAsistencia
+    );
+  };
+  const filteredRowsAll = useMemo(
+    () => optionSourceRows.filter(pasaFiltrosEncabezado),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       optionSourceRows,
       empleadoSeleccionado,
@@ -302,6 +342,9 @@ export default function AsistenciaTable({
       festivoSeleccionado,
       autorizacionSeleccionada,
       estadoAsistenciaSeleccionado,
+      tiposPermiso,
+      soloHorasExtra,
+      soloSinComida,
     ],
   );
 
@@ -314,20 +357,37 @@ export default function AsistenciaTable({
     asistioSeleccionado.length > 0 ||
     goceSeleccionado.length > 0 ||
     horasExtraSeleccionado.length > 0 ||
+    soloHorasExtra ||
+    soloSinComida ||
     festivoSeleccionado.length > 0 ||
     autorizacionSeleccionada.length > 0 ||
     estadoAsistenciaSeleccionado.length > 0;
 
+  // «Horas extra» se ordena en pantalla por estado y minutos (el servidor solo sabe ordenar por Sí/No).
+  const ordenarExtras = sortConfig?.sortBy === "horasExtra";
   const displayedRows = useMemo(() => {
-    if (!hasActiveHeaderFilters) return filtrados;
+    const ordenar = (rows) =>
+      ordenarExtras ? ordenarPorHorasExtra(rows, { zonaDe, orden: sortConfig.sortOrder }) : rows;
+    if (!hasActiveHeaderFilters) return ordenar(filtrados);
     const offset = (page - 1) * limit;
-    return filteredRowsAll.slice(offset, offset + limit);
-  }, [hasActiveHeaderFilters, filtrados, page, limit, filteredRowsAll]);
+    return ordenar(filteredRowsAll).slice(offset, offset + limit);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasActiveHeaderFilters, filtrados, page, limit, filteredRowsAll, ordenarExtras, sortConfig?.sortOrder]);
 
   // Agrupación de los renglones YA calculados para la página (no altera
   // filtrado ni paginación). Conserva el orden de aparición.
+  // «Situación de hoy» cambia con la hora (alguien pasa de «Por entrar» a «No ha llegado»): se recalcula cada minuto.
+  const porSituacion = agrupar === AGRUPAR_SITUACION;
+  const [ahoraMs, setAhoraMs] = useState(() => Date.now());
+  useEffect(() => {
+    if (!porSituacion) return undefined;
+    setAhoraMs(Date.now());
+    const t = setInterval(() => setAhoraMs(Date.now()), 60000);
+    return () => clearInterval(t);
+  }, [porSituacion]);
   const groupedRows = useMemo(() => {
     if (!agrupar) return null;
+    if (porSituacion) return agruparPorSituacion(displayedRows, fallbackTimezone, ahoraMs);
     const getGroupName = (registro) => {
       switch (agrupar) {
         case "unidad":
@@ -342,7 +402,7 @@ export default function AsistenciaTable({
         case "tipo":
           return registro.tipo_registro_nombre || "Sin tipo";
         case "estado":
-          return registro.estadoAsistencia || "Sin estado";
+          return estadoFila(registro).texto || "Sin estado";
         default:
           return "Sin grupo";
       }
@@ -354,7 +414,7 @@ export default function AsistenciaTable({
       map.get(name).push(registro);
     }
     return [...map.entries()];
-  }, [agrupar, displayedRows]);
+  }, [agrupar, displayedRows, porSituacion, fallbackTimezone, ahoraMs]);
 
   const toggleGroup = (name) => {
     setCollapsedGroups((prev) => {
@@ -398,15 +458,16 @@ export default function AsistenciaTable({
     { header: "Apellido Paterno", key: "apellido_paterno" },
     { header: "Apellido Materno", key: "apellido_materno" },
     { header: "Unidad de negocio", key: "unidad_negocio" },
-    { header: "Código", key: "nip" },
     { header: "Departamento", key: "departamento" },
     { header: "Tipo de Registro", key: "tipo_registro_nombre" },
     { header: "Fecha", key: "fecha" },
-    { header: "Corrección", key: "correccion" },
+    { header: "Editado", key: "correccion" },
+    { header: "Cambios (antes → después)", key: "cambios", width: 45 },
     { header: "Entrada", key: "entrada" },
     { header: "Salida", key: "salida" },
     { header: "Jornada", key: "jornada" },
-    { header: "Hrs +/-", key: "hrs_diferencia" },
+    { header: "Comida (botón «Salir a comer»)", key: "comida_checada" },
+    { header: "Balance del día", key: "hrs_diferencia" },
     { header: "Autorizado por", key: "autorizado_por" },
     { header: "¿Asistió?", key: "asistencia" },
     { header: "¿Goce de Sueldo?", key: "goce_sueldo" },
@@ -415,71 +476,124 @@ export default function AsistenciaTable({
     { header: "Prima Dominical", key: "prima_dominical" },
     { header: "Es Festivo", key: "es_festivo" },
     { header: "Porcentaje Día Festivo", key: "porcentaje_dia_festivo" },
-    { header: "¿Trabajó horas extra?", key: "hrs_extra" },
+    { header: "Horas extra (estado)", key: "estado_horas_extra" },
+    { header: "Tiempo trabajado de más", key: "minutos_horas_extra" },
+    { header: "¿Horas extra autorizadas?", key: "hrs_extra" },
     { header: "Forma de pago horas extra", key: "forma_pago_extras" },
     { header: "Horas extras autorizadas por", key: "extras_autorizadas_por" },
-    { header: "Horas de comida", key: "hrs_comida" },
+    { header: "Descanso tomado", key: "hrs_comida" },
+    { header: "No marcó salida a comer", key: "sin_salida_comida" },
     { header: "Observaciones", key: "notas" },
     { header: "Notas horas extra", key: "notas_hrs_extra" },
     { header: "Estado", key: "estadoAsistencia" },
+    { header: "Día", key: "dia" },
+    { header: "Trabajadas (min)", key: "minutos_trabajados" },
+    { header: "Comida (min)", key: "minutos_comida" },
+    { header: "Extra (min)", key: "minutos_extra" },
+    { header: "Extra por autorizar (min)", key: "minutos_extra_por_autorizar" },
+    { header: "Motivos", key: "motivos_resumen", width: 40 },
   ];
 
-  const exportData = (hasActiveHeaderFilters ? filteredRowsAll : filtrados).map(
-    (r) => {
-      const rowTimezone = r.zona_horaria || fallbackTimezone;
+  const aFilaExcel = (r) => {
+    const rowTimezone = r.zona_horaria || fallbackTimezone;
 
-      const { jornada, diferencia } = calcularResumenJornada(r, rowTimezone);
+    const { jornada, minutosDiferencia } = calcularResumenJornada(r);
+    const extra = estadoHorasExtra(r, rowTimezone);
+    const fmt = crearFormateadorCambios({ tiposPermiso, empleados, zona: rowTimezone });
+    // "0" llega como texto en algunos campos: se evalúa como número, no como texto.
+    const siNo = (v) => (Number(v) ? "Sí" : "No");
 
-      return {
-        nombre: r.nombre,
-        apellido_paterno: r.apellido_paterno,
-        apellido_materno: r.apellido_materno,
-        unidad_negocio: r.unidad_negocio || r.sucursal || r.empresa_nombre,
-        nip: r.nip,
-        departamento: r.departamento,
-        tipo_registro_nombre: r.tipo_registro_nombre,
+    return {
+      nombre: r.nombre,
+      apellido_paterno: r.apellido_paterno,
+      apellido_materno: r.apellido_materno,
+      unidad_negocio: r.unidad_negocio || r.sucursal || r.empresa_nombre,
+      departamento: r.departamento,
+      tipo_registro_nombre: r.tipo_registro_nombre,
 
-        fecha: r.fecha
-          ? dayjs.tz(r.fecha, DB_TIMEZONE).tz(rowTimezone).format("DD/MM/YYYY")
-          : "-",
+      fecha: r.fecha
+        ? dayjs.tz(r.fecha, DB_TIMEZONE).tz(rowTimezone).format("DD/MM/YYYY")
+        : "-",
 
-        correccion: r.correccion ? "Sí" : "No",
+      correccion: esEditado(r) ? "Sí" : "No",
+      cambios: [resumenCambios(r, fmt), resumenHorasSaldadas(r)].filter(Boolean).join("; ")
+        || (esEditado(r) ? "Sin detalle guardado" : "-"),
 
-        entrada: r.entrada
-          ? dayjs
-              .tz(r.entrada, DB_TIMEZONE)
-              .tz(rowTimezone)
-              .format("DD/MM/YYYY HH:mm:ss")
-          : "-",
+      entrada: r.entrada
+        ? dayjs
+            .tz(r.entrada, DB_TIMEZONE)
+            .tz(rowTimezone)
+            .format("DD/MM/YYYY HH:mm")
+        : "-",
 
-        salida: r.salida
-          ? dayjs
-              .tz(r.salida, DB_TIMEZONE)
-              .tz(rowTimezone)
-              .format("DD/MM/YYYY HH:mm:ss")
-          : "-",
+      salida: r.salida
+        ? dayjs
+            .tz(r.salida, DB_TIMEZONE)
+            .tz(rowTimezone)
+            .format("DD/MM/YYYY HH:mm")
+        : "-",
 
-        jornada,
-        hrs_diferencia: diferencia,
+      jornada,
+      hrs_diferencia: formatearMinutos(minutosDiferencia, { signo: true }),
 
-        autorizado_por: r.autorizado_por ?? "-",
-        asistencia: r.asistencia ? "Sí" : "No",
-        goce_sueldo: r.goce_sueldo ? "Sí" : "No",
-        pago_triple: r.pago_triple ? "Sí" : "No",
-        es_domingo: r.es_domingo ? "Sí" : "No",
-        prima_dominical: r.prima_dominical ?? "-",
-        es_festivo: r.es_festivo ? "Sí" : "No",
-        porcentaje_dia_festivo: r.porcentaje_dia_festivo ?? "-",
-        hrs_extra: r.hrs_extra ? "Sí" : "No",
-        forma_pago_extras: r.forma_pago_extras ?? "-",
-        extras_autorizadas_por: r.extras_autorizadas_por ?? "-",
-        hrs_comida: r.hrs_comida ?? "-",
-        notas: r.notas ?? "-",
-        notas_hrs_extra: r.notas_hrs_extra ?? "-",
-        estadoAsistencia: r.estadoAsistencia,
-      };
-    },
-  );
+      autorizado_por: fmt("autorizado_por", r.autorizado_por),
+      asistencia: siNo(r.asistencia),
+      goce_sueldo: siNo(r.goce_sueldo),
+      pago_triple: siNo(r.pago_triple),
+      es_domingo: siNo(r.es_domingo),
+      prima_dominical: r.prima_dominical ?? "-",
+      es_festivo: siNo(r.es_festivo),
+      porcentaje_dia_festivo: r.porcentaje_dia_festivo ?? "-",
+      estado_horas_extra: ETIQUETAS_ESTADO[extra.estado],
+      minutos_horas_extra: extra.minutos > 0 ? formatearMinutos(extra.minutos) : "-",
+      hrs_extra: siNo(r.hrs_extra),
+      forma_pago_extras: r.forma_pago_extras ?? "-",
+      extras_autorizadas_por: fmt("extras_autorizadas_por", r.extras_autorizadas_por),
+      hrs_comida: minutosDescanso(r) != null ? formatearMinutos(minutosDescanso(r)) : r.hrs_comida ?? "-",
+      sin_salida_comida: sinSalidaAComer(r) ? "Sí" : "No",
+      comida_checada: textoComida(r.comida_checada, undefined, ahoraBase()) || "-",
+      notas: r.notas ?? "-",
+      notas_hrs_extra: r.notas_hrs_extra ?? "-",
+      estadoAsistencia: estadoMotivo(r, tiposPermiso) || permisoFila(r)?.tipo || estadoFila(r).texto,
+      dia: [diaFila(r).nombre, diaFila(r).pago].filter(Boolean).join(" · "),
+      minutos_trabajados: r.minutos_trabajados ?? "-",
+      minutos_comida: r.minutos_comida ?? "-",
+      minutos_extra: r.minutos_extra ?? "-",
+      minutos_extra_por_autorizar: r.minutos_extra_por_autorizar ?? "-",
+      motivos_resumen: [estadoMotivo(r, tiposPermiso) ? "" : permisoFila(r)?.detalle, r.motivos_resumen].filter(Boolean).join(" · ") || "-",
+    };
+  };
+
+  // Exporta TODO el periodo con los filtros activos (no solo la página visible).
+  const { enqueueSnackbar } = useSnackbar();
+  const [exportando, setExportando] = useState(false);
+  const exportarPeriodo = async () => {
+    if (exportando) return;
+    setExportando(true);
+    try {
+      const { registros, total, completo } = cargarPeriodoParaExportar
+        ? await cargarPeriodoParaExportar()
+        : { registros: filtrados, total: filtrados.length, completo: true };
+      if (!completo) {
+        enqueueSnackbar(`El servidor devolvió ${registros.length} de ${total} registros. No se exportó para no entregar un archivo incompleto.`, { variant: "error" });
+        return;
+      }
+      const filas = registros.filter(pasaFiltrosEncabezado);
+      if (!filas.length) {
+        enqueueSnackbar("No hay registros en el periodo con estos filtros.", { variant: "info" });
+        return;
+      }
+      await (await cargarExportador())(filas.map(aFilaExcel), columns, "Reporte_Asistencias", {
+        sheetName: "Asistencias",
+        headerColor: "2563EB",
+      });
+      enqueueSnackbar(`Se exportaron ${filas.length} registros del periodo.`, { variant: "success" });
+    } catch (error) {
+      enqueueSnackbar("No se pudo exportar: no se descargó el periodo completo. Intenta de nuevo.", { variant: "error" });
+    } finally {
+      setExportando(false);
+    }
+  };
 
   const handleSort = (sortBy) => {
     setSortConfig((prev) => ({
@@ -503,8 +617,46 @@ export default function AsistenciaTable({
     );
   };
 
+  // --- Horas extra: decisiones de un clic y masivas ---
+  const hx = useHorasExtra(mutateAsistencia);
+  const [seleccionados, setSeleccionados] = useState(() => new Set());
+  const nombreCorto = (r) => `${r.nombre ?? ""} ${r.apellido_paterno ?? ""}`.trim();
+  const limpiarSeleccion = () => setSeleccionados(new Set());
+  const accionesHorasExtra = readOnly ? null : {
+    guardando: hx.guardando,
+    seleccionados,
+    seleccionar: (id, v) => setSeleccionados((prev) => {
+      const s = new Set(prev);
+      if (v) s.add(id); else s.delete(id);
+      return s;
+    }),
+    autorizar: (r, { forma, notas } = {}) =>
+      hx.guardar(
+        [{ registro: r, cambios: cambiosAutorizar({ forma, notas, idAutorizador: hx.usuario.idEmpleado }) }],
+        `${nombreCorto(r)}: horas extra autorizadas.`,
+      ),
+    noAutorizar: (r) =>
+      hx.guardar(
+        [{ registro: r, cambios: cambiosNoAutorizar(r, { quien: hx.usuario.nombre, zona: zonaDe(r) }) }],
+        `${nombreCorto(r)}: no autorizadas. Se paga su jornada; las checadas no se mueven.`,
+      ),
+    quitar: (r) =>
+      hx.guardar([{ registro: r, cambios: cambiosQuitar(r, zonaDe(r)) }], `${nombreCorto(r)}: decisión quitada.`),
+  };
+  // Selección para acciones masivas (casilla en cada fila). Solo filas que siguen cargadas.
+  const filasSeleccionadas = readOnly ? [] : optionSourceRows.filter((r) => seleccionados.has(r.id));
+  const visiblesSeleccionables = readOnly ? [] : (displayedRows ?? []).filter((r) => r?.id != null);
+  const marcadasVisibles = visiblesSeleccionables.filter((r) => seleccionados.has(r.id)).length;
+  const todasVisiblesMarcadas = visiblesSeleccionables.length > 0 && marcadasVisibles === visiblesSeleccionables.length;
+  const alternarVisibles = (v) => setSeleccionados((prev) => {
+    const s = new Set(prev);
+    for (const r of visiblesSeleccionables) { if (v) s.add(r.id); else s.delete(r.id); }
+    return s;
+  });
+
   const renderAsistenciaRow = (reg) => (
     <AsistenciaRow
+      indiceFestivos={indiceFestivos}
       key={reg.id}
       registro={reg}
       fecha={fecha}
@@ -516,6 +668,8 @@ export default function AsistenciaTable({
       tiposPermiso={tiposPermiso}
       handleEditClick={handleEditClick}
       handleCancelEdit={handleCancelEdit}
+      handleActualizarBase={handleActualizarBase}
+      handleRestoreOriginal={handleRestoreOriginal}
       handleFieldChange={handleFieldChange}
       handleSaveClick={handleSaveClick}
       mutateAsistencia={mutateAsistencia}
@@ -523,6 +677,10 @@ export default function AsistenciaTable({
       empresaActiva={empresaActiva}
       colVisible={colVisible}
       onRowClick={onRowClick}
+      horasExtra={accionesHorasExtra}
+      control={control}
+      seleccion={readOnly ? null : { marcado: seleccionados.has(reg.id), alternar: (v) => accionesHorasExtra.seleccionar(reg.id, v) }}
+      onAbrirReloj={readOnly ? null : onAbrirReloj}
     />
   );
 
@@ -533,19 +691,16 @@ export default function AsistenciaTable({
           <div className="flex flex-col gap-3 border-b border-slate-100 px-4 py-3 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
               <Button
-                onClick={() =>
-                  exportToExcel(exportData, columns, "Reporte_Asistencias", {
-                    sheetName: "Asistencias",
-                    headerColor: "2563EB",
-                  })
-                }
+                onClick={exportarPeriodo}
+                disabled={exportando}
                 variant="outline"
                 className="rounded-xl border-slate-200 text-slate-600 shadow-none hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
               >
                 <FileSpreadsheet className="h-4 w-4 mr-2" />
-                Exportar Excel
+                {exportando ? "Exportando periodo…" : "Exportar Excel"}
               </Button>
 
+              {!ocultarRegistroMasivo && (
               <Button
                 onClick={abrirFormulario}
                 className="rounded-xl bg-blue-600 text-white shadow-sm hover:bg-blue-700"
@@ -553,6 +708,7 @@ export default function AsistenciaTable({
                 <Plus className="h-4 w-4 mr-2" />
                 Registrar asistencia masiva
               </Button>
+              )}
 
               {/* <Button
                 onClick={onResetFilters}
@@ -598,7 +754,7 @@ export default function AsistenciaTable({
               onChange: setTipoSeleccionado,
             },
             {
-              category: "Corrección",
+              category: "Editado",
               values: correccionSeleccionada,
               options: correccionOptions,
               onChange: setCorreccionSeleccionada,
@@ -616,7 +772,7 @@ export default function AsistenciaTable({
               onChange: setGoceSeleccionado,
             },
             {
-              category: "Hrs extra",
+              category: "Horas extra",
               values: horasExtraSeleccionado,
               options: horasExtraOptions,
               onChange: setHorasExtraSeleccionado,
@@ -654,9 +810,20 @@ export default function AsistenciaTable({
               <TableRow className="bg-slate-50 hover:bg-slate-50 [&_th]:text-[10px] [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-[0.05em] [&_th]:text-slate-500 [&_th_button]:text-[10px] [&_th_button]:font-semibold [&_th_button]:uppercase [&_th_button]:tracking-[0.05em]">
                 {colVisible("empleado") && (
                   <TableHead
-                    className={`${TH_STICKY} text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500`}
+                    className={`${TH_STICKY} left-0 z-20 text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500 shadow-[8px_0_8px_-8px_rgba(15,23,42,0.18)]`}
                   >
                     <div className="flex items-center gap-1">
+                      {!readOnly && (
+                        <input
+                          type="checkbox"
+                          aria-label="Elegir todos los mostrados"
+                          title="Elegir todos los mostrados"
+                          checked={todasVisiblesMarcadas}
+                          ref={(el) => { if (el) el.indeterminate = marcadasVisibles > 0 && !todasVisiblesMarcadas; }}
+                          onChange={(e) => alternarVisibles(e.target.checked)}
+                          className="mr-1.5 h-4 w-4 cursor-pointer accent-blue-600"
+                        />
+                      )}
                       <button
                         type="button"
                         onClick={() => handleSort("empleado")}
@@ -728,33 +895,10 @@ export default function AsistenciaTable({
                     </div>
                   </TableHead>
                 )}
-                {colVisible("tipo") && (
-                  <TableHead
-                    className={`${TH_STICKY} text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500`}
-                  >
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => handleSort("tipoRegistro")}
-                        className="flex items-center"
-                      >
-                        TIPO
-                        {renderSortIcon("tipoRegistro")}
-                      </button>
-
-                      <HeaderMultiFilter
-                        selected={tipoSeleccionado}
-                        onChange={setTipoSeleccionado}
-                        options={tipoOptions}
-                        placeholder=""
-                      />
-                    </div>
-                  </TableHead>
-                )}
                 {colVisible("fecha") && (
                   <TableHead
                     onClick={() => handleSort("fecha")}
-                    className={`${TH_STICKY} text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500 text-center cursor-pointer select-none`}
+                    className={`${TH_STICKY} cursor-pointer select-none text-center`}
                   >
                     <div className="flex items-center justify-center">
                       Fecha
@@ -762,26 +906,10 @@ export default function AsistenciaTable({
                     </div>
                   </TableHead>
                 )}
-                {colVisible("correccion") && (
-                  <TableHead
-                    className={`${TH_STICKY} text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500 text-center`}
-                  >
-                    <div className="flex items-center justify-center gap-1">
-                      <span>CORRECCIÓN</span>
-
-                      <HeaderMultiFilter
-                        selected={correccionSeleccionada}
-                        onChange={setCorreccionSeleccionada}
-                        options={correccionOptions}
-                        placeholder=""
-                      />
-                    </div>
-                  </TableHead>
-                )}
                 {colVisible("entrada") && (
                   <TableHead
                     onClick={() => handleSort("entrada")}
-                    className={`${TH_STICKY} text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500 text-center cursor-pointer select-none`}
+                    className={`${TH_STICKY} cursor-pointer select-none text-center`}
                   >
                     <div className="flex items-center justify-center">
                       Entrada
@@ -792,7 +920,7 @@ export default function AsistenciaTable({
                 {colVisible("salida") && (
                   <TableHead
                     onClick={() => handleSort("salida")}
-                    className={`${TH_STICKY} text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500 text-center cursor-pointer select-none`}
+                    className={`${TH_STICKY} cursor-pointer select-none text-center`}
                   >
                     <div className="flex items-center justify-center">
                       Salida
@@ -800,133 +928,15 @@ export default function AsistenciaTable({
                     </div>
                   </TableHead>
                 )}
-                {colVisible("jornada") && (
-                  <TableHead
-                    className={`${TH_STICKY} text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500 text-center`}
-                  >
-                    Jornada
-                  </TableHead>
-                )}
-
-                {colVisible("hrs_diferencia") && (
-                  <TableHead
-                    className={`${TH_STICKY} text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500 text-center`}
-                  >
-                    Hrs +/-
-                  </TableHead>
-                )}
-                {colVisible("autorizado_por") && (
-                  <TableHead
-                    className={`${TH_STICKY} text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500 text-center`}
-                  >
-                    <HeaderMultiFilter
-                      selected={autorizacionSeleccionada}
-                      onChange={setAutorizacionSeleccionada}
-                      options={autorizacionOptions}
-                      placeholder="Autorizado"
-                    />
-                  </TableHead>
-                )}
-                {colVisible("asistio") && (
-                  <TableHead
-                    className={`${TH_STICKY} text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500 text-center`}
-                  >
-                    <div className="flex items-center justify-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => handleSort("asistencia")}
-                        className="flex items-center"
-                      >
-                        ASISTIÓ
-                        {renderSortIcon("asistencia")}
-                      </button>
-
-                      <HeaderMultiFilter
-                        selected={asistioSeleccionado}
-                        onChange={setAsistioSeleccionado}
-                        options={asistioOptions}
-                        placeholder=""
-                      />
-                    </div>
-                  </TableHead>
-                )}
-                {colVisible("goce") && (
-                  <TableHead
-                    className={`${TH_STICKY} text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500 text-center`}
-                  >
-                    <div className="flex items-center justify-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => handleSort("goceSueldo")}
-                        className="flex items-center"
-                      >
-                        GOCE
-                        {renderSortIcon("goceSueldo")}
-                      </button>
-
-                      <HeaderMultiFilter
-                        selected={goceSeleccionado}
-                        onChange={setGoceSeleccionado}
-                        options={goceOptions}
-                        placeholder=""
-                      />
-                    </div>
-                  </TableHead>
-                )}
-                {colVisible("pago_triple") && (
-                  <TableHead
-                    className={`${TH_STICKY} text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500 text-center`}
-                  >
-                    Pago triple
-                  </TableHead>
-                )}
-                {colVisible("domingo") && (
-                  <TableHead
-                    className={`${TH_STICKY} text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500 text-center`}
-                  >
-                    Domingo
-                  </TableHead>
-                )}
-                {colVisible("prima_dominical") && (
-                  <TableHead
-                    className={`${TH_STICKY} text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500 text-center`}
-                  >
-                    Prima dom.
-                  </TableHead>
-                )}
-                {colVisible("festivo") && (
-                  <TableHead
-                    className={`${TH_STICKY} text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500 text-center`}
-                  >
-                    <HeaderMultiFilter
-                      selected={festivoSeleccionado}
-                      onChange={setFestivoSeleccionado}
-                      options={festivoOptions}
-                      placeholder="Festivo"
-                    />
-                  </TableHead>
-                )}
-                {colVisible("porcentaje_festivo") && (
-                  <TableHead
-                    className={`${TH_STICKY} text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500 text-center`}
-                  >
-                    % festivo
-                  </TableHead>
-                )}
+                {colVisible("jornada") && <TableHead className={TH_STICKY}>Jornada <span className="font-normal text-slate-400">trabajado de programado</span></TableHead>}
+                {colVisible("comida") && <TableHead className={`${TH_STICKY} text-center`}>Comida</TableHead>}
                 {colVisible("hrs_extra") && (
-                  <TableHead
-                    className={`${TH_STICKY} text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500 text-center`}
-                  >
-                    <div className="flex items-center justify-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => handleSort("horasExtra")}
-                        className="flex items-center"
-                      >
-                        HRS EXTRA
+                  <TableHead className={TH_STICKY}>
+                    <div className="flex items-center gap-1">
+                      <button type="button" onClick={() => handleSort("horasExtra")} className="flex items-center">
+                        HORAS EXTRA
                         {renderSortIcon("horasExtra")}
                       </button>
-
                       <HeaderMultiFilter
                         selected={horasExtraSeleccionado}
                         onChange={setHorasExtraSeleccionado}
@@ -936,63 +946,52 @@ export default function AsistenciaTable({
                     </div>
                   </TableHead>
                 )}
-                {colVisible("forma_pago") && (
-                  <TableHead
-                    className={`${TH_STICKY} text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500 text-center`}
-                  >
-                    Forma pago
+                {control && (
+                  <>
+                    <TableHead className={TH_STICKY}>Decidió</TableHead>
+                    <TableHead className={TH_STICKY}>Semana</TableHead>
+                    <TableHead className={TH_STICKY}>Alertas</TableHead>
+                  </>
+                )}
+                {colVisible("goce") && <TableHead className={TH_STICKY}>Goce</TableHead>}
+                {colVisible("correccion") && (
+                  // (09/12/2026) Vuelve el filtro «Editado» / «Sin editar» (corrección, checadas corregidas u horas saldadas).
+                  <TableHead className={`${TH_STICKY} text-center`}>
+                    <div className="flex items-center justify-center gap-1">
+                      <span>Editado</span>
+                      <HeaderMultiFilter
+                        selected={correccionSeleccionada}
+                        onChange={setCorreccionSeleccionada}
+                        options={correccionOptions}
+                        placeholder=""
+                      />
+                    </div>
                   </TableHead>
                 )}
-                {colVisible("aut_extra") && (
-                  <TableHead
-                    className={`${TH_STICKY} text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500 text-center`}
-                  >
-                    Aut. extra
-                  </TableHead>
-                )}
-                {colVisible("hrs_comida") && (
-                  <TableHead
-                    className={`${TH_STICKY} text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500 text-center`}
-                  >
-                    Hrs comida
-                  </TableHead>
-                )}
-                {colVisible("notas") && (
-                  <TableHead
-                    className={`${TH_STICKY} text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500 text-center`}
-                  >
-                    Notas
-                  </TableHead>
-                )}
-                {colVisible("notas_extra") && (
-                  <TableHead
-                    className={`${TH_STICKY} text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500 text-center`}
-                  >
-                    Notas extra
-                  </TableHead>
-                )}
-
+                {colVisible("dia") && <TableHead className={TH_STICKY}>Día</TableHead>}
+                {colVisible("notas") && <TableHead className={TH_STICKY}>Observaciones</TableHead>}
                 {colVisible("estado_asistencia") && (
-                  <TableHead
-                    className={`${TH_STICKY} text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500 text-center`}
-                  >
-                    <HeaderMultiFilter
-                      selected={estadoAsistenciaSeleccionado}
-                      onChange={setEstadoAsistenciaSeleccionado}
-                      options={estadoAsistenciaOptions}
-                      placeholder="Estado"
-                    />
+                  <TableHead className={`${TH_STICKY} ${fijaEstado()} z-20`} style={derechaEstado(colVisible("reloj"), colVisible("motivo"))}>
+                    <div className="flex items-center gap-1">
+                      <span>Estado</span>
+                      <HeaderMultiFilter
+                        selected={estadoAsistenciaSeleccionado}
+                        onChange={setEstadoAsistenciaSeleccionado}
+                        options={estadoAsistenciaOptions}
+                        placeholder=""
+                      />
+                    </div>
                   </TableHead>
                 )}
-                {!readOnly && colVisible("acciones") && (
-                  <TableHead className="sticky right-0 top-0 z-20 h-10 whitespace-nowrap bg-slate-50 text-center align-middle text-[10px] font-semibold uppercase tracking-[0.05em] text-slate-500">
-                    Acciones
-                  </TableHead>
+                {colVisible("motivo") && (
+                  <TableHead className={`${TH_STICKY} ${fijaMotivo()} z-20`} style={derechaMotivo(colVisible("reloj"))}>Motivo</TableHead>
                 )}
+                {colVisible("reloj") && <TableHead className={`${TH_STICKY} ${FIJA_RELOJ} z-20 text-center`}>Reloj</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
-              {displayedRows.length === 0 ? (
+              <LocalClockRows events={localEvents} columns={visibleColumnCount} timezone={userTimezone} />
+              {displayedRows.length === 0 ? (localEvents.length ? null : (
                 <TableRow>
                   <TableCell
                     colSpan={visibleColumnCount}
@@ -1001,21 +1000,17 @@ export default function AsistenciaTable({
                     No hay registros para los filtros seleccionados.
                   </TableCell>
                 </TableRow>
-              ) : groupedRows ? (
+              )) : groupedRows ? (
                 groupedRows.map(([groupName, rows]) => {
                   const isCollapsed = collapsedGroups.has(groupName);
-                  const porcentajeAsistencia =
-                    rows.length > 0
-                      ? Math.round(
-                          (rows.filter((r) => r.estadoAsistencia !== "Ausente")
-                            .length /
-                            rows.length) *
-                            100,
-                        )
-                      : 0;
+                  // (29/11/2026) Días trabajados ÷ días que tenía que venir: el descanso y el festivo no cuentan y las
+                  // justificadas no lo bajan (src/lib/asistencia/porcentajeAsistencia.mjs, misma regla que el servidor).
+                  const porcentajeAsistencia = porcentajeDeFilas(rows).porcentaje;
                   return (
                     <Fragment key={groupName}>
                       <TableRow
+                        data-grupo={groupName}
+                        aria-expanded={!isCollapsed}
                         onClick={() => toggleGroup(groupName)}
                         className="cursor-pointer select-none border-b border-slate-100 bg-blue-50/40 hover:bg-blue-50/60"
                       >
@@ -1032,13 +1027,12 @@ export default function AsistenciaTable({
                             <span className="text-[13px] font-semibold text-slate-800">
                               {groupName}
                             </span>
-                            <span className="text-xs text-slate-400">
-                              · {rows.length} empleado
-                              {rows.length === 1 ? "" : "s"}
+                            <span className="text-xs text-slate-400" data-grupo-cuenta>
+                              {porSituacion ? `· ${rows.length}` : `· ${rows.length} empleado${rows.length === 1 ? "" : "s"}`}
                             </span>
-                            {agrupar !== "estado" && (
+                            {agrupar !== "estado" && !porSituacion && (
                               <span className="ml-auto text-xs font-bold text-blue-600">
-                                {porcentajeAsistencia}% asistencia
+                                {porcentajeAsistencia == null ? "Sin días laborables" : `${porcentajeAsistencia}% asistencia`}
                               </span>
                             )}
                           </div>
@@ -1061,6 +1055,14 @@ export default function AsistenciaTable({
           </div>
         )}
       </div>
+      {!readOnly && (
+        <AccionesMasivas
+          filas={filasSeleccionadas}
+          tiposPermiso={tiposPermiso}
+          onLimpiar={limpiarSeleccion}
+          onGuardado={mutateAsistencia}
+        />
+      )}
     </>
   );
 }

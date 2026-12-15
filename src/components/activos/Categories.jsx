@@ -1,12 +1,20 @@
 "use client";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Plus } from "lucide-react";
+import { BotonTexto, AccionesFila } from "@/components/tabla/estandar/Acciones";
+import {
+  FILA,
+  CELDA_NOMBRE,
+  CELDA_ACCIONES,
+  FILA_FILTROS,
+  SECUNDARIO,
+} from "@/components/tabla/estandar/estilos";
 import { Input } from "@/components/ui/input";
 import { useActivos } from "./ActivosProvider";
 import {
   Heading,
   Panel,
-  Table,
+  ListaTabla,
   Field,
   Textarea,
   Badge,
@@ -14,17 +22,21 @@ import {
   SearchBox,
   matches,
 } from "./ui";
-export default function Categories() {
+// (01/12/2026, homologación) Lista estándar (BarraTabla arriba, AccionesFila) y el alta/edición en sección plana.
+// `type`: el tipo de las categorías (Ajustes lo manda desde ?tipo=; por defecto, activos).
+export default function Categories({ type }) {
   const { state, execute, resourceType } = useActivos();
+  const tipo = type ?? resourceType ?? "asset";
+  const categorias = (state.categories || []).filter((c) => c.type === tipo);
   const [form, setForm] = useState(null),
     [q, setQ] = useState("");
   const title =
-    resourceType === "uniform"
+    tipo === "uniform"
       ? "Categorías de uniformes"
       : "Categorías de activos";
   async function save(e) {
     e.preventDefault();
-    if (await execute("category.save", { ...form, type: resourceType }))
+    if (await execute("category.save", { ...form, type: tipo }))
       setForm(null);
   }
   return (
@@ -33,12 +45,14 @@ export default function Categories() {
         title={title}
         subtitle="Organiza tu catálogo con categorías propias de la empresa."
       >
-        <Button
+        <BotonTexto
+          variante="primario"
+          Icono={Plus}
           disabled={!state.catalogReady}
           onClick={() => setForm({ name: "", description: "", active: true })}
         >
           Agregar categoría
-        </Button>
+        </BotonTexto>
       </Heading>
       {!state.catalogReady ? (
         <Panel>
@@ -52,7 +66,7 @@ export default function Categories() {
           {form && (
             <form onSubmit={save} className="mb-5">
               <Panel title={form.id ? "Editar categoría" : "Nueva categoría"}>
-                <div className="grid gap-4 p-5 sm:grid-cols-2">
+                <div className="grid gap-4 sm:grid-cols-2">
                   <Field label="Nombre">
                     <Input
                       required
@@ -72,7 +86,7 @@ export default function Categories() {
                       }
                     />
                   </Field>
-                  <label className="flex items-center gap-2 text-sm">
+                  <label className="flex items-center gap-2 text-[13px] text-slate-700">
                     <input
                       type="checkbox"
                       checked={form.active}
@@ -83,71 +97,54 @@ export default function Categories() {
                     Disponible para nuevos artículos
                   </label>
                 </div>
-                <div className="flex justify-end gap-2 border-t p-4">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setForm(null)}
-                  >
+                <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
+                  <BotonTexto variante="secundario" onClick={() => setForm(null)}>
                     Cancelar
-                  </Button>
-                  <Button type="submit">Guardar categoría</Button>
+                  </BotonTexto>
+                  <BotonTexto variante="primario" type="submit">
+                    Guardar categoría
+                  </BotonTexto>
                 </div>
               </Panel>
             </form>
           )}
-          <div className="mb-4">
+          <div className={`${FILA_FILTROS} mb-4`}>
             <SearchBox
               value={q}
               onChange={setQ}
               placeholder="Buscar categoría…"
             />
           </div>
-          <Panel>
-            <Table
-              headers={[
-                "Categoría",
-                "Descripción",
-                "Artículos",
-                "Estado",
-                "Acciones",
-              ]}
-            >
-              {state.categories
-                .filter((c) => matches(q, c.name, c.description))
-                .map((c) => (
-                  <tr key={c.id}>
-                    <td className="font-medium">{c.name}</td>
-                    <td>{c.description || "—"}</td>
-                    <td>
-                      {
-                        state.products.filter((p) => p.categoryId === c.id)
-                          .length
-                      }
-                    </td>
-                    <td>
-                      <Badge tone={c.active ? "green" : "gray"}>
-                        {c.active ? "Activa" : "Archivada"}
-                      </Badge>
-                    </td>
-                    <td>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setForm({ ...c })}
-                      >
-                        Editar
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-            </Table>
-            {!state.categories.length && (
-              <Empty>
-                Agrega tu primera categoría para organizar el inventario.
-              </Empty>
+          <ListaTabla
+            rows={categorias.filter((c) => matches(q, c.name, c.description))}
+            vacio={
+              categorias.length
+                ? undefined
+                : "Agrega tu primera categoría para organizar el inventario."
+            }
+            headers={["Categoría", "Descripción", "Artículos", "Estado", "Acciones"]}
+            render={(c) => (
+              <tr key={c.id} className={FILA}>
+                <td className={CELDA_NOMBRE}>{c.name}</td>
+                <td className="max-w-[360px] truncate" title={c.description || undefined}>
+                  {c.description || <span className={SECUNDARIO}>—</span>}
+                </td>
+                <td>
+                  {state.products.filter((p) => p.categoryId === c.id).length}
+                </td>
+                <td>
+                  <Badge tone={c.active ? "green" : "gray"}>
+                    {c.active ? "Activa" : "Archivada"}
+                  </Badge>
+                </td>
+                <td className={CELDA_ACCIONES}>
+                  <AccionesFila
+                    acciones={[{ accion: "editar", onClick: () => setForm({ ...c }) }]}
+                  />
+                </td>
+              </tr>
             )}
-          </Panel>
+          />
         </>
       )}
     </>

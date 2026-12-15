@@ -2,11 +2,19 @@
 
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
+import { useConfirmarSalida } from "@/components/cambios/CambiosPendientes";
 import { Command } from "cmdk";
 import axiosInstance from "@/lib/axios";
 import { useAuth } from "@/context/AuthContext";
 import { RECRUITMENT_NAV } from "@/components/reclutamiento/navigation";
+import { useModulosActivos } from "@/components/modulos/useModulos";
+import { rutaPermitida } from "@/lib/modulos/menu.mjs";
+import { isNativeClient } from "@/lib/native-app";
+import { SECCIONES_NOMINA } from "@/lib/nomina/secciones.mjs";
 import {
+  FolderCog,
+  FolderTree,
+  FileWarning,
   Users,
   Building2,
   BriefcaseBusiness,
@@ -31,28 +39,44 @@ import {
   Store,
   BellRing,
   ShieldCheck,
+  Plug,
   CreditCard,
   Landmark,
   Monitor,
   HeartHandshake,
   Gift,
+  BadgeDollarSign,
   HandCoins,
   Route,
   UserRound,
+  MessageCircle,
+  Activity,
+  MessageSquareText,
+  Fingerprint,
+  Newspaper,
+  Contact,
+  Handshake,
+  UserPlus,
+  LayoutGrid,
+  Stamp,
+  Mail,
+  Megaphone,
+  Table2,
 } from "lucide-react";
 
 // ─── Nav items estáticos (espejo del sidebar) ────────────────────────────────
 // rol: "Admin" | "Recruiter" (User también mapea a Recruiter)
 const ALL_NAV_ITEMS = [
-  {title:"Evaluación de desempeño",url:"/panel/evaluaciones",rol:"Recruiter",section:"Evaluaciones",icon:ClipboardCheck},
-  {title:"Campañas de evaluación",url:"/panel/evaluaciones/campanas",rol:"Recruiter",section:"Evaluaciones",icon:ClipboardCheck},
-  {title:"Plantillas de evaluación",url:"/panel/evaluaciones/plantillas",rol:"Recruiter",section:"Evaluaciones",icon:ClipboardCheck},
+  {title:"Evaluación de desempeño",url:"/panel/evaluaciones",rol:"Recruiter",section:"Talento › Evaluación de desempeño",icon:ClipboardCheck},
+  {title:"Campañas de evaluación",url:"/panel/evaluaciones/campanas",rol:"Recruiter",section:"Talento › Evaluación de desempeño",icon:ClipboardCheck},
+  {title:"Plantillas de evaluación",url:"/panel/evaluaciones/plantillas",rol:"Recruiter",section:"Configuración › Talento",icon:ClipboardCheck},
+  {title:"Config. de evaluaciones",url:"/panel/evaluaciones/configuracion",rol:"Recruiter",section:"Configuración › Talento",palabras:"configuración de evaluaciones",icon:ClipboardCheck},
   {title:"Mis evaluaciones",url:"/empleado/panel/evaluaciones",rol:"Empleado",section:"Evaluaciones",icon:ClipboardCheck},
   {
     title: "Solicitudes de mi equipo",
     url: "/panel/solicitudes-equipo",
     rol: "Recruiter",
-    section: "Ausencias y Permisos",
+    section: "Ausencias",
     icon: ClipboardCheck,
   },
   {
@@ -62,263 +86,311 @@ const ALL_NAV_ITEMS = [
     section: "Mi equipo",
     icon: ClipboardCheck,
   },
-  // Admin
+  // (14/01/2027, maqueta «Super Admin ordenado») Admin: las mismas 7 secciones del menú lateral (Sidebar/nav-main.jsx:
+  // Resumen · Clientes · Ventas · Cobranza · Marketing · WhatsApp · Sistema), mismas rutas.
+  { title: "Resumen", url: "/dashboard", rol: "Admin", section: "Resumen", palabras: "inicio tablero kpi indicadores", icon: LayoutDashboard },
+  { title: "Empresas", url: "/dashboard/empresas", rol: "Admin", section: "Clientes", icon: Building2 },
+  { title: "Usuarios", url: "/dashboard/usuarios", rol: "Admin", section: "Clientes", icon: Users },
+  { title: "Checadores", url: "/dashboard/checadores", rol: "Admin", section: "Clientes", icon: Monitor },
+  { title: "Módulos por plan", url: "/dashboard/modulos", rol: "Admin", section: "Clientes", palabras: "modulos planes", icon: LayoutGrid },
+  // Admin · Ventas (05/12/2026, docs/ventas-partners.md)
+  { title: "Prospectos", url: "/dashboard/prospectos", rol: "Admin", section: "Ventas", palabras: "crm clientes leads ventas", icon: Contact },
+  { title: "Tablero de prospectos", url: "/dashboard/prospectos?vista=tablero", rol: "Admin", section: "Ventas", palabras: "kanban etapas embudo", icon: Contact },
+  { title: "Seguimientos de hoy", url: "/dashboard/prospectos?vista=hoy", rol: "Admin", section: "Ventas", palabras: "pendientes vencidos tareas", icon: CalendarCheck2 },
+  { title: "Nuevo prospecto", url: "/dashboard/prospectos/nuevo", rol: "Admin", section: "Ventas", palabras: "alta lead", icon: UserPlus },
+  { title: "Partners", url: "/dashboard/partners", rol: "Admin", section: "Ventas", palabras: "contadores consultores comisiones referidos", icon: Handshake },
+  { title: "Cotizaciones", url: "/dashboard/cotizaciones", rol: "Admin", section: "Ventas", icon: FileText },
+  { title: "Cupones", url: "/dashboard/cupones", rol: "Admin", section: "Ventas", icon: Gift },
+  { title: "Facturación", url: "/dashboard/facturacion", rol: "Admin", section: "Cobranza", icon: ReceiptText },
+  { title: "Precios", url: "/dashboard/precios", rol: "Admin", section: "Cobranza", icon: BadgeDollarSign },
+  { title: "Cuentas bancarias", url: "/dashboard/cuentas-bancarias", rol: "Admin", section: "Cobranza", icon: Landmark },
+  { title: "Timbres de nómina", url: "/dashboard/timbres", rol: "Admin", section: "Cobranza", palabras: "timbrado cfdi facturama", icon: Stamp },
+  { title: "Créditos de Adamia AI", url: "/dashboard/creditos-ia", rol: "Admin", section: "Cobranza", palabras: "ia creditos", icon: CreditCard },
+  { title: "Blog", url: "/dashboard/blog", rol: "Admin", section: "Marketing", icon: Newspaper },
+  { title: "Newsletter", url: "/dashboard/newsletter", rol: "Admin", section: "Marketing", palabras: "boletin correo", icon: Mail },
+  { title: "Pop-ups de la página", url: "/dashboard/popups", rol: "Admin", section: "Marketing", palabras: "popups ventanas", icon: Megaphone },
+  { title: "Mensajes del sistema", url: "/dashboard/mensajes-sistema", rol: "Admin", section: "Marketing", palabras: "mensajes sistema avisos", icon: BellRing },
+  { title: "Reclutamiento", url: "/dashboard/whatsapp", rol: "Admin", section: "WhatsApp", palabras: "whatsapp reclutamiento", icon: MessageCircle },
+  { title: "Plantillas", url: "/dashboard/plantillas-whatsapp", rol: "Admin", section: "WhatsApp", palabras: "plantillas de whatsapp meta", icon: MessageSquareText },
+  { title: "Tablas fiscales", url: "/dashboard/tablas-fiscales", rol: "Admin", section: "Sistema", palabras: "isr imss uma salario minimo", icon: Table2 },
+  { title: "Seguridad y autenticador", url: "/dashboard/seguridad", rol: "Admin", section: "Sistema", palabras: "autenticador dos pasos 2fa face id sesiones", icon: ShieldCheck },
+  { title: "Mi cuenta", url: "/dashboard/cuenta", rol: "Admin", section: "Sistema", palabras: "perfil contraseña", icon: UserRound },
+  // Recruiter — mismos grupos y nombres que el menú lateral (Sidebar/nav-main.jsx, menú ordenado del 02/12/2026)
   {
-    title: "Empresas",
-    url: "/dashboard/empresas",
-    rol: "Admin",
-    section: "Admin",
-    icon: Building2,
+    title: "Muro",
+    url: "/panel/muro",
+    rol: "Recruiter",
+    section: "Inicio",
+    icon: Newspaper,
   },
   {
-    title: "Usuarios",
-    url: "/dashboard/usuarios",
-    rol: "Admin",
-    section: "Admin",
-    icon: Users,
-  },
-  {
-    title: "Checadores",
-    url: "/dashboard/checadores",
-    rol: "Admin",
-    section: "Admin",
-    icon: Monitor,
-  },
-  {
-    title: "Planes",
-    url: "/dashboard/planes",
-    rol: "Admin",
-    section: "Admin",
-    icon: CreditCard,
-  },
-  {
-    title: "Facturación",
-    url: "/dashboard/facturacion",
-    rol: "Admin",
-    section: "Admin",
-    icon: ReceiptText,
-  },
-  {
-    title: "Cupones",
-    url: "/dashboard/cupones",
-    rol: "Admin",
-    section: "Admin",
-    icon: Gift,
-  },
-  {
-    title: "Mensajes sistema",
-    url: "/dashboard/mensajes-sistema",
-    rol: "Admin",
-    section: "Admin",
-    icon: BellRing,
-  },
-  {
-    title: "Cotizaciones",
-    url: "/dashboard/cotizaciones",
-    rol: "Admin",
-    section: "Admin",
-    icon: FileText,
-  },
-  {
-    title: "Cuentas bancarias",
-    url: "/dashboard/cuentas-bancarias",
-    rol: "Admin",
-    section: "Admin",
-    icon: Landmark,
-  },
-  // Recruiter — General
-  {
-    title: "Inicio",
+    title: "Resumen",
     url: "/panel/dashboard",
     rol: "Recruiter",
-    section: "General",
+    section: "Inicio",
     icon: LayoutDashboard,
   },
-  // Gestión de personal
+  // Personas
   {
     title: "Empleados",
     url: "/panel/empleados",
     rol: "Recruiter",
-    section: "Gestión de Personal",
+    section: "Personas",
     icon: Users,
   },
   ...RECRUITMENT_NAV.map((item) => ({
-    title: `${item.label} · Reclutamiento`,
+    title: item.enConfiguracion ?? `${item.label} · Reclutamiento`,
     url: item.href,
     rol: "Recruiter",
-    section: "Reclutamiento y selección",
+    section: item.enConfiguracion ? "Configuración › Talento" : "Talento › Reclutamiento",
     icon: item.icon,
   })),
+  {
+    title: "Conversaciones (WhatsApp)",
+    url: "/panel/whatsapp",
+    rol: "Recruiter",
+    section: "Talento › Reclutamiento",
+    icon: MessageCircle,
+  },
   {
     title: "Panel empleado",
     url: "/panel/panel-empleado",
     rol: "Recruiter",
-    section: "Gestión de Personal",
+    section: "Personas",
     icon: UserRound,
   },
   {
     title: "Departamentos",
     url: "/panel/catalogos/departamentos",
     rol: "Recruiter",
-    section: "Gestión de Personal",
+    section: "Configuración › Catálogos",
     icon: Building2,
   },
   {
     title: "Puestos",
     url: "/panel/catalogos/puestos",
     rol: "Recruiter",
-    section: "Gestión de Personal",
+    section: "Configuración › Catálogos",
     icon: BriefcaseBusiness,
   },
   {
     title: "Estado civil",
     url: "/panel/catalogos/estado-civil",
     rol: "Recruiter",
-    section: "Gestión de Personal",
+    section: "Configuración › Catálogos",
     icon: HeartHandshake,
   },
   {
     title: "Contratos",
     url: "/panel/contratos",
     rol: "Recruiter",
-    section: "Gestión de Personal",
+    section: "Personas",
     icon: FileText,
   },
   {
     title: "Actas administrativas",
     url: "/panel/actas-administrativas",
     rol: "Recruiter",
-    section: "Gestión de Personal",
+    section: "Personas",
     icon: ClipboardList,
   },
   {
     title: "Finiquitos y liquidaciones",
     url: "/panel/finiquitos-y-liquidaciones",
     rol: "Recruiter",
-    section: "Gestión de Personal",
+    section: "Nómina",
     icon: HandCoins,
   },
   {
     title: "Aguinaldos",
     url: "/panel/aguinaldos",
     rol: "Recruiter",
-    section: "Gestión de Personal",
+    section: "Nómina",
     icon: Gift,
   },
+  // (01/12/2026) Secciones de Nómina: las mismas entradas del menú lateral (antes eran pestañas del módulo).
+  ...SECCIONES_NOMINA.map((s) => ({
+    title: s.clave === "resumen" ? "Resumen de nómina" : s.enConfiguracion ?? s.texto,
+    url: s.href,
+    rol: "Recruiter",
+    section: s.enConfiguracion ? "Configuración › Nómina" : "Nómina",
+    icon: s.clave === "prestamos" ? Landmark : ReceiptText,
+  })),
   {
     title: "Mapa de rutas",
     url: "/panel/mapa-de-rutas",
     rol: "Recruiter",
-    section: "Gestión de Personal",
+    section: "Asistencia",
     icon: Route,
   },
-  // Control de tiempo
+  // Asistencia
+  {
+    title: "Monitor",
+    url: "/panel/monitor",
+    rol: "Recruiter",
+    section: "Asistencia",
+    icon: Activity,
+  },
   {
     title: "Asistencias",
     url: "/panel/registro-asistencia",
     rol: "Recruiter",
-    section: "Control de Tiempo",
+    section: "Asistencia",
     icon: ClipboardCheck,
   },
   {
     title: "Entradas y salidas",
     url: "/panel/registro-de-entradas-y-salidas",
     rol: "Recruiter",
-    section: "Control de Tiempo",
+    section: "Asistencia",
     icon: ClockArrowUp,
   },
   {
     title: "Reloj checador",
     url: "/seleccionar-reloj",
     rol: "Recruiter",
-    section: "Control de Tiempo",
+    section: "Asistencia",
     icon: Clock,
   },
   {
     title: "Reporte de horas",
     url: "/panel/reporte-horas",
     rol: "Recruiter",
-    section: "Control de Tiempo",
+    section: "Asistencia",
     icon: BarChart3,
   },
-  // Ausencias y permisos
+  {
+    title: "Turnos extra",
+    url: "/panel/turnos-extra",
+    rol: "Recruiter",
+    section: "Asistencia",
+    icon: CalendarClock,
+  },
+  // Ausencias
   {
     title: "Vacaciones",
     url: "/panel/vacaciones",
     rol: "Recruiter",
-    section: "Ausencias y Permisos",
+    section: "Ausencias",
     icon: CalendarDays,
   },
   {
-    title: "Vacaciones por ley",
+    title: "Por ley",
     url: "/panel/vacaciones/por-ley",
     rol: "Recruiter",
-    section: "Ausencias y Permisos",
+    section: "Ausencias › Vacaciones",
     icon: BookOpen,
   },
   {
-    title: "Vacaciones por periodo",
+    title: "Por periodo",
     url: "/panel/vacaciones/por-periodo",
     rol: "Recruiter",
-    section: "Ausencias y Permisos",
+    section: "Ausencias › Vacaciones",
     icon: CalendarDays,
   },
   {
     title: "Permisos",
     url: "/panel/permisos",
     rol: "Recruiter",
-    section: "Ausencias y Permisos",
+    section: "Ausencias",
     icon: CalendarCheck2,
   },
   {
     title: "Días festivos",
     url: "/panel/festivos",
     rol: "Recruiter",
-    section: "Ausencias y Permisos",
+    section: "Ausencias",
     icon: CalendarDays,
   },
-  // Catálogos
+  // Configuración › Catálogos
   {
     title: "Áreas de Check",
     url: "/panel/catalogos/areas-check",
     rol: "Recruiter",
-    section: "Catálogos",
+    section: "Configuración › Catálogos",
     icon: MapPin,
   },
   {
     title: "Unidades de negocio",
     url: "/panel/catalogos/unidades-de-negocio",
     rol: "Recruiter",
-    section: "Catálogos",
+    section: "Configuración › Catálogos",
     icon: Store,
   },
   {
     title: "Tipos de registro",
     url: "/panel/catalogos/tipos-registro",
     rol: "Recruiter",
-    section: "Catálogos",
+    section: "Configuración › Catálogos",
     icon: BookOpen,
   },
-  // Ajustes
+  {
+    title: "Categorías de documentos",
+    url: "/panel/catalogos/categorias-documentos",
+    rol: "Recruiter",
+    section: "Configuración › Catálogos",
+    icon: FolderCog,
+    palabras: "categorias biblioteca documental gestion documental carpetas",
+  },
+  {
+    title: "Tipos de acta",
+    url: "/panel/catalogos/tipos-acta",
+    rol: "Recruiter",
+    section: "Configuración › Catálogos",
+    icon: FileWarning,
+    palabras: "tipos de acta administrativa faltas sanciones gravedad catalogo",
+  },
+  {
+    title: "Categorías del expediente",
+    url: "/panel/catalogos/categorias-expediente",
+    rol: "Recruiter",
+    section: "Configuración › Catálogos",
+    icon: FolderTree,
+    palabras: "categorias expediente digital empleado documentos del empleado orden",
+  },
+  // Configuración
   {
     title: "Reglas de aviso",
     url: "/panel/reglas-aviso",
     rol: "Recruiter",
-    section: "Ajustes",
+    section: "Configuración › Avisos y plantillas",
     icon: BellRing,
   },
   {
     title: "Usuarios con acceso",
     url: "/panel/usuarios-con-acceso",
     rol: "Recruiter",
-    section: "Ajustes",
+    section: "Configuración › Cuenta",
     icon: ShieldCheck,
+  },
+  {
+    title: "Integraciones",
+    palabras: "api llaves",
+    url: "/panel/integraciones",
+    rol: "Recruiter",
+    section: "Configuración › Cuenta",
+    icon: Plug,
+  },
+  {
+    title: "Relojes checadores",
+    palabras: "zkteco hikvision",
+    url: "/panel/integraciones/relojes",
+    rol: "Recruiter",
+    section: "Configuración › Checador",
+    icon: Fingerprint,
   },
   {
     title: "Mi suscripción",
     url: "/panel/mi-suscripcion",
     rol: "Recruiter",
-    section: "Ajustes",
+    section: "Configuración › Cuenta",
+    icon: CreditCard,
+  },
+  {
+    title: "Créditos de Adamia AI",
+    url: "/panel/creditos-ia",
+    rol: "Recruiter",
+    section: "Configuración › Cuenta",
     icon: CreditCard,
   },
 ];
@@ -356,7 +428,7 @@ const GROUPS = [
     key: "contratos",
     label: "CONTRATOS",
     icon: FileText,
-    route: (item) => `/panel/contratos?id=${item.id}`,
+    route: (item) => `/panel/contratos/${item.id}`,
     hint: (item) => item.subtitulo || "",
   },
   {
@@ -477,10 +549,19 @@ export function CommandPalette() {
   const [query, setQuery] = useState("");
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [isNative, setIsNative] = useState(false);
   const debounceRef = useRef(null);
   const router = useRouter();
+  const confirmarSalida = useConfirmarSalida();
   const { dataUser } = useAuth();
 
+  useEffect(() => {
+    if (isNativeClient()) {
+      setIsNative(true);
+    }
+  }, []);
+
+  const { activos: activosModulo, opciones: opcionesModulo } = useModulosActivos();
   // Rol efectivo: "User" → "Recruiter", igual que en NavMain
   const effectiveRole =
     dataUser?.tipo_usuario === "User" ? "Recruiter" : dataUser?.tipo_usuario;
@@ -492,10 +573,13 @@ export function CommandPalette() {
     return ALL_NAV_ITEMS.filter(
       (item) =>
         item.rol === effectiveRole &&
+        rutaPermitida(item.url, activosModulo, opcionesModulo) && // (03/12/2026) módulos por empresa
+        (!isNative || item.url !== "/panel/mi-suscripcion") &&
         (item.title.toLowerCase().includes(q) ||
-          item.section.toLowerCase().includes(q)),
+          item.section.toLowerCase().includes(q) ||
+          (item.palabras ?? "").includes(q)),
     ).slice(0, 6);
-  }, [query, effectiveRole]);
+  }, [query, effectiveRole, isNative, activosModulo, opcionesModulo]);
 
   // Abrir/cerrar con Cmd+K / Ctrl+K
   useEffect(() => {
@@ -550,7 +634,7 @@ export function CommandPalette() {
 
   const handleSelect = (route) => {
     setOpen(false);
-    router.push(route);
+    confirmarSalida(({ reemplazar }) => (reemplazar ? router.replace(route) : router.push(route)), { navega: true });
   };
 
   if (!open) return null;

@@ -25,8 +25,8 @@ import {
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Combobox } from "@/components/Combobox";
-import { ClipboardCheck, ClockArrowUp, ChevronRight, X, GripVertical, Loader2 } from "lucide-react";
-import { COLUMNAS_ASISTENCIA, COLUMNAS_RELOJ } from "@/hooks/useReportePersonalizado";
+import { ClipboardCheck, ClockArrowUp, CalendarClock, Plane, ChevronRight, X, GripVertical, Loader2 } from "lucide-react";
+import { COLUMNAS_ASISTENCIA, columnasDe } from "@/hooks/useReportePersonalizado";
 import {
   DndContext,
   closestCenter,
@@ -60,6 +60,18 @@ const FUENTES = [
     label: "Reloj Checador",
     descripcion: "Movimientos de entrada/salida con correcciones y GPS.",
     icon: ClockArrowUp,
+  },
+  {
+    id: "permisos",
+    label: "Permisos",
+    descripcion: "Permisos solicitados: tipo, fechas, días y estado.",
+    icon: CalendarClock,
+  },
+  {
+    id: "vacaciones",
+    label: "Vacaciones",
+    descripcion: "Vacaciones solicitadas y tomadas: del–al, días y estado.",
+    icon: Plane,
   },
 ];
 
@@ -210,13 +222,13 @@ export default function ReporteDialog({
   // Al cambiar la fuente de datos, resetear columnas seleccionadas
   const handleCambioFuente = (nuevaFuente) => {
     setFuente(nuevaFuente);
-    const cols = nuevaFuente === "reloj" ? COLUMNAS_RELOJ : COLUMNAS_ASISTENCIA;
+    const cols = columnasDe(nuevaFuente);
     setColumnasSeleccionadas(cols.filter((c) => c.defaultOn));
   };
 
   // Columnas disponibles según la fuente activa
   const columnasDisponibles = useMemo(
-    () => (fuente === "reloj" ? COLUMNAS_RELOJ : COLUMNAS_ASISTENCIA),
+    () => columnasDe(fuente),
     [fuente],
   );
 

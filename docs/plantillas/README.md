@@ -4,7 +4,7 @@ Formato base ADAMIA 1.0, revisado el 7 de octubre de 2026.
 
 ## Uso
 
-1. Gestión documental → Plantillas → Plantillas ADAMIA.
+1. Documentos y activos › Plantillas de documentos › Plantillas ADAMIA.
 2. Ver y usar plantilla → seleccionar empresa y completar lugar, medio de entrega y contacto.
 3. Identificar cada política por nombre, versión o fecha de emisión y referencia para consulta.
 4. Guardar copia y usar → seleccionar empleado → revisar → generar.

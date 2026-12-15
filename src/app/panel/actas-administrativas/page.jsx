@@ -1,24 +1,17 @@
 "use client";
 
 import AdministrativeTable from "@/components/AdministrativeMinutesTable";
-import NewActaModal from "@/components/NewActaModal";
-import StatCard from "@/components/StatCard";
-import TablePagination from "@/components/TablePagination";
 import { Button } from "@/components/ui/button";
-import { useAuth } from "@/context/AuthContext";
 import { useAdministrativeMinutes } from "@/hooks/useAdministrativeMinutes";
-import useEmpleadosActivosData from "@/hooks/useEmpleadosActivos";
-import useTiposActa from "@/hooks/useTiposActa";
-import {
-  PlusIcon,
-  AlertTriangle,
-  ScrollText,
-  FileText,
-  Clock,
-  CheckCircle2,
-} from "lucide-react";
-import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
-import React, { useState } from "react";
+import { PlusIcon, AlertTriangle } from "lucide-react";
+import { EncabezadoPagina } from "@/components/formulario";
+import ResumenFranja from "@/components/tabla/estandar/ResumenFranja";
+import BarraTabla from "@/components/tabla/estandar/BarraTabla";
+import React, { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { rutaEditarActa, rutaNuevaActa } from "@/lib/actas/formularioActa.mjs";
+import useSWR from "swr";
+import { fetcherWithToken } from "@/lib/fetcher";
 import AccesosRapidos from "@/components/AccesosRapidos";
 import { AdministrativeDetailsModal } from "@/components/AdministrativeDetailsModal";
 import {
@@ -34,7 +27,13 @@ import {
 import { administrativeMinutesApi } from "@/lib/administrativeMinutesApi";
 import { useSnackbar } from "notistack";
 
-const page = () => {
+// ESTÁNDAR DE LISTAS ADAMIA (01/12/2026, docs/estandar-listas.md): EncabezadoPagina → ResumenFranja (antes 5 StatCards:
+// Total, Borradores, Elaboradas, Cerradas, Graves; los segmentos filtran por Estado o Gravedad con los mismos filtros de
+// columna de la tabla) → tabla con BarraTabla arriba (registros por página y paginación; antes TablePagination abajo).
+// Colores de la franja por estatus.
+const COLOR_FRANJA = { borrador: "#94a3b8", elaborada: "#0ea5e9", cerrada: "#22c55e", grave: "#ef4444" };
+
+const ActasAdministrativasPage = () => {
   const { enqueueSnackbar } = useSnackbar();
   const [empresaSeleccionada] = useState("all");
   const [page, setPage] = useState(1);
@@ -44,13 +43,28 @@ const page = () => {
     active: false,
     total: 0,
   });
-  const [openNewActa, setOpenNewActa] = useState(false);
-  const [openEditActa, setOpenEditActa] = useState(false);
-  const [actaToEdit, setActaToEdit] = useState(null);
+  // (28/11/2026) Nueva y editar: en su propia página, por pasos (antes la ventana NewActaModal). Al guardar o cancelar
+  // se regresa aquí.
+  const router = useRouter();
   const [actaToView, setActaToView] = useState(null);
   const [openView, setOpenView] = useState(false);
   const [deleteRow, setDeleteRow] = useState(null);
-  const { dataUser } = useAuth();
+  // Filtros de Estado y Gravedad (los de la columna), compartidos con la franja de indicadores.
+  const [estatusSel, setEstatusSel] = useState([]);
+  const [gravedadSel, setGravedadSel] = useState([]);
+  // Enlace desde Asistencias («📄 Acta en borrador»): ?acta=<id_acta> abre su detalle.
+  const searchParams = useSearchParams();
+  const actaEnlace = searchParams.get("acta");
+  const [enlaceAbierto, setEnlaceAbierto] = useState(null);
+  const { data: dataEnlace } = useSWR(
+    actaEnlace ? `/checador/administrativeMinutes?page=1&limit=500&id_acta=${encodeURIComponent(actaEnlace)}` : null,
+    fetcherWithToken,
+  );
+  useEffect(() => {
+    if (!actaEnlace || enlaceAbierto === actaEnlace) return;
+    const acta = (dataEnlace?.data ?? []).find((a) => String(a.id_acta) === String(actaEnlace));
+    if (acta) { setActaToView(acta); setOpenView(true); setEnlaceAbierto(actaEnlace); }
+  }, [actaEnlace, dataEnlace, enlaceAbierto]);
   const {
     data,
     mutate: mutateActas,
@@ -58,19 +72,6 @@ const page = () => {
     stats,
     isLoading,
   } = useAdministrativeMinutes(empresaSeleccionada, page, limit, filters);
-
-  const {
-    data: empleados,
-    error,
-    isLoading: loadingEmpleados,
-    mutate: mutateEmpleados,
-  } = useEmpleadosActivosData(dataUser?.id_empresa);
-
-  const {
-    data: tiposActa,
-    isLoading: loadingTipos,
-    mutate: mutateTiposActa,
-  } = useTiposActa(dataUser?.id_empresa, 1, 100, "");
 
   /**
    * Acciones por fila (Ver/Editar/Eliminar).
@@ -83,10 +84,7 @@ const page = () => {
     setOpenView(true);
   };
 
-  const onEditActa = (acta) => {
-    setActaToEdit(acta);
-    setOpenEditActa(true);
-  };
+  const onEditActa = (acta) => router.push(rutaEditarActa(acta.id_acta));
 
   const onDeleteActa = (acta) => {
     setDeleteRow(acta);
@@ -119,100 +117,66 @@ const page = () => {
     }
   };
 
+  // Un clic en un segmento filtra por ese estado (o gravedad); otro clic en el activo lo quita.
+  const soloEstatus = (v) => { setGravedadSel([]); setEstatusSel(estatusSel.length === 1 && estatusSel[0] === v ? [] : [v]); };
+  const soloGrave = () => { setEstatusSel([]); setGravedadSel(gravedadSel.length === 1 && gravedadSel[0] === "GRAVE" ? [] : ["GRAVE"]); };
+  const esEstatus = (v) => estatusSel.length === 1 && estatusSel[0] === v;
+  const segmentos = [
+    { id: "borrador", label: "Borradores", n: Number(stats?.totalBorradores ?? 0), color: COLOR_FRANJA.borrador, activo: esEstatus("borrador"), onClick: () => soloEstatus("borrador") },
+    { id: "elaborada", label: "Elaboradas", n: Number(stats?.totalElaboradas ?? 0), color: COLOR_FRANJA.elaborada, activo: esEstatus("elaborada"), onClick: () => soloEstatus("elaborada") },
+    { id: "cerrada", label: "Cerradas", n: Number(stats?.totalCerradas ?? 0), color: COLOR_FRANJA.cerrada, activo: esEstatus("cerrada"), onClick: () => soloEstatus("cerrada") },
+    // Graves cruza los estados: solo en la leyenda, no en la barra.
+    { id: "grave", label: "Graves", n: Number(stats?.totalGraves ?? 0), color: COLOR_FRANJA.grave, enBarra: false, activo: gravedadSel.length === 1 && gravedadSel[0] === "GRAVE", onClick: soloGrave },
+  ];
+  const sinFiltroFranja = !estatusSel.length && !gravedadSel.length;
+
   return (
     <>
-      <div className="min-h-screen bg-[#F9FAFB] p-6 space-y-5">
+      <div className="space-y-5" data-vista="lista-actas" data-estilo="adamia">
         <EncabezadoPagina
-          icono={ScrollText}
           titulo="Actas administrativas"
-          subtitulo="Registro y seguimiento de actas por empleado"
+          descripcion="Registro y seguimiento de actas por empleado"
           acciones={
-            <Button
-              onClick={() => setOpenNewActa(true)}
-              className="bg-gradient-to-br from-brand to-[#4f46e5] font-semibold text-white"
-            >
-              <PlusIcon className="w-4 h-4 mr-2" />
-              Nueva acta
+            <Button onClick={() => router.push(rutaNuevaActa())} className="rounded-xl" data-accion="nueva-acta">
+              <PlusIcon aria-hidden="true" /> Nueva acta
             </Button>
           }
         />
 
-        {/* Estadísticas - Diseño ADAMIA */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard
-            title="Total actas"
-            value={stats?.totalActas ?? 0}
-            icon={FileText}
-            accent="gray"
-          />
+        <ResumenFranja
+          cifra={Number(stats?.totalActas ?? 0)}
+          etiqueta={<>Total<br />actas</>}
+          segmentos={segmentos}
+          cargando={isLoading && !data}
+        >
+          <button type="button" onClick={() => { setEstatusSel([]); setGravedadSel([]); }} aria-pressed={sinFiltroFranja} data-franja-todos
+            className={`inline-flex items-center gap-1.5 rounded-md px-1 text-xs font-semibold transition-colors ${sinFiltroFranja ? "text-brand shadow-[0_1.5px_0_0_#2563eb]" : "text-gray-600 hover:text-gray-900"}`}>
+            Todas <b className="font-bold tabular-nums text-gray-900">{Number(stats?.totalActas ?? 0)}</b>
+          </button>
+        </ResumenFranja>
 
-          <StatCard
-            title="Elaboradas"
-            value={stats?.totalElaboradas ?? 0}
-            icon={Clock}
-            accent="amber"
-          />
-
-          <StatCard
-            title="Cerradas"
-            value={stats?.totalCerradas ?? 0}
-            icon={CheckCircle2}
-            accent="emerald"
-          />
-
-          <StatCard
-            title="Graves"
-            value={stats?.totalGraves ?? 0}
-            icon={AlertTriangle}
-            accent="red"
-          />
-        </div>
-
-        <div className="mt-5">
-          <AdministrativeTable
-            actas={data}
-            page={page}
-            limit={limit}
-            onView={onViewActa}
-            onEdit={onEditActa}
-            onDelete={onDeleteActa}
-            onPageChange={setPage}
-            onHeaderFilterMetaChange={setHeaderFilterMeta}
-          />
-        </div>
-
-        <TablePagination
+        <AdministrativeTable
+          actas={data}
           page={page}
           limit={limit}
-          total={headerFilterMeta.active ? headerFilterMeta.total : total}
+          onView={onViewActa}
+          onEdit={onEditActa}
+          onDelete={onDeleteActa}
           onPageChange={setPage}
-          onLimitChange={setLimit}
-        />
-
-        <NewActaModal
-          open={openNewActa}
-          onClose={() => setOpenNewActa(false)}
-          empleados={empleados}
-          tiposActa={tiposActa}
-          refetch={mutateActas}
-          dataUser={dataUser}
-          mutateTiposActa={mutateTiposActa}
-        />
-
-        {/* Modal de edición (reutiliza el mismo formulario) */}
-        <NewActaModal
-          open={openEditActa}
-          onClose={() => {
-            setOpenEditActa(false);
-            setActaToEdit(null);
-          }}
-          empleados={empleados}
-          tiposActa={tiposActa}
-          refetch={mutateActas}
-          dataUser={dataUser}
-          mutateTiposActa={mutateTiposActa}
-          mode="edit"
-          actaToEdit={actaToEdit}
+          onHeaderFilterMetaChange={setHeaderFilterMeta}
+          estatus={estatusSel}
+          onEstatusChange={setEstatusSel}
+          gravedad={gravedadSel}
+          onGravedadChange={setGravedadSel}
+          barra={(
+            <BarraTabla
+              page={page}
+              limit={limit}
+              total={headerFilterMeta.active ? headerFilterMeta.total : total}
+              onPageChange={setPage}
+              onLimitChange={setLimit}
+            />
+          )}
         />
 
         {/* Ver (detalle + Descargar PDF) */}
@@ -232,7 +196,7 @@ const page = () => {
           onOpenChange={(open) => !open && setDeleteRow(null)}
         >
           <AlertDialogContent className="sm:max-w-[425px] p-0">
-            <AlertDialogHeader className="bg-gradient-to-r from-red-500 to-red-600 text-white p-6 rounded-t-lg">
+            <AlertDialogHeader className="bg-red-600 text-white p-6 rounded-t-lg">
               <div className="flex items-center gap-3">
                 <AlertTriangle className="h-6 w-6" />
                 <AlertDialogTitle className="text-white">
@@ -265,11 +229,11 @@ const page = () => {
           </AlertDialogContent>
         </AlertDialog>
 
-        {/* Accesos Rápidos - Componente reutilizable (al final de la página) */}
-        <AccesosRapidos />
       </div>
+      {/* Accesos Rápidos - Componente reutilizable (al final de la página) */}
+      <div className="mt-6"><AccesosRapidos /></div>
     </>
   );
 };
 
-export default page;
+export default ActasAdministrativasPage;

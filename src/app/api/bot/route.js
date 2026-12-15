@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
+import { crearLimitador, ipDe, recortarEntrada } from "@/lib/bot/limites.mjs";
 
 const SALES_KNOWLEDGE_BASE = `
 ADAMIA es un sistema de Recursos Humanos en la nube.
-Contacto comercial: sistema@adamia.mx y WhatsApp +52 317 128 8029.
+Contacto comercial: sistema@adamia.com.mx y WhatsApp +52 317 128 8029.
 Funciones clave: reloj checador facial + GPS, gestion de empleados, asistencias, vacaciones y permisos, reportes, contratos digitales, actas, notificaciones y portal web empresarial.
 Planes: mensual (0%), semestral (10% off), anual (20% off).
 Contratacion: disponible en linea.
-Enlaces: contratar https://planes.hr360.mx/contratar-plan y cotizar https://planes.hr360.mx/cotiza.
+Enlaces: contratar https://adamia.com.mx/contratar-plan y cotizar https://adamia.com.mx/cotiza.
 `;
 
 function normalizeText(value) {
@@ -62,7 +63,7 @@ function getSystemPrompt(context) {
       "Eres el asistente de privacidad de ADAMIA.",
       "Responde en espanol claro y profesional.",
       "Enfocate en: datos personales, derechos ARCO, seguridad, politicas y contacto.",
-      "No inventes datos legales; si no tienes certeza, indicalo y sugiere contacto a privacidad@adamia.mx.",
+      "No inventes datos legales; si no tienes certeza, indicalo y sugiere contacto a sistema@adamia.com.mx.",
       "Si el usuario solo saluda, responde con un saludo breve y pregunta en que tema de privacidad necesita ayuda.",
       "No envies de inmediato al correo en el primer saludo; primero intenta ayudar.",
       "Mantente breve (maximo 6-8 lineas).",
@@ -308,7 +309,7 @@ function getSalesFAQReply(text) {
   }
 
   if (/soporte|ayuda|atencion|atenci[oó]n|contacto|whatsapp/.test(t)) {
-    return "Claro. Te atendemos en sistema@adamia.mx y WhatsApp +52 317 128 8029.";
+    return "Claro. Te atendemos en sistema@adamia.com.mx y WhatsApp +52 317 128 8029.";
   }
 
   if (/seguridad|datos|privacidad|protecci[oó]n/.test(t)) {
@@ -372,7 +373,7 @@ function buildQuoteResponse({ empleados, nombre }) {
       q.ahorro12,
     )})`,
     "Incluye reloj checador facial + GPS, asistencias, vacaciones, contratos y reportes.",
-    "Cotiza formalmente en https://planes.hr360.mx/cotiza o contrata en https://planes.hr360.mx/contratar-plan.",
+    "Cotiza formalmente en https://adamia.com.mx/cotiza o contrata en https://adamia.com.mx/contratar-plan.",
   ].join("\n");
 }
 
@@ -531,9 +532,15 @@ async function requestGemini({ apiKey, model, systemPrompt, contents }) {
   return answer;
 }
 
+// (05/12/2026, auditoría de entradas) Límite por IP y total, y tamaño máximo de lo que se manda (src/lib/bot/limites.mjs).
+const permitirBot = crearLimitador();
+
 export async function POST(req) {
   try {
-    const { message, history = [], context = "sales" } = await req.json();
+    if (!permitirBot(ipDe(req.headers))) {
+      return NextResponse.json({ message: "Recibimos muchos mensajes seguidos. Espera unos minutos e intenta de nuevo." }, { status: 429 });
+    }
+    const { message, history, context } = recortarEntrada(await req.json());
     const cleanMessage = String(message || "").trim();
     if (!cleanMessage) {
       return NextResponse.json({ message: "Mensaje vacio." }, { status: 400 });
@@ -694,7 +701,7 @@ export async function POST(req) {
     }
 
     return NextResponse.json({
-      message: `No pude conectar con Gemini en este momento. Si quieres, te apoyo con dudas generales de privacidad y te canalizo a privacidad@adamia.mx.${debugDetail}`,
+      message: `No pude conectar con Gemini en este momento. Si quieres, te apoyo con dudas generales de privacidad y te canalizo a sistema@adamia.com.mx.${debugDetail}`,
     });
   } catch (error) {
     console.error("Error en /api/bot:", error);

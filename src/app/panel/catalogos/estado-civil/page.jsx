@@ -1,5 +1,8 @@
 "use client";
 
+// Lista del catálogo, ESTÁNDAR DE LISTAS ADAMIA (01/12/2026, docs/estandar-listas.md): EncabezadoPagina con el alta,
+// y la tabla de catálogo estándar (../TablaCatalogo.jsx: filtros, BarraTabla arriba y acciones por fila). Ventanas igual.
+
 import React, { useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
@@ -7,8 +10,9 @@ import EstadoCivilTable from "./EstadoCivilTable";
 import EstadoCivilFormDialog from "./EstadoCivilFormDialog";
 import EstadoCivilDeleteDialog from "./EstadoCivilDeleteDialog";
 import AccesosRapidos from "@/components/AccesosRapidos";
-import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
-import { Heart } from "lucide-react";
+import { Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { EncabezadoPagina } from "@/components/formulario";
 
 export default function EstadoCivil() {
   const searchParams = useSearchParams();
@@ -36,20 +40,20 @@ export default function EstadoCivil() {
     : null;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5" data-estilo="adamia">
       <EncabezadoPagina
-        icono={Heart}
         titulo="Estado civil"
-        subtitulo="Catálogo de estados civiles por unidad de negocio"
+        descripcion="Catálogo de estados civiles por unidad de negocio"
+        acciones={(
+          <Button className="rounded-xl" data-accion="nuevo" onClick={() => { setEditCiv(null); setOpenFormModal(true); }}>
+            <Plus aria-hidden="true" /> Nuevo estado civil
+          </Button>
+        )}
       />
 
       <EstadoCivilTable
         id_empresa={id_empresa}
         swrKey={key}
-        onCreate={() => {
-          setEditCiv(null);
-          setOpenFormModal(true);
-        }}
         onEdit={(civ, lista) => {
           setEditCiv(civ);
           setEstadoCivil(lista);

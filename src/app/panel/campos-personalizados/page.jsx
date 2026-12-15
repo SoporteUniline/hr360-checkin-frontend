@@ -1,8 +1,11 @@
 "use client";
 
+// Campos personalizados del empleado (selección, texto o número): crear, editar, ordenar y eliminar.
+// (01/12/2026, homologación: docs/homologacion.md) Lista del estándar: EncabezadoPagina («Nuevo campo» de 36 px) → fila de
+// filtros sin tarjeta (buscador, empresa y total) → tabla del estándar (TARJETA_TABLA, TH, FILA, etiqueta()) con «Editar»
+// y «Eliminar» en la columna fija de acciones (AccionesFila). La ventana de crear/editar y la de eliminar no cambian.
 import { useState } from "react";
-import Link from "next/link";
-import { ArrowUpRight, Building2, Check, Hash, ListChecks, ListPlus, Loader2, Pencil, Plus, Search, TextCursorInput, Trash2 } from "lucide-react";
+import { ArrowUpRight, Building2, Hash, ListChecks, Loader2, Plus, Search, TextCursorInput } from "lucide-react";
 import { useSnackbar } from "notistack";
 import { useAuth } from "@/context/AuthContext";
 import useCamposPersonalizados from "@/hooks/useCamposPersonalizados";
@@ -17,7 +20,11 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { AccionesFila, BotonTexto } from "@/components/tabla/estandar/Acciones";
+import {
+  BUSCADOR, BUSCADOR_CAMPO, BUSCADOR_ICONO, CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA, FILA_ENCABEZADO, FILA_FILTROS, SECUNDARIO, SIN_DATOS,
+  TARJETA_TABLA, TH, TH_ACCIONES, TH_NOMBRE, etiqueta,
+} from "@/components/tabla/estandar/estilos";
 
 const initialForm = () => ({ nombre: "", tipo: "seleccion", opciones: ["", ""], formulario: true, filtros: true, pestana: "laborales", despues_de: "fin", activo: true });
 const icons = { seleccion: ListChecks, texto: TextCursorInput, numero: Hash };
@@ -77,35 +84,46 @@ export default function CamposPersonalizadosPage() {
   }
 
   const filtered = campos.filter(c => c.nombre.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
-  const addButton = <Button onClick={() => openForm()} disabled={!empresa || isLoading || !!error} className="gap-2 bg-brand text-white hover:bg-brand/90"><Plus className="h-4 w-4" />Nuevo campo</Button>;
+  const addButton = <BotonTexto variante="primario" Icono={Plus} onClick={() => openForm()} disabled={!empresa || isLoading || !!error}>Nuevo campo</BotonTexto>;
 
   return (
-    <main className="space-y-6">
-      <EncabezadoPagina icono={ListPlus} titulo="Campos personalizados" subtitulo="Adapta la información de tus empleados a la operación de tu empresa." acciones={addButton} />
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-sm text-gray-600"><Building2 className="h-4 w-4 text-gray-400" /><span>{empresaNombre || "Empresa de la sesión"}</span><span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-500">{campos.length} {campos.length === 1 ? "campo" : "campos"}</span></div>
-        <Link href="/panel/empleados" className="inline-flex items-center gap-1.5 text-sm font-medium text-blue-600 hover:text-blue-800">Ver empleados<ArrowUpRight className="h-4 w-4" /></Link>
+    <main className="space-y-5 text-[13px] text-slate-700" data-vista="campos-personalizados">
+      <EncabezadoPagina titulo="Campos personalizados" subtitulo="Adapta la información de tus empleados a la operación de tu empresa." acciones={addButton} />
+      <div className={`${FILA_FILTROS} justify-between`}>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className={BUSCADOR}><Search className={BUSCADOR_ICONO} aria-hidden="true" /><Input aria-label="Buscar campos" value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar campos..." className={`h-9 border-slate-200 text-[13px] shadow-none ${BUSCADOR_CAMPO}`} /></div>
+          <span className="inline-flex items-center gap-1.5 text-slate-600"><Building2 className="h-4 w-4 text-slate-500" aria-hidden="true" />{empresaNombre || "Empresa de la sesión"}</span>
+          <span className={etiqueta("neutro")}>{campos.length} {campos.length === 1 ? "campo" : "campos"}</span>
+        </div>
+        <BotonTexto href="/panel/empleados" Icono={ArrowUpRight}>Ver empleados</BotonTexto>
       </div>
-      <section className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-        <div className="border-b border-gray-100 p-4"><div className="relative max-w-sm"><Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" /><Input aria-label="Buscar campos" value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar campos..." className="h-9 border-gray-200 pl-9 shadow-none" /></div></div>
-        {error ? <div role="alert" className="flex items-center justify-between gap-3 p-6 text-sm text-red-600">No se pudieron cargar los campos.<Button variant="outline" onClick={() => mutate()}>Reintentar</Button></div>
-          : isLoading || !dataUser ? <div className="flex items-center justify-center gap-2 p-16 text-sm text-gray-500"><Loader2 className="h-4 w-4 animate-spin" />Cargando campos...</div>
-          : !empresa ? <p role="alert" className="p-8 text-sm text-gray-500">No se pudo identificar la empresa de tu sesión.</p>
-          : !filtered.length ? <div className="flex flex-col items-center px-6 py-16 text-center"><span className="mb-4 rounded-2xl bg-blue-50 p-4 text-blue-600"><ListPlus className="h-7 w-7" /></span><h2 className="font-semibold text-gray-900">{search ? "No encontramos campos" : "La información que tu equipo necesita"}</h2><p className="mt-2 max-w-md text-sm text-gray-500">{search ? "Prueba con otro nombre." : "Agrega campos de selección, texto o número y decide dónde aparecen."}</p>{!search && <div className="mt-5">{addButton}</div>}</div>
-          : <Table><TableHeader><TableRow className="bg-gray-50/80">
-            {["Campo", "Tipo", "Opciones", "Ubicación", "Estado", ""].map((title, i) => <TableHead key={i} className="h-11 px-5 text-[11px] font-semibold uppercase tracking-wide text-gray-500">{title || <span className="sr-only">Acciones</span>}</TableHead>)}
-          </TableRow></TableHeader><TableBody>{filtered.map(c => {
+      <section className={TARJETA_TABLA} aria-label="Campos personalizados">
+        {error ? <div role="alert" className="flex items-center justify-between gap-3 p-6 text-red-700">No se pudieron cargar los campos.<BotonTexto onClick={() => mutate()}>Reintentar</BotonTexto></div>
+          : isLoading || !dataUser ? <div className="flex items-center justify-center gap-2 p-16 text-slate-500"><Loader2 className="h-4 w-4 animate-spin" />Cargando campos...</div>
+          : !empresa ? <p role="alert" className={SIN_DATOS}>No se pudo identificar la empresa de tu sesión.</p>
+          : !filtered.length ? <div className="flex flex-col items-center px-6 py-12 text-center"><h2 className="m-0 text-[15px] font-bold text-slate-900">{search ? "No encontramos campos" : "La información que tu equipo necesita"}</h2><p className="m-0 mt-1 max-w-md text-slate-500">{search ? "Prueba con otro nombre." : "Agrega campos de selección, texto o número y decide dónde aparecen."}</p>{!search && <div className="mt-4">{addButton}</div>}</div>
+          : <div className={DESPLAZA_TABLA}><table className="w-full min-w-[900px] border-collapse"><thead><tr className={FILA_ENCABEZADO}>
+            {["Campo", "Tipo", "Opciones", "Ubicación", "Estado"].map((title, i) => <th key={title} scope="col" className={i === 0 ? TH_NOMBRE : TH}>{title}</th>)}
+            <th scope="col" className={TH_ACCIONES}><span className="sr-only">Acciones</span></th>
+          </tr></thead><tbody>{filtered.map(c => {
             const tipo = c.tipo || "seleccion";
             const Icon = icons[tipo] || ListChecks;
-            return <TableRow key={c.id} className="hover:bg-gray-50/60">
-              <TableCell className="px-5 py-4"><div className="flex items-center gap-3"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-gray-100 bg-gray-50 text-gray-500"><Icon className="h-4 w-4" /></span><span className="font-semibold text-gray-900">{c.nombre}</span></div></TableCell>
-              <TableCell className="px-5 text-gray-600">{TIPOS_CAMPO.find(t => t.value === tipo)?.label}</TableCell>
-              <TableCell className="max-w-64 px-5"><div className="flex flex-wrap gap-1.5">{tipo === "seleccion" ? <>{c.opciones.slice(0, 3).map(o => <span key={o} className="max-w-28 truncate rounded-md border border-gray-200 bg-gray-50 px-2 py-0.5 text-xs text-gray-600" title={o}>{o}</span>)}{c.opciones.length > 3 && <span className="text-xs text-gray-400">+{c.opciones.length - 3}</span>}</> : <span className="text-xs text-gray-400">{tipo === "numero" ? "Enteros y decimales" : "Captura libre"}</span>}</div></TableCell>
-              <TableCell className="px-5"><div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-gray-500">{[[c.formulario, PESTANAS_CAMPO.find(p => p.value === (c.pestana || "laborales"))?.label], [c.filtros, "Filtro"]].filter(([shown]) => shown).map(([, label]) => <span key={label} className="inline-flex items-center gap-1"><Check className="h-3 w-3 text-blue-500" />{label}</span>)}{c.formulario && <span className="basis-full">{posicionesCampo(c.pestana || "laborales").find(p => p.value === (c.despues_de || "fin"))?.label}</span>}</div></TableCell>
-              <TableCell className="px-5"><span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${c.activo ? "bg-emerald-50 text-emerald-700" : "bg-gray-100 text-gray-500"}`}><span className={`h-1.5 w-1.5 rounded-full ${c.activo ? "bg-emerald-500" : "bg-gray-400"}`} />{c.activo ? "Activo" : "Inactivo"}</span></TableCell>
-              <TableCell className="px-5 text-right"><div className="flex justify-end gap-1"><Button variant="ghost" size="sm" className="gap-1.5 text-gray-600" onClick={() => openForm(c)}><Pencil className="h-3.5 w-3.5" />Editar<span className="sr-only"> {c.nombre}</span></Button><Button variant="ghost" size="sm" className="gap-1.5 text-red-600 hover:bg-red-50 hover:text-red-700" onClick={() => setCampoEliminar(c)}><Trash2 className="h-3.5 w-3.5" />Eliminar<span className="sr-only"> {c.nombre}</span></Button></div></TableCell>
-            </TableRow>;
-          })}</TableBody></Table>}
+            const opciones = tipo === "seleccion" ? c.opciones.join(", ") : null;
+            const ubicacion = [c.formulario ? PESTANAS_CAMPO.find(p => p.value === (c.pestana || "laborales"))?.label : null,
+              c.formulario ? posicionesCampo(c.pestana || "laborales").find(p => p.value === (c.despues_de || "fin"))?.label : null,
+              c.filtros ? "Filtro" : null].filter(Boolean).join(" · ");
+            return <tr key={c.id} className={FILA} data-campo-personalizado={c.id}>
+              <td className={CELDA_NOMBRE}><span className="inline-flex items-center gap-2"><Icon className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" /><span className="max-w-[240px] truncate" title={c.nombre}>{c.nombre}</span></span></td>
+              <td>{TIPOS_CAMPO.find(t => t.value === tipo)?.label}</td>
+              <td>{opciones ? <span className="block max-w-[260px] truncate" title={opciones}>{opciones}</span> : <span className={SECUNDARIO}>{tipo === "numero" ? "Enteros y decimales" : "Captura libre"}</span>}</td>
+              <td><span className="block max-w-[320px] truncate" title={ubicacion}>{ubicacion || <span className={SECUNDARIO}>—</span>}</span></td>
+              <td><span className={etiqueta(c.activo ? "exito" : "neutro")}>{c.activo ? "Activo" : "Inactivo"}</span></td>
+              <td className={CELDA_ACCIONES}><AccionesFila acciones={[
+                { accion: "editar", etiqueta: `Editar ${c.nombre}`, onClick: () => openForm(c) },
+                { accion: "eliminar", etiqueta: `Eliminar ${c.nombre}`, onClick: () => setCampoEliminar(c) },
+              ]} /></td>
+            </tr>;
+          })}</tbody></table></div>}
       </section>
 
       <EliminarCampoDialog key={campoEliminar?.id || "closed"} campo={campoEliminar} empresa={empresa} onClose={() => setCampoEliminar(null)} onComplete={() => mutate()} />

@@ -1,3 +1,4 @@
+import { demoCompartida } from "@/lib/demo-compartida.mjs";
 import { useState, useEffect } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,9 @@ import { Label } from "@/components/ui/label";
 import { Combobox } from "@/components/Combobox";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Building2, Camera } from "lucide-react";
+// Lumo fase B1 (25/11/2026): ubicación en el mapa para la sucursal más cercana del agente de WhatsApp.
+import UbicacionSucursal from "@/components/whatsapp/UbicacionSucursal";
+import { TEXTO_PREPARANDO, usePrepararFoto } from "@/lib/imagenes/usePrepararFoto";
 
 export default function SucursalFormDialog({
   open,
@@ -75,12 +79,17 @@ export default function SucursalFormDialog({
     }
   }, [editSuc, open, id_empresa_defecto]);
 
-  const handleFileChange = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      setLogotipo(file);
-      setPreviewUrl(URL.createObjectURL(file));
-    }
+  // (27/11/2026) El logo se ajusta al elegirlo (1200 px, < 900 KB) en JPEG, o PNG si tiene transparencia —nunca WebP,
+  // por si termina en un PDF de jsPDF— (lib/imagenes/aWeb.mjs, uso «logo»).
+  const { preparando, preparar } = usePrepararFoto("logo");
+  const handleFileChange = async (e) => {
+    const elegido = e.target.files[0];
+    e.target.value = "";
+    if (!elegido) return;
+    const foto = await preparar(elegido);
+    if (foto.error) { enqueueSnackbar(foto.error, { variant: "error" }); return; }
+    setLogotipo(foto.archivo);
+    setPreviewUrl(URL.createObjectURL(foto.archivo));
   };
 
   const handleInputChange = (e) => {
@@ -108,7 +117,7 @@ export default function SucursalFormDialog({
     }
 
     // (Opcional) Validación de RFC u otros campos obligatorios
-    if (!form.rfcEmpleador.trim()) {
+    if (!demoCompartida && !form.rfcEmpleador.trim()) {
       const msg = "El RFC es obligatorio.";
       setError(msg);
       enqueueSnackbar(msg, { variant: "warning" });
@@ -124,11 +133,12 @@ export default function SucursalFormDialog({
 
     try {
       const url = `${process.env.NEXT_PUBLIC_RUTA_BACKEND}/checador/sucursales`;
-      const config = { headers: { "Content-Type": "multipart/form-data" } };
+      const config = { headers: { "Content-Type": demoCompartida ? "application/json" : "multipart/form-data" } };
+      const datos = demoCompartida ? { ...form, id_empresa: idEmpresaSeleccionada } : formData;
 
       if (editSuc)
-        await axios.put(`${url}/${editSuc.id_unidad}`, formData, config);
-      else await axios.post(url, formData, config);
+        await axios.put(`${url}/${editSuc.id_unidad}`, datos, config);
+      else await axios.post(url, datos, config);
 
       enqueueSnackbar("Guardado correctamente", { variant: "success" });
 
@@ -152,7 +162,7 @@ export default function SucursalFormDialog({
           <div className="flex items-start gap-4">
             <div className="relative group flex-shrink-0">
               <div className="w-14 h-14 rounded-xl border-2 border-dashed border-emerald-200 bg-emerald-50 flex items-center justify-center overflow-hidden shadow-sm">
-                {previewUrl ? (
+                {!demoCompartida && previewUrl ? (
                   <img
                     src={previewUrl}
                     className="w-full h-full object-contain p-1"
@@ -162,7 +172,7 @@ export default function SucursalFormDialog({
                   <Building2 className="w-6 h-6 text-emerald-300" />
                 )}
               </div>
-              <label
+              {!demoCompartida && <label
                 htmlFor="logo-sub"
                 className="absolute -bottom-1 -right-1 bg-emerald-600 p-1 rounded-full text-white cursor-pointer shadow-lg hover:scale-110 transition-transform"
               >
@@ -172,17 +182,18 @@ export default function SucursalFormDialog({
                   type="file"
                   accept="image/*"
                   className="hidden"
+                  disabled={preparando}
                   onChange={handleFileChange}
                 />
-              </label>
+              </label>}
             </div>
 
             <div className="flex-1 min-w-0">
               <DialogTitle className="text-lg font-bold text-gray-900 leading-tight truncate">
                 {editSuc ? "Editar Unidad" : "Nueva Unidad de Negocio"}
               </DialogTitle>
-              <DialogDescription className="text-[11px] mt-1">
-                Datos de identificación y contacto.
+              <DialogDescription className="text-[11px] mt-1" role={preparando ? "status" : undefined}>
+                {preparando ? TEXTO_PREPARANDO : "Datos de identificación y contacto."}
               </DialogDescription>
             </div>
           </div>
@@ -293,6 +304,12 @@ export default function SucursalFormDialog({
                   className="h-9 text-sm"
                 />
               </div>
+
+              {!demoCompartida && (editSuc ? (
+                <UbicacionSucursal idUnidad={editSuc.id_unidad} idEmpresa={editSuc.id_empresa} direccion={form.domicilioEmpleador} />
+              ) : (
+                <p className="md:col-span-2 text-[13px] text-gray-500">Guarda la unidad para ubicarla en el mapa (la usa el agente de WhatsApp para proponer la sucursal más cercana).</p>
+              ))}
 
               {error && (
                 <div className="md:col-span-2 bg-red-50 border border-red-100 rounded-md p-2 text-[11px] text-red-600 font-medium">

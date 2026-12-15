@@ -25,10 +25,18 @@ export default function OTPStep({ form, steps, setSteps }) {
     // verificar codigo otp
     try {
       setLoading(true);
+      // En recuperación el backend revisa que el teléfono sea el de la cuenta y entrega
+      // un token de recuperación (15 min) que se manda al cambiar la contraseña.
       const response = await axios.post(
         `${process.env.NEXT_PUBLIC_RUTA_BACKEND}/otp/verify`,
-        { telefono: form.getValues("telefono"), code },
+        {
+          telefono: form.getValues("telefono"),
+          code,
+          recovery: true,
+          correo: form.getValues("correo"),
+        },
       );
+      form.setValue("recovery_token", response?.data?.recovery_token || "");
       enqueueSnackbar(
         response?.data?.message || "Código de verificación aceptado",
         {
@@ -93,7 +101,7 @@ export default function OTPStep({ form, steps, setSteps }) {
       <div className="w-full space-y-2 pt-1">
         <Button
           type="button"
-          className="w-full h-12 rounded-xl text-base font-semibold cursor-pointer text-white shadow-md shadow-blue-500/20 bg-gradient-to-r from-[var(--adamia-blue)] to-[var(--adamia-purple)] hover:opacity-95 active:scale-[0.99] transition-all"
+          className="w-full h-12 rounded-xl text-base font-semibold cursor-pointer text-white shadow-md shadow-blue-500/20 bg-brand hover:opacity-95 active:scale-[0.99] transition-all"
           loading={loading}
           onClick={checkSecondStep}
         >

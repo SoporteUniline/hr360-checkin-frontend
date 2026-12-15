@@ -1,4 +1,4 @@
-import { checkEmpresaSubscription } from "@/lib/db-queries";
+import { empresaActivaEstricto } from "@/lib/db-queries";
 
 export async function GET(request, { params }) {
   try {
@@ -12,15 +12,15 @@ export async function GET(request, { params }) {
       );
     }
 
-    const hasActivePlan = await checkEmpresaSubscription(idEmpresa);
+    const hasActivePlan = await empresaActivaEstricto(idEmpresa);
 
     return Response.json({ hasActivePlan });
   } catch (error) {
     console.error("Error en API Route:", error);
 
     return Response.json(
-      { hasActivePlan: false, error: "Error interno" },
-      { status: 500 },
+      { error: "No se pudo consultar" },
+      { status: 503 },
     );
   }
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import useSWR from "swr";
 import { fetcherWithToken } from "@/lib/fetcher";
 import axiosInstance from "@/lib/axios";
@@ -23,6 +24,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
+  DialogDescription,
 } from "@/components/ui/dialog";
 import LoadingTable from "@/components/LoadingTable";
 import ErrorPage from "@/components/ErrorPage";
@@ -35,6 +37,10 @@ import {
   RadioTower,
   CheckCircle2,
   CircleAlert,
+  KeyRound,
+  Copy,
+  Wand2,
+  Eye,
 } from "lucide-react";
 import {
   Select,
@@ -99,6 +105,11 @@ export default function CheckadoresPage() {
   });
 
   const [deleting, setDeleting] = useState(false);
+  // (01/12/2026) Credenciales de integración del checador Hikvision (POST /hikvision/dispositivos/:id/credenciales):
+  // el equipo las usa para mandar sus eventos por «HTTP Listening» a /hikvision/events. La contraseña solo se ve aquí.
+  const [credPedir, setCredPedir] = useState(null);
+  const [credGenerando, setCredGenerando] = useState(false);
+  const [credenciales, setCredenciales] = useState(null);
 
   const zktecoDevices = zktecoData?.checadores || [];
   const hikvisionDevices = hikvisionData?.checadores || [];
@@ -195,6 +206,44 @@ export default function CheckadoresPage() {
       setSaving(false);
     }
   };
+
+  const generarCredenciales = async () => {
+    if (!credPedir) return;
+    setCredGenerando(true);
+    try {
+      const { data } = await axiosInstance.post(`/hikvision/dispositivos/${credPedir.id}/credenciales`, {}, { headers });
+      setCredenciales({ device: credPedir, ...data.credentials });
+      setCredPedir(null);
+    } catch (err) {
+      enqueueSnackbar(err.response?.data?.error || "No se pudieron generar las credenciales", { variant: "error" });
+    } finally {
+      setCredGenerando(false);
+    }
+  };
+
+  const copiar = async (texto) => {
+    try {
+      await navigator.clipboard.writeText(texto);
+      enqueueSnackbar("Copiado", { variant: "success" });
+    } catch {
+      enqueueSnackbar("No se pudo copiar; selecciónalo y cópialo a mano", { variant: "warning" });
+    }
+  };
+
+  const destinoEventos = (() => {
+    try {
+      const u = new URL(process.env.NEXT_PUBLIC_RUTA_BACKEND || "https://adamia.com.mx/api");
+      const https = u.protocol === "https:";
+      return {
+        protocolo: https ? "HTTPS" : "HTTP",
+        servidor: u.hostname,
+        puerto: u.port || (https ? "443" : "80"),
+        url: `${u.pathname.replace(/\/$/, "")}/hikvision/events`,
+      };
+    } catch {
+      return { protocolo: "HTTPS", servidor: "adamia.com.mx", puerto: "443", url: "/api/hikvision/events" };
+    }
+  })();
 
   const refreshHikvision = async () => {
     await Promise.all([mutateHikvision(), mutateHikvisionDetected()]);
@@ -377,6 +426,7 @@ export default function CheckadoresPage() {
       year: "numeric",
       hour: "2-digit",
       minute: "2-digit",
+      hourCycle: "h12",
     });
   };
 
@@ -404,6 +454,15 @@ export default function CheckadoresPage() {
         </div>
 
         <div className="flex flex-col gap-3 sm:flex-row">
+          {/* (01/12/2026) El mismo asistente que usa la empresa en Ajustes › Relojes checadores: registra, dice qué
+              escribir en el reloj y prueba con una checada (src/components/relojes/AsistenteReloj.jsx). */}
+          <Button asChild variant="outline" className="gap-2">
+            <Link href={filtroEmpresa !== "all" ? `/dashboard/checadores/nuevo?empresa=${filtroEmpresa}` : "/dashboard/checadores/nuevo"}>
+              <Wand2 className="h-4 w-4" />
+              Agregar con asistente
+            </Link>
+          </Button>
+
           <Select value={filtroEmpresa} onValueChange={setFiltroEmpresa}>
             <SelectTrigger className="w-full sm:w-56">
               <SelectValue placeholder="Filtrar por empresa" />
@@ -480,6 +539,7 @@ export default function CheckadoresPage() {
                 <TableRow className="bg-slate-50">
                   <TableHead>Número de serie (SN)</TableHead>
                   <TableHead>Empresa</TableHead>
+                  <TableHead>Último evento</TableHead>
                   <TableHead className="text-center">Activo</TableHead>
                   <TableHead className="w-24 text-center" />
                 </TableRow>
@@ -489,7 +549,7 @@ export default function CheckadoresPage() {
                 {filteredZkteco.length === 0 ? (
                   <TableRow>
                     <TableCell
-                      colSpan={4}
+                      colSpan={5}
                       className="py-10 text-center text-slate-400"
                     >
                       No hay checadores ZKTeco registrados
@@ -506,6 +566,18 @@ export default function CheckadoresPage() {
                         {item.nombre_empresa}
                       </TableCell>
 
+                      {/* (01/12/2026) Último evento del reloj (adms_log): si nunca llega, el reloj no está mandando checadas. */}
+                      <TableCell className="text-slate-600" data-ultimo-evento>
+                        <span className={item.ultimo_evento ? undefined : "text-amber-700"}>
+                          {formatDateTime(item.ultimo_evento)}
+                        </span>
+                        {item.ultimo_resultado && item.ultimo_resultado !== "ok" ? (
+                          <span className="block text-[12px] text-amber-700">
+                            {item.ultimo_resultado === "empleado_no_encontrado" ? "Código de empleado no encontrado" : "Error al registrar"}
+                          </span>
+                        ) : null}
+                      </TableCell>
+
                       <TableCell className="text-center">
                         <Switch
                           checked={Boolean(item.activo)}
@@ -515,6 +587,12 @@ export default function CheckadoresPage() {
 
                       <TableCell className="text-center">
                         <div className="flex items-center justify-center gap-1">
+                          {/* (02/12/2026) Detalle: checadas recibidas y personas en el reloj (src/components/relojes/DetalleReloj.jsx). */}
+                          <Button asChild variant="ghost" size="icon" className="text-blue-600 hover:bg-blue-50 hover:text-blue-700">
+                            <Link href={`/dashboard/checadores/zkteco/${item.id}`} title="Ver detalle" aria-label="Ver detalle" data-accion="ver">
+                              <Eye className="h-4 w-4" />
+                            </Link>
+                          </Button>
                           <Button
                             variant="ghost"
                             size="icon"
@@ -703,6 +781,11 @@ export default function CheckadoresPage() {
 
                       <TableCell>
                         <div className="flex items-center justify-center gap-1">
+                          <Button asChild variant="ghost" size="icon" className="text-blue-600 hover:bg-blue-50 hover:text-blue-700">
+                            <Link href={`/dashboard/checadores/hikvision/${device.id}`} title="Ver detalle" aria-label="Ver detalle" data-accion="ver">
+                              <Eye className="h-4 w-4" />
+                            </Link>
+                          </Button>
                           <Button
                             variant="ghost"
                             size="icon"
@@ -710,6 +793,18 @@ export default function CheckadoresPage() {
                             onClick={() => openHikvisionEditDialog(device)}
                           >
                             <Pencil className="h-4 w-4" />
+                          </Button>
+
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            title="Generar credenciales"
+                            aria-label="Generar credenciales"
+                            data-accion="credenciales"
+                            className="text-blue-600 hover:bg-blue-50 hover:text-blue-700"
+                            onClick={() => setCredPedir(device)}
+                          >
+                            <KeyRound className="h-4 w-4" />
                           </Button>
 
                           <Button
@@ -1084,6 +1179,63 @@ export default function CheckadoresPage() {
                 ? "Desasignar"
                 : "Eliminar"}
             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ================================================================
+          CREDENCIALES HIKVISION (01/12/2026)
+      ================================================================= */}
+      <Dialog open={Boolean(credPedir)} onOpenChange={(open) => { if (!open && !credGenerando) setCredPedir(null); }}>
+        <DialogContent className="sm:max-w-[420px]">
+          <DialogHeader>
+            <DialogTitle>Generar credenciales</DialogTitle>
+            <DialogDescription>
+              Para que «{credPedir?.nombre || credPedir?.device_serial}» mande sus checadas a ADAMIA. Si ya tenía credenciales,
+              las anteriores dejan de funcionar y hay que poner las nuevas en el checador.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setCredPedir(null)} disabled={credGenerando}>Cancelar</Button>
+            <Button onClick={generarCredenciales} disabled={credGenerando}>{credGenerando ? "Generando..." : "Generar"}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(credenciales)} onOpenChange={(open) => { if (!open) setCredenciales(null); }}>
+        <DialogContent className="sm:max-w-[520px]" data-credenciales-hikvision>
+          <DialogHeader>
+            <DialogTitle>Credenciales de {credenciales?.device?.nombre || credenciales?.device?.device_serial}</DialogTitle>
+            <DialogDescription>
+              En el checador: Network › Advanced › HTTP Listening (o «Alarm Server»), autenticación Digest. Activa también
+              «Notify Surveillance Center» en los eventos de control de acceso.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-3">
+            {[
+              ["Protocolo", destinoEventos.protocolo],
+              ["Servidor", destinoEventos.servidor],
+              ["Puerto", destinoEventos.puerto],
+              ["URL", destinoEventos.url],
+              ["Usuario", credenciales?.username],
+              ["Contraseña", credenciales?.password],
+            ].map(([etiqueta, valor]) => (
+              <div key={etiqueta} className="flex items-end gap-2 border-b border-slate-200 pb-2">
+                <div className="min-w-0 flex-1">
+                  <div className="text-[13px] font-bold text-slate-900">{etiqueta}</div>
+                  <div className="break-all font-mono text-[13px] text-slate-900" data-credencial={etiqueta}>{valor}</div>
+                </div>
+                <Button variant="ghost" size="icon" aria-label={`Copiar ${etiqueta}`} title="Copiar" onClick={() => copiar(String(valor ?? ""))}>
+                  <Copy className="h-4 w-4" />
+                </Button>
+              </div>
+            ))}
+            <p className="m-0 rounded-lg bg-estado-aviso px-3 py-2 text-[13px] text-amber-900">
+              Guarda la contraseña ahora: ADAMIA no la vuelve a mostrar. Si se pierde, genera nuevas.
+            </p>
+          </div>
+          <DialogFooter>
+            <Button onClick={() => setCredenciales(null)}>Listo</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -1,30 +1,42 @@
 "use client";
 
-import { useState } from "react";
+// Logo de la empresa: logo grande en cuadro, «Cambiar logo» y vista previa antes de guardar.
+// Mismo guardado de siempre: PUT /empresas/:id/upload-image (campo «imagen»). También se usa en el alta de empresas del
+// dashboard (keepData): ahí la guardia de Mi cuenta no aplica.
+// (01/12/2026, homologación) Texto de 13 px y botones de 36 px (BotonTexto), también en el alta de empresas.
+import { useEffect, useRef, useState } from "react";
+import { ImageUp } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { BotonTexto } from "@/components/tabla/estandar/Acciones";
 import { obtenerIniciales } from "@/lib/utils";
 import Cookies from "js-cookie";
 import { useSnackbar } from "notistack";
 import { mutate } from "swr";
 import axiosInstance from "@/lib/axios";
+import { useCambiosCuenta } from "../GuardiaCuenta";
+import { TEXTO_PREPARANDO, usePrepararFoto } from "@/lib/imagenes/usePrepararFoto";
 
 export default function ImageEmpresa({ empresa, keepData = false }) {
   const token = Cookies.get("token");
+  const inputRef = useRef(null);
   const [loading, setLoading] = useState(false);
   const { enqueueSnackbar } = useSnackbar();
   const [imagePreview, setImagePreview] = useState(null);
   const [selectedFile, setSelectedFile] = useState(null);
+  // (27/11/2026) El logo se ajusta al elegirlo (1200 px, < 900 KB) pero queda en JPEG, o PNG si tiene transparencia —
+  // nunca WebP— porque va dentro de los PDF de jsPDF (lib/pdfCompanyLogo.js lee todo lo que no es JPEG como PNG).
+  const { preparando, preparar } = usePrepararFoto("logo");
 
-  const handleImageChange = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      const imageURL = URL.createObjectURL(file);
-      setImagePreview(imageURL);
-      setSelectedFile(file);
-    }
+  useEffect(() => () => { if (imagePreview) URL.revokeObjectURL(imagePreview); }, [imagePreview]);
+
+  const handleImageChange = async (e) => {
+    const elegido = e.target.files[0];
+    e.target.value = "";
+    if (!elegido) return;
+    const foto = await preparar(elegido);
+    if (foto.error) { enqueueSnackbar(foto.error, { variant: "error" }); return; }
+    setImagePreview(URL.createObjectURL(foto.archivo));
+    setSelectedFile(foto.archivo);
   };
 
   const removeImage = () => {
@@ -33,7 +45,7 @@ export default function ImageEmpresa({ empresa, keepData = false }) {
   };
 
   const onSubmit = async () => {
-    if (!selectedFile) return;
+    if (!selectedFile) return true;
     setLoading(true);
     try {
       const formData = new FormData();
@@ -55,6 +67,7 @@ export default function ImageEmpresa({ empresa, keepData = false }) {
       await mutate(`/empresas/${empresa.id_empresa}`);
       if (!keepData) removeImage();
       setLoading(false);
+      return true;
     } catch (error) {
       setLoading(false);
       const errorMessage =
@@ -62,53 +75,42 @@ export default function ImageEmpresa({ empresa, keepData = false }) {
         error?.message ||
         "Error al actualizar tu imágen";
       enqueueSnackbar(errorMessage, { variant: "error" });
+      return false;
     }
   };
 
+  useCambiosCuenta("logo-empresa", { hayCambios: Boolean(selectedFile) && !keepData, guardar: onSubmit });
+
   return (
-    <section>
-      <div className="flex gap-3 space-y-2">
-        <Avatar className="w-24 h-24">
-          <AvatarImage
-            src={imagePreview || empresa?.url_imagen || ""}
-            alt="Avatar"
-          />
-          <AvatarFallback>
-            {obtenerIniciales(empresa?.nombre_empresa)}
-          </AvatarFallback>
-        </Avatar>
+    <section className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left lg:flex-col lg:text-center" data-logo-empresa>
+      <Avatar className={`size-28 shrink-0 rounded-xl border bg-white ${imagePreview ? "border-amber-300" : "border-slate-200"}`}>
+        <AvatarImage
+          src={imagePreview || empresa?.url_imagen || ""}
+          alt={`Logo de ${empresa?.nombre_empresa ?? "la empresa"}`}
+          className="object-contain p-2"
+        />
+        <AvatarFallback className="rounded-xl bg-blue-50 text-2xl font-semibold text-brand">
+          {obtenerIniciales(empresa?.nombre_empresa)}
+        </AvatarFallback>
+      </Avatar>
+      <div className="w-full min-w-0 space-y-3">
         {imagePreview ? (
-          <div className="flex flex-col gap-3 justify-center">
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              loading={loading}
-              onClick={removeImage}
-            >
-              Quitar imagen
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              className="bg-slate-700"
-              loading={loading}
-              onClick={onSubmit}
-            >
-              Guardar cambios
-            </Button>
-          </div>
+          <>
+            <p data-chico className="m-0 text-[12.5px] text-amber-700">Vista previa. El logo aún no se guarda.</p>
+            <div className="grid grid-cols-2 gap-2">
+              <BotonTexto disabled={loading} onClick={removeImage}>Cancelar</BotonTexto>
+              <BotonTexto variante="primario" disabled={loading} onClick={onSubmit}>{loading ? "Guardando…" : "Guardar logo"}</BotonTexto>
+            </div>
+          </>
         ) : (
-          <Label className="cursor-pointer">
-            <span className="text-sm text-blue-600">Cambiar imagen</span>
-            <Input
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={handleImageChange}
-            />
-          </Label>
+          <>
+            <p data-chico className="m-0 text-[12.5px] text-slate-500">Aparece en tus documentos y reportes.</p>
+            <BotonTexto Icono={ImageUp} onClick={() => inputRef.current?.click()} disabled={preparando} className="w-full">
+              {preparando ? <span role="status">{TEXTO_PREPARANDO}</span> : "Cambiar logo"}
+            </BotonTexto>
+          </>
         )}
+        <input ref={inputRef} type="file" accept="image/*" className="hidden" tabIndex={-1} aria-hidden="true" onChange={handleImageChange} data-input-logo />
       </div>
     </section>
   );

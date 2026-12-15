@@ -1,6 +1,12 @@
 "use client";
 
-import styles from "./finiquitos-theme.module.css";
+import { AvisoFicha, Campo, Campos } from "@/components/ficha/estandar/Ficha";
+import { DESPLAZA_TABLA, FILA_ENCABEZADO, TH } from "@/components/tabla/estandar/estilos";
+import { cn } from "@/lib/utils";
+import {
+  AVISO_VERSION_ANTERIOR,
+  resumenFiniquito,
+} from "@/lib/calculos/calculosLft.mjs";
 
 export const money = (value) =>
   Number(value || 0).toLocaleString("es-MX", {
@@ -9,103 +15,150 @@ export const money = (value) =>
     minimumFractionDigits: 2,
   });
 
+// Renglones de la tabla del desglose (como FILA del estándar de listas, pero la fórmula y la nota pueden partirse en
+// renglones): 13 px, separador sutil, importes a la derecha con cifras tabulares.
+const RENGLON = "border-b border-gray-100 align-top text-[13px] text-slate-700 [&>td]:px-3 [&>td]:py-2.5";
+const IMPORTE = "whitespace-nowrap text-right tabular-nums";
+const SUBTOTAL = "border-b border-slate-200 bg-slate-50 text-[13px] font-semibold text-slate-800 [&>td]:px-3 [&>td]:py-2.5";
+
+// (27/11/2026) Conceptos, fórmulas y notas tal como los calculó el servidor (motor LFT). El PDF usa la misma fuente
+// (renglonesPdfFiniquito), así que pantalla y documento muestran lo mismo. Un finiquito guardado con la versión
+// anterior se muestra con sus importes guardados y el aviso.
+// (01/12/2026, propuesta de homologación; docs/estandar-fichas.md) El desglose es una tabla estándar (TH, 13 px):
+// Concepto · Cálculo (fórmula del servidor y su nota) · Importe a la derecha con cifras tabulares; subtotales en gris
+// claro y el renglón del total en negritas. Avisos en AvisoFicha y el detalle del cálculo con Campos/Campo de la ficha.
+// Mismos conceptos, fórmulas, notas e importes que antes (solo cambia cómo se ven).
 export default function FiniquitoResumen({ data, showDetails = true }) {
-  const conceptos = [
-    ["Salario pendiente", "monto_salario_pendiente"],
-    ["Aguinaldo proporcional", "monto_aguinaldo_proporcional"],
-    ["Vacaciones pendientes", "monto_vacaciones_no_gozadas"],
-    ["Prima vacacional", "monto_prima_vacacional"],
-  ];
-  const extras = [
-    ["Prima de antigüedad", "monto_prima_antiguedad"],
-    ["Indemnización", "monto_indemnizacion_constitucional"],
-    ["Salarios vencidos", "monto_salarios_vencidos"],
-  ];
-  const detalles = [
-    [
-      "Salario diario",
-      data?.salario_diario != null ? money(data.salario_diario) : null,
-    ],
-    ["Días trabajados", data?.dias_trabajados],
-    ["Años trabajados", data?.años_trabajados],
-    ["Días del periodo", data?.dias_transcurridos_año_bruto],
-    ["Días no trabajados", data?.dias_no_trabajados],
-    ["Días efectivos del periodo", data?.dias_transcurridos_año_neto],
-    ["Días de salario pendientes", data?.dias_salario_pendiente],
-    ["Días de aguinaldo proporcional", data?.dias_aguinaldo_proporcional],
-    ["Vacaciones de años anteriores", data?.dias_vacaciones_años_anteriores],
-    [
-      "Vacaciones proporcionales del año",
-      data?.dias_vacaciones_año_actual_proporcional_bruto,
-    ],
-    ["Vacaciones ya gozadas", data?.dias_vacaciones_año_actual_ya_gozadas],
-    [
-      "Vacaciones pendientes del año",
-      data?.dias_vacaciones_año_actual_pendientes,
-    ],
-    ["Días de vacaciones a pagar", data?.dias_vacaciones_totales],
-    [
-      "Prima vacacional",
-      data?.prima_vacacional_porcentaje != null
-        ? `${data.prima_vacacional_porcentaje}%`
-        : null,
-    ],
-    ...(data?.es_liquidacion
-      ? [
-          [
-            "Tope de prima de antigüedad",
-            data?.tope_prima_antiguedad != null
-              ? money(data.tope_prima_antiguedad)
-              : null,
-          ],
-          ["Días de indemnización", data?.dias_indemnizacion_total],
-          ["Días de salarios vencidos", data?.dias_salarios_vencidos],
-        ]
-      : []),
-  ].filter(([, value]) => value != null);
+  const r = resumenFiniquito(data);
+  const finiquito = r ? r.filas.filter((f) => f.grupo === "finiquito") : [];
+  const extras = r ? r.filas.filter((f) => f.grupo !== "finiquito") : [];
+
   const rows = (items) =>
-    items.map(([label, key]) => (
-      <div className={styles.amountRow} key={key}>
-        <dt>{label}</dt>
-        <dd>{data ? money(data[key]) : "—"}</dd>
+    items.map((f) => {
+      const conNota = f.nota && (showDetails || !f.aplica);
+      return (
+        <tr
+          className={cn(RENGLON, !f.aplica && "text-slate-500")}
+          key={f.clave}
+          data-concepto={f.clave}
+          data-aplica={f.aplica ? undefined : "no"}
+        >
+          <td className={cn("font-semibold", f.aplica ? "text-slate-800" : "text-slate-500")}>
+            {f.concepto}
+          </td>
+          <td className="min-w-[200px]">
+            {f.formula && f.aplica ? (
+              <span className="block break-words tabular-nums">{f.formula}</span>
+            ) : null}
+            {conNota ? (
+              <span className="block break-words text-[12.5px] text-slate-500">{f.nota}</span>
+            ) : null}
+            {!(f.formula && f.aplica) && !conNota ? (
+              <span className="text-slate-300">—</span>
+            ) : null}
+          </td>
+          <td className={cn(IMPORTE, f.aplica ? "text-slate-800" : "text-slate-500")}>
+            {money(f.monto)}
+          </td>
+        </tr>
+      );
+    });
+
+  const encabezado = (
+    <thead>
+      <tr className={FILA_ENCABEZADO}>
+        <th scope="col" className={TH}>Concepto</th>
+        <th scope="col" className={TH}>Cálculo</th>
+        <th scope="col" className={`${TH} text-right`}>Importe</th>
+      </tr>
+    </thead>
+  );
+  const renglonTotal = (monto) => (
+    <tr className="border-t border-slate-200 text-slate-900 [&>td]:px-3 [&>td]:py-3">
+      <td colSpan={2} className="text-[13px] font-bold">
+        Total a pagar{" "}
+        <span className="font-normal text-slate-500">MXN bruto</span>
+      </td>
+      <td className={cn(IMPORTE, "text-[20px] font-bold leading-tight")}>{monto}</td>
+    </tr>
+  );
+
+  if (!r) {
+    return (
+      <div className="space-y-3" data-desglose-finiquito>
+        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+          <table className="w-full border-collapse">
+            <tfoot>{renglonTotal(<span>—</span>)}</tfoot>
+          </table>
+        </div>
       </div>
-    ));
+    );
+  }
 
   return (
-    <div className={styles.breakdown}>
-      <dl>
-        {rows(conceptos)}
-        {data?.es_liquidacion && (
-          <>
-            <div className={styles.subtotalRow}>
-              <dt>Subtotal finiquito</dt>
-              <dd>{money(data.subtotal_finiquito)}</dd>
-            </div>
-            {rows(extras)}
-            <div className={styles.subtotalRow}>
-              <dt>Subtotal liquidación</dt>
-              <dd>{money(data.subtotal_liquidacion)}</dd>
-            </div>
-          </>
-        )}
-      </dl>
-      <div className={styles.summaryTotal}>
-        <span>
-          Total a pagar <small>MXN</small>
-        </span>
-        <strong>{data ? money(data.total_pagar) : "—"}</strong>
+    <div className="space-y-3" data-desglose-finiquito>
+      {r.versionAnterior && (
+        <AvisoFicha>{AVISO_VERSION_ANTERIOR}</AvisoFicha>
+      )}
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <div className={DESPLAZA_TABLA}>
+          <table className="w-full min-w-[480px] border-collapse" data-tabla-desglose>
+            {encabezado}
+            <tbody>
+              {rows(finiquito)}
+              {extras.length > 0 && (
+                <>
+                  <tr className={SUBTOTAL}>
+                    <td colSpan={2}>Subtotal finiquito</td>
+                    <td className={IMPORTE}>{money(r.subtotalFiniquito)}</td>
+                  </tr>
+                  {rows(extras)}
+                  <tr className={SUBTOTAL}>
+                    <td colSpan={2}>
+                      {r.esLiquidacion
+                        ? "Subtotal indemnización"
+                        : "Subtotal adicional"}
+                    </td>
+                    <td className={IMPORTE}>{money(r.subtotalIndemnizacion)}</td>
+                  </tr>
+                </>
+              )}
+            </tbody>
+            <tfoot>{renglonTotal(<span data-total>{money(r.total)}</span>)}</tfoot>
+          </table>
+        </div>
       </div>
-      {data && showDetails && (
-        <details className={styles.disclosure}>
-          <summary>Ver detalle del cálculo</summary>
-          <dl className={styles.detailList}>
-            {detalles.map(([label, value]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
+      <p className="m-0 text-[12.5px] text-slate-500">{r.notaBruto}</p>
+      {r.avisos.map((a) => (
+        <AvisoFicha key={a}>{a}</AvisoFicha>
+      ))}
+      {showDetails && !r.versionAnterior && (
+        <details className="rounded-xl border border-slate-200 bg-white px-4 py-2">
+          <summary className="flex min-h-9 cursor-pointer items-center text-[13px] font-semibold text-[#2563eb]">
+            Ver detalle del cálculo
+          </summary>
+          <div className="pb-2 pt-2">
+            <Campos columnas={2}>
+              {[
+                ["Tipo de terminación", r.tipo],
+                ["Salario diario", r.salario.diario != null ? money(r.salario.diario) : null],
+                ["De dónde sale el salario", r.salario.origen],
+                ["Antigüedad", r.antiguedad],
+                ["Salario diario integrado (SDI)", r.salario.formulaSdi],
+                [
+                  "Tope de la prima de antigüedad",
+                  r.tope
+                    ? `${money(r.tope.monto)} (2 × salario mínimo ${r.tope.zona} ${r.tope.anio}${r.tope.porConfirmar ? ", cifra por confirmar contra el DOF" : ""})`
+                    : null,
+                ],
+                ["¿Por qué este tope?", r.tope?.explicacion],
+              ]
+                .filter(([, v]) => v)
+                .map(([label, value]) => (
+                  <Campo key={label} etiqueta={label} valor={value} ancho />
+                ))}
+            </Campos>
+          </div>
         </details>
       )}
     </div>

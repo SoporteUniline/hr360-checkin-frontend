@@ -1,6 +1,9 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+// SIN USO desde el 28/11/2026: el permiso pasó a página propia (formulario/FormularioPermiso.jsx). Se borra cuando el
+// dueño lo confirme.
+
+import React, { useEffect, useRef, useState } from "react";
 import dayjs from "dayjs";
 import {
   Dialog,
@@ -29,6 +32,15 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import styles from "./permisos-theme.module.css";
 import PermisoCancelacionDiasPasadosDialog from "./PermisoCancelacionDiasPasadosDialog";
 import { CalendarCheck2, Save } from "lucide-react";
+import CamposPermisoHoras, { datosPermisoHoras, erroresPermisoHoras } from "./CamposPermisoHoras";
+import { hhmm } from "@/lib/fechaHora.mjs";
+import useSWR from "swr";
+import { fetcherWithToken } from "@/lib/fetcher";
+import CamposQuePaso from "./CamposQuePaso";
+import { tipoHorasDe } from "@/lib/asistencia/tiposGoce.mjs";
+import { aplicado, camposSolicitud, claseDe, faltaPar, parDesdeSolicitud, parVacio } from "@/lib/asistencia/quePasoMotivo.mjs";
+
+const esPorHoras = (item) => item?.modalidad === "horas";
 
 // Dialog para crear/editar una solicitud de permiso.
 // - Se relaciona con: src/lib/permisosApi.js y src/app/panel/permisos/page.jsx
@@ -54,7 +66,33 @@ export default function PermisoDialog({
     fecha_fin: "",
     motivo: "",
     estado: "Pendiente",
+    // Permisos por horas
+    modalidad: "dias",
+    tipo_horas: "",
+    tratamiento: "",
+    hora_inicio: "",
+    hora_fin: "",
+    // «Qué pasó» (id_tipo_permiso) + «Motivo»: el goce y las horas vienen del motivo (lib/asistencia/quePasoMotivo.mjs).
+    par: parVacio(),
   });
+  const tipoSel = (Array.isArray(tiposPermiso) ? tiposPermiso : []).find((t) => String(t.id) === String(form.id_tipo_permiso)) ?? null;
+  // Un tipo que abarca parte del día (entrada, salida o en medio) siempre es por horas y ya dice cuál; con los demás se
+  // elige «Días completos» o «Por horas» como siempre.
+  const parcial = Boolean(tipoSel && claseDe(tipoSel) === "parcial");
+  const porHoras = parcial || form.modalidad === "horas";
+  const { data: dataMotivos } = useSWR(open ? "/checador/motivos-permiso" : null, fetcherWithToken, { revalidateOnFocus: false });
+  const nuevos = () => camposSolicitud(form.par, tipoSel, dataMotivos, { rh: true });
+  const ap = aplicado(form.par, tipoSel, dataMotivos);
+  // El motivo guardado se lee otra vez cuando llega el catálogo de motivos, mientras no se haya tocado.
+  const parTocado = useRef(false);
+  useEffect(() => {
+    if (open && isEdit && dataMotivos && !parTocado.current) setForm((f) => ({ ...f, par: parDesdeSolicitud(editItem, dataMotivos) }));
+  }, [open, isEdit, editItem, dataMotivos]);
+  const elegirTipo = (v) => {
+    const t = (Array.isArray(tiposPermiso) ? tiposPermiso : []).find((x) => String(x.id) === v);
+    setForm((f) => ({ ...f, id_tipo_permiso: v, par: { ...f.par, goce: null, horas: null },
+      ...(t && claseDe(t) === "parcial" ? { modalidad: "horas", tipo_horas: tipoHorasDe(t) } : {}) }));
+  };
 
   // Catálogo y selección de empleados
   const [empleados, setEmpleados] = useState([]); // [{ id, nombre }]
@@ -139,12 +177,22 @@ export default function PermisoDialog({
         : "",
       motivo: editItem?.motivo || "",
       estado: editItem?.estado || "Pendiente",
+      modalidad: esPorHoras(editItem) ? "horas" : "dias",
+      tipo_horas: editItem?.tipo_horas || "",
+      tratamiento: editItem?.tratamiento || "",
+      hora_inicio: hhmm(editItem?.hora_inicio) ?? "",
+      hora_fin: hhmm(editItem?.hora_fin) ?? "",
+      par: parDesdeSolicitud(editItem, dataMotivos),
     });
+    parTocado.current = false;
     setErrors([]);
     // Evitar fugas de estado entre ediciones (cancelación con días pasados).
     setDiasPasadosPayload(null);
     setFechasPasadasPendientes([]);
     setOpenCancelDiasPasados(false);
+    // Solo al abrir o cambiar de registro: si el catálogo de motivos llega después, el motivo guardado se vuelve a leer
+    // abajo (sin reiniciar lo que el usuario ya cambió).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editItem, open, idEmpresa, isEdit]);
 
   // Nota: antes se bloqueaba la edición cuando el periodo ya había finalizado.
@@ -154,13 +202,19 @@ export default function PermisoDialog({
     // Validaciones de formulario con mensajes amigables
     const errs = [];
     if (!form.id_tipo_permiso) errs.push("Selecciona el tipo de permiso.");
-    if (!form.fecha_inicio) errs.push("La fecha de inicio es obligatoria.");
-    if (!form.fecha_fin) errs.push("La fecha fin es obligatoria.");
+    const faltaMotivo = tipoSel ? faltaPar(form.par, tipoSel, dataMotivos, { motivoObligatorio: true }) : "";
+    if (faltaMotivo) errs.push(faltaMotivo);
+    if (porHoras) {
+      errs.push(...erroresPermisoHoras(form, { conTipo: parcial }));
+    } else {
+      if (!form.fecha_inicio) errs.push("La fecha de inicio es obligatoria.");
+      if (!form.fecha_fin) errs.push("La fecha fin es obligatoria.");
 
-    // Validación: la fecha fin no puede ser anterior a la fecha inicio
-    // Nota: Se permite seleccionar fechas anteriores a la fecha actual según requerimiento del cliente
-    if (form.fecha_fin && form.fecha_fin < form.fecha_inicio) {
-      errs.push("La fecha fin no puede ser anterior a la fecha inicio.");
+      // Validación: la fecha fin no puede ser anterior a la fecha inicio
+      // Nota: Se permite seleccionar fechas anteriores a la fecha actual según requerimiento del cliente
+      if (form.fecha_fin && form.fecha_fin < form.fecha_inicio) {
+        errs.push("La fecha fin no puede ser anterior a la fecha inicio.");
+      }
     }
 
     // Resolver a qué empleados aplica
@@ -192,7 +246,15 @@ export default function PermisoDialog({
           (editItem.fecha_fin
             ? dayjs(editItem.fecha_fin).format("YYYY-MM-DD")
             : "") !== (form.fecha_fin || "") ||
-          String(editItem.motivo || "") !== String(form.motivo || "");
+          String(editItem.motivo || "") !== String(form.motivo || "") ||
+          JSON.stringify(nuevos()) !== JSON.stringify(camposSolicitud(parDesdeSolicitud(editItem, dataMotivos), tipoSel, dataMotivos, { rh: true })) ||
+          (esPorHoras(editItem) ? "horas" : "dias") !== form.modalidad ||
+          (porHoras && (
+            String(editItem.tipo_horas || "") !== form.tipo_horas ||
+            String(editItem.tratamiento || "") !== form.tratamiento ||
+            (hhmm(editItem.hora_inicio) ?? "") !== form.hora_inicio ||
+            (hhmm(editItem.hora_fin) ?? "") !== form.hora_fin
+          ));
 
         if (fieldsChanged) {
           await permisosApi.actualizar(editItem.id, {
@@ -202,15 +264,20 @@ export default function PermisoDialog({
             fecha_fin: form.fecha_fin || null,
             motivo: form.motivo || null,
             id_empresa: Number(idEmpresaSeleccionada),
+            ...(porHoras ? datosPermisoHoras(form) : { modalidad: "dias" }),
+            ...nuevos(),
           });
         }
         // Si el estado cambió respecto al original, actualizar estado
         if (form.estado && form.estado !== editItem?.estado) {
           // Si se cancela y hay días pasados, mandamos el payload `dias_pasados` (si existe).
+          // Al aprobar, RH decide el goce (si el tipo lo deja cambiar): viaja con el cambio de estado.
           const extra =
             form.estado === "Cancelado" && Array.isArray(diasPasadosPayload)
               ? { dias_pasados: diasPasadosPayload }
-              : null;
+              : form.estado === "Aprobado" && ap.r.goceCambia && ap.goce && !parcial
+                ? { goce: ap.goce }
+                : null;
           await permisosApi.actualizarEstado(
             editItem.id,
             form.estado,
@@ -221,6 +288,20 @@ export default function PermisoDialog({
         enqueueSnackbar("Permiso actualizado correctamente.", {
           variant: "success",
         });
+      } else if (porHoras) {
+        // Por horas: una solicitud por empleado (el alta masiva es solo de días completos).
+        for (const id of idsTarget) {
+          await permisosApi.crear({
+            id_empleado: Number(id),
+            id_tipo_permiso: Number(form.id_tipo_permiso),
+            motivo: form.motivo || null,
+            ...datosPermisoHoras(form),
+            ...nuevos(),
+          });
+        }
+        enqueueSnackbar(idsTarget.length === 1 ? "Permiso por horas creado." : `${idsTarget.length} permisos por horas creados.`, {
+          variant: "success",
+        });
       } else {
         await permisosApi.crearMasivo({
           ids_empleados: idsTarget.map(Number),
@@ -228,6 +309,7 @@ export default function PermisoDialog({
           fecha_inicio: form.fecha_inicio,
           fecha_fin: form.fecha_fin || null,
           motivo: form.motivo || null,
+          ...nuevos(),
         });
 
         enqueueSnackbar("Permiso(s) creado(s) correctamente.", {
@@ -253,10 +335,6 @@ export default function PermisoDialog({
     e.nombre.toLowerCase().includes(empleadosBusqueda.trim().toLowerCase()),
   );
 
-  const arrayFiltered = tiposPermiso.filter(
-    (permiso) => permiso.es_permiso === 1,
-  );
-
   // Tipos de registro para reclasificación (se usa el mismo catálogo `tiposPermiso`).
   // Importante: aquí NO filtramos por `es_permiso`, porque el admin necesita escoger
   // cualquier tipo de registro aplicable en asistencias (ej. Falta, Sin Checar, etc.).
@@ -277,7 +355,8 @@ export default function PermisoDialog({
     }
 
     // Solo aplica en edición (cambiar estado de una solicitud existente).
-    if (!isEdit) {
+    // Un permiso por horas no marca días en Asistencias: se cancela sin reclasificar.
+    if (!isEdit || esPorHoras(editItem)) {
       setForm((f) => ({ ...f, estado: v }));
       return;
     }
@@ -337,14 +416,14 @@ export default function PermisoDialog({
          - max-h-[85vh] overflow-y-auto: permite scroll interno si el contenido crece.
          Relación: este modal se invoca desde `src/app/panel/permisos/page.jsx`. */}
         <DialogContent className="p-0 overflow-hidden max-w-[95vw] sm:max-w-xl">
-          <DialogHeader className="p-5 bg-gradient-to-r from-indigo-600 to-blue-600 text-white">
-            <DialogTitle className="flex items-center gap-2 text-base font-bold">
-              <span className="grid size-9 place-items-center rounded-lg bg-white/15">
-                <CalendarCheck2 className="size-5 text-white" />
-              </span>
+          {/* Franja gris del sistema de diseño (28/11/2026, docs/sistema-diseno.md). Propuesto: pasar este formulario
+              a su propia página (tiene más de 6 campos). */}
+          <DialogHeader data-franja className="px-5 py-4 pr-14 bg-franja border-b border-borde">
+            <DialogTitle className="flex items-center gap-2 text-[22px] font-bold text-navy">
+              <CalendarCheck2 className="size-6 text-navy" aria-hidden="true" />
               {isEdit ? "Editar permiso" : "Nuevo permiso"}
             </DialogTitle>
-            <p className="text-sm text-white/80">
+            <p className="text-cuerpo text-texto-secundario">
               {isEdit
                 ? "Actualiza la solicitud y su estado."
                 : "Crea una solicitud de permiso para uno o varios empleados."}
@@ -352,7 +431,8 @@ export default function PermisoDialog({
           </DialogHeader>
 
           <div
-            className={`${styles.permisosTheme} max-h-[70vh] overflow-y-auto p-5 space-y-4`}
+            data-formulario-grande
+            className={`${styles.permisosTheme} max-h-[70vh] overflow-y-auto p-5 space-y-4 text-cuerpo`}
           >
             <div className="space-y-2">
               <Label>Empresa</Label>
@@ -389,35 +469,9 @@ export default function PermisoDialog({
                 </SelectContent>
               </Select>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* Tipo de permiso */}
-              <div className="space-y-2">
-                <Label>Tipo de Permiso</Label>
-
-                <Select
-                  value={form.id_tipo_permiso}
-                  onValueChange={(v) =>
-                    setForm((f) => ({ ...f, id_tipo_permiso: v }))
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Seleccionar tipo..." />
-                  </SelectTrigger>
-                  <SelectContent
-                    className="max-h-64 overflow-y-auto"
-                    position="popper"
-                    align="start"
-                  >
-                    {Array.isArray(arrayFiltered) &&
-                      arrayFiltered.map((t) => (
-                        <SelectItem key={t.id} value={String(t.id)}>
-                          {t.nombre}
-                        </SelectItem>
-                      ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
+            {/* Qué pasó + Motivo (el goce y las horas vienen del motivo). */}
+            <CamposQuePaso tipos={tiposPermiso} idTipo={form.id_tipo_permiso} onTipo={elegirTipo} motivos={dataMotivos}
+              par={form.par} onPar={(par) => { parTocado.current = true; setForm((f) => ({ ...f, par })); }} errorMotivo={errors.length > 0} />
 
             {/* Selección de empleado en edición (simple) */}
             {isEdit ? (
@@ -484,7 +538,30 @@ export default function PermisoDialog({
               </div>
             ) : null}
 
+            {/* Días completos o por horas (si el tipo abarca parte del día, ya lo dice el tipo). */}
+            {parcial ? null : (
+            <div className="space-y-2">
+              <Label className="text-sm font-medium text-gray-700">Duración</Label>
+              <div className="inline-flex w-full overflow-hidden rounded-lg border border-slate-200 sm:w-auto" role="radiogroup" aria-label="Duración del permiso">
+                {[["dias", "Días completos"], ["horas", "Por horas"]].map(([valor, texto]) => (
+                  <button key={valor} type="button" role="radio" aria-checked={form.modalidad === valor}
+                    onClick={() => setForm((f) => ({ ...f, modalidad: valor }))}
+                    className={`flex-1 px-4 py-2 text-sm font-semibold transition sm:flex-none ${form.modalidad === valor ? "bg-blue-600 text-white" : "bg-white text-slate-600 hover:bg-slate-50"}`}>
+                    {texto}
+                  </button>
+                ))}
+              </div>
+            </div>
+            )}
+
+            {porHoras && (
+              <CamposPermisoHoras form={form} setForm={setForm} tipoFijo={parcial}
+                horas={parcial && ap.motivo ? { valor: ap.horas ?? "reponen", bloqueado: !ap.r.horasCambian,
+                  onChange: (v) => { parTocado.current = true; setForm((f) => ({ ...f, par: { ...f.par, horas: v } })); } } : null} />
+            )}
+
             {/* Fechas */}
+            {!porHoras && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label className="text-sm font-medium text-gray-700">
@@ -514,6 +591,7 @@ export default function PermisoDialog({
                 />
               </div>
             </div>
+            )}
 
             {/* Estado (solo en modo edición) */}
             {isEdit ? (
@@ -577,7 +655,7 @@ export default function PermisoDialog({
             {/* Motivo y notas */}
             <div className="space-y-2">
               <Label className="text-sm font-medium text-gray-700">
-                Motivo / Observaciones
+                Observaciones
               </Label>
               <Textarea
                 rows={4}
@@ -590,19 +668,18 @@ export default function PermisoDialog({
               />
             </div>
 
-            <DialogFooter className="bg-gray-50 border-t border-gray-100 p-4 flex gap-2 sm:justify-end">
+            <DialogFooter className="bg-white border-t border-borde p-4 flex gap-3 sm:justify-end">
               <Button
                 variant="outline"
                 onClick={() => setOpen(false)}
                 disabled={loading}
-                className="border-gray-300 text-gray-700 hover:bg-gray-100"
               >
                 Cancelar
               </Button>
               <Button
                 onClick={guardar}
                 disabled={loading}
-                className="bg-[#2563EB] hover:bg-[#1d4ed8] text-white gap-2"
+                size="lg" className="gap-2"
               >
                 <Save className="h-4 w-4" />
                 Guardar

@@ -7,6 +7,7 @@ import {
   DrawerTitle,
   DrawerDescription,
 } from "@/components/ui/drawer";
+import { X } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import dayjs from "dayjs";
@@ -172,12 +173,12 @@ export default function MobileFiltersDrawer({
         <div className="w-10 h-1.5 rounded-full bg-gray-300 mx-auto mt-3 shrink-0" />
 
         <div className="px-6 pt-4 pb-3 shrink-0 border-b border-gray-100">
-          <div className="flex items-start justify-between gap-3">
-            <div>
+          <div className="flex items-start gap-3">
+            <div className="mr-auto">
               <DrawerTitle className="text-xl font-extrabold tracking-tight text-gray-900">
                 Filtros
               </DrawerTitle>
-              <div className="mt-1.5 h-0.5 w-10 rounded-full bg-gradient-to-r from-brand to-brand-accent" />
+              <div className="mt-1.5 h-0.5 w-10 rounded-full bg-brand" />
               <DrawerDescription className="text-sm text-gray-500 mt-1.5">
                 {totalEmpleados} empleados · {activeFiltersCount} filtros
                 activos
@@ -192,6 +193,15 @@ export default function MobileFiltersDrawer({
               className="text-sm font-semibold text-brand min-h-[44px] px-2"
             >
               Limpiar
+            </button>
+            <button
+              type="button"
+              aria-label="Cerrar filtros"
+              onClick={() => onOpenChange(false)}
+              data-cerrar-hoja
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-700 active:bg-gray-50"
+            >
+              <X className="h-6 w-6" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -242,7 +252,7 @@ export default function MobileFiltersDrawer({
                   className={cn(
                     "px-4 py-2 rounded-full text-sm font-semibold transition-colors",
                     activePreset === p.key
-                      ? "bg-gradient-to-br from-brand to-[#4f46e5] text-white shadow-[0_8px_20px_rgba(37,99,235,0.32)]"
+                      ? "bg-brand text-white shadow-[0_8px_20px_rgba(37,99,235,0.32)]"
                       : "bg-white border border-gray-200 text-gray-600 active:bg-gray-50",
                   )}
                 >
@@ -270,7 +280,7 @@ export default function MobileFiltersDrawer({
                     className={cn(
                       "flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold transition-colors",
                       isSelected
-                        ? "bg-gradient-to-br from-brand to-[#4f46e5] text-white shadow-[0_8px_20px_rgba(37,99,235,0.32)]"
+                        ? "bg-brand text-white shadow-[0_8px_20px_rgba(37,99,235,0.32)]"
                         : "bg-white border border-gray-200 text-gray-600 active:bg-gray-50",
                     )}
                   >
@@ -321,7 +331,7 @@ export default function MobileFiltersDrawer({
                       className={cn(
                         "px-4 py-2 rounded-full text-sm font-semibold transition-colors",
                         isSelected
-                          ? "bg-gradient-to-br from-brand to-[#4f46e5] text-white shadow-[0_8px_20px_rgba(37,99,235,0.32)]"
+                          ? "bg-brand text-white shadow-[0_8px_20px_rgba(37,99,235,0.32)]"
                           : "bg-white border border-gray-200 text-gray-600 active:bg-gray-50",
                       )}
                     >
@@ -371,7 +381,7 @@ export default function MobileFiltersDrawer({
         <div className="shrink-0 bg-white border-t border-gray-100 px-6 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <button
             onClick={() => onOpenChange(false)}
-            className="w-full min-h-[48px] py-3 rounded-xl bg-gradient-to-br from-brand to-[#4f46e5] text-white text-sm font-semibold shadow-[0_8px_20px_rgba(37,99,235,0.32)] active:opacity-90"
+            className="w-full min-h-[48px] py-3 rounded-xl bg-brand text-white text-sm font-semibold shadow-[0_8px_20px_rgba(37,99,235,0.32)] active:opacity-90"
           >
             Ver resultados
           </button>

@@ -6,6 +6,7 @@
 
 import { useState, useCallback } from "react";
 import axios from "@/lib/axios";
+import { formatearMinutos, resumenJornada } from "@/lib/asistencia/jornada.mjs";
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 import timezone from "dayjs/plugin/timezone";
@@ -80,6 +81,35 @@ export const COLUMNAS_RELOJ = [
   { key: "longitud_salida", label: "Lon. Salida", grupo: "GPS", defaultOn: false },
 ];
 
+// (12/12/2026) Fuentes «Permisos» y «Vacaciones»: las dos salen del mismo endpoint /checador/reportes/solicitudes
+// (tabla solicitudes_permiso), distinguidas por tipo. Comparten columnas.
+export const COLUMNAS_SOLICITUD = [
+  { key: "empleado_nombre", label: "Empleado", grupo: "Empleado", defaultOn: true },
+  { key: "nip", label: "Código", grupo: "Empleado", defaultOn: false },
+  { key: "departamento", label: "Departamento", grupo: "Empleado", defaultOn: true },
+  { key: "empresa_nombre", label: "Empresa", grupo: "Empleado", defaultOn: false },
+  { key: "tipo_permiso_nombre", label: "Tipo", grupo: "Permiso", defaultOn: true },
+  { key: "modalidad", label: "Modalidad", grupo: "Permiso", defaultOn: false },
+  { key: "fecha_inicio", label: "Del", grupo: "Fechas", defaultOn: true },
+  { key: "fecha_fin", label: "Al", grupo: "Fechas", defaultOn: true },
+  { key: "dias", label: "Días", grupo: "Fechas", defaultOn: true },
+  { key: "hora_inicio", label: "Desde (hora)", grupo: "Fechas", defaultOn: false },
+  { key: "hora_fin", label: "Hasta (hora)", grupo: "Fechas", defaultOn: false },
+  { key: "goce_sueldo", label: "Con goce", grupo: "Permiso", defaultOn: true },
+  { key: "estado", label: "Estado", grupo: "Estado", defaultOn: true },
+  { key: "motivo", label: "Motivo", grupo: "Notas", defaultOn: false },
+  { key: "marca_tiempo", label: "Solicitado", grupo: "Notas", defaultOn: false },
+];
+export const COLUMNAS_PERMISOS = COLUMNAS_SOLICITUD;
+export const COLUMNAS_VACACIONES = COLUMNAS_SOLICITUD;
+
+// Catálogo de columnas por fuente, en un solo lugar.
+export function columnasDe(fuente) {
+  if (fuente === "reloj") return COLUMNAS_RELOJ;
+  if (fuente === "permisos" || fuente === "vacaciones") return COLUMNAS_SOLICITUD;
+  return COLUMNAS_ASISTENCIA;
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Opciones de agrupación disponibles
 // ─────────────────────────────────────────────────────────────────────────────
@@ -129,28 +159,7 @@ function formatNombrePersona(nombre, apellidoPaterno, apellidoMaterno) {
   return partes.length ? partes.join(" ") : "—";
 }
 
-function calcularHorasDebia(row) {
-  if (!row.hora_entrada_programada || !row.hora_salida_programada) return 0;
-  const entrada = dayjs(`2000-01-01 ${row.hora_entrada_programada}`);
-  const salida = dayjs(`2000-01-01 ${row.hora_salida_programada}`);
-  return Number((salida.diff(entrada, "minute") / 60).toFixed(2));
-}
-
-function calcularHorasTrabajadas(row, tz) {
-  if (!row.entrada || !row.salida) return 0;
-  const zona = tz || DB_TIMEZONE;
-  const entrada = dayjs.tz(row.entrada, DB_TIMEZONE).tz(zona);
-  const salida = dayjs.tz(row.salida, DB_TIMEZONE).tz(zona);
-  const comida = Number(row.hrs_comida || 0);
-  return Number((salida.diff(entrada, "minute") / 60 - comida).toFixed(2));
-}
-
-function formatDiferenciaHoras(horasDebia, horasTrabajo) {
-  if (!horasDebia && !horasTrabajo) return "—";
-  const diff = Number((horasTrabajo - horasDebia).toFixed(2));
-  return diff > 0 ? `+${diff}` : String(diff);
-}
-
+// Horas: mismo cálculo que Asistencias (src/lib/asistencia/jornada.mjs), en minutos exactos.
 function calcDuracion(entrada, salida, tz) {
   if (!entrada || !salida) return "—";
   try {
@@ -227,8 +236,7 @@ function enriquecerFilaAsistencia(row, idxMovimientos) {
 function transformarFilaAsistencia(row) {
   const tz = row.zona_horaria || null;
   const unidad = row.unidad_negocio || row.sucursal || row.empresa_nombre || "—";
-  const horasDebia = calcularHorasDebia(row);
-  const horasTrabajo = calcularHorasTrabajadas(row, tz);
+  const { minutosProgramados, minutosTrabajados, minutosDiferencia } = resumenJornada(row);
 
   return {
     nombre: row.nombre || "—",
@@ -240,9 +248,9 @@ function transformarFilaAsistencia(row) {
     fecha: fmtDate(row.fecha),
     entrada: fmtTime(row.entrada, tz),
     salida: fmtTime(row.salida, tz),
-    hrs_debia: horasDebia ? String(horasDebia) : "—",
-    hrs_trabajo: horasTrabajo ? String(horasTrabajo) : "—",
-    diferencia_horas: formatDiferenciaHoras(horasDebia, horasTrabajo),
+    hrs_debia: formatearMinutos(minutosProgramados),
+    hrs_trabajo: formatearMinutos(minutosTrabajados),
+    diferencia_horas: formatearMinutos(minutosDiferencia, { signo: true }),
     estadoAsistencia: row.estadoAsistencia || "—",
     estado: row.estado || "—",
     tipo_registro_nombre: row.tipo_registro_nombre || "—",
@@ -311,6 +319,34 @@ function transformarFilaReloj(row) {
       : entradaUsada
         ? dayjs.tz(entradaUsada, DB_TIMEZONE).format("YYYY-MM-DD")
         : "—",
+  };
+}
+
+// (12/12/2026) Fila de Permisos / Vacaciones (endpoint /checador/reportes/solicitudes).
+const fmtHora = (t) => (t ? String(t).slice(0, 5) : "—");
+function transformarFilaSolicitud(row) {
+  return {
+    empleado_nombre:
+      row.empleado_nombre ||
+      `${row.nombre || ""} ${row.apellido_paterno || ""} ${row.apellido_materno || ""}`.trim() || "—",
+    nip: row.nip || "—",
+    departamento: row.departamento || "—",
+    empresa_nombre: row.empresa_nombre || "—",
+    tipo_permiso_nombre: row.tipo_permiso_nombre || "—",
+    modalidad: row.modalidad === "horas" ? "Por horas" : "Por días",
+    fecha_inicio: fmtDate(row.fecha_inicio),
+    fecha_fin: fmtDate(row.fecha_fin),
+    dias: row.dias != null ? String(row.dias) : "—",
+    hora_inicio: fmtHora(row.hora_inicio),
+    hora_fin: fmtHora(row.hora_fin),
+    goce_sueldo: fmtBool(row.goce_sueldo),
+    estado: row.estado || "—",
+    motivo: row.motivo || "—",
+    marca_tiempo: fmtDate(row.marca_tiempo),
+    // Claves para agrupación.
+    _empleado_key: (row.empleado_nombre || "").trim() || "—",
+    _departamento_key: row.departamento || "Sin departamento",
+    _fecha_key: row.fecha_inicio ? String(row.fecha_inicio).slice(0, 10) : "—",
   };
 }
 
@@ -492,6 +528,19 @@ export default function useReportePersonalizado() {
         if (estadosAsistencia.length > 1) {
           filasCrudas = filtrarPorEstadosAsistencia(filasCrudas, estadosAsistencia);
         }
+      } else if (tipoReporte === "permisos" || tipoReporte === "vacaciones") {
+        // Permisos y vacaciones: mismo endpoint, distinto `tipo` (una misma tabla, solicitudes_permiso).
+        const baseParams = new URLSearchParams({
+          empresa: String(filtros.empresa || "all"),
+          tipo: tipoReporte,
+        });
+        if (filtros.fechaInicio) baseParams.append("desde", filtros.fechaInicio);
+        if (filtros.fechaFin) baseParams.append("hasta", filtros.fechaFin);
+        if (filtros.empleado) baseParams.append("nombre", filtros.empleado);
+        if (filtros.departamento) baseParams.append("departamento", filtros.departamento);
+
+        filasCrudas = await fetchAllRegistros("/checador/reportes/solicitudes", baseParams);
+        filasCrudas = filasCrudas.map(transformarFilaSolicitud);
       } else {
         const baseParams = new URLSearchParams({
           empresa: String(filtros.empresa || "all"),

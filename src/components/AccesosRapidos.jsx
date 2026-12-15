@@ -1,5 +1,6 @@
 "use client";
 
+import { demoCompartida, paginasDemo } from "@/lib/demo-compartida.mjs";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -50,7 +51,7 @@ export default function AccesosRapidos() {
       </div>
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-        {ACCESOS.map(({ href, label, icon: Icon }) => (
+        {ACCESOS.filter(({ href }) => !demoCompartida || paginasDemo.has(href)).map(({ href, label, icon: Icon }) => (
           <Link
             key={href}
             href={href}

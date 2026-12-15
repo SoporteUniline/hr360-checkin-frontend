@@ -1,440 +1,477 @@
 "use client";
 
-import { useState } from "react";
-import { CalendarDays, FileText, MessageSquare, UserCheck, CheckCircle2, Plus } from "lucide-react";
+// Expediente del candidato (postulaciones de la página y de WhatsApp, mismo proceso): respuestas, notas, historial,
+// etapa y «Contratar». Los de WhatsApp sin proceso se ven en solo lectura.
+// Estándar de fichas ADAMIA (docs/estandar-fichas.md, 01/12/2026): EncabezadoFicha («← Candidatos») → FranjaDatos →
+// avisos (sugerencia del agente, aviso por WhatsApp) → etapa → PestanasFicha → SeccionFicha + Campos.
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { CalendarDays, MessageCircle, Plus, ExternalLink, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { STAGES, uid, formatDate } from "@/lib/reclutamiento/model";
-import { Badge, Field, Modal, PageSurface } from "./RecruitmentUI";
-import s from "./reclutamiento.module.css";
+import { BotonTexto } from "@/components/tabla/estandar/Acciones";
+import {
+  Campo,
+  Campos,
+  EncabezadoFicha,
+  FranjaDatos,
+  PestanasFicha,
+  SeccionFicha,
+} from "@/components/ficha/estandar/Ficha";
+import { SECUNDARIO } from "@/components/tabla/estandar/estilos";
+import { STAGES, formatDate, formatDateTime } from "@/lib/reclutamiento/model";
+import { mensajeError, urlConversacion, urlEmpleado } from "@/lib/reclutamiento/adaptador.mjs";
+import { usePostulacion } from "@/hooks/useReclutamiento";
+import { Modal, iniciales, tonoEtapa } from "./RecruitmentUI";
+import { useRecruitment } from "./RecruitmentContext";
+import HiringForm from "./HiringForm";
+import { AvisoWhatsapp, DialogoDescartar, EntrevistaAgente, SugerenciaAgente } from "./ProcesoWhatsapp";
+import { ENTREVISTAS_REAL, RECRUITMENT_BASE, vacancyHref } from "./navigation";
 
-const CHECKLIST = [
-  ["data", "Datos del candidato revisados"],
-  ["offer", "Oferta aceptada"],
-  ["documents", "Documentación verificada"],
-];
+const BOTON = "h-9 rounded-xl text-[13px]";
+const CONTROL =
+  "h-9 w-full rounded-xl border border-slate-200 bg-white px-3 text-[13px] text-slate-800 outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-blue-100 disabled:bg-slate-50 disabled:text-slate-500";
+const TONO_CALIFICACION = { califica: "exito", no_califica: "neutro" };
+
+// Envoltura: en la página, una ficha (región con nombre para lectores de pantalla); fuera de ella, una ventana.
+function Superficie({ embedded, title, description, onClose, children }) {
+  if (embedded)
+    return (
+      <section aria-label={title} className="space-y-5" data-ficha="candidato">
+        {children}
+      </section>
+    );
+  return (
+    <Modal title={title} description={description} onClose={onClose}>
+      <div className="space-y-5">{children}</div>
+    </Modal>
+  );
+}
+
+function WhatsappCandidate({ candidate, vacancy, onClose, embedded }) {
+  const { startWhatsapp, openCandidate, createVacancy } = useRecruitment();
+  const [starting, setStarting] = useState(false);
+  const start = async () => {
+    setStarting(true);
+    const id = await startWhatsapp(candidate.interviewId);
+    setStarting(false);
+    if (id) openCandidate(id);
+  };
+  return (
+    <Superficie
+      embedded={embedded}
+      title="Candidato de WhatsApp"
+      description={`${vacancy?.title || "Vacante"} · entrevista del asistente`}
+      onClose={onClose}
+    >
+      <EncabezadoFicha
+        volver={embedded ? { href: `${RECRUITMENT_BASE}/candidatos`, texto: "Candidatos" } : null}
+        titulo={candidate.name}
+        iniciales={iniciales(candidate.name)}
+        subtitulo={`Candidato de WhatsApp · ${vacancy?.title || "Vacante"} · entrevista del asistente`}
+        estado={{ texto: candidate.ratingLabel, tono: TONO_CALIFICACION[candidate.rating] || "aviso", dato: candidate.rating }}
+        acciones={
+          <>
+            {candidate.canStart ? (
+              <Button className={BOTON} onClick={start} loading={starting} disabled={starting} data-iniciar-proceso="">
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Iniciar proceso
+              </Button>
+            ) : null}
+            <Button className={BOTON} variant={candidate.canStart ? "outline" : undefined} asChild>
+              <Link href={urlConversacion(candidate.conversationId)}>
+                <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                Abrir conversación
+              </Link>
+            </Button>
+          </>
+        }
+        menu={[
+          { accion: "nueva", etiqueta: "Nueva vacante", Icono: Plus, onClick: createVacancy },
+        ]}
+      />
+      <FranjaDatos
+        datos={[
+          { etiqueta: "Teléfono", valor: candidate.phone || "Sin teléfono" },
+          {
+            etiqueta: "Vacante",
+            valor: vacancy?.title || "Vacante",
+            href: vacancy ? vacancyHref(vacancy.id) : undefined,
+          },
+          { etiqueta: "Escribió el", valor: formatDate(candidate.submittedAt) },
+        ]}
+      />
+      <SeccionFicha
+        primera
+        titulo="Resumen de la entrevista"
+        acciones={
+          <Button variant="outline" className={BOTON} asChild>
+            <Link href={ENTREVISTAS_REAL}>
+              <CalendarDays className="h-4 w-4" aria-hidden="true" />
+              Ver agenda de entrevistas
+            </Link>
+          </Button>
+        }
+      >
+        <p className="m-0 whitespace-pre-wrap text-[13px] text-slate-800">
+          {candidate.summary || "El asistente aún no termina la entrevista."}
+        </p>
+      </SeccionFicha>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+        <span className="text-[13px] text-slate-500">
+          {candidate.canStart
+            ? "Aceptó el aviso de privacidad: puedes llevarlo en el proceso de selección."
+            : "Aún no acepta el aviso de privacidad; su conversación sigue en la bandeja de WhatsApp."}
+        </span>
+        <Button variant="outline" className={BOTON} onClick={onClose}>
+          {embedded ? "Volver a candidatos" : "Cerrar"}
+        </Button>
+      </div>
+    </Superficie>
+  );
+}
+
 export default function CandidatePanel({
   candidate,
   vacancy,
   data,
-  onChange,
   onClose,
   initialTab = "profile",
   embedded = false,
-  onScheduleInterview,
 }) {
-  const Surface = embedded ? PageSurface : Modal;
+  if (candidate.readOnly)
+    return (
+      <WhatsappCandidate
+        candidate={candidate}
+        vacancy={vacancy}
+        onClose={onClose}
+        embedded={embedded}
+      />
+    );
+  return (
+    <WebCandidate
+      candidate={candidate}
+      vacancy={vacancy}
+      data={data}
+      onClose={onClose}
+      initialTab={initialTab}
+      embedded={embedded}
+    />
+  );
+}
+
+function WebCandidate({ candidate, vacancy, data, onClose, initialTab, embedded }) {
+  const recruitment = useRecruitment();
+  const { changeStage, addNote, createVacancy } = recruitment;
+  const { detail, error: detailError, isLoading } = usePostulacion(candidate.id, candidate);
+  const person = detail || candidate;
+  const wa = person.origin === "whatsapp" ? person.whatsapp : null;
   const [tab, setTab] = useState(initialTab);
   const [note, setNote] = useState("");
-  const [interview, setInterview] = useState("");
-  const [location, setLocation] = useState("");
   const [discard, setDiscard] = useState(false);
-  const [error, setError] = useState("");
-  const hiring = candidate.hiring;
-  const save = (patch, activity) => {
-    const ok = onChange(candidate.id, patch, activity);
-    if (!ok) setError("No se pudo guardar el cambio. Revisa el almacenamiento de este navegador.");
-    else setError("");
+  const [savingStage, setSavingStage] = useState(false);
+  const [savingNote, setSavingNote] = useState(false);
+  const [askDiscard, setAskDiscard] = useState(false);
+  // Aviso por WhatsApp pendiente de confirmar (después de contratar, descartar u ofrecer).
+  const [notice, setNotice] = useState(null);
+  useEffect(() => setTab(initialTab), [initialTab]);
+  const moveTo = async (stage, options) => {
+    setSavingStage(true);
+    const ok = await changeStage(person.id, stage, options);
+    setSavingStage(false);
+    if (ok && wa && (stage === "offer" || stage === "rejected")) setNotice(stage === "offer" ? "oferta" : "descartado");
     return ok;
   };
-  const addNote = () => {
+  const noticeData = {
+    nombre: person.name,
+    vacante: vacancy?.title,
+    empresa: data.company,
+    fechaIngreso: person.hiring.startDate,
+    sucursal: data.branches.find((branch) => branch.id === person.hiring.branchId)?.name,
+  };
+  const saveNote = async () => {
     if (!note.trim()) return;
-    if (
-      save(
-        {
-          notes: [
-            ...candidate.notes,
-            { id: uid(), text: note.trim(), at: new Date().toISOString() },
-          ],
-        },
-        "Nota interna agregada"
-      )
-    )
-      setNote("");
+    setSavingNote(true);
+    if (await addNote(person.id, note.trim())) setNote("");
+    setSavingNote(false);
   };
   const close = () => {
-    if (note.trim() || interview || location.trim()) setDiscard(true);
+    if (note.trim()) setDiscard(true);
     else onClose();
   };
-  const ready =
-    hiring.startDate && hiring.branchId && CHECKLIST.every(([id]) => hiring.checklist.includes(id));
-  const hasOffer = candidate.stage === "offer";
+  const hired = person.stage === "hired";
+  const stage = STAGES.find((item) => item.id === person.stage);
+  const hiringBranch = data.branches.find((branch) => branch.id === person.hiring.branchId);
   return (
-    <Surface
+    <Superficie
+      embedded={embedded}
       title="Expediente del candidato"
-      description={`${vacancy?.title || "Vacante"} · ${candidate.source}`}
+      description={`${vacancy?.title || "Vacante"} · ${person.source}`}
       onClose={close}
-      footer={
-        discard ? (
+    >
+      <EncabezadoFicha
+        volver={embedded ? { href: `${RECRUITMENT_BASE}/candidatos`, texto: "Candidatos" } : null}
+        titulo={person.name}
+        iniciales={iniciales(person.name)}
+        subtitulo={`${wa ? "Llegó por WhatsApp el" : "Postulación del"} ${formatDate(person.submittedAt)} · ${vacancy?.title || "Vacante"} · ${person.source}`}
+        estado={{ texto: stage?.singular || person.stage, tono: tonoEtapa(person.stage), dato: person.stage }}
+        acciones={
+          wa?.conversationId ? (
+            <BotonTexto accion="chat" etiqueta="Abrir chat" Icono={MessageCircle} variante="secundario" href={urlConversacion(wa.conversationId)} data-abrir-chat="" />
+          ) : null
+        }
+        menu={[
+          { accion: "nueva", etiqueta: "Nueva vacante", Icono: Plus, onClick: createVacancy },
+        ]}
+      />
+      <FranjaDatos
+        datos={[
+          {
+            etiqueta: "Vacante",
+            valor: vacancy?.title || "Vacante",
+            href: vacancy ? vacancyHref(vacancy.id) : undefined,
+          },
+          { etiqueta: "Correo", valor: person.email || "Sin correo" },
+          { etiqueta: "Teléfono", valor: person.phone || "Sin teléfono" },
+          { etiqueta: "Origen", valor: person.source },
+          { etiqueta: "Postulación", valor: formatDate(person.submittedAt) },
+          { etiqueta: "Ingreso", valor: person.hiring.startDate ? formatDate(person.hiring.startDate) : "Por definir" },
+        ]}
+      />
+      {wa?.suggestion && !hired ? (
+        <SugerenciaAgente
+          suggestion={wa.suggestion}
+          busy={savingStage}
+          onAccept={() => moveTo(wa.suggestion.stage, { sugerencia: true })}
+        />
+      ) : null}
+      {notice && wa ? (
+        <AvisoWhatsapp
+          key={notice}
+          tipo={notice}
+          conversationId={wa.conversationId}
+          windowOpen={wa.windowOpen}
+          template={wa.template}
+          datos={noticeData}
+          onDone={(sent) => { if (!sent) setNotice(null); }}
+        />
+      ) : null}
+      {detailError && (
+        <p className="m-0 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-[13px] text-red-900" role="alert">
+          {mensajeError(detailError, "No se pudo cargar el expediente completo.")}
+        </p>
+      )}
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
+        <div className="flex w-full max-w-[280px] flex-col gap-1">
+          <label htmlFor={`etapa-${person.id}`} className="text-[13px] text-slate-500">
+            Etapa del proceso
+          </label>
+          <select
+            id={`etapa-${person.id}`}
+            className={CONTROL}
+            value={person.stage}
+            disabled={hired || savingStage}
+            aria-describedby={`etapa-${person.id}-ayuda`}
+            onChange={(event) => {
+              // Descartar pide el motivo (opcional) antes de guardar.
+              if (event.target.value === "rejected") setAskDiscard(true);
+              else moveTo(event.target.value);
+            }}
+          >
+            {STAGES.map((item) => (
+              <option key={item.id} value={item.id} disabled={item.id === "hired"}>
+                {item.singular}
+              </option>
+            ))}
+          </select>
+        </div>
+        <span id={`etapa-${person.id}-ayuda`} className="pb-2 text-[13px] text-slate-500">
+          {hired ? "Contratación completada." : "Para contratar, pasa a Oferta y abre la pestaña Contratar."}
+        </span>
+      </div>
+      <PestanasFicha
+        etiqueta="Secciones del expediente"
+        valor={tab}
+        onElegir={setTab}
+        pestanas={[
+          { id: "profile", texto: "Respuestas" },
+          { id: "activity", texto: "Seguimiento", n: person.notes.length },
+          { id: "hiring", texto: "Contratar" },
+        ]}
+      />
+      {tab === "profile" && (
+        <div className="space-y-5" role="tabpanel">
+          {wa ? <EntrevistaAgente whatsapp={wa} /> : null}
+          {!detail && isLoading ? (
+            <p className="m-0 flex items-center gap-2 text-[13px] text-slate-500" role="status">
+              <Loader2 className="size-4 animate-spin" /> Cargando respuestas…
+            </p>
+          ) : (
+            <SeccionFicha
+              primera
+              titulo="Respuestas del formulario"
+              subtitulo={`Formulario versión ${person.formVersion}. Estas respuestas conservan las preguntas tal como se enviaron.`}
+            >
+              <Campos columnas={2}>
+                {person.answers.map((answer) => (
+                  <Campo key={answer.id} etiqueta={answer.label}>
+                    <span className="whitespace-pre-wrap">
+                      {answer.type === "file"
+                        ? answer.value
+                          ? "Currículum recibido (se consulta en el expediente de la postulación)."
+                          : "Sin archivo adjunto"
+                        : Array.isArray(answer.value)
+                        ? answer.value.join(", ") || "Sin respuesta"
+                        : String(answer.value ?? "") || "Sin respuesta"}
+                    </span>
+                  </Campo>
+                ))}
+              </Campos>
+            </SeccionFicha>
+          )}
+        </div>
+      )}
+      {tab === "activity" && (
+        <div className="space-y-5" role="tabpanel">
+          <SeccionFicha primera titulo="Notas del equipo" subtitulo="Internas · el candidato no las ve">
+            <div className="flex max-w-3xl flex-col gap-2">
+              <label htmlFor={`nota-${person.id}`} className="text-[13px] text-slate-500">
+                Agregar una nota
+              </label>
+              <textarea
+                id={`nota-${person.id}`}
+                className="min-h-[88px] w-full resize-y rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] text-slate-800 outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-blue-100"
+                placeholder="Ej. Buen manejo de herramientas administrativas…"
+                value={note}
+                maxLength={3000}
+                onChange={(event) => setNote(event.target.value)}
+              />
+              <div>
+                <Button onClick={saveNote} disabled={!note.trim() || savingNote} loading={savingNote} className={BOTON}>
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  Guardar nota
+                </Button>
+              </div>
+            </div>
+            {person.notes.length ? (
+              <ul className="m-0 mt-4 flex list-none flex-col p-0">
+                {[...person.notes].reverse().map((item) => (
+                  <li key={item.id} className="whitespace-pre-wrap break-words border-t border-slate-100 py-3 text-[13px] text-slate-800">
+                    {item.text}
+                    <div className={`mt-1 text-[12px] ${SECUNDARIO}`}>
+                      {item.author ? `${item.author} · ` : ""}
+                      {formatDateTime(item.at)}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </SeccionFicha>
+          <SeccionFicha
+            titulo="Entrevistas"
+            subtitulo="Las entrevistas se agendan en la agenda de WhatsApp de la vacante. Mueve a la persona a «Entrevista» para llevar el seguimiento aquí."
+            acciones={
+              <Button variant="outline" className={BOTON} asChild>
+                <Link href={ENTREVISTAS_REAL}>
+                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                  Abrir agenda de entrevistas
+                </Link>
+              </Button>
+            }
+          >
+            {null}
+          </SeccionFicha>
+          <SeccionFicha titulo="Historial del proceso">
+            <div className="ml-1.5 flex flex-col gap-3 border-l border-slate-200 pl-4">
+              {[...person.activity].reverse().map((event) => (
+                <div
+                  key={event.id}
+                  className="relative text-[13px] text-slate-700 before:absolute before:-left-[21px] before:top-1.5 before:h-2 before:w-2 before:rounded-full before:bg-[#2563eb] before:content-['']"
+                >
+                  {event.text}
+                  <div className={`text-[12px] ${SECUNDARIO}`}>
+                    {event.author ? `${event.author} · ` : ""}
+                    {formatDateTime(event.at)}
+                  </div>
+                </div>
+              ))}
+              {!person.activity.length && (
+                <p className="m-0 text-[13px] text-slate-500">{isLoading ? "Cargando historial…" : "Sin movimientos."}</p>
+              )}
+            </div>
+          </SeccionFicha>
+        </div>
+      )}
+      {tab === "hiring" && (
+        <div role="tabpanel">
+          {hired ? (
+            <SeccionFicha
+              primera
+              titulo="Contratación completada"
+              subtitulo={
+                person.hiring.employeeId
+                  ? `${person.hiring.existingEmployee ? "Se enlazó con su ficha de empleado existente." : "Se creó su ficha de empleado."}${
+                      person.employee?.name ? ` ${person.employee.name} · ${person.employee.status}` : ""
+                    }`
+                  : null
+              }
+              acciones={
+                person.hiring.employeeId ? (
+                  <Button variant="outline" className={BOTON} asChild>
+                    <Link href={urlEmpleado(person.hiring.employeeId)}>
+                      <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                      Ver ficha del empleado
+                    </Link>
+                  </Button>
+                ) : null
+              }
+            >
+              <Campos>
+                <Campo etiqueta="Ingreso" valor={formatDate(person.hiring.startDate)} />
+                <Campo etiqueta="Sucursal" valor={hiringBranch?.name} />
+              </Campos>
+            </SeccionFicha>
+          ) : (
+            <HiringForm
+              key={`${person.id}-${person.stage}`}
+              person={person}
+              branches={data.branches}
+              vacancy={vacancy}
+              actions={recruitment}
+              onHired={() => wa && setNotice("contratado")}
+            />
+          )}
+        </div>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+        {discard ? (
           <>
-            <span className={s.small}>Tienes una nota o entrevista sin guardar.</span>
-            <div className={s.row}>
-              <Button variant="outline" onClick={() => setDiscard(false)}>
+            <span className="text-[13px] text-slate-500">Tienes una nota sin guardar.</span>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" className={BOTON} onClick={() => setDiscard(false)}>
                 Continuar
               </Button>
-              <Button variant="destructive" onClick={onClose}>
+              <Button variant="destructive" className={BOTON} onClick={onClose}>
                 Salir sin guardar
               </Button>
             </div>
           </>
         ) : (
           <>
-            <span className={s.small}>Prueba local · no se envían notificaciones</span>
-            <Button variant="outline" onClick={close}>
+            <span className="text-[13px] text-slate-500">Los cambios los ve todo tu equipo.</span>
+            <Button variant="outline" className={BOTON} onClick={close}>
               {embedded ? "Volver a candidatos" : "Cerrar"}
             </Button>
           </>
-        )
-      }
-    >
-      <div className={s.stack}>
-        <div className={s.between}>
-          <div className={s.candidateHero} style={{ marginBottom: 0 }}>
-            <span className={s.avatar}>
-              {candidate.name
-                .split(/\s+/)
-                .slice(0, 2)
-                .map((word) => word[0])
-                .join("")}
-            </span>
-            <div>
-              <h3>{candidate.name}</h3>
-              <p className={s.small}>Postulación del {formatDate(candidate.submittedAt)}</p>
-            </div>
-          </div>
-          <Badge stage={candidate.stage} />
-        </div>
-        {error && (
-          <p className={s.error} role="alert">
-            {error}
-          </p>
         )}
-        <div className={s.formGrid}>
-          <Field
-            label="Etapa del proceso"
-            hint={
-              candidate.stage === "hired"
-                ? "Contratación de ejemplo completada."
-                : "Para contratar, pasa a Oferta y abre la pestaña Contratar."
-            }
-          >
-            {(props) => (
-              <select
-                {...props}
-                value={candidate.stage}
-                disabled={candidate.stage === "hired"}
-                onChange={(event) =>
-                  save(
-                    { stage: event.target.value },
-                    `Etapa: ${STAGES.find((stage) => stage.id === event.target.value)?.singular}`
-                  )
-                }
-              >
-                {STAGES.map((stage) => (
-                  <option key={stage.id} value={stage.id} disabled={stage.id === "hired"}>
-                    {stage.singular}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
-          <div className={s.field}>
-            <span>Contacto</span>
-            <p className={s.muted} style={{ overflowWrap: "anywhere" }}>
-              {candidate.email}
-              <br />
-              {candidate.phone}
-            </p>
-          </div>
-        </div>
-        <Tabs value={tab} onValueChange={setTab}>
-          <TabsList className={s.mainTabs}>
-            <TabsTrigger value="profile">
-              <FileText size={14} />
-              Respuestas
-            </TabsTrigger>
-            <TabsTrigger value="activity">
-              <MessageSquare size={14} />
-              Seguimiento
-            </TabsTrigger>
-            <TabsTrigger value="hiring">
-              <UserCheck size={14} />
-              Contratar
-            </TabsTrigger>
-          </TabsList>
-          <TabsContent value="profile" className={s.tabContent}>
-            <div className={s.stack}>
-              <p className={s.small}>
-                Formulario versión {candidate.formVersion}. Estas respuestas conservan las preguntas
-                tal como se enviaron.
-              </p>
-              <dl className={s.answers}>
-                {candidate.answers.map((answer) => (
-                  <div key={answer.id}>
-                    <dt>{answer.label}</dt>
-                    <dd>
-                      {answer.type === "file" ? (
-                        answer.value?.name ? (
-                          <>
-                            <span className={s.row}>
-                              <FileText size={15} />
-                              {answer.value.name}
-                            </span>
-                            <span className={s.small}>
-                              Solo nombre de prueba; archivo no almacenado.
-                            </span>
-                          </>
-                        ) : (
-                          "Sin archivo adjunto"
-                        )
-                      ) : Array.isArray(answer.value) ? (
-                        answer.value.join(", ") || "Sin respuesta"
-                      ) : (
-                        String(answer.value ?? "") || "Sin respuesta"
-                      )}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          </TabsContent>
-          <TabsContent value="activity" className={s.tabContent}>
-            <div className={s.stack}>
-              <section className={s.panel}>
-                <div className={s.panelHead}>
-                  <h3>Notas del equipo</h3>
-                  <span className={s.small}>Internas</span>
-                </div>
-                <div className={`${s.panelBody} ${s.stack}`}>
-                  <Field label="Agregar una nota">
-                    {(props) => (
-                      <textarea
-                        {...props}
-                        placeholder="Ej. Buen manejo de herramientas administrativas…"
-                        value={note}
-                        maxLength={3000}
-                        onChange={(event) => setNote(event.target.value)}
-                      />
-                    )}
-                  </Field>
-                  <div className={s.row}>
-                    <Button
-                      onClick={addNote}
-                      disabled={!note.trim()}
-                      className={s.primary}
-                      size="sm"
-                    >
-                      <Plus size={14} />
-                      Guardar nota
-                    </Button>
-                  </div>
-                  {[...candidate.notes].reverse().map((item) => (
-                    <div key={item.id} className={s.note}>
-                      {item.text}
-                      <div className={s.small} style={{ marginTop: 7 }}>
-                        {formatDate(item.at)}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </section>
-              <section className={s.panel}>
-                <div className={s.panelHead}>
-                  <h3>Programar entrevista de prueba</h3>
-                  <CalendarDays size={17} />
-                </div>
-                <form
-                  className={`${s.panelBody} ${s.stack}`}
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    if (!interview) return;
-                    if (new Date(interview).getTime() <= Date.now()) {
-                      setError("La entrevista debe ser en una fecha y hora futuras.");
-                      return;
-                    }
-                    if (
-                      onScheduleInterview?.({
-                        candidateId: candidate.id,
-                        startsAt: new Date(interview).toISOString(),
-                        duration: 30,
-                        location: location.trim(),
-                        interviewer: "Equipo de talento",
-                        notes: "",
-                      })
-                    ) {
-                      setInterview("");
-                      setLocation("");
-                      setError("");
-                    } else
-                      setError(
-                        "No se pudo guardar la entrevista. Revisa los datos y vuelve a intentar."
-                      );
-                  }}
-                >
-                  <div className={s.formGrid}>
-                    <Field label="Fecha y hora">
-                      {(props) => (
-                        <input
-                          {...props}
-                          type="datetime-local"
-                          required
-                          value={interview}
-                          onChange={(event) => setInterview(event.target.value)}
-                        />
-                      )}
-                    </Field>
-                    <Field label="Lugar o medio">
-                      {(props) => (
-                        <input
-                          {...props}
-                          value={location}
-                          maxLength={200}
-                          placeholder="Ej. Videollamada"
-                          onChange={(event) => setLocation(event.target.value)}
-                        />
-                      )}
-                    </Field>
-                  </div>
-                  <div className={s.row}>
-                    <Button
-                      type="submit"
-                      variant="outline"
-                      disabled={["hired", "rejected"].includes(candidate.stage)}
-                    >
-                      Guardar entrevista
-                    </Button>
-                    <span className={s.small}>
-                      Se registra en el historial; no envía invitaciones.
-                    </span>
-                  </div>
-                </form>
-              </section>
-              <section className={s.stack}>
-                <h3 className={s.personName}>Historial del proceso</h3>
-                <div className={s.timeline}>
-                  {[...candidate.activity].reverse().map((event) => (
-                    <div key={event.id} className={s.timelineItem}>
-                      {event.text}
-                      <div className={s.small}>{formatDate(event.at)}</div>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            </div>
-          </TabsContent>
-          <TabsContent value="hiring" className={s.tabContent}>
-            {candidate.stage === "hired" ? (
-              <div className={s.success}>
-                <CheckCircle2 />
-                <h3 className={s.applyTitle}>Contratación de ejemplo completada</h3>
-                <p className={s.muted}>
-                  Ingreso: {formatDate(hiring.startDate)} ·{" "}
-                  {data.branches.find((branch) => branch.id === hiring.branchId)?.name}
-                </p>
-                <p className={s.small}>
-                  No se creó un empleado real. La integración continuará con el alta y expediente
-                  existentes.
-                </p>
-              </div>
-            ) : (
-              <div className={s.stack}>
-                <div className={s.formHint}>
-                  <strong>Prepara su llegada al equipo</strong>
-                  <p>
-                    Revisa estos datos antes de completar la contratación de prueba. El alta real de
-                    empleado y el contrato se conectarán con los módulos existentes.
-                  </p>
-                </div>
-                {!hasOffer && (
-                  <div className={s.between}>
-                    <p className={s.muted}>Primero confirma que el candidato está en Oferta.</p>
-                    <Button
-                      variant="outline"
-                      onClick={() => save({ stage: "offer" }, "Etapa: Oferta")}
-                    >
-                      Mover a Oferta
-                    </Button>
-                  </div>
-                )}
-                <div className={s.formGrid}>
-                  <Field label="Fecha de ingreso *">
-                    {(props) => (
-                      <input
-                        {...props}
-                        type="date"
-                        value={hiring.startDate}
-                        onChange={(event) =>
-                          save({ hiring: { ...hiring, startDate: event.target.value } })
-                        }
-                      />
-                    )}
-                  </Field>
-                  <Field label="Sucursal de alta *">
-                    {(props) => (
-                      <select
-                        {...props}
-                        value={hiring.branchId}
-                        onChange={(event) =>
-                          save({ hiring: { ...hiring, branchId: event.target.value } })
-                        }
-                      >
-                        <option value="">Selecciona una sucursal</option>
-                        {data.branches.map((branch) => (
-                          <option key={branch.id} value={branch.id}>
-                            {branch.name}
-                          </option>
-                        ))}
-                      </select>
-                    )}
-                  </Field>
-                </div>
-                <div className={s.stack} style={{ gap: 12 }}>
-                  {CHECKLIST.map(([id, label]) => (
-                    <label className={s.check} key={id}>
-                      <input
-                        type="checkbox"
-                        checked={hiring.checklist.includes(id)}
-                        onChange={(event) =>
-                          save({
-                            hiring: {
-                              ...hiring,
-                              checklist: event.target.checked
-                                ? [...hiring.checklist, id]
-                                : hiring.checklist.filter((item) => item !== id),
-                            },
-                          })
-                        }
-                      />
-                      {label}
-                    </label>
-                  ))}
-                </div>
-                <div className={s.between}>
-                  <span className={s.small}>
-                    La preparación se guarda automáticamente en esta prueba.
-                  </span>
-                  <Button
-                    className={s.primary}
-                    disabled={!ready || !hasOffer}
-                    onClick={() =>
-                      save(
-                        {
-                          stage: "hired",
-                          hiring: { ...hiring, completedAt: new Date().toISOString() },
-                        },
-                        "Contratación de ejemplo completada; no se creó un empleado real"
-                      )
-                    }
-                  >
-                    <UserCheck size={15} />
-                    Completar contratación de prueba
-                  </Button>
-                </div>
-              </div>
-            )}
-          </TabsContent>
-        </Tabs>
       </div>
-    </Surface>
+      {askDiscard ? (
+        <DialogoDescartar
+          name={person.name}
+          whatsapp={Boolean(wa)}
+          onClose={() => setAskDiscard(false)}
+          onConfirm={(motivo) => moveTo("rejected", { motivo })}
+        />
+      ) : null}
+    </Superficie>
   );
 }

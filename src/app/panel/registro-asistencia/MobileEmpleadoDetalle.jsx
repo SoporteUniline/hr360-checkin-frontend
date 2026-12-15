@@ -7,25 +7,24 @@ import {
   DrawerTitle,
   DrawerDescription,
 } from "@/components/ui/drawer";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
-import { ArrowLeft, Pencil, LogIn, LogOut, Save, X } from "lucide-react";
+import { ArrowLeft, Clock3, LogIn, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth, useEmpresaTimezone } from "@/context/AuthContext";
-import useAsistenciaActions from "@/hooks/useAsistenciaActions";
 import useTiposPermisoData from "@/hooks/useTiposPermisoData";
 import useEmpleadosData from "@/hooks/useEmpleadosData";
+import { formatearMinutos, minutosTrabajados } from "@/lib/asistencia/jornada.mjs";
+import { extraFila } from "@/lib/asistencia/relojDia.mjs";
+import RelojDiaDialog from "./RelojDiaDialog";
+import CeldaEstadoDia from "./CeldaEstadoDia";
+import { cambiosRegistro } from "@/lib/asistencia/cambios.mjs";
+import { crearFormateadorCambios } from "./CeldaEditado";
+import { esEditado, horasSaldadasDe, textoHorasSaldadas } from "@/lib/asistencia/horasSaldadas.mjs";
+import { quienCuando } from "@/lib/asistencia/historial.mjs";
+import { estadoHorasExtra } from "@/lib/asistencia/horasExtra.mjs";
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 import timezone from "dayjs/plugin/timezone";
+import { hora12 } from "@/lib/hora12.mjs";
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -56,35 +55,21 @@ const DIAS_ES = [
   "Sábado",
 ];
 
-const AVATAR_COLORS = [
-  "#F97316",
-  "#3B82F6",
-  "#10B981",
-  "#8B5CF6",
-  "#EF4444",
-  "#F59E0B",
-  "#EC4899",
-  "#14B8A6",
-];
-
-function getAvatarColor(str = "") {
-  let hash = 0;
-  for (let i = 0; i < str.length; i++)
-    hash = str.charCodeAt(i) + ((hash << 5) - hash);
-  return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
-}
 
 function getInitials(nombre = "", apellido = "") {
   return `${nombre[0] || ""}${apellido[0] || ""}`.toUpperCase();
 }
 
-function calcHours(entrada, salida) {
-  if (!entrada) return null;
-  const start = dayjs.tz(entrada, DB_TZ);
-  const end = salida ? dayjs.tz(salida, DB_TZ) : dayjs();
-  const mins = end.diff(start, "minute");
-  if (mins <= 0) return null;
-  return `${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, "0")}`;
+// Con salida: mismo cálculo que la tabla (minutos exactos, nocturno, comida no pagada).
+// Sin salida (jornada en curso): tiempo transcurrido hasta ahora.
+function calcHours(registro) {
+  if (!registro?.entrada) return null;
+  if (registro.salida) {
+    const minutos = minutosTrabajados(registro);
+    return minutos == null ? null : formatearMinutos(minutos);
+  }
+  const mins = dayjs().diff(dayjs.tz(registro.entrada, DB_TZ), "minute");
+  return mins > 0 ? formatearMinutos(mins) : null;
 }
 
 const ESTADO_STYLES = {
@@ -106,29 +91,6 @@ const ESTADO_STYLES = {
   },
 };
 
-function ToggleRow({ label, sublabel, checked, onChange, disabled }) {
-  return (
-    <div className="flex items-center justify-between py-3.5 px-4 border-b border-gray-100 last:border-b-0">
-      <div>
-        <p
-          className={cn(
-            "text-sm font-medium",
-            disabled ? "text-gray-400" : "text-gray-900",
-          )}
-        >
-          {label}
-        </p>
-        {sublabel && <p className="text-xs text-gray-400 mt-0.5">{sublabel}</p>}
-      </div>
-      <Switch
-        checked={!!checked}
-        onCheckedChange={onChange}
-        disabled={disabled}
-      />
-    </div>
-  );
-}
-
 export default function MobileEmpleadoDetalle({
   open,
   onOpenChange,
@@ -136,46 +98,27 @@ export default function MobileEmpleadoDetalle({
   currentIndex = 0,
   totalCount = 0,
   mutateAsistencia,
+  // Empresa de la pantalla (la misma que pide la lista): comparte la consulta de empleados en vez de pedir otra.
+  idEmpresa,
 }) {
   const { dataUser } = useAuth();
   const tz = useEmpresaTimezone(dataUser?.id_empresa);
 
   const { data: tiposPermisoData } = useTiposPermisoData();
-  const tiposPermiso = tiposPermisoData?.tiposPermiso ?? [];
 
-  const { data: empleadosData } = useEmpleadosData(dataUser?.id_empresa);
+  const { data: empleadosData } = useEmpleadosData(idEmpresa !== undefined ? idEmpresa : dataUser?.id_empresa);
   const empleados = empleadosData?.data ?? [];
 
   // Local copy of registro for optimistic updates after save
   const [localRegistro, setLocalRegistro] = useState(registro);
-
-  const {
-    editingRowId,
-    editingRowData,
-    isSaving,
-    handleEditClick,
-    handleCancelEdit,
-    handleFieldChange,
-    handleSaveClick,
-  } = useAsistenciaActions(mutateAsistencia, (saved) => {
-    if (saved) {
-      setLocalRegistro((prev) => ({ ...prev, ...saved }));
-    }
-  });
-
-  const isEditing = localRegistro && editingRowId === localRegistro.id;
-  const currentData = isEditing ? editingRowData : localRegistro;
+  // El reloj del día (hoja a pantalla completa): la única forma de corregir horas, igual que en escritorio.
+  const [relojAbierto, setRelojAbierto] = useState(false);
 
   useEffect(() => {
     if (registro) {
       setLocalRegistro(registro);
     }
   }, [registro]);
-
-  // Cancel edit when the drawer closes
-  useEffect(() => {
-    if (!open && isEditing) handleCancelEdit();
-  }, [open]);
 
   if (!registro) return null;
 
@@ -195,15 +138,24 @@ export default function MobileEmpleadoDetalle({
 
   // View mode — display helpers
   const entradaFmt = display.entrada
-    ? dayjs.tz(display.entrada, DB_TZ).tz(tz).format("HH:mm")
+    ? hora12(dayjs.tz(display.entrada, DB_TZ).tz(tz))
     : null;
   const salidaFmt = display.salida
-    ? dayjs.tz(display.salida, DB_TZ).tz(tz).format("HH:mm")
+    ? hora12(dayjs.tz(display.salida, DB_TZ).tz(tz))
     : null;
-  const horasTrabajadas = calcHours(display.entrada, display.salida);
+  const horasTrabajadas = calcHours(display);
+  const zonaRegistro = display.zona_horaria || tz;
+  const infoExtra = estadoHorasExtra(display, zonaRegistro);
+  const salidaProgramadaFmt = display.hora_salida_programada
+    ? String(display.hora_salida_programada).slice(0, 5)
+    : null;
+  const cambiosDisplay = cambiosRegistro(
+    display,
+    crearFormateadorCambios({ tiposPermiso: tiposPermisoData, empleados, zona: tz }),
+  );
 
   const estadoAsistenciaLocal = (() => {
-    if (display.asistencia !== 1) return "Ausente";
+    if (!Number(display.asistencia)) return "Ausente";
 
     if (display.entrada && display.hora_entrada_programada) {
       const [h, m, s] = display.hora_entrada_programada.split(":").map(Number);
@@ -234,58 +186,12 @@ export default function MobileEmpleadoDetalle({
   const diaNombre = fechaObj ? DIAS_ES[fechaObj.day()] : "";
   const esHoy = display.fecha === dayjs().tz(DB_TZ).format("YYYY-MM-DD");
 
-  // Edit mode — time input helpers
-  const fechaBase = currentData?.fecha
-    ? dayjs.tz(currentData.fecha, DB_TZ).tz(tz).format("YYYY-MM-DD")
-    : dayjs().format("YYYY-MM-DD");
-
-  const entradaEditFmt = currentData?.entrada
-    ? dayjs.tz(currentData.entrada, DB_TZ).tz(tz).format("HH:mm")
-    : "";
-  const salidaEditFmt = currentData?.salida
-    ? dayjs.tz(currentData.salida, DB_TZ).tz(tz).format("HH:mm")
-    : "";
-
-  const onEntradaChange = (hora) => {
-    if (!hora) {
-      handleFieldChange("entrada", null);
-      handleFieldChange("correccion", 0); // 🔥 CLAVE
-      return;
-    }
-
-    handleFieldChange(
-      "entrada",
-      dayjs
-        .tz(`${fechaBase} ${hora}`, tz)
-        .tz(DB_TZ)
-        .format("YYYY-MM-DD HH:mm:ss"),
-    );
-  };
-
-  const onSalidaChange = (hora) => {
-    if (!currentData?.entrada) {
-      handleFieldChange("salida", null);
-      return;
-    }
-
-    handleFieldChange(
-      "salida",
-      hora
-        ? dayjs
-            .tz(`${fechaBase} ${hora}`, tz)
-            .tz(DB_TZ)
-            .format("YYYY-MM-DD HH:mm:ss")
-        : null,
-    );
-  };
-
-  const areTimesDisabled = !currentData?.correccion;
-  const requiereHorario = Number(currentData?.id_tipo_permiso) === 14;
-
-  const isInvalid =
-    currentData?.correccion && requiereHorario && !currentData?.entrada;
-
   return (
+    <>
+    {relojAbierto ? (
+      <RelojDiaDialog registro={typeof relojAbierto === "string" ? { ...display, _tipoParcial: relojAbierto } : display} onCerrar={() => setRelojAbierto(false)}
+        onGuardado={async (asistencia) => { if (asistencia) setLocalRegistro((prev) => ({ ...prev, ...asistencia })); await mutateAsistencia?.(); }} />
+    ) : null}
     <Drawer open={open} onOpenChange={onOpenChange} direction="bottom">
       <DrawerContent className="h-[95dvh] mt-0 flex flex-col bg-white p-0 rounded-t-3xl overflow-hidden">
         <DrawerTitle className="sr-only">Detalle de empleado</DrawerTitle>
@@ -297,45 +203,36 @@ export default function MobileEmpleadoDetalle({
         <div className="bg-white pt-5 pb-6 px-5 shrink-0 border-b border-gray-100">
           <div className="flex items-center justify-between mb-5">
             <button
-              onClick={() => {
-                if (isEditing) handleCancelEdit();
-                else onOpenChange(false);
-              }}
+              type="button"
+              aria-label="Volver"
+              onClick={() => onOpenChange(false)}
               className="w-11 h-11 flex items-center justify-center rounded-full border border-gray-200 bg-white text-gray-600 shadow-sm active:bg-gray-50"
             >
-              {isEditing ? (
-                <X className="w-5 h-5" />
-              ) : (
-                <ArrowLeft className="w-5 h-5" />
-              )}
+              <ArrowLeft className="w-5 h-5" />
             </button>
 
             <span className="text-[10px] font-bold uppercase tracking-widest text-gray-500">
-              {isEditing
-                ? "Editando"
-                : `Empleado · ${currentIndex + 1}/${totalCount}`}
+              {`Empleado · ${currentIndex + 1}/${totalCount}`}
             </span>
 
-            {!isEditing ? (
-              <button
-                onClick={() => handleEditClick(localRegistro)}
-                className="w-11 h-11 flex items-center justify-center rounded-full border border-gray-200 bg-white text-gray-600 shadow-sm active:bg-gray-50"
-              >
-                <Pencil className="w-4 h-4" />
-              </button>
-            ) : (
-              <div className="w-11" />
-            )}
+            <button
+              type="button"
+              aria-label="Abrir el reloj del día"
+              onClick={() => { setRelojAbierto(true); onOpenChange?.(false); }}
+              className="w-11 h-11 flex items-center justify-center rounded-full border border-blue-200 bg-blue-50 text-blue-700 shadow-sm active:bg-blue-100"
+            >
+              <Clock3 className="w-5 h-5" />
+            </button>
           </div>
 
           <div className="flex flex-col items-center text-center">
-            <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-brand to-brand-accent flex items-center justify-center text-xl font-bold text-white mb-3 shrink-0 shadow-[0_8px_20px_rgba(37,99,235,0.32)]">
+            <div className="w-16 h-16 rounded-xl bg-brand flex items-center justify-center text-xl font-bold text-white mb-3 shrink-0 shadow-[0_8px_20px_rgba(37,99,235,0.32)]">
               {initials}
             </div>
             <h2 className="text-gray-900 text-xl font-extrabold tracking-tight leading-tight">
               {nombreCompleto}
             </h2>
-            <div className="mt-2 h-0.5 w-10 rounded-full bg-gradient-to-r from-brand to-brand-accent" />
+            <div className="mt-2 h-0.5 w-10 rounded-full bg-brand" />
             <p className="text-gray-500 text-sm mt-2">
               {display.departamento}
               {empresa ? ` · ${empresa}` : ""}
@@ -346,224 +243,20 @@ export default function MobileEmpleadoDetalle({
                 {display.tipo_registro_nombre || "Turno regular"}
               </span>
               <span className="bg-gray-50 border border-gray-200 text-gray-600 text-xs font-medium px-3 py-1 rounded-full">
-                Goce: {display.goce_sueldo ? "Sí" : "No"}
+                Goce: {Number(display.goce_sueldo) ? "Sí" : "No"}
               </span>
             </div>
           </div>
         </div>
 
-        {/* ── Edit mode body ── */}
-        {isEditing ? (
-          <>
-            <div className="flex-1 overflow-y-auto bg-gray-50">
-              <div className="p-4 space-y-4">
-                {/* Tipo de registro */}
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-1.5">
-                    Tipo de registro
-                  </p>
-                  <Select
-                    value={
-                      currentData.id_tipo_permiso
-                        ? String(currentData.id_tipo_permiso)
-                        : ""
-                    }
-                    onValueChange={(val) => {
-                      const sel = tiposPermiso.find(
-                        (t) => String(t.id) === val,
-                      );
-                      handleFieldChange("id_tipo_permiso", sel?.id);
-                      handleFieldChange(
-                        "tipo_registro_nombre",
-                        sel?.nombre || "",
-                      );
-                      handleFieldChange("correccion", 1);
-                      handleFieldChange(
-                        "asistencia",
-                        sel?.cuenta_como_asistencia,
-                      );
-                      handleFieldChange("goce_sueldo", sel?.goce_sueldo);
-                    }}
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Seleccionar tipo..." />
-                    </SelectTrigger>
-                    <SelectContent className="max-h-60 overflow-y-auto">
-                      {tiposPermiso.map((tipo) => (
-                        <SelectItem key={tipo.id} value={String(tipo.id)}>
-                          {tipo.nombre}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                {/* Corrección */}
-                <div className="bg-white rounded-2xl overflow-hidden border border-gray-100">
-                  <ToggleRow
-                    label="Corrección manual"
-                    sublabel="Habilita la edición de horarios"
-                    checked={!!currentData.correccion}
-                    onChange={(val) => {
-                      handleFieldChange("correccion", val ? 1 : 0);
-                    }}
-                  />
-                </div>
-
-                {/* Horarios */}
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-1.5">
-                    Horarios
-                  </p>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-1">
-                        Entrada
-                      </p>
-                      <Input
-                        type="time"
-                        value={entradaEditFmt}
-                        max={salidaEditFmt || undefined}
-                        disabled={areTimesDisabled}
-                        onChange={(e) => onEntradaChange(e.target.value)}
-                        className={cn(areTimesDisabled && "opacity-50")}
-                      />
-                    </div>
-                    <div>
-                      <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-1">
-                        Salida
-                      </p>
-                      <Input
-                        type="time"
-                        value={salidaEditFmt}
-                        min={entradaEditFmt || undefined}
-                        disabled={areTimesDisabled}
-                        onChange={(e) => onSalidaChange(e.target.value)}
-                        className={cn(areTimesDisabled && "opacity-50")}
-                      />
-                    </div>
-                  </div>
-                  {!areTimesDisabled && requiereHorario && !entradaEditFmt && (
-                    <p className="text-xs text-red-500 mt-1">
-                      Debes ingresar la hora de entrada
-                    </p>
-                  )}
-                  {areTimesDisabled && (
-                    <p className="text-xs text-gray-400 mt-1.5">
-                      Activa "Corrección manual" para editar horarios
-                    </p>
-                  )}
-                </div>
-
-                {/* Estado toggles */}
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-1.5">
-                    Estado
-                  </p>
-                  <div className="bg-white rounded-2xl overflow-hidden border border-gray-100">
-                    <ToggleRow
-                      label="Asistió"
-                      checked={currentData.asistencia}
-                      onChange={(val) => handleFieldChange("asistencia", val)}
-                    />
-                    <ToggleRow
-                      label="Goce de sueldo"
-                      checked={currentData.goce_sueldo}
-                      onChange={(val) => handleFieldChange("goce_sueldo", val)}
-                    />
-                    <ToggleRow
-                      label="Horas extra"
-                      checked={currentData.hrs_extra}
-                      onChange={(val) => handleFieldChange("hrs_extra", val)}
-                    />
-                  </div>
-                </div>
-
-                {/* Autorizado por */}
-                {empleados.length > 0 && (
-                  <div>
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-1.5">
-                      Autorizado por
-                    </p>
-                    <Select
-                      value={
-                        currentData.autorizado_por
-                          ? String(currentData.autorizado_por)
-                          : "sin-autorizar"
-                      }
-                      onValueChange={(val) =>
-                        handleFieldChange(
-                          "autorizado_por",
-                          val === "sin-autorizar" ? null : val,
-                        )
-                      }
-                    >
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Sin autorización" />
-                      </SelectTrigger>
-                      <SelectContent className="max-h-60 overflow-y-auto">
-                        <SelectItem value="sin-autorizar">
-                          Sin autorización
-                        </SelectItem>
-                        {empleados.map((emp) => (
-                          <SelectItem
-                            key={emp.id_empleado}
-                            value={String(emp.id_empleado)}
-                          >
-                            {emp.nombre} {emp.apellido_paterno}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                )}
-
-                {/* Notas */}
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-1.5">
-                    Notas
-                  </p>
-                  <Textarea
-                    value={currentData.notas || ""}
-                    onChange={(e) => handleFieldChange("notas", e.target.value)}
-                    placeholder="Observaciones..."
-                    rows={3}
-                    className="resize-none"
-                  />
-                </div>
-
-                <div className="h-4" />
-              </div>
-            </div>
-
-            {/* Edit footer */}
-            <div className="shrink-0 bg-white border-t border-gray-100 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] flex gap-3">
-              <button
-                onClick={handleCancelEdit}
-                disabled={isSaving}
-                className="flex-1 min-h-[48px] py-3 rounded-xl border border-gray-200 bg-white text-gray-700 text-sm font-semibold shadow-sm active:bg-gray-50 disabled:opacity-50"
-              >
-                Cancelar
-              </button>
-              <button
-                onClick={handleSaveClick}
-                disabled={isSaving || isInvalid}
-                className="flex-1 min-h-[48px] py-3 rounded-xl bg-gradient-to-br from-brand to-[#4f46e5] text-white text-sm font-semibold shadow-[0_8px_20px_rgba(37,99,235,0.32)] flex items-center justify-center gap-2 active:opacity-90 disabled:opacity-50"
-              >
-                <Save className="w-4 h-4" />
-                {isSaving ? "Guardando..." : "Guardar"}
-              </button>
-            </div>
-          </>
-        ) : (
-          /* ── View mode body ── */
+        {/* ── Cuerpo (sin modo edición: las horas se corrigen en el reloj) ── */}
           <div className="flex-1 overflow-y-auto bg-gray-50">
             {/* Today's record card */}
             <div className="m-4 bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
               <div className="flex items-start justify-between mb-4">
                 <div className="flex items-center gap-3">
                   <div className="text-center min-w-11 rounded-xl border border-gray-100 bg-white shadow-sm p-2">
-                    <div className="text-lg font-extrabold leading-none tabular-nums bg-gradient-to-br from-brand to-brand-accent bg-clip-text text-transparent">
+                    <div className="text-lg font-extrabold leading-none tabular-nums text-brand ">
                       {diaNumero}
                     </div>
                     <div className="text-[10px] font-bold uppercase tracking-widest text-gray-500 mt-1">
@@ -637,7 +330,7 @@ export default function MobileEmpleadoDetalle({
                   </div>
                 </div>
 
-                <div className="w-6 h-0.5 rounded-full bg-gradient-to-r from-brand to-brand-accent shrink-0" />
+                <div className="w-6 h-0.5 rounded-full bg-brand shrink-0" />
 
                 <div
                   className={cn(
@@ -672,9 +365,14 @@ export default function MobileEmpleadoDetalle({
                   >
                     {salidaFmt ? salidaFmt.replace(":", " : ") : "— : —"}
                   </div>
-                  {!salidaFmt && (
+                  {infoExtra.estado === "no_autorizada" && infoExtra.salidaReloj && infoExtra.salidaReloj !== display.salida && (
+                    <div className="text-[11px] text-gray-400 line-through mt-1" title="Checada real del reloj (se conserva)">
+                      {hora12(dayjs.tz(infoExtra.salidaReloj, DB_TZ).tz(zonaRegistro))} reloj
+                    </div>
+                  )}
+                  {!salidaFmt && salidaProgramadaFmt && (
                     <div className="text-[10px] text-gray-400 mt-1">
-                      Programada 17:00
+                      Programada {salidaProgramadaFmt}
                     </div>
                   )}
                 </div>
@@ -686,7 +384,7 @@ export default function MobileEmpleadoDetalle({
                   <div className="text-[10px] font-bold uppercase tracking-widest text-gray-500">
                     Horas
                   </div>
-                  <div className="text-base font-extrabold mt-0.5 tabular-nums bg-gradient-to-br from-brand to-brand-accent bg-clip-text text-transparent">
+                  <div className="text-base font-extrabold mt-0.5 tabular-nums text-brand ">
                     {horasTrabajadas || "—"}
                   </div>
                 </div>
@@ -695,7 +393,7 @@ export default function MobileEmpleadoDetalle({
                     H. Extra
                   </div>
                   <div className="text-base font-extrabold text-gray-900 mt-0.5 tabular-nums">
-                    {display.hrs_extra ? "Sí" : "0:00"}
+                    {infoExtra.minutos > 0 && infoExtra.estado !== "sin" ? formatearMinutos(infoExtra.minutos) : "—"}
                   </div>
                 </div>
                 <div className="flex-1">
@@ -707,6 +405,24 @@ export default function MobileEmpleadoDetalle({
                   </div>
                 </div>
               </div>
+            </div>
+
+            {/* Estado del día (sin checadas) y horas extra por autorizar: lo mismo que la fila de escritorio. */}
+            <div className="mx-4 mb-3 flex flex-col gap-2.5 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm" data-estado-movil>
+              <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500">Estado del día</p>
+              <CeldaEstadoDia registro={display} tiposPermiso={tiposPermisoData} movil
+                onAbrirReloj={(r) => { setRelojAbierto(r?._tipoParcial ? String(r._tipoParcial) : true); onOpenChange?.(false); }}
+                onGuardado={async (asistencia) => { if (asistencia) setLocalRegistro((prev) => ({ ...prev, ...asistencia })); await mutateAsistencia?.(); }} />
+              {extraFila(display).tipo === "pendiente" ? (
+                <button type="button" onClick={() => { setRelojAbierto(true); onOpenChange?.(false); }}
+                  className="flex min-h-11 w-full items-center justify-center rounded-xl border border-violet-300 bg-violet-50 px-4 text-sm font-semibold text-violet-700">
+                  {extraFila(display).texto}: autorizar en el reloj
+                </button>
+              ) : null}
+              <button type="button" onClick={() => { setRelojAbierto(true); onOpenChange?.(false); }}
+                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 text-sm font-semibold text-blue-800">
+                <Clock3 className="h-4 w-4" aria-hidden />Abrir el reloj del día
+              </button>
             </div>
 
             {/* Notes */}
@@ -729,8 +445,8 @@ export default function MobileEmpleadoDetalle({
                   { label: "Tipo", value: display.tipo_registro_nombre },
                   { label: "Departamento", value: display.departamento },
                   {
-                    label: "Corrección",
-                    value: display.correccion ? "Sí" : "No",
+                    label: "Editado",
+                    value: esEditado(display) ? "Sí" : "No",
                   },
                   { label: "Estado", value: display.estado },
                 ].map(({ label, value }) => (
@@ -745,12 +461,40 @@ export default function MobileEmpleadoDetalle({
                   </div>
                 ))}
               </div>
+              {horasSaldadasDe(display).length > 0 && (
+                // (09/12/2026) Horas por reponer de este día condonadas o rebajadas de nómina (cuentan como «Editado»).
+                <ul data-horas-saldadas aria-label="Horas por reponer saldadas" className="mt-3 space-y-1.5 border-t border-gray-100 pt-3">
+                  {horasSaldadasDe(display).map((s, i) => (
+                    <li key={`${s.id_cierre ?? i}-${s.tipo}`} className="text-sm leading-snug text-gray-700">{textoHorasSaldadas(s)}</li>
+                  ))}
+                </ul>
+              )}
+              {cambiosDisplay.length > 0 && (
+                <div className="mt-3 border-t border-gray-100 pt-3">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-amber-700 mb-2">
+                    Qué cambió
+                  </p>
+                  <ul className="space-y-2">
+                    {cambiosDisplay.map((c) => (
+                      <li key={c.campo} className="text-sm">
+                        <span className="text-gray-500">{c.etiqueta}: </span>
+                        <span className="text-gray-400 line-through">{c.antes}</span>
+                        <span className="mx-1 text-gray-400">→</span>
+                        <span className="font-semibold text-gray-900">{c.despues}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-2 text-[11px] text-gray-500">
+                    Quién y cuándo: {display.ultimo_cambio ? quienCuando(display.ultimo_cambio) : "anterior al historial (no se sabe quién)."}
+                  </p>
+                </div>
+              )}
             </div>
 
             <div className="h-6" />
           </div>
-        )}
       </DrawerContent>
     </Drawer>
+    </>
   );
 }

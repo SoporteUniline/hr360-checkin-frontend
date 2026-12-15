@@ -1,4 +1,7 @@
+import { demoCompartida, demoCookie } from "@/lib/demo-compartida.mjs";
+import { datosVisita, solicitudDemo } from "@/lib/demo-servidor.mjs";
 import { cookies } from "next/headers";
+import { nombreCookieSesion } from "@/lib/demo-base-path.mjs";
 import {
   canReview,
   employeeName,
@@ -23,19 +26,23 @@ const pick = (object, keys) =>
       .map((key) => [key, object[key]]),
   );
 export async function session() {
-  const token = (await cookies()).get("token")?.value;
+  const store = await cookies();
+  const visita = demoCompartida ? datosVisita(store.get(demoCookie)?.value) : null;
+  const token = demoCompartida ? visita?.token : store.get(nombreCookieSesion)?.value;
   if (!token)
     throw new TeamError(
       "Inicia sesión para consultar las solicitudes de tu equipo.",
       401,
     );
-  const base = process.env.NEXT_PUBLIC_RUTA_BACKEND;
-  if (!base)
+  const base = process.env.ADAMIA_DEMO_INTERNAL_API || process.env.NEXT_PUBLIC_RUTA_BACKEND;
+  if (!base && !demoCompartida)
     throw new TeamError("El servicio de solicitudes no está configurado.", 503);
   const api = async (path, options = {}) => {
     let response;
     try {
-      response = await fetch(`${base.replace(/\/$/, "")}${path}`, {
+      response = demoCompartida ? await solicitudDemo(path.slice(1), {
+        token, metodo: options.method, cuerpo: options.body, tipo: "application/json",
+      }) : await fetch(`${base.replace(/\/$/, "")}${path}`, {
         ...options,
         cache: "no-store",
         signal: AbortSignal.timeout(20000),
@@ -83,7 +90,8 @@ export async function session() {
     return response.json();
   };
   // Verificación en el backend: identidad y empresa nunca se aceptan del navegador.
-  const verified = await api("/users/verify/token");
+  if (visita) await api("/demo/empleados");
+  const verified = visita ? { user: visita.datos } : await api("/users/verify/token");
   const user = verified.user;
   if (!user || !["Empleado", "Recruiter", "User"].includes(user.tipo_usuario))
     throw new TeamError(
@@ -117,7 +125,7 @@ export async function allPages(api, path, key) {
     seen = new Set();
   for (let page = 1; page <= 100; page++) {
     const data = await api(
-      `${path}${path.includes("?") ? "&" : "?"}page=${page}&limit=200`,
+      `${path}${path.includes("?") ? "&" : "?"}page=${page}&limit=${demoCompartida ? 100 : 200}`,
     );
     const rows = arrayResponse(data, key);
     let added = 0;
@@ -145,7 +153,7 @@ export async function scope() {
   const current = await session();
   const staff = await allPages(
     current.api,
-    `/checador/empleados?empresa=${current.company}`,
+    demoCompartida ? "/checador/mi-equipo/personas" : `/checador/empleados?empresa=${current.company}`,
     "data",
   );
   // El endpoint de empresa ya está acotado; se comprueba además el dato si viene en la fila.
@@ -270,8 +278,9 @@ export async function vacationDetails(current, row) {
     empresa: current.company,
     id_empresa: current.company,
   });
+  // Saldo de esa persona: el reporte de toda la empresa le sale vacío al jefe.
   const results = await Promise.allSettled([
-    current.api(`/checador/vacaciones/reporte?empresa=${current.company}`),
+    current.api(`/checador/vacaciones/saldo/${row.id_empleado}`),
     current.api(`/checador/vacaciones/cargados/${row.id_empleado}?${query}`),
   ]);
   if (
@@ -280,12 +289,9 @@ export async function vacationDetails(current, row) {
     )
   )
     throw new TeamError("Tu sesión terminó. Inicia sesión nuevamente.", 401);
+  const saldo = results[0].status === "fulfilled" ? results[0].value?.saldo : null;
   const summary =
-    results[0].status === "fulfilled" && Array.isArray(results[0].value)
-      ? results[0].value.find(
-          (person) => String(person.id_empleado) === String(row.id_empleado),
-        )
-      : null;
+    saldo && String(saldo.id_empleado) === String(row.id_empleado) ? saldo : null;
   const periods =
     results[1].status === "fulfilled" &&
     Array.isArray(results[1].value?.periodos)
@@ -312,14 +318,14 @@ export async function vacationDetails(current, row) {
       : null,
     warning:
       !summary || results[1].status === "rejected"
-        ? "No se pudo consultar todo el saldo o los periodos. El servicio de vacaciones debe permitir su lectura al responsable asignado."
+        ? "No se pudo consultar el saldo o los periodos de vacaciones de esta persona. Actualiza para volver a intentar."
         : null,
   };
 }
 export async function holidays(current) {
   try {
     const data = await current.api(
-      `/checador/holidays/${current.company}?page=1&limit=5000&filter=`,
+      `/checador/holidays/${current.company}?page=1&limit=${demoCompartida ? 100 : 5000}&filter=`,
     );
     if (
       !Array.isArray(data.festivos) ||
@@ -374,12 +380,14 @@ export async function resolveRequest(current, row, state) {
       "La solicitud ya fue resuelta. Actualiza para consultar su estado.",
       409,
     );
-  const pending = await allPages(
-    current.api,
-    "/checador/solicitudes-permiso/por-autorizar",
-    "results",
-  );
+  // «por-autorizar» solo responde a sesiones de empleado: para el dueño o RH vinculado a su empleado basta que la
+  // solicitud siga pendiente (findRequest la acaba de leer); el backend valida el permiso al cambiar el estado.
+  const esEmpleado = current.user.tipo_usuario === "Empleado";
+  const pending = esEmpleado
+    ? await allPages(current.api, "/checador/solicitudes-permiso/por-autorizar", "results")
+    : [];
   if (
+    esEmpleado &&
     !pending.some(
       (item) =>
         String(item.id) === String(row.id) &&

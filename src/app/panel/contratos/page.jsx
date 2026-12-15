@@ -1,24 +1,36 @@
 "use client";
 
+import { demoCompartida, paginasDemo } from "@/lib/demo-compartida.mjs";
 import React, { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import dayjs from "dayjs";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
-  AlertCircle,
-  CheckCircle2,
+  BarChart3,
   Clock,
+  FileCheck,
   FileSignature,
-  FileText,
-  FileSpreadsheet,
   Plus,
+  RotateCcw,
+  Search,
+  Settings,
+  Users,
 } from "lucide-react";
-import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
+import { EncabezadoPagina } from "@/components/formulario";
 import { Combobox } from "@/components/Combobox";
-import StatCard from "@/components/StatCard";
-import TablePagination from "@/components/TablePagination";
-import ContratosTable from "./ContratosTable";
+import ColumnasSelector, { cargarColumnasGuardadas } from "@/components/tabla/ColumnasSelector";
+import ResumenFranja from "@/components/tabla/estandar/ResumenFranja";
+import {
+  BOTON_LIMPIAR,
+  BUSCADOR,
+  BUSCADOR_CAMPO,
+  BUSCADOR_ICONO,
+  FILA_FILTROS,
+} from "@/components/tabla/estandar/estilos";
+import ContratosTable, { COLUMNAS_CONTRATOS, FILTROS_VACIOS } from "./ContratosTable";
 import ContratoDialog from "./ContratoDialog";
 import ContratoViewDialog from "./ContratoViewDialog";
 import CambiarEstatusContrato from "./CambiarEstatusContrato";
@@ -35,7 +47,18 @@ import {
 import useContratosData from "@/hooks/useContratosData";
 import { contratosApi } from "@/lib/contratosApi";
 import { useSnackbar } from "notistack";
-import AccesosRapidos from "@/components/AccesosRapidos";
+
+const LS_COLUMNAS_CONTRATOS = "contratos-columnas-visibles";
+
+// (01/12/2026) Accesos rápidos en una fila compacta bajo la tabla (estándar de listas: sin tarjetas grandes).
+// Mismos enlaces que @/components/AccesosRapidos.
+const ACCESOS = [
+  { href: "/panel/configuracion-checador", label: "Reloj Checador", icon: Clock },
+  { href: "/panel/empleados", label: "Empleados", icon: Users },
+  { href: "/panel/reporte-horas", label: "Reportes", icon: BarChart3 },
+  { href: "/panel/permisos", label: "Permisos", icon: FileCheck },
+  { href: "/panel/cuenta", label: "Configuración", icon: Settings },
+];
 
 /**
  * Página de gestión de Contratos
@@ -43,7 +66,8 @@ import AccesosRapidos from "@/components/AccesosRapidos";
  * - Relación:
  *   - Hook: `useContratosData`
  *   - API: `src/lib/contratosApi.js`
- *   - Componentes: `ContratosTable`, `ContratoDialog`, `ContratoViewDialog`
+ *   - Componentes: `ContratosTable`; el detalle vive en `[id]/DetalleContrato.jsx`; alta, duplicar y editar, en sus páginas
+ *     (`nuevo/`, `[id]/editar/`, con `formulario/FormularioContrato.jsx`)
  */
 export default function ContratosPage() {
   const [empresaFiltro, setEmpresaFiltro] = useState("all");
@@ -63,28 +87,47 @@ export default function ContratosPage() {
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
 
+  // (01/12/2026) Filtros en cliente sobre el universo cargado: encabezados, búsqueda y vigencia (franja de indicadores).
+  const [filtros, setFiltros] = useState(FILTROS_VACIOS);
+  const [busqueda, setBusqueda] = useState("");
+  const [vigencia, setVigencia] = useState("");
+  const [columnasVisibles, setColumnasVisibles] = useState(null);
+  useEffect(() => {
+    setColumnasVisibles(cargarColumnasGuardadas(COLUMNAS_CONTRATOS, LS_COLUMNAS_CONTRATOS));
+  }, []);
+  const cambiarFiltro = (key, values) => {
+    setFiltros((prev) => ({ ...prev, [key]: values }));
+    setPage(1);
+  };
+  const limpiarFiltros = () => {
+    setFiltros(FILTROS_VACIOS);
+    setVigencia("");
+    setPage(1);
+  };
+
   // Modales
-  const [openDialog, setOpenDialog] = useState(false);
-  const [editItem, setEditItem] = useState(null);
-  const [seedItem, setSeedItem] = useState(null); // para duplicación
-  const [openView, setOpenView] = useState(false);
-  const [viewItem, setViewItem] = useState(null);
+  const [dialogoDemo, setDialogoDemo] = useState(null);
+  const [contratoDemo, setContratoDemo] = useState(null);
   const [openEstatus, setOpenEstatus] = useState(false);
   const [estatusRow, setEstatusRow] = useState(null);
+  const router = useRouter();
 
+  // (27/11/2026) Enlaces de antes (?id=, campana de avisos, búsqueda): ahora abren la vista de detalle.
+  // ?nuevo=<empleado>&empresa=&sueldo=&periodicidad= (enlaces de antes desde la ficha): ahora el alta es una página.
   useEffect(() => {
+    if (demoCompartida) return;
     const id = searchParams.get("id");
-    if (!id) return;
-    contratosApi
-      .getById(id)
-      .then((contrato) => {
-        if (!contrato) return;
-        setViewItem(contrato);
-        setOpenView(true);
-      })
-      .catch(() => {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams]);
+    if (id) {
+      router.replace(`/panel/contratos/${encodeURIComponent(id)}`);
+      return;
+    }
+    const nuevo = searchParams.get("nuevo");
+    if (nuevo) {
+      const q = new URLSearchParams({ empleado: nuevo });
+      for (const k of ["empresa", "sueldo", "periodicidad"]) if (searchParams.get(k)) q.set(k, searchParams.get(k));
+      router.replace(`/panel/contratos/nuevo?${q}`);
+    }
+  }, [searchParams, router]);
   const [deleteRow, setDeleteRow] = useState(null);
   const [filterOptionsRows, setFilterOptionsRows] = useState([]);
   const [headerFilterMeta, setHeaderFilterMeta] = useState({
@@ -105,7 +148,7 @@ export default function ContratosPage() {
     hasta,
   });
 
-  const contratos = data?.data || [];
+  const contratos = useMemo(() => data?.data || [], [data]);
   const total = data?.total || 0;
   const estadisticas = data?.estadisticas;
 
@@ -119,7 +162,7 @@ export default function ContratosPage() {
       }
 
       try {
-        const pageSize = 500;
+        const pageSize = demoCompartida ? 100 : 500;
         const firstResp = await contratosApi.listar({
           empresa: empresaQuery,
           page: 1,
@@ -172,9 +215,8 @@ export default function ContratosPage() {
     if (page > totalPages) setPage(1);
   }, [headerFilterMeta, page, limit]);
 
-  // Estadísticas del universo completo. Se prefieren las del servidor
-  // (`estadisticas`); el cálculo local es fallback e IMPRECISO porque solo ve
-  // la página actual (antes esto hacía que las tarjetas mostraran números mal).
+  // Estadísticas del universo completo: se prefieren las del servidor (`estadisticas`); el cálculo local es
+  // fallback e IMPRECISO porque solo ve la página actual.
   const stats = useMemo(() => {
     const s = estadisticas;
     if (s && (s.total || s.activos || s.porVencer || s.vencidos)) {
@@ -271,11 +313,8 @@ export default function ContratosPage() {
     URL.revokeObjectURL(url);
   };
 
-  const handleDuplicate = (row) => {
-    setSeedItem(row);
-    setEditItem(null);
-    setOpenDialog(true);
-  };
+  // (27/11/2026) Duplicar, nuevo y editar ya no son ventanas: van a su página con pestañas.
+  const handleDuplicate = (row) => demoCompartida ? setDialogoDemo({ seedItem: row }) : router.push(`/panel/contratos/nuevo?duplicar=${encodeURIComponent(row.id || row.id_contrato)}`);
 
   const handleDelete = (row) => {
     setDeleteRow(row);
@@ -295,6 +334,38 @@ export default function ContratosPage() {
     }
   };
 
+  // Franja de indicadores: «Activos» filtra el encabezado Estatus; «Por vencer» y «Vencidos», la vigencia en cliente.
+  const estatusActivo = useMemo(() => {
+    const valores = [...new Set((filterOptionsRows.length ? filterOptionsRows : contratos).map((c) => c.estatus))]
+      .filter((v) => (v || "").toLowerCase() === "activo");
+    return valores.length ? valores : ["activo"];
+  }, [filterOptionsRows, contratos]);
+  const soloActivos =
+    !vigencia &&
+    filtros.estatus.length === estatusActivo.length &&
+    estatusActivo.every((v) => filtros.estatus.includes(v));
+  const alternarActivos = () => {
+    setFiltros((prev) => ({ ...prev, estatus: soloActivos ? [] : estatusActivo }));
+    setVigencia("");
+    setPage(1);
+  };
+  const alternarVigencia = (valor) => {
+    setVigencia((prev) => (prev === valor ? "" : valor));
+    setFiltros((prev) => ({ ...prev, estatus: [] }));
+    setPage(1);
+  };
+  const segmentos = [
+    { id: "activos", label: "Activos", n: stats.activos, color: "#22c55e", activo: soloActivos, onClick: alternarActivos },
+    { id: "por_vencer", label: "Por vencer 30 días", n: stats.porVencer, color: "#eab308", activo: vigencia === "por_vencer", onClick: () => alternarVigencia("por_vencer") },
+    { id: "vencidos", label: "Vencidos", n: stats.vencidos, color: "#ef4444", activo: vigencia === "vencidos", onClick: () => alternarVigencia("vencidos") },
+  ];
+
+  const limpiarTodo = () => {
+    limpiarFiltros();
+    setBusqueda("");
+    setEmpresaFiltro("all");
+  };
+
   const empresas = dataUser?.empresas_detalle || [];
   const empresaOptions = [
     { value: "all", label: "Todas las empresas" },
@@ -303,42 +374,19 @@ export default function ContratosPage() {
 
   return (
     <div className="space-y-5">
-      {/* Encabezado compacto homologado Adamia */}
+      {/* Encabezado (estándar de listas ADAMIA, 01/12/2026) */}
       <EncabezadoPagina
         icono={FileSignature}
         titulo="Contratos"
         subtitulo="Gestión de contratos laborales: vigencias, vencimientos y estatus."
         acciones={
           <>
-            {empresas.length > 1 && (
-              <div className="w-48">
-                <Combobox
-                  name="empresa-contratos"
-                  options={empresaOptions}
-                  value={empresaFiltro}
-                  onChange={(val) => {
-                    setEmpresaFiltro(val || "all");
-                    setPage(1);
-                  }}
-                  placeholder="Empresa"
-                />
-              </div>
-            )}
+            {!demoCompartida && <Button asChild variant="outline" className="rounded-xl font-semibold">
+              <Link href="/panel/contratos/revisar-sueldos">Revisar sueldos</Link>
+            </Button>}
             <Button
-              variant="outline"
-              className="font-semibold"
-              onClick={exportarExcel}
-            >
-              <FileSpreadsheet className="w-4 h-4 mr-2" />
-              Exportar
-            </Button>
-            <Button
-              className="bg-gradient-to-br from-brand to-[#4f46e5] font-semibold text-white shadow-sm hover:opacity-95"
-              onClick={() => {
-                setSeedItem(null);
-                setEditItem(null);
-                setOpenDialog(true);
-              }}
+              className="rounded-xl bg-brand font-semibold text-white shadow-sm hover:opacity-95"
+              onClick={() => demoCompartida ? setDialogoDemo({}) : router.push("/panel/contratos/nuevo")}
             >
               <Plus className="w-4 h-4 mr-2" />
               Nuevo contrato
@@ -347,90 +395,115 @@ export default function ContratosPage() {
         }
       />
 
-      {/* Estadísticas - Estilo ADAMIA */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <StatCard
-          title="Total contratos"
-          value={stats.total}
-          icon={FileText}
-          accent="blue"
-        />
-        <StatCard
-          title="Activos"
-          value={stats.activos}
-          icon={CheckCircle2}
-          accent="emerald"
-        />
-        <StatCard
-          title="Por vencer (30d)"
-          value={stats.porVencer}
-          icon={Clock}
-          accent="amber"
-        />
-        <StatCard
-          title="Vencidos"
-          value={stats.vencidos}
-          icon={AlertCircle}
-          accent="red"
-        />
+      {/* Indicadores: reemplazan las tarjetas de estadísticas */}
+      <ResumenFranja
+        cifra={stats.total}
+        etiqueta={<>Contratos<br />registrados</>}
+        segmentos={segmentos}
+        cargando={isLoading}
+      />
+
+      {/* Filtros */}
+      <div className={FILA_FILTROS}>
+        <div className={BUSCADOR}>
+          <Search className={BUSCADOR_ICONO} />
+          <Input
+            type="text"
+            placeholder="Buscar folio, empleado o puesto..."
+            className={BUSCADOR_CAMPO}
+            value={busqueda}
+            onChange={(e) => {
+              setBusqueda(e.target.value);
+              setPage(1);
+            }}
+          />
+        </div>
+        {empresas.length > 1 && (
+          <div className="w-56">
+            <Combobox
+              name="empresa-contratos"
+              options={empresaOptions}
+              value={empresaFiltro}
+              onChange={(val) => {
+                setEmpresaFiltro(val || "all");
+                setPage(1);
+              }}
+              placeholder="Empresa"
+            />
+          </div>
+        )}
+        <Button onClick={limpiarTodo} variant="ghost" className={BOTON_LIMPIAR}>
+          <RotateCcw className="mr-1.5 h-4 w-4" />
+          Limpiar
+        </Button>
+        <div className="flex-1" />
+        {Array.isArray(columnasVisibles) && (
+          <ColumnasSelector
+            columnas={COLUMNAS_CONTRATOS}
+            visibles={columnasVisibles}
+            onChange={setColumnasVisibles}
+            storageKey={LS_COLUMNAS_CONTRATOS}
+          />
+        )}
       </div>
 
-      {/* Tabla */}
+      {/* Tabla (Exportar Excel y paginación en la barra de arriba) */}
       <ContratosTable
         items={contratos}
         filterOptionsRows={filterOptionsRows}
         loading={isLoading}
         page={page}
         limit={limit}
+        total={total}
+        onPageChange={setPage}
+        onLimitChange={setLimit}
+        onExportar={exportarExcel}
+        filtros={filtros}
+        onFiltro={cambiarFiltro}
+        onLimpiarFiltros={limpiarFiltros}
+        busqueda={busqueda}
+        vigencia={vigencia}
+        visibles={columnasVisibles || undefined}
         onHeaderFilteringMetaChange={setHeaderFilterMeta}
-        onEdit={(row) => {
-          setEditItem(row);
-          setSeedItem(null);
-          setOpenDialog(true);
-        }}
+        onView={demoCompartida ? setContratoDemo : undefined}
+        onEdit={(row) => demoCompartida ? setDialogoDemo({ editItem: row }) : router.push(`/panel/contratos/${encodeURIComponent(row.id || row.id_contrato)}/editar`)}
         onDuplicate={handleDuplicate}
         onDelete={handleDelete}
-        onView={(row) => {
-          setViewItem(row);
-          setOpenView(true);
-        }}
         onCambiarEstatus={(row) => {
           setEstatusRow(row);
           setOpenEstatus(true);
         }}
       />
 
-      {/* Paginación */}
-      <TablePagination
-        page={page}
-        limit={limit}
-        total={headerFilterMeta.active ? headerFilterMeta.total : total}
-        onPageChange={setPage}
-        onLimitChange={setLimit}
-      />
-
-      {/* Modal crear/editar/duplicar */}
-      <ContratoDialog
-        open={openDialog}
-        setOpen={setOpenDialog}
-        editItem={editItem}
-        seedItem={seedItem}
-        onSaved={() => {
-          setEditItem(null);
-          setSeedItem(null);
-          mutate();
-        }}
-        empresas={dataUser?.empresas_detalle || []}
-      />
-
-      {/* Ver detalles (no usado actualmente) */}
-      <ContratoViewDialog
-        open={openView}
-        setOpen={setOpenView}
-        item={viewItem}
-      />
+      {/* Accesos rápidos: fila compacta de enlaces bajo la tabla */}
+      <nav aria-label="Accesos rápidos" className="flex flex-wrap items-center gap-2 text-[12.5px]">
+        <span className="font-semibold text-slate-400">Accesos rápidos:</span>
+        {ACCESOS.filter(({ href }) => !demoCompartida || paginasDemo.has(href)).map(({ href, label, icon: Icon }) => (
+          <Link
+            key={href}
+            href={href}
+            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 font-semibold text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
+          >
+            <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+            {label}
+          </Link>
+        ))}
+      </nav>
 
       {/* Cambiar estatus (Activo / Suspendido / Terminado / Cancelado) */}
+      {demoCompartida && dialogoDemo && <ContratoDialog
+        {...dialogoDemo}
+        open
+        setOpen={(abierto) => { if (!abierto) setDialogoDemo(null); }}
+        idEmpresa={idEmpresa || dataUser?.id_empresa}
+        empresas={empresas}
+        onSaved={mutate}
+      />}
+      {demoCompartida && contratoDemo && <ContratoViewDialog
+        open
+        setOpen={(abierto) => { if (!abierto) setContratoDemo(null); }}
+        item={contratoDemo}
+      />}
       <CambiarEstatusContrato
         open={openEstatus}
         setOpen={setOpenEstatus}
@@ -446,7 +519,7 @@ export default function ContratosPage() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <div className="flex items-center gap-3 mb-2">
-              <div className="bg-gradient-to-br from-red-500 to-red-600 p-3 rounded-lg shadow-md">
+              <div className="bg-red-600 p-3 rounded-lg shadow-md">
                 <svg
                   className="w-6 h-6 text-white"
                   fill="none"
@@ -507,9 +580,6 @@ export default function ContratosPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
-      {/* Accesos Rápidos - Componente reutilizable (al final de la página) */}
-      <AccesosRapidos />
     </div>
   );
 }

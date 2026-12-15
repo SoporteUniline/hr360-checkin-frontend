@@ -12,6 +12,25 @@ import {
   _transformarAsistencia,
   _transformarReloj,
 } from "@/hooks/useReportePersonalizado";
+import { EncabezadoPagina } from "@/components/formulario";
+import { AvisoFicha, FranjaDatos } from "@/components/ficha/estandar/Ficha";
+import {
+  DESPLAZA_TABLA,
+  FILA,
+  FILA_ENCABEZADO,
+  TARJETA_TABLA,
+  TH,
+  etiqueta,
+} from "@/components/tabla/estandar/estilos";
+
+// (01/12/2026, homologación; docs/homologacion.md) Encabezado estándar, formulario plano (campos y botón de 36 px,
+// 13 px), resumen en FranjaDatos y las tablas de inspección con las clases de la tabla estándar.
+const CAMPO = "h-9 w-full rounded-xl border border-gray-200 bg-white px-3 text-[13px] text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500";
+const ETIQUETA_CAMPO = "mb-1 block text-[13px] font-semibold text-slate-500";
+const chipFila = (activa) =>
+  `h-8 rounded-full border px-3 text-[13px] font-semibold transition-colors ${
+    activa ? "border-[#2563eb] bg-blue-50 text-[#1d4ed8]" : "border-gray-200 bg-white text-slate-600 hover:bg-gray-50"
+  }`;
 
 // ─── Columnas a inspeccionar por fuente ──────────────────────────────────────
 
@@ -54,13 +73,13 @@ const RAW_CAMPOS_RELOJ = [
 // ─── Helpers de presentación ──────────────────────────────────────────────────
 
 function celda(val) {
-  if (val === null || val === undefined) return { text: "null", clase: "text-gray-400 italic" };
-  if (val === "") return { text: '""', clase: "text-gray-400 italic" };
+  if (val === null || val === undefined) return { text: "null", clase: "text-slate-400 italic" };
+  if (val === "") return { text: '""', clase: "text-slate-400 italic" };
   return { text: String(val), clase: "" };
 }
 
 function celdaTransformada(val) {
-  if (val === "—") return { text: "—", clase: "text-gray-400" };
+  if (val === "—") return { text: "—", clase: "text-slate-400" };
   return { text: String(val), clase: "text-green-700 font-medium" };
 }
 
@@ -76,14 +95,15 @@ function detectarProblema(rawVal, transformado) {
 
 function TablaInspeccion({ raw, transformado, camposTransformados, camposRaw }) {
   return (
-    <div className="overflow-x-auto border rounded-lg">
-      <table className="w-full text-xs">
+    <div className={TARJETA_TABLA}>
+     <div className={DESPLAZA_TABLA}>
+      <table className="w-full">
         <thead>
-          <tr className="bg-gray-100">
-            <th className="text-left px-3 py-2 font-semibold text-gray-600 w-48">Campo reporte</th>
-            <th className="text-left px-3 py-2 font-semibold text-gray-600">Dato crudo del API</th>
-            <th className="text-left px-3 py-2 font-semibold text-gray-600">Valor transformado</th>
-            <th className="text-left px-3 py-2 font-semibold text-gray-600 w-24">Estado</th>
+          <tr className={FILA_ENCABEZADO}>
+            <th className={`${TH} w-48`}>Campo reporte</th>
+            <th className={TH}>Dato crudo del API</th>
+            <th className={TH}>Valor transformado</th>
+            <th className={`${TH} w-24`}>Estado</th>
           </tr>
         </thead>
         <tbody>
@@ -97,24 +117,18 @@ function TablaInspeccion({ raw, transformado, camposTransformados, camposRaw }) 
             return (
               <tr
                 key={campo}
-                className={`border-t ${problema ? "bg-red-50" : i % 2 === 0 ? "bg-white" : "bg-gray-50"}`}
+                className={`${FILA} ${problema ? "bg-red-50 hover:bg-red-50" : ""}`}
               >
-                <td className="px-3 py-1.5 font-mono text-gray-700">{campo}</td>
-                <td className={`px-3 py-1.5 font-mono ${rawClase}`}>{rawText}</td>
-                <td className={`px-3 py-1.5 font-mono ${transClase}`}>{transText}</td>
-                <td className="px-3 py-1.5">
+                <td className="font-mono text-slate-700">{campo}</td>
+                <td className={`font-mono ${rawClase}`}>{rawText}</td>
+                <td className={`font-mono ${transClase}`}>{transText}</td>
+                <td>
                   {problema ? (
-                    <span className="bg-red-100 text-red-700 text-xs px-2 py-0.5 rounded-full font-semibold">
-                      Perdido
-                    </span>
+                    <span className={etiqueta("error")}>Perdido</span>
                   ) : transVal !== "—" ? (
-                    <span className="bg-green-100 text-green-700 text-xs px-2 py-0.5 rounded-full">
-                      OK
-                    </span>
+                    <span className={etiqueta("exito")}>OK</span>
                   ) : (
-                    <span className="bg-gray-100 text-gray-500 text-xs px-2 py-0.5 rounded-full">
-                      —
-                    </span>
+                    <span className={etiqueta("neutro")}>—</span>
                   )}
                 </td>
               </tr>
@@ -122,6 +136,7 @@ function TablaInspeccion({ raw, transformado, camposTransformados, camposRaw }) 
           })}
         </tbody>
       </table>
+     </div>
     </div>
   );
 }
@@ -199,26 +214,18 @@ export default function ReporteDebugPage() {
     }, 0) ?? 0;
 
   return (
-    <div className="p-6 max-w-6xl mx-auto space-y-6">
-      {/* Header */}
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Debug: Campos del Reporte</h1>
-          <p className="text-sm text-gray-500 mt-1">
-            Compara el dato crudo del API con el valor que muestra el reporte. Las filas en rojo
-            indican pérdida de datos en la transformación.
-          </p>
-        </div>
-        <span className="bg-yellow-100 text-yellow-800 text-xs px-3 py-1 rounded-full font-semibold border border-yellow-300">
-          Solo desarrollo
-        </span>
-      </div>
+    <div className="space-y-5" data-vista="reportes-debug" data-estilo="estandar">
+      <EncabezadoPagina
+        titulo="Debug: Campos del Reporte"
+        descripcion="Compara el dato crudo del API con el valor que muestra el reporte. Las filas en rojo indican pérdida de datos en la transformación."
+        acciones={<span className={etiqueta("aviso")}>Solo desarrollo</span>}
+      />
 
-      {/* Formulario */}
-      <div className="bg-white border rounded-xl p-5 space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      {/* Formulario (plano, sin tarjeta) */}
+      <div className="space-y-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className={ETIQUETA_CAMPO}>
               ID Empresa <span className="text-red-500">*</span>
             </label>
             <input
@@ -226,91 +233,86 @@ export default function ReporteDebugPage() {
               value={empresa}
               onChange={(e) => setEmpresa(e.target.value)}
               placeholder="Ej: 1"
-              className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className={CAMPO}
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Fecha inicio</label>
+            <label className={ETIQUETA_CAMPO}>Fecha inicio</label>
             <input
               type="date"
               value={fechaInicio}
               onChange={(e) => setFechaInicio(e.target.value)}
-              className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className={CAMPO}
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Fecha fin</label>
+            <label className={ETIQUETA_CAMPO}>Fecha fin</label>
             <input
               type="date"
               value={fechaFin}
               onChange={(e) => setFechaFin(e.target.value)}
-              className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className={CAMPO}
             />
           </div>
         </div>
         <button
           onClick={inspeccionar}
           disabled={!empresa || loading}
-          className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-sm font-medium px-5 py-2 rounded-lg transition-colors"
+          className="inline-flex h-9 items-center rounded-xl bg-[#2563eb] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[#1d4ed8] disabled:opacity-50"
         >
           {loading ? "Cargando..." : "Inspeccionar"}
         </button>
       </div>
 
       {error && (
-        <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl p-4 text-sm">
-          {error}
-        </div>
+        <AvisoFicha tono="error">{error}</AvisoFicha>
       )}
 
       {/* Resultados */}
       {(resultAsistencia || resultReloj) && (
-        <div className="space-y-8">
+        <div className="space-y-6">
           {/* Resumen global */}
-          <div className="grid grid-cols-2 gap-4">
-            <div
-              className={`rounded-xl border p-4 ${totalProblemasAsistencia > 0 ? "bg-red-50 border-red-200" : "bg-green-50 border-green-200"}`}
-            >
-              <p className="text-sm font-semibold text-gray-700">Asistencia</p>
-              <p className="text-2xl font-bold mt-1">
-                {resultAsistencia?.raw.length ?? 0} filas
-              </p>
-              <p className={`text-sm mt-1 ${totalProblemasAsistencia > 0 ? "text-red-600" : "text-green-600"}`}>
-                {totalProblemasAsistencia > 0
-                  ? `${totalProblemasAsistencia} campo(s) con posible pérdida`
-                  : "Sin pérdida de datos detectada"}
-              </p>
-            </div>
-            <div
-              className={`rounded-xl border p-4 ${totalProblemasReloj > 0 ? "bg-red-50 border-red-200" : "bg-green-50 border-green-200"}`}
-            >
-              <p className="text-sm font-semibold text-gray-700">Reloj Checador</p>
-              <p className="text-2xl font-bold mt-1">
-                {resultReloj?.raw.length ?? 0} filas
-              </p>
-              <p className={`text-sm mt-1 ${totalProblemasReloj > 0 ? "text-red-600" : "text-green-600"}`}>
-                {totalProblemasReloj > 0
-                  ? `${totalProblemasReloj} campo(s) con posible pérdida`
-                  : "Sin pérdida de datos detectada"}
-              </p>
-            </div>
-          </div>
+          <FranjaDatos
+            data-resumen-debug
+            datos={[
+              {
+                etiqueta: "Asistencia",
+                valor: (
+                  <span className={totalProblemasAsistencia > 0 ? "text-red-600" : "text-green-700"}>
+                    {resultAsistencia?.raw.length ?? 0} filas ·{" "}
+                    {totalProblemasAsistencia > 0
+                      ? `${totalProblemasAsistencia} campo(s) con posible pérdida`
+                      : "Sin pérdida de datos detectada"}
+                  </span>
+                ),
+              },
+              {
+                etiqueta: "Reloj Checador",
+                valor: (
+                  <span className={totalProblemasReloj > 0 ? "text-red-600" : "text-green-700"}>
+                    {resultReloj?.raw.length ?? 0} filas ·{" "}
+                    {totalProblemasReloj > 0
+                      ? `${totalProblemasReloj} campo(s) con posible pérdida`
+                      : "Sin pérdida de datos detectada"}
+                  </span>
+                ),
+              },
+            ]}
+          />
 
           {/* Selector de fila */}
           {resultAsistencia && resultAsistencia.raw.length > 0 && (
             <section className="space-y-3">
-              <div className="flex items-center gap-3">
-                <h2 className="text-lg font-semibold text-gray-800">Asistencia</h2>
-                <div className="flex gap-2">
+              <div className="flex flex-wrap items-center gap-3">
+                <h2 className="text-[15px] font-bold text-slate-900">Asistencia</h2>
+                <div className="flex flex-wrap gap-2">
                   {resultAsistencia.raw.map((raw, i) => (
                     <button
                       key={i}
                       onClick={() => setFilaActiva(i)}
-                      className={`text-xs px-3 py-1 rounded-full border transition-colors ${
-                        filaActiva === i
-                          ? "bg-blue-600 text-white border-blue-600"
-                          : "bg-white text-gray-600 border-gray-300 hover:bg-gray-50"
-                      }`}
+                      type="button"
+                      aria-pressed={filaActiva === i}
+                      className={chipFila(filaActiva === i)}
                     >
                       {raw.nombre ?? `Fila ${i + 1}`}
                     </button>
@@ -328,8 +330,8 @@ export default function ReporteDebugPage() {
               )}
 
               {/* JSON raw completo colapsable */}
-              <details className="text-xs">
-                <summary className="cursor-pointer text-gray-500 hover:text-gray-700 select-none">
+              <details className="text-[13px]">
+                <summary className="cursor-pointer select-none font-semibold text-[#2563eb] hover:underline">
                   Ver JSON crudo completo (fila {filaActiva + 1})
                 </summary>
                 <pre className="mt-2 p-3 bg-gray-900 text-green-300 rounded-lg overflow-x-auto text-xs leading-relaxed">
@@ -340,7 +342,7 @@ export default function ReporteDebugPage() {
           )}
 
           {resultAsistencia && resultAsistencia.raw.length === 0 && (
-            <p className="text-sm text-gray-500 bg-gray-50 rounded-xl p-4 border">
+            <p className="py-6 text-center text-[13px] text-slate-400">
               No hay registros de asistencia para los filtros seleccionados.
             </p>
           )}
@@ -348,18 +350,16 @@ export default function ReporteDebugPage() {
           {/* Reloj */}
           {resultReloj && resultReloj.raw.length > 0 && (
             <section className="space-y-3">
-              <div className="flex items-center gap-3">
-                <h2 className="text-lg font-semibold text-gray-800">Reloj Checador</h2>
-                <div className="flex gap-2">
+              <div className="flex flex-wrap items-center gap-3">
+                <h2 className="text-[15px] font-bold text-slate-900">Reloj Checador</h2>
+                <div className="flex flex-wrap gap-2">
                   {resultReloj.raw.map((raw, i) => (
                     <button
                       key={i}
                       onClick={() => setFilaActiva(i)}
-                      className={`text-xs px-3 py-1 rounded-full border transition-colors ${
-                        filaActiva === i
-                          ? "bg-indigo-600 text-white border-indigo-600"
-                          : "bg-white text-gray-600 border-gray-300 hover:bg-gray-50"
-                      }`}
+                      type="button"
+                      aria-pressed={filaActiva === i}
+                      className={chipFila(filaActiva === i)}
                     >
                       {raw.nombre ?? `Fila ${i + 1}`}
                     </button>
@@ -376,8 +376,8 @@ export default function ReporteDebugPage() {
                 />
               )}
 
-              <details className="text-xs">
-                <summary className="cursor-pointer text-gray-500 hover:text-gray-700 select-none">
+              <details className="text-[13px]">
+                <summary className="cursor-pointer select-none font-semibold text-[#2563eb] hover:underline">
                   Ver JSON crudo completo (fila {filaActiva + 1})
                 </summary>
                 <pre className="mt-2 p-3 bg-gray-900 text-green-300 rounded-lg overflow-x-auto text-xs leading-relaxed">
@@ -388,7 +388,7 @@ export default function ReporteDebugPage() {
           )}
 
           {resultReloj && resultReloj.raw.length === 0 && (
-            <p className="text-sm text-gray-500 bg-gray-50 rounded-xl p-4 border">
+            <p className="py-6 text-center text-[13px] text-slate-400">
               No hay movimientos del reloj para los filtros seleccionados.
             </p>
           )}

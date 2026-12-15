@@ -14,9 +14,15 @@ import {
   SelectItem,
 } from "@/components/ui/select";
 import { useEffect, useState } from "react";
+import { Landmark } from "lucide-react";
+import SeccionFicha from "../formulario/SeccionFicha";
+import CampoLista from "../formulario/CampoLista";
+
+// (29/11/2026, estilo ADAMIA) Tarjeta #F5F6FB con ícono (SeccionFicha), campos en grilla y el banco con lista con buscador
+// (son 8 opciones: más de 7). Se guarda lo mismo que antes (el nombre del banco, u «Otro» + el nombre escrito).
+const BANCOS = ["BBVA", "Banorte", "Santander", "HSBC", "Scotiabank", "Citibanamex", "Banco Azteca", "Otro"].map((b) => ({ value: b, label: b }));
 
 export default function TabCuentasBancarias({ renderCampos = () => null, form, soloLectura }) {
-  console.log(form.getValues());
   const [bancoEsOtro, setBancoEsOtro] = useState(false);
 
   useEffect(() => {
@@ -34,20 +40,8 @@ export default function TabCuentasBancarias({ renderCampos = () => null, form, s
 
   return (
     <section className="space-y-6">
-      <div className="bg-gradient-to-br from-cyan-50 via-white to-cyan-50 border-2 border-cyan-100 rounded-xl p-6">
-        <div className="flex items-center gap-3 mb-5">
-          <div className="bg-gradient-to-br from-cyan-500 to-cyan-600 p-3 rounded-lg shadow-md">
-            <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
-            </svg>
-          </div>
-          <div>
-            <h3 className="text-xl font-bold text-gray-900">Cuentas bancarias</h3>
-            <p className="text-sm text-gray-600">Información para depósitos</p>
-          </div>
-        </div>
-
-        <div className="space-y-6">
+      <SeccionFicha titulo="Cuentas bancarias" subtitulo="Información para depósitos" icono={Landmark}>
+        <div className="employee-fields">
       {/* Tipo de cuenta */}
       {renderCampos("inicio", true)}
       <FormField
@@ -78,43 +72,7 @@ export default function TabCuentasBancarias({ renderCampos = () => null, form, s
           {renderCampos("tipo_cuenta", true)}
 
       {/* Banco */}
-      <FormField
-        name="banco"
-        control={form.control}
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>Banco</FormLabel>
-            <Select
-              onValueChange={field.onChange}
-              value={field.value}
-              disabled={soloLectura}
-            >
-              <FormControl>
-                <SelectTrigger>
-                  <SelectValue placeholder="Selecciona un banco" />
-                </SelectTrigger>
-              </FormControl>
-              <SelectContent>
-                {[
-                  "BBVA",
-                  "Banorte",
-                  "Santander",
-                  "HSBC",
-                  "Scotiabank",
-                  "Citibanamex",
-                  "Banco Azteca",
-                  "Otro",
-                ].map((banco) => (
-                  <SelectItem key={banco} value={banco}>
-                    {banco}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
+      <CampoLista name="banco" form={form} etiqueta="Banco" opciones={BANCOS} vacio="Selecciona un banco" buscar="Buscar banco…" disabled={soloLectura} />
           {renderCampos("banco", true)}
 
       {/* Campo para escribir otro banco si elige "Otro" */}
@@ -144,7 +102,9 @@ export default function TabCuentasBancarias({ renderCampos = () => null, form, s
         name="numero_cuenta"
         control={form.control}
         render={({ field }) => (
-          <FormItem>
+          // (01/12/2026, homologación de formularios) Tipo | Banco | Número; con «Otro» banco, Tipo | Banco | Nombre del
+          // banco y el número a lo ancho (sin renglón a medias).
+          <FormItem className={bancoEsOtro ? "sm:col-span-3" : ""}>
             <FormLabel>
               {form.watch("tipo_cuenta") === "CLABE"
                 ? "CLABE interbancaria (18 dígitos)"
@@ -173,7 +133,7 @@ export default function TabCuentasBancarias({ renderCampos = () => null, form, s
           {renderCampos("numero_cuenta", true)}
           {renderCampos("fin", true)}
         </div>
-      </div>
+      </SeccionFicha>
     </section>
   );
 }

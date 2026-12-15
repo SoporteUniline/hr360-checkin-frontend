@@ -1,5 +1,10 @@
 import axios from "@/lib/axios";
 import Cookies from "js-cookie";
+import { demoCompartida } from "@/lib/demo-compartida.mjs";
+
+export function rutaFestivosPermisos(idEmpresa) {
+  return "/checador/holidays/" + idEmpresa + "?page=1&limit=" + (demoCompartida ? 100 : 5000) + "&filter=";
+}
 
 /**
  * API cliente para solicitudes de permiso.

@@ -1,5 +1,6 @@
 "use client";
 
+import { AVISO_AUDIENCIA, ESTATUS_ACTA, claseEstatus, etiquetaEstatus } from "@/lib/actasEstatus.mjs";
 import {
   Dialog,
   DialogContent,
@@ -9,18 +10,27 @@ import {
 import dayjs from "dayjs";
 import "dayjs/locale/es";
 import { twMerge } from "tailwind-merge";
-import { CardCompact } from "./CardCompact";
+import { AvisoFicha, Campo, Campos, SeccionFicha } from "@/components/ficha/estandar/Ficha";
+import { etiqueta as etiquetaEstandar } from "@/components/tabla/estandar/estilos";
 import { Button } from "@/components/ui/button";
 import { jsPDF } from "jspdf";
 import { useAuth } from "@/context/AuthContext";
 import useSWR from "swr";
 import { fetcherWithToken, swr_config } from "@/lib/fetcher";
 import { fetchImageAsDataUrl } from "@/lib/pdfCompanyLogo";
-import { ADAMIA, gradientLine, applyAdamiaFont } from "@/lib/pdfAdamiaTheme";
+import {
+  ADAMIA,
+  gradientLine,
+  applyAdamiaFont,
+  loadAdamiaMarca,
+  dibujarPieAdamia,
+} from "@/lib/pdfAdamiaTheme";
+import { nombreArchivoPdf } from "@/lib/nombreArchivo.mjs";
 import { useEffect, useState } from "react";
 import { useSnackbar } from "notistack";
 import { administrativeMinutesApi } from "@/lib/administrativeMinutesApi";
 import { firmaDigitalAdminApi } from "@/lib/firmaDigitalApi";
+import EvidenciaFirma from "@/components/firma/EvidenciaFirma";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -182,24 +192,12 @@ export const AdministrativeDetailsModal = ({
   // Mantener el guard clause DESPUÉS de TODOS los hooks (para no romper el orden).
   if (!acta) return null;
 
-  const estatusOptions = [
-    { value: "elaborada", label: "Elaborada" },
-    { value: "notificada", label: "Notificada" },
-    { value: "cerrada", label: "Cerrada" },
-  ];
+  // Borrador (lo crea el sistema con una falta injustificada) → elaborada con este mismo control; cancelada si no procede.
+  const estatusOptions = ESTATUS_ACTA;
+  const esBorrador = String(estatusLocal || "").toLowerCase() === "borrador";
 
-  const badgeClassByEstatus = (estatus) => {
-    const e = String(estatus || "").toLowerCase();
-    return `capitalize px-3 py-1 rounded-2xl text-xs font-semibold ${
-      e === "elaborada"
-        ? "bg-blue-200 text-blue-800"
-        : e === "cerrada"
-        ? "bg-red-200 text-red-800"
-        : e === "notificada"
-        ? "bg-emerald-200 text-emerald-800"
-        : "bg-purple-200 text-purple-800"
-    }`;
-  };
+  // Etiqueta de estatus con las clases del estándar (12 px, píldora); el color sigue saliendo de claseEstatus.
+  const badgeClassByEstatus = (estatus) => `inline-flex w-fit items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${claseEstatus(estatus)}`;
 
   const onGuardarEstatus = async () => {
     try {
@@ -261,12 +259,13 @@ export const AdministrativeDetailsModal = ({
     });
     // Tipografía corporativa Adamia (Poppins con fallback a Helvetica).
     const FONT = await applyAdamiaFont(doc);
+    const marcaAdamia = await loadAdamiaMarca();
     const pageWidth = 210;
     const pageHeight = 297;
     const marginLeft = 20;
     const marginRight = 20;
     const contentWidth = pageWidth - marginLeft - marginRight;
-    const systemLabel = "ADAMIA HR360";
+    const systemLabel = "ADAMIA";
     let y = marginLeft;
 
     const safe = (value) =>
@@ -506,16 +505,6 @@ export const AdministrativeDetailsModal = ({
     y += 18;
 
     const totalPages = doc.internal.getNumberOfPages();
-    const fechaGenerado = new Date().toLocaleDateString("es-MX", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    });
-    const horaGenerado = new Date().toLocaleTimeString("es-MX", {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-
     for (let p = 1; p <= totalPages; p++) {
       doc.setPage(p);
       if (p === totalPages) {
@@ -561,38 +550,23 @@ export const AdministrativeDetailsModal = ({
           align: "center",
         });
       }
-
-      // Pie de página: línea degradada + marca Adamia + numeración.
-      const footerLineY = pageHeight - 14;
-      const footerTextY = pageHeight - 9;
-      gradientLine(doc, marginLeft, pageWidth - marginRight, footerLineY, 0.35);
-      doc.setFont(FONT, "bold");
-      doc.setFontSize(7.5);
-      doc.setTextColor(...ADAMIA.blue);
-      doc.text("Adamia", marginLeft, footerTextY);
-      const brandW = doc.getTextWidth("Adamia");
-      doc.setFont(FONT, "normal");
-      doc.setFontSize(7);
-      doc.setTextColor(...ADAMIA.muted);
-      doc.text(
-        ` · Acta Administrativa · Generado el ${fechaGenerado} a las ${horaGenerado} · Folio #${folio}`,
-        marginLeft + brandW,
-        footerTextY,
-      );
-      doc.text(
-        `Página ${p} de ${totalPages}`,
-        pageWidth - marginRight,
-        footerTextY,
-        { align: "right" },
-      );
     }
 
-    const nombreArchivo = `ACTA_ADMINISTRATIVA_${String(
-      acta.folio || "FOLIO",
-    ).replace(/\s+/g, "_")}_${String(empleadoName || "Empleado").replace(
-      /\s+/g,
-      "_",
-    )}.pdf`;
+    // Pie homologado ADAMIA en cada página (logotipo, fecha, Página X de Y).
+    dibujarPieAdamia(doc, {
+      font: FONT,
+      logo: marcaAdamia,
+      documento: "Acta administrativa",
+      detalle: `Folio #${folio}`,
+      margenMm: marginLeft,
+    });
+
+    // Nombre sin datos personales: documento, folio, número de empleado y fecha.
+    const nombreArchivo = nombreArchivoPdf({
+      documento: "Acta administrativa",
+      folio: acta.folio || acta.id_acta,
+      empleado: acta,
+    });
     return { doc, nombreArchivo };
   };
 
@@ -838,7 +812,7 @@ export const AdministrativeDetailsModal = ({
         )}
       >
         {/* Header - Diseño ADAMIA (patrón Contratos) */}
-        <DialogHeader className="bg-gradient-to-r from-indigo-500 to-indigo-600 text-white p-6 rounded-t-lg">
+        <DialogHeader className="bg-brand text-white p-6 rounded-t-lg">
           <div className="flex items-center gap-3">
             <FileText className="h-6 w-6" />
             <DialogTitle className="text-white">
@@ -847,151 +821,79 @@ export const AdministrativeDetailsModal = ({
           </div>
         </DialogHeader>
 
-        <div className="p-6 space-y-4">
-          <CardCompact
-            title="📄 Información General"
-            className="bg-blue-50 border-l-blue-500"
-          >
-            <div className="flex justify-between pb-1 border-b-1">
-              <p className="text-gray-500">Empresa:</p>
-              <p className="font-semibold">{acta?.nombre_empresa || "—"}</p>
-            </div>
+        {/* Cuerpo con las piezas de ficha del estándar (01/12/2026, docs/estandar-fichas.md): secciones planas
+            (SeccionFicha) y campos etiqueta/valor a 13 px (Campos/Campo). Antes: tarjetas de colores CardCompact. */}
+        <div className="space-y-5 p-6" data-detalle-acta>
+          <SeccionFicha titulo="Información general" primera>
+            <Campos columnas={2}>
+              <Campo etiqueta="Empresa" valor={acta?.nombre_empresa} />
+              <Campo etiqueta="Folio" valor={acta.folio} />
+              <Campo etiqueta="Empleado" valor={`${acta.nombre_empleado || ""} ${acta.apellido_paterno_empleado || ""} ${acta.apellido_materno_empleado || ""}`.trim()} />
+              <Campo etiqueta="Tipo de acta" valor={acta.nombre_tipo_acta} />
+              <Campo etiqueta="Gravedad">
+                {acta.gravedad_tipo ? (
+                  <span className={etiquetaEstandar(acta.gravedad_tipo === "grave" ? "error" : "aviso")}>{acta.gravedad_tipo?.toUpperCase()}</span>
+                ) : null}
+              </Campo>
+            </Campos>
+          </SeccionFicha>
 
-            <div className="flex justify-between pt-1 pb-2 border-b-1">
-              <p className="text-gray-500">Folio:</p>
-              <p className="font-semibold">{acta.folio}</p>
-            </div>
+          <SeccionFicha titulo="Detalles del incidente">
+            <Campos columnas={2}>
+              <Campo etiqueta="Fecha" valor={dayjs(acta.fecha_incidente).format("DD/MM/YYYY")} />
+              <Campo etiqueta="Hora" valor={acta.hora_incidente} />
+              <Campo etiqueta="Lugar" valor={acta.lugar_incidente ? acta.lugar_incidente : "No especificado"} />
+              <Campo etiqueta="Descripción" valor={acta.descripcion_hechos} />
+            </Campos>
+          </SeccionFicha>
 
-            <div className="flex justify-between pt-1 pb-2 border-b-1">
-              <p className="text-gray-500">Empleado:</p>
-              <p className="font-semibold">
-                {acta.nombre_empleado} {acta.apellido_paterno_empleado}{" "}
-                {acta.apellido_materno_empleado}
-              </p>
-            </div>
+          <SeccionFicha titulo="Sanción">
+            <Campos columnas={2}>
+              <Campo etiqueta="Tipo" valor={formatSancion(acta.tipo_sancion)} />
+              <Campo etiqueta="Días de suspensión" valor={acta.dias_suspension} />
+            </Campos>
+          </SeccionFicha>
 
-            <div className="flex justify-between pt-1 pb-2 border-b-1">
-              <p className="text-gray-500">Tipo de acta:</p>
-              <p className="font-semibold">{acta.nombre_tipo_acta}</p>
-            </div>
+          <SeccionFicha titulo="Descargo del trabajador">
+            <Campos columnas={2}>
+              {acta.descargo_trabajador ? <Campo etiqueta="Descargo" valor={acta.descargo_trabajador} /> : null}
+              <Campo etiqueta="Acepta los hechos" valor={acta.acepta_hechos ? "Sí" : "No"} />
+            </Campos>
+          </SeccionFicha>
 
-            <div className="flex justify-between pt-1 pb-2">
-              <p className="text-gray-500">Gravedad:</p>
-              <span
-                className={twMerge(
-                  "px-3 py-1 rounded-2xl text-xs font-semibold",
-                  acta.gravedad_tipo === "grave"
-                    ? "bg-red-200 text-red-800"
-                    : "bg-yellow-100 text-yellow-800",
-                )}
-              >
-                {acta.gravedad_tipo?.toUpperCase()}
-              </span>
-            </div>
-          </CardCompact>
-
-          <CardCompact
-            title="📅 Detalles del Incidente"
-            className="bg-green-50 border-l-green-500"
-          >
-            <div className="flex justify-between pb-1 border-b-1">
-              <p className="text-gray-500">Fecha:</p>
-              <p className="font-semibold">
-                {dayjs(acta.fecha_incidente).format("DD/MM/YYYY")}
-              </p>
-            </div>
-            <div className="flex justify-between pt-1 pb-2 border-b-1">
-              <p className="text-gray-500">Hora:</p>
-              <p className="font-semibold">{acta.hora_incidente}</p>
-            </div>
-            <div className="flex justify-between pt-1 pb-2 border-b-1">
-              <p className="text-gray-500">Lugar:</p>
-              <p className="font-semibold">
-                {acta.lugar_incidente
-                  ? acta.lugar_incidente
-                  : "No especificado"}
-              </p>
-            </div>
-            <div className="flex justify-between pt-1 pb-2">
-              <p className="text-gray-500">Descripción:</p>
-              <p className="font-semibold">{acta.descripcion_hechos}</p>
-            </div>
-          </CardCompact>
-
-          <CardCompact
-            title="⚠️ Sanción"
-            className="bg-yellow-50 border-l-yellow-500"
-          >
-            <div className="flex justify-between pb-1 border-b-1">
-              <p className="text-gray-500">Tipo:</p>
-              <p className="font-semibold">
-                {formatSancion(acta.tipo_sancion)}
-              </p>
-            </div>
-            <div className="flex justify-between pt-1 pb-2">
-              <p className="text-gray-500">Días de suspensión:</p>
-              <p className="font-semibold">{acta.dias_suspension}</p>
-            </div>
-          </CardCompact>
-
-          <CardCompact
-            title="💬 Descargo del Trabajador"
-            className="bg-purple-50 border-l-purple-500"
-          >
-            {acta.descargo_trabajador && (
-              <div className="pb-3">{acta.descargo_trabajador}</div>
-            )}
-            <div className="flex justify-between">
-              <p className="text-gray-500">Acepta los hechos:</p>
-              <p className="font-semibold">
-                {acta.acepta_hechos ? "✅ Sí" : "✖️ No"}
-              </p>
-            </div>
-          </CardCompact>
-          <CardCompact
-            title="👤 Información Administrativa"
-            className="bg-teal-50 border-l-teal-500"
-          >
-            <div className="flex justify-between pt-1 pb-2 border-b-1">
-              <p className="text-gray-500">Elabora:</p>
-              <p className="font-semibold">{acta.nombre_quien_elabora}</p>
-            </div>
-            <div className="flex justify-between pt-1 pb-2 border-b-1">
-              <p className="text-gray-500">Estatus:</p>
-              <div className="flex items-center gap-2">
-                <span className={badgeClassByEstatus(estatusLocal)}>
-                  {estatusLocal}
-                </span>
-
-                {/* Botón rápido: cambiar estatus sin entrar a "Editar". */}
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="h-8 border-blue-200 text-[#2563EB] hover:bg-blue-50"
-                  onClick={() => {
-                    setEstatusNuevo(String(estatusLocal || "").toLowerCase());
-                    setOpenEstatusDialog(true);
-                  }}
-                  disabled={savingEstatus}
-                >
-                  Cambiar estatus
-                </Button>
+          <SeccionFicha titulo="Información administrativa">
+            {esBorrador ? (
+              <div data-aviso-audiencia className="mb-3">
+                <AvisoFicha>Borrador creado por una falta injustificada. {AVISO_AUDIENCIA}</AvisoFicha>
               </div>
-            </div>
-            <div className="flex justify-between pt-2 pb-2 border-b-1">
-              <p className="text-gray-500">Reincidencia:</p>
-              <p className="font-semibold">
-                {acta.es_reincidencia ? "⚠️ SÍ" : "🪪 NO"}
-              </p>
-            </div>
-            <div className="flex justify-between pt-1 pb-2">
-              <p className="text-gray-500">Fecha de creación:</p>
-              <p className="font-semibold">
-                {dayjs(acta.fecha_creacion).format("DD/MM/YYYY HH:mm")}
-              </p>
-            </div>
-          </CardCompact>
+            ) : null}
+            <Campos columnas={2}>
+              <Campo etiqueta="Elabora" valor={acta.nombre_quien_elabora} />
+              <Campo etiqueta="Estatus">
+                <span className="flex flex-wrap items-center gap-2">
+                  <span data-estatus-detalle className={badgeClassByEstatus(estatusLocal)}>
+                    {etiquetaEstatus(estatusLocal)}
+                  </span>
+                  {/* Botón rápido: cambiar estatus sin entrar a "Editar". */}
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="h-8 rounded-lg border-slate-200 text-[13px] text-[#2563EB]"
+                    onClick={() => {
+                      setEstatusNuevo(String(estatusLocal || "").toLowerCase());
+                      setOpenEstatusDialog(true);
+                    }}
+                    disabled={savingEstatus}
+                  >
+                    Cambiar estatus
+                  </Button>
+                </span>
+              </Campo>
+              <Campo etiqueta="Reincidencia" valor={acta.es_reincidencia ? "Sí" : "No"} tono={acta.es_reincidencia ? "aviso" : null} />
+              <Campo etiqueta="Fecha de creación" valor={dayjs(acta.fecha_creacion).format("DD/MM/YYYY HH:mm")} />
+            </Campos>
+          </SeccionFicha>
         </div>
 
         {/* Estado y acciones de firma digital */}
@@ -1038,6 +940,9 @@ export const AdministrativeDetailsModal = ({
                         ? "Abriendo..."
                         : "Ver PDF firmado"}
                     </Button>
+                  )}
+                  {estadoFirma.tiene_documento_firmado && (
+                    <EvidenciaFirma idSolicitud={estadoFirma.id} idEmpresa={acta.id_empresa} />
                   )}
                 </div>
               </div>
@@ -1166,7 +1071,7 @@ export const AdministrativeDetailsModal = ({
           onOpenChange={setOpenEstatusDialog}
         >
           <AlertDialogContent className="sm:max-w-[425px] p-0">
-            <AlertDialogHeader className="bg-gradient-to-r from-indigo-500 to-indigo-600 text-white p-6 rounded-t-lg">
+            <AlertDialogHeader className="bg-brand text-white p-6 rounded-t-lg">
               <div className="flex items-center gap-3">
                 <AlertTriangle className="h-6 w-6" />
                 <AlertDialogTitle className="text-white">
@@ -1180,6 +1085,7 @@ export const AdministrativeDetailsModal = ({
                 <AlertDialogDescription className="text-sm">
                   Selecciona el nuevo estatus para el acta{" "}
                   <span className="font-semibold">{acta.folio}</span>.
+                  {esBorrador ? <span className="mt-2 block">{AVISO_AUDIENCIA}</span> : null}
                 </AlertDialogDescription>
               </div>
 

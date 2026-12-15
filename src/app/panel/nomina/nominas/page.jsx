@@ -1,0 +1,86 @@
+"use client";
+
+// Nómina sin timbrado R1: lista de periodos y alta de una nómina nueva. Backend: /checador/nomina
+// (hr360-checkin-backend/docs/nomina-r1.md). RH calcula y envía; el dueño autoriza.
+// (01/12/2026, homologación: docs/estandar-listas.md) Las 4 tarjetas de números pasaron a una ResumenFranja (sus
+// segmentos filtran por estado; «Última autorizada» va en la leyenda) y la tabla es la del estándar con la BarraTabla
+// arriba y «Ver» en la columna de acciones.
+// (05/12/2026) «Nueva nómina» abre el asistente en tres pasos (/panel/nomina/nueva: Fechas → Revisar asistencia →
+// Generar) en lugar de la ventana de antes; la creación, sus validaciones y «Revisar sueldos» viven ahí.
+import { useMemo, useState } from "react";
+import useSWR from "swr";
+import { Plus } from "lucide-react";
+import axios from "@/lib/axios";
+import ResumenFranja from "@/components/tabla/estandar/ResumenFranja";
+import BarraTabla from "@/components/tabla/estandar/BarraTabla";
+import { BotonTexto } from "@/components/tabla/estandar/Acciones";
+import { Chip, SelectorEmpresa, useEmpresaNomina } from "@/components/nomina/comun";
+import { ModuloNomina, Tabla, FilaEnlace, CeldaEnlace, CeldaAcciones, Cargando, ErrorCarga, Vacio, usePaginacion } from "@/components/nomina/ModuloNomina";
+import { ESTADOS, dinero, fechaCorta } from "@/lib/nomina/nomina.mjs";
+import { urlAsistente } from "@/lib/nomina/asistente.mjs";
+
+const get = (url) => axios.get(url).then((r) => r.data);
+const COLOR = { por_autorizar: "#f59e0b", borrador: "#94a3b8", autorizado: "#16a34a", cancelado: "#ef4444" };
+const SEGMENTOS = [["por_autorizar", "Por autorizar"], ["borrador", "En borrador"], ["autorizado", "Autorizadas"], ["cancelado", "Canceladas"]];
+
+export default function NominaPage() {
+  const empresa = useEmpresaNomina();
+  const { data, error, isLoading } = useSWR(empresa.idEmpresa ? `/checador/nomina/periodos?empresa=${empresa.idEmpresa}` : null, get);
+  const periodos = useMemo(() => data?.periodos ?? [], [data]);
+  // Filtro por estado desde la franja (en el navegador; la lista ya viene completa).
+  const [estado, setEstado] = useState("");
+  const lista = useMemo(() => (estado ? periodos.filter((p) => p.estado === estado) : periodos), [periodos, estado]);
+  const pag = usePaginacion(lista);
+
+  // El asistente se abre con la empresa elegida (la periodicidad y las fechas las propone él).
+  const nueva = empresa.idEmpresa ? `${urlAsistente({ paso: 1 })}&empresa=${empresa.idEmpresa}` : urlAsistente({ paso: 1 });
+
+  return (
+    <ModuloNomina acciones={<><SelectorEmpresa {...empresa} /><BotonTexto variante="primario" Icono={Plus} href={nueva} disabled={!empresa.idEmpresa} data-nueva-nomina>Nueva nómina</BotonTexto></>}>
+      {error ? (
+        <ErrorCarga error={error} texto="No se pudieron cargar las nóminas." />
+      ) : isLoading || !empresa.idEmpresa ? (
+        <Cargando />
+      ) : periodos.length === 0 ? (
+        <Vacio titulo="Aún no hay nóminas." texto="Crea la primera: ADAMIA calcula días, horas extra, bonos y descuentos con la asistencia y tú revisas antes de autorizar.">
+          <BotonTexto variante="primario" Icono={Plus} href={nueva}>Nueva nómina</BotonTexto>
+        </Vacio>
+      ) : (
+        <>
+          <ResumenFranja cifra={periodos.length} etiqueta={<>Nóminas<br />registradas</>}
+            segmentos={SEGMENTOS.map(([id, label]) => ({ id, label, n: periodos.filter((p) => p.estado === id).length, color: COLOR[id], activo: estado === id, onClick: () => setEstado(estado === id ? "" : id) }))}>
+            <button type="button" onClick={() => setEstado("")} aria-pressed={!estado} data-franja-todos
+              className={`inline-flex items-center gap-1.5 rounded-md px-1 text-xs font-semibold transition-colors ${!estado ? "text-brand shadow-[0_1.5px_0_0_#2563eb]" : "text-gray-600 hover:text-gray-900"}`}>
+              Todas <b className="font-bold tabular-nums text-gray-900">{periodos.length}</b>
+            </button>
+            <span className="inline-flex items-center gap-1.5 px-1 text-xs font-semibold text-gray-600" data-ultima-autorizada>
+              Última autorizada <b className="font-bold tabular-nums text-[#2563eb]">{(() => { const u = periodos.find((p) => p.estado === "autorizado"); return u ? dinero(u.total_neto) : "—"; })()}</b>
+            </span>
+          </ResumenFranja>
+          <Tabla etiqueta="Nóminas" acciones minimo={900} vacio={lista.length ? null : "No hay nóminas en este estado."}
+            barra={<BarraTabla page={pag.page} limit={pag.limit} total={pag.total} onPageChange={pag.onPageChange} onLimitChange={pag.onLimitChange} />}
+            columnas={[{ titulo: "Periodo" }, { titulo: "Pago" }, { titulo: "Estado" }, { titulo: "Personas" }, { titulo: "Neto" }, { titulo: "Transferencias" }, { titulo: "Efectivo" }]}>
+            {pag.visibles.map((p) => {
+              const e = ESTADOS[p.estado] ?? ESTADOS.borrador;
+              const href = `/panel/nomina/${p.id}`;
+              const periodo = `${fechaCorta(p.fecha_inicio)} – ${fechaCorta(p.fecha_fin)}`;
+              return (
+                <FilaEnlace key={p.id} href={href} etiqueta={`Nómina ${periodo}`} data-periodo={p.id}>
+                  <CeldaEnlace href={href}>{periodo}</CeldaEnlace>
+                  <td>{p.periodicidad}</td>
+                  <td><Chip tono={e.tono}>{e.texto}</Chip></td>
+                  <td>{p.empleados}</td>
+                  <td className="font-semibold text-slate-800">{dinero(p.total_neto)}</td>
+                  <td>{dinero(p.total_transferencia)}</td>
+                  <td>{dinero(p.total_efectivo)}</td>
+                  <CeldaAcciones acciones={[{ accion: "ver", etiqueta: "Ver nómina", href }]} />
+                </FilaEnlace>
+              );
+            })}
+          </Tabla>
+        </>
+      )}
+
+    </ModuloNomina>
+  );
+}

@@ -1,0 +1,51 @@
+/* /precios: estilo del inicio (.lh). Blanco, azul rey y violeta; colores sólidos, sin degradados. */
+.lh.pr { background: var(--soft); color: var(--body); }
+.lh .pr-hero { background: #fff; border-bottom: 1px solid var(--line); }
+.lh .pr-hero .wrap { padding-block: 64px 40px; display: grid; gap: 14px; justify-items: start; }
+.lh .pr-hero h1 { font-size: clamp(2.4rem, 5vw, 3.8rem); line-height: 1.04; font-weight: 800; }
+.lh .pr-hero h1 em { font-style: normal; color: var(--violet); }
+.lh .pr-hero .lead { font-size: 1.12rem; max-width: 60ch; }
+.lh .pr-promo { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; background: var(--ink); color: #fff; border-radius: 999px; padding: 8px 16px; font-size: .95rem; font-weight: 600; }
+.lh .pr-promo b { color: #9fb6ff; letter-spacing: .02em; }
+
+.lh .pr-calc { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px; padding-block: 32px; align-items: start; }
+.lh .pr-panel { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: clamp(18px, 3vw, 28px); display: grid; gap: 10px; }
+.lh .pr-rango { display: grid; gap: 6px; margin-bottom: 8px; }
+.lh .pr-rango-t { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-weight: 700; color: var(--ink); }
+.lh .pr-rango-t input { width: 92px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; padding: 0 10px; font: 700 1rem var(--f); color: var(--ink); text-align: right; }
+.lh .pr-rango input[type="range"] { width: 100%; accent-color: var(--blue); min-height: 32px; }
+.lh .pr-sub { font-size: 1.1rem; line-height: 1.3; font-weight: 700; letter-spacing: -0.01em; margin-top: 8px; }
+.lh .pr-mods { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.lh .pr-mod { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--line); border-radius: 14px; padding: 12px; font-size: 1rem; color: var(--ink); cursor: pointer; min-height: 48px; }
+.lh .pr-mod.inc { background: var(--soft); cursor: default; }
+.lh .pr-mod.inc > span:first-child { color: var(--green); font-weight: 800; }
+.lh .pr-mod input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--blue); flex: none; }
+.lh .pr-mod b { display: block; font-weight: 700; }
+.lh .pr-mod small { display: block; color: var(--body); font-size: .92rem; }
+
+.lh .pr-res { background: var(--ink); color: #fff; border-radius: 20px; padding: 24px; display: grid; gap: 8px; position: sticky; top: 100px; }
+.lh .pr-res-t { font-weight: 600; color: #c9cee6; }
+.lh .pr-tot { font: 800 clamp(2.4rem, 5vw, 3rem)/1 var(--fh); letter-spacing: -0.02em; margin: 4px 0 6px; color: #fff; }
+.lh .pr-tot small { font-size: 1rem; color: #c9cee6; font-weight: 600; }
+.lh .pr-lin { display: flex; justify-content: space-between; gap: 12px; font-size: 1rem; color: #dfe3f5; border-top: 1px solid rgba(255, 255, 255, .12); padding-top: 8px; }
+.lh .pr-cta { margin-top: 10px; width: 100%; }
+.lh .pr-nota { font-size: .92rem; color: #c9cee6; }
+
+.lh .pr-planes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding-block: 8px 24px; }
+.lh .pr-plan { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 22px; display: grid; gap: 6px; align-content: start; }
+.lh .pr-plan h3 { font-size: 1.2rem; font-weight: 700; }
+.lh .pr-pr { font: 800 2rem/1.1 var(--fh); color: var(--ink); }
+.lh .pr-pr small { font: 600 1rem var(--f); color: var(--body); }
+.lh .pr-plan ul { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px; color: var(--body); font-size: 1rem; }
+.lh .pr-pie { padding-block: 0 72px; }
+.lh .pr-pie p { font-size: 1rem; }
+.lh .pr-pie a { color: var(--blue); font-weight: 600; }
+
+@media (max-width: 860px) {
+  .lh .pr-calc, .lh .pr-planes { grid-template-columns: minmax(0, 1fr); }
+  .lh .pr-res { position: static; }
+}
+@media (max-width: 560px) {
+  .lh .pr-mods { grid-template-columns: minmax(0, 1fr); }
+  .lh .pr-hero .wrap { padding-block: 40px 28px; }
+}

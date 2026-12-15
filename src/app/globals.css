@@ -12,8 +12,8 @@
   --color-brand-accent: var(--adamia-purple);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-inter);
-  --font-mono: var(--font-inter);
+  --font-sans: var(--font-adamia);
+  --font-mono: var(--font-adamia);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -47,6 +47,77 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+
+  /* ── Sistema de diseño de formularios (28/11/2026, mockup aprobado; docs/sistema-diseno.md) ──────────────────────
+     Cada token de abajo crea utilidades de Tailwind con nombre propio, para no repetir hex ni px por el código:
+       colores   → bg-navy, text-texto-secundario, border-borde-campo, bg-estado-exito …
+       alturas   → h-boton (38 escritorio / 48 celular), h-boton-principal (38 / 56), size-icono (36 / 44),
+                   h-campo (42 / 56), w-resumen (320, panel de resumen)
+       letra     → text-cuerpo, text-boton, text-campo, text-etiqueta, text-ayuda, text-titulo-seccion …
+       radios    → rounded-boton (8 escritorio / 10 celular), rounded-seccion (14)
+     El valor vive en :root (más abajo); cambiarlo ahí cambia todo el sistema. Si agregas un token de tamaño, de letra o
+     de radio, regístralo también en src/lib/utils.js (cn) para que tailwind-merge lo reconozca. */
+  --color-brand-hover: var(--adamia-blue-hover);
+  --color-navy: var(--adamia-navy);
+  --color-franja: var(--adamia-franja);
+  --color-fondo-pagina: var(--adamia-bg-light);
+  --color-borde: var(--adamia-borde);
+  --color-borde-campo: var(--adamia-borde-campo);
+  --color-texto: var(--adamia-texto);
+  --color-texto-boton: var(--adamia-text-primary);
+  --color-texto-secundario: var(--adamia-text-secondary);
+  --color-texto-deshabilitado: var(--adamia-texto-deshabilitado);
+  --color-seleccion: var(--adamia-seleccion);
+  --color-seleccion-texto: var(--adamia-seleccion-texto);
+  --color-peligro: var(--adamia-peligro);
+  --color-peligro-texto: var(--adamia-peligro-texto);
+  --color-peligro-borde: var(--adamia-peligro-borde);
+  --color-peligro-suave: var(--adamia-peligro-suave);
+  --color-paso-listo: var(--adamia-paso-listo);
+  --color-estado-exito: var(--adamia-estado-exito);
+  --color-estado-exito-texto: var(--adamia-estado-exito-texto);
+  --color-estado-aviso: var(--adamia-estado-aviso);
+  --color-estado-aviso-texto: var(--adamia-estado-aviso-texto);
+  --color-estado-error: var(--adamia-estado-error);
+  --color-estado-error-texto: var(--adamia-estado-error-texto);
+  --color-estado-info: var(--adamia-estado-info);
+  --color-estado-info-texto: var(--adamia-estado-info-texto);
+  --color-estado-neutro: var(--adamia-estado-neutro);
+  --color-estado-neutro-texto: var(--adamia-estado-neutro-texto);
+
+  --spacing-boton: var(--adamia-alto-boton);
+  --spacing-boton-principal: var(--adamia-alto-boton-principal);
+  --spacing-icono: var(--adamia-alto-icono);
+  --spacing-campo: var(--adamia-alto-campo);
+  --spacing-campo-linea: var(--adamia-alto-campo-linea);
+  --spacing-relleno-campo: var(--adamia-relleno-campo);
+
+  --radius-boton: var(--adamia-radio-boton);
+  --radius-seccion: var(--adamia-radio-seccion);
+  --radius-tarjeta: var(--adamia-radio-tarjeta);
+  --radius-icono-seccion: var(--adamia-radio-icono-seccion);
+  /* (28/11/2026, estilo ADAMIA) Colores y letra de títulos tomados de la página principal. */
+  --color-suave: var(--adamia-suave);
+  --color-icono-seccion: var(--adamia-icono-seccion);
+  --color-texto-apagado: var(--adamia-texto-apagado);
+  --color-revisar: var(--adamia-revisar);
+  /* La letra de títulos va aquí (inline) y no en :root: --font-outfit lo define next/font en el <body>, y un var() en
+     :root se resolvería antes de que exista. */
+  --font-titulo: var(--font-outfit), "Outfit", var(--font-adamia), system-ui, sans-serif;
+  --spacing-icono-seccion: var(--adamia-alto-icono-seccion);
+  --text-dato-destacado: var(--adamia-letra-dato-destacado);
+  --text-dato-destacado--line-height: 1.1;
+
+  --text-cuerpo: var(--adamia-letra-cuerpo);
+  --text-boton: var(--adamia-letra-boton);
+  --text-boton-principal: var(--adamia-letra-boton-principal);
+  --text-campo: var(--adamia-letra-campo);
+  --text-etiqueta: var(--adamia-letra-etiqueta);
+  --text-ayuda: var(--adamia-letra-ayuda);
+  --text-titulo-seccion: var(--adamia-letra-titulo-seccion);
+  --text-titulo-pagina: var(--adamia-letra-titulo-pagina);
+  --text-titulo-pagina--letter-spacing: var(--adamia-espaciado-titulo-pagina);
+  --spacing-resumen: var(--adamia-ancho-resumen);
 }
 
 :root {
@@ -56,15 +127,79 @@
   --adamia-text-primary: #1f2937;
   --adamia-text-secondary: #4b5563;
   --adamia-bg-light: #f9fafb;
+  /* (21/11/2026) Azul marino de los textos de la app del empleado: el oscuro de la marca (no el gris pizarra). */
+  --adamia-navy: #080d36;
   --adamia-bg-dark: #0f172a;
+
+  /* ── Sistema de diseño de formularios (28/11/2026, mockup aprobado; docs/sistema-diseno.md) ──
+     Los valores de celular van primero; desde 1024 px (lg) se ajustan los de escritorio en el @media de abajo.
+     Sin degradados, nunca. El color fuerte solo dice estado (verde, ámbar, rojo, azul, gris). */
+  --adamia-blue-hover: #1d4ed8;
+  --adamia-franja: #f3f4f6;          /* encabezado de página y franja de título de cada sección */
+  --adamia-borde: #e5e7eb;           /* bordes de tarjetas y separadores */
+  --adamia-borde-campo: #d1d5db;     /* borde de campos y de botones con contorno */
+  --adamia-texto: #111827;
+  --adamia-texto-deshabilitado: #6b7280;
+  --adamia-seleccion: #eff6ff;       /* fondo del paso o del elemento elegido */
+  --adamia-seleccion-texto: #1d4ed8;
+  --adamia-peligro: #dc2626;
+  --adamia-peligro-texto: #b91c1c;   /* texto de error y del botón «Dar de baja» */
+  --adamia-peligro-borde: #fca5a5;
+  --adamia-peligro-suave: #fef2f2;
+  --adamia-paso-listo: #16a34a;
+  /* Etiquetas de estado: fondo / texto */
+  --adamia-estado-exito: #dcfce7;
+  --adamia-estado-exito-texto: #166534;
+  --adamia-estado-aviso: #fef3c7;
+  --adamia-estado-aviso-texto: #92400e;
+  --adamia-estado-error: #fee2e2;
+  --adamia-estado-error-texto: #991b1b;
+  --adamia-estado-info: #eaefff;     /* (28/11/2026, estilo ADAMIA) antes #dbeafe */
+  --adamia-estado-info-texto: #1e40af;
+  --adamia-estado-neutro: #f3f4f6;
+  --adamia-estado-neutro-texto: #374151;
+  /* Tamaños (celular) */
+  --adamia-alto-boton: 48px;
+  --adamia-alto-boton-principal: 56px;
+  --adamia-alto-icono: 44px;         /* botón de solo ícono: SOLO dentro de renglones de tabla */
+  --adamia-radio-boton: 10px;
+  --adamia-radio-seccion: 14px;      /* (28/11/2026, estilo ADAMIA) también la caja blanca de adentro de cada sección */
+  /* ——— Estilo ADAMIA (28/11/2026, aprobado por el dueño, tomado de la página principal; docs/sistema-diseno.md §0) ——— */
+  --adamia-suave: #f5f6fb;           /* fondo de cada sección / tarjeta (el --soft de la página principal) */
+  --adamia-icono-seccion: #eaefff;   /* cuadro del ícono de una sección (el ícono va en --adamia-blue) */
+  --adamia-texto-apagado: #4b5270;   /* etiquetas, subtítulos y descripción del encabezado (contraste 7.6:1 en blanco, 7:1 en #F5F6FB) */
+  --adamia-revisar: #d97706;         /* línea ámbar de un campo que hay que revisar (el texto va en --adamia-estado-aviso-texto) */
+  --adamia-radio-tarjeta: 20px;      /* sección o tarjeta (fondo #F5F6FB) */
+  --adamia-radio-icono-seccion: 12px;
+  --adamia-alto-icono-seccion: 40px;
+  --adamia-letra-dato-destacado: 30px; /* el valor principal de una sección (sueldo, horario, días) */
+  --adamia-alto-campo: 56px;
+  /* (28/11/2026) Campo «en línea» (solo una línea abajo, pedido del dueño para el contrato): un poco más bajo que el de
+     caja porque no tiene relleno ni borde arriba. En celular, 48 para el dedo. */
+  --adamia-alto-campo-linea: 48px;
+  /* (28/11/2026) Relleno a los lados del texto en los campos de caja. Es un token (y no `px-4 lg:px-3`) para que un
+     campo con ícono a la izquierda (`pl-12`, la lupa) conserve su espacio: la clase con `lg:` le ganaba al `pl-*` y la
+     lupa quedaba encima del texto («B🔍scar por nombre…»). */
+  --adamia-relleno-campo: 16px;
+  --adamia-letra-cuerpo: 17px;
+  --adamia-letra-boton: 17px;
+  --adamia-letra-boton-principal: 18px;
+  --adamia-letra-campo: 18px;
+  --adamia-letra-etiqueta: 17px;
+  --adamia-letra-ayuda: 16px;
+  --adamia-letra-titulo-seccion: 20px;
+  --adamia-letra-titulo-pagina: 28px; /* (28/11/2026, estilo ADAMIA) Outfit; 34 en escritorio */
+  --adamia-espaciado-titulo-pagina: -0.02em; /* el título de página va un poco apretado (mockup v3) */
+  --adamia-ancho-resumen: 300px;     /* panel de resumen a la derecha de un formulario en página (desde 1200 px). (28/11/2026) 300 con el índice a la izquierda */
 
   --radius: 0.625rem;
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
+  /* (21/11/2026) Primario = azul ADAMIA (antes casi negro, el de fábrica de la librería): botones, foco y menú activo. */
+  --primary: var(--adamia-blue);
+  --primary-foreground: oklch(1 0 0);
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
@@ -74,7 +209,7 @@
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --ring: var(--adamia-blue);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -82,14 +217,38 @@
   --chart-5: oklch(0.769 0.188 70.08);
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-primary: var(--adamia-blue);
+  --sidebar-primary-foreground: oklch(1 0 0);
   --sidebar-accent: oklch(0.97 0 0);
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --sidebar-ring: var(--adamia-blue);
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
+}
+
+/* Sistema de diseño: valores de escritorio (desde lg, 1024 px). En celular quedan los de :root (grandes, para el dedo).
+   (28/11/2026, mockup v3 aprobado) En escritorio los botones bajan a 38 px y los campos a 42 px: el dueño se quejó de
+   botones «enormes» (48/56) y de espacio desperdiciado. Se usan con el mouse, no con el dedo. */
+@media (min-width: 1024px) {
+  :root {
+    --adamia-alto-boton: 38px;
+    --adamia-alto-boton-principal: 38px;
+    --adamia-alto-icono: 36px;
+    --adamia-radio-boton: 10px;       /* (28/11/2026, estilo ADAMIA) antes 8 */
+    --adamia-alto-campo: 42px;
+    --adamia-alto-campo-linea: 40px;
+    --adamia-relleno-campo: 12px;
+    --adamia-letra-cuerpo: 16px;
+    --adamia-letra-boton: 15px;
+    --adamia-letra-boton-principal: 15px;
+    --adamia-letra-campo: 16px;
+    --adamia-letra-etiqueta: 15px;
+    --adamia-letra-ayuda: 15px;
+    --adamia-letra-titulo-seccion: 20px; /* (28/11/2026, estilo ADAMIA) Outfit 20; antes 18 */
+    --adamia-letra-titulo-pagina: 34px;  /* (28/11/2026, estilo ADAMIA) Outfit 34; antes 26 */
+    --adamia-letra-dato-destacado: 34px;
+  }
 }
 
 .dark {
@@ -99,8 +258,8 @@
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
+  --primary: #3b82f6; /* azul ADAMIA aclarado para fondo oscuro */
+  --primary-foreground: oklch(1 0 0);
   --secondary: oklch(0.269 0 0);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.269 0 0);
@@ -110,7 +269,7 @@
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --ring: #3b82f6;
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);
@@ -133,7 +292,7 @@
 
   body {
     @apply bg-background text-foreground;
-    font-family: var(--font-inter), -apple-system, BlinkMacSystemFont,
+    font-family: var(--font-adamia), -apple-system, BlinkMacSystemFont,
       "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   }
 
@@ -144,7 +303,7 @@
   h4,
   h5,
   h6 {
-    font-family: var(--font-inter), sans-serif;
+    font-family: var(--font-adamia), sans-serif;
   }
 
   /* Smooth scroll */
@@ -415,4 +574,393 @@ body {
 
 html.adamia-native .adamia-web-only {
   display: none !important;
+}
+
+/* (21/11/2026) App móvil: los avisos (notistack) no quedan sobre la barra de inicio del iPhone ni tapan la barra inferior
+   del reloj checador o la navegación del colaborador. Solo en celular. */
+@media (max-width: 767px) {
+  .notistack-SnackbarContainer { bottom: calc(env(safe-area-inset-bottom, 0px) + 14px) !important; }
+  /* En el reloj van arriba, debajo de la franja del logo: abajo tapaban la cámara y sus mensajes. */
+  body:has(#reloj-barra-movil) .notistack-SnackbarContainer { top: calc(env(safe-area-inset-top, 0px) + 4rem) !important; bottom: auto !important; }
+  body:has(nav[aria-label="Navegación del colaborador"]) .notistack-SnackbarContainer { bottom: calc(env(safe-area-inset-bottom, 0px) + 5rem) !important; }
+}
+
+/* (21/11/2026) iPhone/iPad (Safari y la app): los campos de fecha y hora tienen un ancho mínimo propio y se salían del
+   formulario por la derecha (visto en «Solicitar permiso»). Solo en iOS: en computadora se conservan como están. */
+@supports (-webkit-touch-callout: none) {
+  input[type="date"], input[type="time"], input[type="datetime-local"], input[type="month"] {
+    min-width: 0; max-width: 100%; -webkit-appearance: none; appearance: none; display: block;
+  }
+  input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-date-and-time-value,
+  input[type="datetime-local"]::-webkit-date-and-time-value { text-align: left; }
+}
+
+/* (21/11/2026) Celular: ninguna ventana (Dialog) se mete debajo de la hora/batería ni sobre la barra de inicio del iPhone.
+   Tope común a la altura útil; si el contenido no cabe, se desplaza por dentro. */
+@media (max-width: 767px) {
+  [data-slot="dialog-content"] {
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 1rem) !important;
+    overflow-y: auto;
+  }
+}
+
+/* (28/11/2026, sistema de diseño; docs/sistema-diseno.md) Formularios grandes que todavía usan los campos de shadcn
+   (Input, Select, Textarea, FormLabel, FormMessage): con el atributo data-formulario-grande en su contenedor toman los
+   tamaños del mockup (campo de 52/56 px, letra de 17/18, etiqueta de 16/17 en 600, error rojo con borde de 2 px) sin
+   tocar su lógica. Los campos se reconocen por data-control="campo" (lo ponen Input, SelectTrigger y Textarea de
+   components/ui; data-slot no sirve porque FormControl lo cambia). Hoy lo usan la ficha del empleado (src/app/panel/empleados/FormularioEmpleado.jsx) y las páginas de Permiso y Acta. Los formularios
+   nuevos usan CampoFormulario y no necesitan esto. Un campo que deba quedarse chico lleva data-compacto.
+   Fuera de @layer a propósito: le gana a las clases h-12 / text-base que cada campo trae escritas.
+   (01/12/2026, homologación parte 4) Las mismas reglas valen dentro de las ventanas flotantes ([data-ventana-campos], lo
+   ponen Dialog, AlertDialog y Sheet de components/ui): ahí los campos de shadcn van «en línea» (versión A). */
+:is([data-formulario-grande], [data-ventana-campos]) [data-control="campo"]:is(input, button):not([data-compacto]):not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
+  height: var(--adamia-alto-campo);
+  font-size: var(--adamia-letra-campo);
+  border-radius: var(--adamia-radio-boton);
+  border-color: var(--adamia-borde-campo);
+  padding-inline-end: 16px;
+  color: var(--adamia-texto);
+}
+/* (28/11/2026) El relleno de la izquierda solo si el campo no trae el suyo (`pl-10` de un campo con lupa o ícono): este
+   bloque está fuera de @layer y le ganaba al `pl-*`, y el ícono quedaba encima del texto. */
+:is([data-formulario-grande], [data-ventana-campos]) [data-control="campo"]:is(input, button):not([data-compacto]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([class*="pl-"]) {
+  padding-inline-start: 16px;
+}
+/* (28/11/2026) Campo «en línea» del contrato (CampoFormulario variante="linea"): la lista nativa pierde su caja, así
+   que la flecha se dibuja a la derecha y el texto deja su lugar para que no se encimen. */
+select[data-variante="linea"] {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234b5563' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 2px center;
+  background-size: 18px;
+  padding-right: 28px;
+}
+/* El desplegable con iconos (SelectConIconos con `grande`, p. ej. «Qué pasó» y «Motivo» en la página de Permiso): si el
+   texto no cabe baja a un segundo renglón, así que crece en lugar de cortarse. */
+:is([data-formulario-grande], [data-ventana-campos]) [data-control="campo"][data-select-grande] {
+  height: auto;
+  min-height: var(--adamia-alto-campo);
+}
+:is([data-formulario-grande], [data-ventana-campos]) textarea[data-control="campo"]:not([data-compacto]) {
+  font-size: var(--adamia-letra-campo);
+  border-radius: var(--adamia-radio-boton);
+  border-color: var(--adamia-borde-campo);
+  padding: 12px 16px;
+}
+/* (01/12/2026) El segundo selector iguala al de arriba (+1 atributo) para ganarle a su border-color: con los campos en
+   caja (estándar de editar) el error se quedaba con 2 px pero en gris. */
+:is([data-formulario-grande], [data-ventana-campos]) [data-control="campo"][aria-invalid="true"],
+:is([data-formulario-grande], [data-ventana-campos]) [data-control="campo"][aria-invalid="true"]:is(input, button, textarea):not([data-compacto]):not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
+  border: 2px solid var(--adamia-peligro);
+}
+:is([data-formulario-grande], [data-ventana-campos]) :is([data-slot="form-label"], [data-slot="label"]) {
+  font-size: var(--adamia-letra-etiqueta);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--adamia-texto);
+}
+:is([data-formulario-grande], [data-ventana-campos]) [data-slot="form-label"][data-error="true"] { color: var(--adamia-texto); }
+/* (29/11/2026, estilo ADAMIA en la ficha del empleado) Los campos de shadcn «en línea»: dentro de
+   <VarianteControl.Provider value="linea"> (src/components/ui/variante-control.js) Input, Textarea y SelectTrigger llevan
+   data-variante="linea" y se dibujan como CampoFormulario variante="linea": sin caja, solo una línea gris de 1 px abajo,
+   40 px en escritorio y 48 en celular (--adamia-alto-campo-linea), sin relleno a los lados (el valor queda alineado con
+   la etiqueta); al enfocar la línea pasa a azul de 2 px y con error a rojo de 2 px (el segundo píxel es una sombra
+   interior: el campo no brinca). Van después de las reglas de arriba para ganarles. */
+:is([data-formulario-grande], [data-ventana-campos]) [data-control="campo"][data-variante="linea"]:is(input, button, textarea):not([data-compacto]):not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
+  height: var(--adamia-alto-campo-linea);
+  border: 0;
+  border-bottom: 1px solid var(--adamia-linea-campo, var(--adamia-borde-campo)); /* #cbd5e1 en los formularios del estándar */
+  border-radius: 0;
+  background-color: transparent;
+  box-shadow: none;
+  padding-inline-end: 4px;
+}
+:is([data-formulario-grande], [data-ventana-campos]) [data-control="campo"][data-variante="linea"]:is(input, button, textarea):not([data-compacto]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([class*="pl-"]) {
+  padding-inline-start: 0;
+}
+:is([data-formulario-grande], [data-ventana-campos]) textarea[data-control="campo"][data-variante="linea"]:not([data-compacto]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([data-x]) {
+  height: auto;
+  min-height: var(--adamia-alto-campo-linea);
+  padding-block: 8px;
+}
+:is([data-formulario-grande], [data-ventana-campos]) [data-control="campo"][data-variante="linea"]:is(input, button, textarea):not([data-compacto]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):is(:focus, :focus-visible, [data-state="open"]) {
+  outline: none;
+  border-bottom-color: var(--adamia-blue);
+  box-shadow: inset 0 -1px 0 0 var(--adamia-blue);
+}
+/* Con error le gana a todo lo anterior (incluido el foco): un atributo más en el selector. */
+:is([data-formulario-grande], [data-ventana-campos]) [data-control="campo"][data-variante="linea"][aria-invalid="true"]:is(input, button, textarea):not([data-compacto]):not([type="checkbox"]):not([type="radio"]):not([type="file"]), :is([data-formulario-grande], [data-ventana-campos]) [data-control="campo"][data-variante="linea"][aria-invalid="true"]:is(input, button, textarea):not([data-compacto]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):is(:focus, :focus-visible) {
+  border: 0;
+  border-bottom: 1px solid var(--adamia-peligro);
+  box-shadow: inset 0 -1px 0 0 var(--adamia-peligro);
+}
+:is([data-formulario-grande], [data-ventana-campos]) [data-control="campo"][data-variante="linea"]:is(input, button, textarea):not([data-compacto]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):disabled {
+  border-bottom-style: dashed;
+  background-color: transparent;
+  opacity: 1;
+  color: var(--adamia-text-secondary);
+}
+:is([data-formulario-grande], [data-ventana-campos]) [data-slot="form-message"] {
+  font-size: var(--adamia-letra-ayuda);
+  font-weight: 500;
+  color: var(--adamia-peligro-texto);
+}
+:is([data-formulario-grande], [data-ventana-campos]) [data-slot="form-description"] {
+  font-size: var(--adamia-letra-ayuda);
+  color: var(--adamia-text-secondary);
+}
+[data-formulario-grande] :is(h2, h3) {
+  font-weight: 700;
+  color: var(--adamia-navy);
+}
+
+/* Encabezados de tabla en letra normal en todo el sistema («Entrada», no «ENTRADA»): se leen mejor.
+   Fuera de @layer a propósito: le gana a las clases `uppercase`/`tracking-*`/`text-[10px]` de cada tabla. */
+th,
+[data-slot="table-head"] {
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: 12.5px;
+}
+th *,
+[data-slot="table-head"] * {
+  text-transform: none;
+  letter-spacing: normal;
+}
+/* (28/11/2026, estilo ADAMIA, mockup «EstiloAsistencias») Tablas ya migradas (data-tabla-adamia, la primera es Permisos):
+   encabezado de 15 px como el resto de la letra chica del sistema (le gana a la regla de 12.5 px de arriba). */
+[data-tabla-adamia] th {
+  font-size: 15px;
+}
+
+/* Reloj checador (src/components/Clock/ResultadoChecada.jsx): entrada de la confirmación y barra que se vacía mientras
+   se muestra. */
+@keyframes bounce-in {
+  0% { transform: scale(0.92) translateY(16px); opacity: 0; }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+.animate-bounce-in { animation: bounce-in 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+@keyframes vaciar {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-bounce-in { animation: none; }
+}
+
+/* (25/11/2026) Bandeja de WhatsApp a pantalla completa, como WhatsApp Web: el área del panel toma el alto de la ventana
+   (sin scroll de página) y cada columna de la bandeja hace su propio scroll. Solo en /panel/whatsapp (marca
+   [data-bandeja-completa]); el encabezado del panel no cambia. dvh + interactive-widget=resizes-content: el teclado
+   del celular encoge el alto y no tapa el cuadro para escribir. */
+body:has([data-bandeja-completa]) [data-slot="sidebar-inset"] {
+  height: 100dvh;
+  min-height: 0;
+}
+@media (min-width: 768px) {
+  /* El panel «inset» deja 0.5rem arriba y abajo. */
+  body:has([data-bandeja-completa]) [data-slot="sidebar-inset"] { height: calc(100dvh - 1rem); }
+}
+body:has([data-bandeja-completa]) .panel-modules-content {
+  min-height: 0;
+  padding: 0;
+}
+
+/* ==========================================================================
+   (02/12/2026) Hoja única del panel (aprobado por el dueño): fondo gris claro y TODO el contenido de cada página en un
+   solo cuadro blanco. Dentro de la hoja, las tarjetas blancas (tablas, franjas, Card de shadcn…) se aplanan: sin caja,
+   sombra ni esquinas; solo una línea fina arriba y abajo. Al pasar por una fila se pinta del gris del fondo.
+   Las ventanas flotantes (Dialog, Sheet, menús) van fuera de la hoja y no cambian.
+   ========================================================================== */
+:root { --fondo-panel: #f4f6fa; }
+.panel-modules-content { background: var(--fondo-panel); }
+/* (01/12/2026, pedido del dueño) La hoja blanca mide lo que su contenido: no se estira a todo el alto de la pantalla (debajo
+   se ve el gris del fondo) y la barra de guardar de un formulario queda justo después del último campo. Solo la bandeja
+   de WhatsApp a pantalla completa ocupa todo el alto. */
+.hoja-panel {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  min-width: 0;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  padding: 20px;
+}
+@media (max-width: 767px) {
+  .panel-modules-content { padding: 8px !important; }
+  .hoja-panel { border-radius: 14px; }
+}
+body:has([data-bandeja-completa]) .hoja-panel {
+  flex: 1 1 auto;
+  min-height: 0; /* sin esto el chat de WhatsApp no se acota y no deja hacer scroll (ni ver el campo de escribir) */
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.hoja-panel :is(div, section, article, aside, dl, ul, form, fieldset):is([class~="rounded-2xl"], [class~="rounded-xl"], [class~="rounded-3xl"])[class~="border"][class~="bg-white"]:not([role="dialog"]),
+.hoja-panel [data-slot="card"] {
+  border-width: 1px 0 !important;
+  border-color: #eef1f5 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.hoja-panel tbody tr:hover,
+.hoja-panel tbody tr:hover > td {
+  background-color: var(--fondo-panel) !important;
+}
+
+/* ==========================================================================
+   (01/12/2026, homologación parte 4, maqueta «Ventanas flotantes» aprobada por el dueño) TODAS las ventanas flotantes
+   desde las piezas base (src/components/ui/dialog.jsx, alert-dialog.jsx, sheet.jsx y ventana-estilo.js), sin tocar su
+   lógica. data-ventana="estandar": la ventana usa el relleno de la base (20 px) → encabezado con línea debajo y pie en
+   franja gris, los dos pegados (el cuerpo se desplaza entre ellos) y la ✕ fija arriba a la derecha. "propia": arma su
+   propio relleno (franjas de color, p-0, hojas de abajo en celular) → solo toma lo de la base (velo, esquinas, sombra, ✕ de
+   32 px, campos y botones) y los tamaños de letra del título. "clasica" (Asistencias, WhatsApp) y "menu" no cambian.
+   Fuera de @layer a propósito: le gana a los rellenos y radios que cada ventana trae escritos (p-6, rounded-3xl…).
+   ========================================================================== */
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"])[data-ventana="estandar"] {
+  padding: 20px;
+  border-radius: 16px;
+}
+[data-slot="sheet-content"][data-ventana="estandar"] { padding: 20px; }
+/* Título de 17 px en negrita y descripción de 13 px (el color lo pone cada ventana: hay franjas de color con texto blanco).
+   La pregunta «Tienes cambios sin guardar» (src/components/cambios/CambiosPendientes.jsx) conserva su letra grande a
+   propósito: se lee a los 60 años (scripts/verify-contratos.mjs). */
+:is([data-ventana="estandar"], [data-ventana="propia"]):not([data-dialogo-cambios]) :is([data-slot="dialog-title"], [data-slot="alert-dialog-title"], [data-slot="sheet-title"]) {
+  font-size: 17px;
+  line-height: 1.3;
+  font-weight: 700;
+}
+:is([data-ventana="estandar"], [data-ventana="propia"]):not([data-dialogo-cambios]) :is([data-slot="dialog-description"], [data-slot="alert-dialog-description"], [data-slot="sheet-description"]) {
+  font-size: 13px;
+}
+/* Encabezado: franja blanca con línea fina abajo, pegada arriba al desplazar el cuerpo. Es el primer hijo de la ventana (o
+   el primero de su <form>). */
+:is([data-slot="dialog-content"], [data-slot="sheet-content"])[data-ventana="estandar"] > :is([data-slot="dialog-header"], [data-slot="sheet-header"]):nth-child(1 of :not(.sr-only, [data-slot="sheet-cerrar"])),
+:is([data-slot="dialog-content"], [data-slot="sheet-content"])[data-ventana="estandar"] > form:nth-child(1 of :not(.sr-only, [data-slot="sheet-cerrar"])) > :is([data-slot="dialog-header"], [data-slot="sheet-header"]):first-child {
+  margin-top: -20px;
+  margin-inline: -20px;
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid #eef1f5;
+  background: #fff;
+  text-align: left;
+  position: sticky;
+  top: -20px;
+  z-index: 2;
+}
+:is([data-slot="dialog-content"][data-con-cerrar], [data-slot="sheet-content"])[data-ventana="estandar"] > :is([data-slot="dialog-header"], [data-slot="sheet-header"]):nth-child(1 of :not(.sr-only, [data-slot="sheet-cerrar"])),
+:is([data-slot="dialog-content"][data-con-cerrar], [data-slot="sheet-content"])[data-ventana="estandar"] > form:nth-child(1 of :not(.sr-only, [data-slot="sheet-cerrar"])) > :is([data-slot="dialog-header"], [data-slot="sheet-header"]):first-child {
+  padding-right: 56px;
+}
+/* Pie: franja gris del panel con línea arriba y los botones a la derecha (Cancelar a la izquierda de la acción), pegada
+   abajo al desplazar el cuerpo. Es el último hijo de la ventana (sin contar la ✕) o el último de su <form>. */
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"], [data-slot="sheet-content"])[data-ventana="estandar"] > :is([data-slot="dialog-footer"], [data-slot="alert-dialog-footer"], [data-slot="sheet-footer"]):nth-last-child(1 of :not([data-slot="dialog-cerrar"])),
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"], [data-slot="sheet-content"])[data-ventana="estandar"] > form:nth-last-child(1 of :not([data-slot="dialog-cerrar"])) > :is([data-slot="dialog-footer"], [data-slot="alert-dialog-footer"], [data-slot="sheet-footer"]):last-child {
+  margin-inline: -20px;
+  margin-bottom: -20px;
+  padding: 12px 20px;
+  background: var(--fondo-panel, #f4f6fa);
+  border-top: 1px solid #eef1f5;
+  position: sticky;
+  bottom: -20px;
+  z-index: 2;
+}
+/* La ✕ (último hijo, para no robarle el foco al primer campo) se queda fija arriba a la derecha aunque el cuerpo se
+   desplace: comparte el primer renglón de la grilla con el encabezado y es «sticky». En ventanas flex/block queda
+   absoluta, como antes. */
+[data-slot="dialog-content"][data-ventana="estandar"]:not([class~="flex"], [class~="block"]) > [data-slot="dialog-cerrar"] {
+  position: sticky;
+  top: -6px;
+  right: auto;
+  grid-row: 1;
+  grid-column: 1 / -1;
+  justify-self: end;
+  align-self: start;
+  margin: -6px -6px 0 0;
+}
+[data-slot="dialog-content"][data-ventana="estandar"]:not([class~="flex"], [class~="block"]) > :nth-child(1 of :not(.sr-only, [data-slot="dialog-cerrar"])) {
+  grid-row: 1;
+  grid-column: 1 / -1;
+}
+/* Campos de texto largo dentro de una ventana: unos 3 renglones y crecen (como CLASE_TEXTO_LARGO). */
+[data-ventana-campos] textarea[data-control="campo"][data-variante="linea"]:not([data-compacto]) {
+  min-height: 76px;
+}
+/* Confirmación que borra o da de baja (botón rojo): ícono rojo a la izquierda del título y la descripción. Solo si el
+   encabezado trae únicamente título y descripción (sin su propio ícono). */
+[data-slot="alert-dialog-content"][data-ventana="estandar"]:has([data-slot="alert-dialog-action"]:is([class*="bg-red-"], [class*="bg-peligro"], [class*="bg-destructive"], [data-variante="destructive"])) > [data-slot="alert-dialog-header"]:first-child:not(:has(> :not([data-slot="alert-dialog-title"], [data-slot="alert-dialog-description"]))):not(:has(svg, img)) {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  column-gap: 14px;
+  row-gap: 4px;
+  align-items: start;
+}
+[data-slot="alert-dialog-content"][data-ventana="estandar"]:has([data-slot="alert-dialog-action"]:is([class*="bg-red-"], [class*="bg-peligro"], [class*="bg-destructive"], [data-variante="destructive"])) > [data-slot="alert-dialog-header"]:first-child:not(:has(> :not([data-slot="alert-dialog-title"], [data-slot="alert-dialog-description"]))):not(:has(svg, img)) > * {
+  grid-column: 2;
+}
+[data-slot="alert-dialog-content"][data-ventana="estandar"]:has([data-slot="alert-dialog-action"]:is([class*="bg-red-"], [class*="bg-peligro"], [class*="bg-destructive"], [data-variante="destructive"])) > [data-slot="alert-dialog-header"]:first-child:not(:has(> :not([data-slot="alert-dialog-title"], [data-slot="alert-dialog-description"]))):not(:has(svg, img))::before {
+  content: "";
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #fee2e2 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23dc2626' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18'/%3E%3Cpath d='M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6'/%3E%3Cpath d='M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2'/%3E%3C/svg%3E") center / 20px no-repeat;
+}
+/* Ventanas con franja de color arriba (p-0 + encabezado bg-brand / bg-red-600 con texto blanco, el diseño anterior): la
+   franja pasa a ser el encabezado blanco de la regla (título oscuro, descripción gris, línea fina abajo) y su ícono queda
+   en un recuadro azul (o rojo si la franja era roja: borrar o dar de baja). Su pie gris (bg-gray-50) toma la franja gris
+   del panel. Solo cambia el dibujo; el contenido y los botones son los mismos. */
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"])[data-ventana="propia"] > :nth-child(1 of :not(.sr-only)):is([class~="bg-brand"], [class~="bg-red-600"], [class~="bg-blue-600"], [class~="bg-[#2563EB]"])[class~="text-white"] {
+  background: #fff;
+  color: #0f172a;
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid #eef1f5;
+  border-radius: 0;
+  text-align: left;
+}
+[data-slot="dialog-content"][data-ventana="propia"][data-con-cerrar] > :nth-child(1 of :not(.sr-only)):is([class~="bg-brand"], [class~="bg-red-600"], [class~="bg-blue-600"], [class~="bg-[#2563EB]"])[class~="text-white"] {
+  padding-right: 56px;
+}
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"])[data-ventana="propia"] > :nth-child(1 of :not(.sr-only)):is([class~="bg-brand"], [class~="bg-red-600"], [class~="bg-blue-600"], [class~="bg-[#2563EB]"])[class~="text-white"] :is([data-slot="dialog-title"], [data-slot="alert-dialog-title"], h2, h3) {
+  color: #0f172a;
+}
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"])[data-ventana="propia"] > :nth-child(1 of :not(.sr-only)):is([class~="bg-brand"], [class~="bg-red-600"], [class~="bg-blue-600"], [class~="bg-[#2563EB]"])[class~="text-white"] :is(p, [data-slot="dialog-description"], [data-slot="alert-dialog-description"]) {
+  color: #64748b;
+}
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"])[data-ventana="propia"] > :nth-child(1 of :not(.sr-only)):is([class~="bg-brand"], [class~="bg-blue-600"], [class~="bg-[#2563EB]"])[class~="text-white"] [class*="bg-white/"] {
+  background: #eff6ff;
+  color: #2563eb;
+}
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"])[data-ventana="propia"] > :nth-child(1 of :not(.sr-only))[class~="bg-red-600"][class~="text-white"] [class*="bg-white/"] {
+  background: #fee2e2;
+  color: #dc2626;
+}
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"])[data-ventana="propia"] > :nth-child(1 of :not(.sr-only)):is([class~="bg-brand"], [class~="bg-red-600"], [class~="bg-blue-600"], [class~="bg-[#2563EB]"])[class~="text-white"] [class*="bg-white/"] svg {
+  color: inherit;
+}
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"])[data-ventana="propia"] > :is([data-slot="dialog-footer"], [data-slot="alert-dialog-footer"]):nth-last-child(1 of :not([data-slot="dialog-cerrar"])):is([class~="bg-gray-50"], [class~="bg-slate-50"]) {
+  background: var(--fondo-panel, #f4f6fa);
+  border-top: 1px solid #eef1f5;
+  padding: 12px 20px;
+}
+/* Etiquetas sueltas (<label> sin pieza de shadcn) arriba de un campo dentro de una ventana: negras, en negritas, 13 px. */
+[data-ventana-campos] label:not([data-slot]):has(+ [data-control="campo"], + div [data-control="campo"], + input:not([type="checkbox"], [type="radio"]), + select, + textarea) {
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+}
+/* Botones del pie de 36 px en escritorio aunque la ventana les haya puesto 44 px (min-h-11, pensado para el dedo). */
+@media (min-width: 768px) {
+  [data-ventana-campos] :is([data-slot="dialog-footer"], [data-slot="alert-dialog-footer"], [data-slot="sheet-footer"]) :is(button, a)[class~="min-h-11"] {
+    min-height: 36px;
+  }
+}
+/* Esas ventanas ya traen su relleno en cada parte (franja, cuerpo p-5 y pie): sin el hueco extra de la grilla. */
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"])[data-ventana="propia"]:has(> :nth-child(1 of :not(.sr-only)):is([class~="bg-brand"], [class~="bg-red-600"], [class~="bg-blue-600"], [class~="bg-[#2563EB]"])[class~="text-white"]) {
+  row-gap: 0;
 }

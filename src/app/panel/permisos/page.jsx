@@ -1,848 +1,313 @@
 "use client";
 
-import React, { useMemo, useState, useEffect, useRef } from "react";
-import { useSearchParams } from "next/navigation";
+import { demoCompartida } from "@/lib/demo-compartida.mjs";
+// Lista de Permisos (solicitudes_permiso), ESTÁNDAR DE LISTAS ADAMIA (01/12/2026, docs/estandar-listas.md; referencia
+// visual: Asistencias). De arriba a abajo:
+//   - EncabezadoPagina: título, descripción y «+ Nuevo permiso»;
+//   - ResumenFranja: total de solicitudes del periodo y Aprobados / Pendientes / Rechazados / Todos, que FILTRAN por estado
+//     (lo que antes hacían las tarjetas TarjetasFiltro, con el mismo estado `estado`);
+//   - fila de filtros: buscador (persona, área, unidad o empresa), rango de fechas, tipo o motivo, Formato Tabla /
+//     Calendario y Limpiar;
+//   - la tabla (PermisosTable) con BarraTabla arriba: Exportar Excel, registros por página, Columnas y la paginación.
+// Datos: sin filtros, la página del servidor (usePermisosData, con paginación del servidor). Con algún filtro, se
+// filtra sobre TODOS los permisos del rango (los mismos que ya se pedían para los filtros de las columnas) y se pagina
+// aquí; las reglas están en src/lib/permisos/detallePermiso.mjs (probadas en scripts/test-permisos-lista.mjs).
+// Relación: hooks `usePermisosData`, `useTiposPermisoData`; API `src/lib/permisosApi.js`; alta, edición y detalle en
+// página: /panel/permisos/nuevo, /panel/permisos/[id]/editar (formulario/) y /panel/permisos/[id] ([id]/DetallePermiso.jsx).
+import React, { useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import dayjs from "dayjs";
 import useSWR from "swr";
+import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, FileSpreadsheet, List, Plus, RotateCcw, Search } from "lucide-react";
+import { useSnackbar } from "notistack";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  FiltrosGrid,
-  CampoFiltro,
-  SelectorBoton,
-} from "@/components/filtros/CampoFiltro";
+import { Input } from "@/components/ui/input";
+import { EncabezadoPagina, ListaConBuscador } from "@/components/formulario";
 import RangoFechasModal from "@/components/filtros/RangoFechasModal";
+import ColumnasSelector, { cargarColumnasGuardadas } from "@/components/tabla/ColumnasSelector";
+import ResumenFranja from "@/components/tabla/estandar/ResumenFranja";
+import BarraTabla from "@/components/tabla/estandar/BarraTabla";
+import { Formato } from "@/components/tabla/estandar/Segmentado";
 import {
-  CalendarDays,
-  Table as TableIcon,
-  ChevronLeft,
-  ChevronRight,
-  CalendarCheck2,
-  CheckCircle2,
-  ClipboardList,
-  Clock3,
-  Plus,
-  RotateCcw,
-  XCircle,
-} from "lucide-react";
-import usePermisosData from "@/hooks/usePermisosData";
-import useTiposPermisoData from "@/hooks/useTiposPermisoData";
-import useUnidadesNegocio from "@/hooks/useUnidadesNegocio";
-import TablePagination from "@/components/TablePagination";
-import StatCard from "@/components/StatCard";
-import PermisosTable from "./PermisosTable";
-import PermisosCalendario from "./PermisosCalendario";
-import PermisoDialog from "./PermisoDialog";
-import PermisoDeleteDialog from "./PermisoDeleteDialog";
-import PermisoViewDialog from "./PermisoViewDialog";
-import styles from "./permisos-theme.module.css";
-import { fetcherWithToken } from "@/lib/fetcher";
-import { Combobox } from "@/components/Combobox";
+  BOTON_BARRA, BOTON_FILTRO, BOTON_LIMPIAR, BUSCADOR, BUSCADOR_CAMPO, BUSCADOR_ICONO, FILA_FILTROS,
+} from "@/components/tabla/estandar/estilos";
 import AccesosRapidos from "@/components/AccesosRapidos";
-import { permisosApi } from "@/lib/permisosApi";
-import { useSnackbar } from "notistack";
-import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
+import usePermisosData from "@/hooks/usePermisosData";
+import { fetcherWithToken } from "@/lib/fetcher";
+import { permisosApi, rutaFestivosPermisos } from "@/lib/permisosApi";
+import { cn } from "@/lib/utils";
+import { rutaDetallePermiso, rutaEditarPermiso, rutaNuevoPermiso } from "@/lib/permisos/paginaPermiso.mjs";
+import { TARJETAS_ESTADO, contarEstados, hayFiltros, opcionesTipoMotivo, pasaFiltros } from "@/lib/permisos/detallePermiso.mjs";
+import PermisosTable, { COLUMNAS_PERMISOS, COLUMNAS_PERMISOS_DEFECTO } from "./PermisosTable";
+import PermisosCalendario from "./PermisosCalendario";
+import PermisoDeleteDialog from "./PermisoDeleteDialog";
+import RespuestasWhatsapp from "./RespuestasWhatsapp";
+import { exportarPermisos } from "./exportarPermisos";
 
-/**
- * Página de gestión de Permisos (solicitudes_permiso)
- * - Replica el diseño de diego.html usando Tailwind + shadcn/ui
- * - Relación:
- *   - Hooks: `usePermisosData`, `useTiposPermisoData`
- *   - API: `src/lib/permisosApi.js`
- *   - Componentes: `PermisosTable`, `PermisoDialog`
- */
+// Estándar de listas (01/12/2026, docs/estandar-listas.md): franja de indicadores, fila de filtros y BarraTabla arriba.
+const VISTAS = [{ id: "tabla", texto: "Tabla", Icono: List }, { id: "calendario", texto: "Calendario", Icono: CalendarDays }];
+const LS_COLUMNAS_PERMISOS = "permisos-columnas-visibles";
+// Colores de la franja (mismos de Asistencias): Aprobados verde, Pendientes ámbar, Rechazados rojo.
+const COLOR_ESTADO = { Aprobado: "#22c55e", Pendiente: "#eab308", Rechazado: "#ef4444" };
+const ORDEN_FRANJA = ["Aprobado", "Pendiente", "Rechazado"];
+// «Tipo de permiso» (ListaConBuscador) con la misma forma que SELECT_FILTRO.
+const CONTROL_TIPO = "h-9 min-w-[190px] max-w-[260px] rounded-xl border border-gray-200 bg-white px-3 text-sm font-semibold text-gray-700";
+const ID_EMPRESA = "all"; // todas las empresas del usuario (el buscador también busca por unidad y empresa)
+
 export default function PermisosPage() {
   const { dataUser } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
   const searchParams = useSearchParams();
+  const router = useRouter();
 
-  // Lógica Multiempresa replicada
-  const [unidadActiva, setUnidadActiva] = useState("all");
-  const { options: unidadOptions, byId: unidadById } = useUnidadesNegocio();
-  const idEmpresa =
-    unidadActiva === "all"
-      ? "all"
-      : String(unidadById[unidadActiva]?.id_empresa || "all");
-  const empleado = "";
-  const idTipoPermiso = "";
-  const estado = "";
+  // Filtros
+  const [estado, setEstado] = useState("");
+  const [texto, setTexto] = useState("");
+  const [tipoMotivo, setTipoMotivo] = useState("");
   const [desde, setDesde] = useState("");
   const [hasta, setHasta] = useState("");
-
-  // Filtro homologado de rango de fechas (modal + etiqueta del botón).
-  // Sin fechas iniciales: se muestra todo el historial.
   const [rangoOpen, setRangoOpen] = useState(false);
   const [rangoEtiqueta, setRangoEtiqueta] = useState("");
-
-  useEffect(() => {
-    if (dataUser?.empresas_detalle?.length > 0 && !unidadActiva) {
-      setUnidadActiva("all");
-    }
-  }, [dataUser, unidadActiva]);
-
-  const [filterOptionsRows, setFilterOptionsRows] = useState([]);
-  const [headerFilterMeta, setHeaderFilterMeta] = useState({
-    active: false,
-    total: 0,
-  });
-  const [cachedData, setCachedData] = useState(null);
+  const filtros = { estado, texto, tipoMotivo };
+  const filtrando = hayFiltros(filtros);
 
   // Paginación
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
+  useEffect(() => { setPage(1); }, [estado, texto, tipoMotivo, desde, hasta]);
 
-  // Modal de alta/edición
-  const [openDialog, setOpenDialog] = useState(false);
-  const [editItem, setEditItem] = useState(null);
-  const [openView, setOpenView] = useState(false);
-  const [viewItem, setViewItem] = useState(null);
+  // Vista principal: 'tabla' | 'calendario'.
+  const [vista, setVista] = useState("tabla");
+  const [mesActual, setMesActual] = useState(dayjs());
+  const [deleteId, setDeleteId] = useState(null);
   const [openDelete, setOpenDelete] = useState(false);
+  const [ocupados, setOcupados] = useState(() => new Set());
+  // Columnas visibles de la tabla (se recuerdan en localStorage; se leen en cliente, no existe en SSR).
+  const [columnas, setColumnas] = useState(COLUMNAS_PERMISOS_DEFECTO);
+  useEffect(() => { setColumnas(cargarColumnasGuardadas(COLUMNAS_PERMISOS, LS_COLUMNAS_PERMISOS)); }, []);
 
+  // Alta, edición y detalle: en su propia página (28/11/2026).
+  const abrirNuevo = () => router.push(rutaNuevoPermiso({ empresa: ID_EMPRESA }));
+  const abrirEditar = (row) => router.push(rutaEditarPermiso(row.id, { empresa: ID_EMPRESA }));
+  const abrirDetalle = (row) => router.push(rutaDetallePermiso(row.id));
+
+  // Enlaces de antes (?id=, campana de avisos, búsqueda global): ahora abren la vista de detalle.
   useEffect(() => {
     const id = searchParams.get("id");
-    if (!id) return;
-    permisosApi
-      .getById(id)
-      .then((permiso) => {
-        if (!permiso) return;
-        setViewItem(permiso);
-        setOpenView(true);
-      })
-      .catch(() => {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams]);
-  const [deleteId, setDeleteId] = useState(null);
-
-  // Vista principal: 'tabla' | 'calendario'
-  // - Inspirado en Vacaciones.html (dos pestañas para alternar vista)
-  // - Se conserva la tabla existente; se agrega la vista de calendario mensual.
-  const [vista, setVista] = useState("tabla");
-
-  // Estado de mes actual para calendario (relación directa con el hook de datos del calendario)
-  const [mesActual, setMesActual] = useState(dayjs()); // mes visible en calendario
-
-  const { data: tiposPermisoResp } = useTiposPermisoData();
-  // Adaptar a la respuesta real del endpoint: { total, tiposPermiso: [...] }
-  const tiposPermiso = Array.isArray(tiposPermisoResp)
-    ? tiposPermisoResp
-    : tiposPermisoResp?.tiposPermiso || [];
+    if (id && /^\d+$/.test(id)) router.replace(rutaDetallePermiso(id));
+  }, [searchParams, router]);
 
   const { data, isLoading, mutate } = usePermisosData({
-    idEmpresa,
-    page,
-    limit,
-    empleado: "",
-    idEmpleado: "",
-    idTipoPermiso: "",
-    estado: "",
-    desde,
-    hasta,
+    idEmpresa: ID_EMPRESA, page, limit, empleado: "", idEmpleado: "", idTipoPermiso: "", estado: "", desde, hasta,
     // Por defecto NO mostramos cancelados en "Todos".
-    // Si el usuario elige estado="Cancelado", se muestran (y este flag se ignora en backend).
     excludeCancelados: true,
   });
-
-  useEffect(() => {
-    if (data) setCachedData(data);
-  }, [data]);
-
+  const [cachedData, setCachedData] = useState(null);
+  useEffect(() => { if (data) setCachedData(data); }, [data]);
   const effectiveData = data || cachedData;
-  const registros = effectiveData?.data || [];
+  const registros = useMemo(() => effectiveData?.data || [], [effectiveData]);
   const total = effectiveData?.total || 0;
-  const estadisticas = effectiveData?.estadisticas || {
-    total: 0,
-    pendientes: 0,
-    aprobados: 0,
-    rechazados: 0,
-    cancelados: 0,
-  };
 
-  const totalPages = useMemo(
-    () => Math.max(1, Math.ceil(total / limit)),
-    [total, limit],
-  );
-
-  // Cargar festivos de la empresa para conteo de días laborables (domingos y festivos no cuentan)
-  // - Endpoint reutilizado del módulo de Festivos: /checador/holidays/:id_empresa
-  const { data: festivosResp } = useSWR(
-    idEmpresa
-      ? `/checador/holidays/${idEmpresa}?page=1&limit=5000&filter=`
-      : null,
-    fetcherWithToken,
-  );
-  const festivosSet = useMemo(() => {
-    const list = festivosResp?.festivos || [];
-    const set = new Set();
-
-    list.forEach((f) => {
-      if (f?.fecha) {
-        set.add(String(f.fecha).slice(0, 10));
-      }
-    });
-
-    return set;
-  }, [festivosResp]);
-  // Mapa fecha -> nombre festivo para rotular celdas
-  const festivosMap = useMemo(() => {
-    const list = festivosResp?.festivos || [];
-    const map = new Map();
-    list.forEach((f) => {
-      if (f?.fecha) {
-        const key = String(f.fecha).slice(0, 10);
-        map.set(key, f.descripcion || "Festivo");
-      }
-    });
-    return map;
-  }, [festivosResp]);
-
+  // Todos los permisos del rango (para filtrar por estado, persona, tipo o motivo y para las opciones de «Tipo o motivo»).
+  const [todos, setTodos] = useState(null);
+  const [vuelta, setVuelta] = useState(0); // se vuelve a pedir al aprobar, rechazar o eliminar
   useEffect(() => {
-    let isCancelled = false;
-
-    const loadFilterOptionsRows = async () => {
-      if (!idEmpresa) {
-        if (!isCancelled) setFilterOptionsRows([]);
-        return;
-      }
-
+    let cancelado = false;
+    (async () => {
       try {
-        const pageSize = 500;
-        const firstParams = new URLSearchParams({
-          empresa: String(idEmpresa),
-          page: "1",
-          limit: String(pageSize),
-          exclude_cancelados: "1",
-        });
-        if (desde) firstParams.set("desde", desde);
-        if (hasta) firstParams.set("hasta", hasta);
-        const firstData = await fetcherWithToken(
-          `/checador/solicitudes-permiso?${firstParams.toString()}`,
-        );
-
-        let allRows = Array.isArray(firstData?.data) ? firstData.data : [];
-        const totalRows = Number(firstData?.total || allRows.length);
-        const totalPagesAll = Math.max(1, Math.ceil(totalRows / pageSize));
-
-        for (
-          let currentPage = 2;
-          currentPage <= totalPagesAll;
-          currentPage += 1
-        ) {
-          const pageParams = new URLSearchParams(firstParams);
-          pageParams.set("page", String(currentPage));
-          const pageData = await fetcherWithToken(
-            `/checador/solicitudes-permiso?${pageParams.toString()}`,
-          );
-          if (Array.isArray(pageData?.data)) {
-            allRows = [...allRows, ...pageData.data];
-          }
+        const pageSize = demoCompartida ? 100 : 500;
+        const base = new URLSearchParams({ empresa: ID_EMPRESA, page: "1", limit: String(pageSize), exclude_cancelados: "1" });
+        if (desde) base.set("desde", desde);
+        if (hasta) base.set("hasta", hasta);
+        const primera = await fetcherWithToken(`/checador/solicitudes-permiso?${base.toString()}`);
+        let filas = Array.isArray(primera?.data) ? primera.data : [];
+        const paginas = Math.max(1, Math.ceil(Number(primera?.total || filas.length) / pageSize));
+        for (let n = 2; n <= paginas; n += 1) {
+          const q = new URLSearchParams(base);
+          q.set("page", String(n));
+          const r = await fetcherWithToken(`/checador/solicitudes-permiso?${q.toString()}`);
+          if (Array.isArray(r?.data)) filas = [...filas, ...r.data];
         }
-
-        if (!isCancelled) setFilterOptionsRows(allRows);
-      } catch (_) {
-        if (!isCancelled) setFilterOptionsRows([]);
+        if (!cancelado) setTodos(filas);
+      } catch {
+        if (!cancelado) setTodos(null);
       }
-    };
+    })();
+    return () => { cancelado = true; };
+  }, [desde, hasta, vuelta]);
 
-    loadFilterOptionsRows();
+  const fuente = todos ?? registros;
+  const filtradas = useMemo(() => (filtrando ? fuente.filter((p) => pasaFiltros(p, filtros)) : registros),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [filtrando, fuente, registros, estado, texto, tipoMotivo]);
+  const visibles = filtrando ? filtradas.slice((page - 1) * limit, page * limit) : registros;
+  const totalVisible = filtrando ? filtradas.length : total;
+  // Los números de las tarjetas: los del servidor (sin el filtro de estado); con buscador o tipo, los de lo que coincide.
+  const estadisticas = texto.trim() || tipoMotivo
+    ? contarEstados(fuente.filter((p) => pasaFiltros(p, { texto, tipoMotivo })))
+    : effectiveData?.estadisticas || contarEstados(fuente);
+  const opcionesTipo = useMemo(() => opcionesTipoMotivo(todos ?? registros), [todos, registros]);
 
-    return () => {
-      isCancelled = true;
-    };
-  }, [idEmpresa, desde, hasta]);
+  // Festivos de la empresa para el conteo de días hábiles (domingos y festivos no cuentan).
+  const { data: festivosResp } = useSWR(rutaFestivosPermisos(ID_EMPRESA), fetcherWithToken);
+  const festivosSet = useMemo(() => new Set((festivosResp?.festivos || []).filter((f) => f?.fecha).map((f) => String(f.fecha).slice(0, 10))), [festivosResp]);
+  const festivosMap = useMemo(() => new Map((festivosResp?.festivos || []).filter((f) => f?.fecha).map((f) => [String(f.fecha).slice(0, 10), f.descripcion || "Festivo"])), [festivosResp]);
 
-  useEffect(() => {
-    if (!headerFilterMeta.active) return;
-    const totalPagesMeta = Math.max(
-      1,
-      Math.ceil(headerFilterMeta.total / limit),
-    );
-    if (page > totalPagesMeta) setPage(1);
-  }, [headerFilterMeta, page, limit]);
-
-  const exportarExcel = () => {
-    if (!registros || registros.length === 0) return;
-    const fmt = (d) => (d ? dayjs(d).format("YYYY-MM-DD") : "");
-    const fileDate = (d) =>
-      d ? dayjs(d).format("YYYYMMDD") : dayjs().format("YYYYMMDD");
-    const isVacaciones = (nombre) =>
-      String(nombre || "")
-        .toLowerCase()
-        .includes("vacacion");
-    const countDiasLaborales = (desdeIso, hastaIso) => {
-      // Cuenta días hábiles: excluye domingos (0) y fechas contenidas en festivosSet
-      if (!desdeIso) return 0;
-      const start = dayjs(desdeIso);
-      const end = hastaIso ? dayjs(hastaIso) : start;
-      let c = 0;
-      for (
-        let d = start.startOf("day");
-        d.isBefore(end.endOf("day")) || d.isSame(end, "day");
-        d = d.add(1, "day")
-      ) {
-        const esDomingo = d.day() === 0;
-        const esFestivo = festivosSet?.has(d.format("YYYY-MM-DD"));
-        if (!esDomingo && !esFestivo) c++;
-      }
-      return Math.max(1, c);
-    };
-
-    const baseCSS = `
-      *{box-sizing:border-box}
-      body{font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Helvetica Neue;color:#111827;font-size:14px;margin:0;background:#ffffff}
-      .card{border:1px solid #e5e7eb;border-radius:10px;margin:18px 0;overflow:hidden}
-      .topbar{display:block;padding:14px 18px;text-align:right}
-      .topbar .title{font-weight:700;font-size:16px;color:#0f172a}
-      .topbar .subtitle{font-size:12px;color:#64748b;margin-top:2px}
-      .sep{height:2px;background:#1f2937;margin:8px 0 14px 0}
-      .meta-card{border:1px solid #e5e7eb;border-radius:8px;background:#f8fafc;margin:0 14px 14px 14px;overflow:hidden}
-      .meta-card .head{background:#eef2f7;color:#111827;font-weight:700;font-size:12px;padding:10px 12px;border-bottom:1px solid #e5e7eb}
-      .meta-table{width:100%;border-collapse:collapse}
-      .meta-table td{padding:10px 12px;vertical-align:top}
-      .meta-table .k{font-size:12px;color:#6b7280;font-weight:600;padding-right:6px;white-space:nowrap}
-      .meta-table .v{font-size:14px;font-weight:600}
-      table{width:100%;border-collapse:collapse}
-      thead th{background:#1f2937;color:#ffffff;font-weight:700;border:1px solid #1f2937;padding:10px;text-align:center}
-      tbody td{border:1px solid #e5e7eb;padding:10px;font-size:13px}
-      tbody tr:nth-child(odd){background:#fafafa}
-      .details{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,monospace;color:#4b5563;font-size:12px;white-space:pre-wrap}
-    `;
-
-    const filtros = [
-      ["Empresa ID", idEmpresa || "-"],
-      ["Empleado contiene", empleado || "—"],
-      [
-        "Tipo permiso",
-        idTipoPermiso
-          ? tiposPermiso.find((t) => String(t.id) === String(idTipoPermiso))
-              ?.nombre || idTipoPermiso
-          : "Todos",
-      ],
-      ["Estado", estado || "Todos"],
-      ["Desde", desde || "—"],
-      ["Hasta", hasta || "—"],
-      ["Generado", dayjs().format("YYYY-MM-DD HH:mm")],
-    ];
-
-    const meta = `
-      <div class="meta-card">
-        <div class="head">Filtros de exportación</div>
-        <table class="meta-table">
-          ${filtros
-            .map(
-              (p) =>
-                `<tr><td class="k">${p[0]}</td><td class="v">${String(p[1])
-                  .replace(/</g, "&lt;")
-                  .replace(/>/g, "&gt;")}</td></tr>`,
-            )
-            .join("")}
-        </table>
-      </div>
-    `;
-
-    const headers = [
-      "Folio",
-      "Empleado",
-      "Tipo",
-      "Fecha inicio",
-      "Fecha fin",
-      "Días",
-      "Días totales",
-      "Días hábiles",
-      "Estado",
-      "Solicitado",
-      "Actualizado por",
-      "Fecha actualización",
-      "Motivo",
-      "Notas",
-    ];
-
-    const head = `<thead><tr>${headers
-      .map((h) => `<th>${h}</th>`)
-      .join("")}</tr></thead>`;
-
-    const body = registros
-      .map((r) => {
-        const di = dayjs(r.fecha_inicio);
-        const df = r.fecha_fin ? dayjs(r.fecha_fin) : di;
-        const diasNaturales = Math.max(1, df.diff(di, "day") + 1);
-        const diasHabiles = isVacaciones(r.tipo_permiso_nombre)
-          ? countDiasLaborales(r.fecha_inicio, r.fecha_fin)
-          : diasNaturales; // para permisos no-vacaciones, se conserva el valor histórico en "Días"
-        const diasTotales = diasNaturales;
-        const dias = diasHabiles;
-        const cols = [
-          String(r.id).padStart(3, "0"),
-          r.empleado_nombre || "",
-          r.tipo_permiso_nombre || "",
-          fmt(r.fecha_inicio),
-          fmt(r.fecha_fin),
-          String(dias),
-          String(diasTotales),
-          String(diasHabiles),
-          r.estado || "",
-          fmt(r.marca_tiempo),
-          r.actualizado_por_nombre ||
-            (r.actualizado_por ? `ID ${r.actualizado_por}` : ""),
-          fmt(r.fecha_actualizacion),
-          r.motivo ? String(r.motivo).replace(/\n/g, " ").slice(0, 500) : "",
-          r.notas ? String(r.notas).replace(/\n/g, " ").slice(0, 500) : "",
-        ];
-        return `<tr>${cols
-          .map(
-            (c) =>
-              `<td>${String(c)
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;")}</td>`,
-          )
-          .join("")}</tr>`;
-      })
-      .join("");
-
-    const table = `<table>${head}<tbody>${body}</tbody></table>`;
-
-    const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>${baseCSS}</style></head><body>
-      <div class="card">
-        <div class="topbar">
-          <div class="title">Reporte de Permisos</div>
-          <div class="subtitle">Exportado ${dayjs().format(
-            "YYYY-MM-DD HH:mm",
-          )}</div>
-        </div>
-        <div class="sep"></div>
-        ${meta}
-        <div style="margin:0 14px 14px 14px">${table}</div>
-      </div>
-    </body></html>`;
-
-    const blob = new Blob([html], {
-      type: "application/vnd.ms-excel;charset=utf-8",
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    const baseName =
-      desde && hasta
-        ? `permisos_${fileDate(desde)}_al_${fileDate(hasta)}`
-        : `permisos_${dayjs().format("YYYYMMDD_HHmm")}`;
-    a.download = `${baseName}.xls`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-  };
-
-  // ---------------------------
-  // Datos para Calendario mensual
-  // ---------------------------
-  // NOTA: Para el calendario necesitamos un conjunto más amplio del mes.
-  // Se reusa `usePermisosData` con un límite alto y fechas del mes visible.
-  const desdeMes = useMemo(
-    () => mesActual.startOf("month").format("YYYY-MM-DD"),
-    [mesActual],
-  );
-  const hastaMes = useMemo(
-    () => mesActual.endOf("month").format("YYYY-MM-DD"),
-    [mesActual],
-  );
-  // Rango efectivo del calendario: si el usuario puso fechas en filtros, se respetan;
-  // si no, se usa el mes visible.
-  const rangoDesde = useMemo(
-    () => (desde ? dayjs(desde).format("YYYY-MM-DD") : desdeMes),
-    [desde, desdeMes],
-  );
-  const rangoHasta = useMemo(
-    () => (hasta ? dayjs(hasta).format("YYYY-MM-DD") : hastaMes),
-    [hasta, hastaMes],
-  );
-  const {
-    data: calendarioResp,
-    isLoading: calendarioLoading,
-    mutate: mutateCalendario,
-  } = usePermisosData({
-    idEmpresa,
-    page: 1,
-    limit: 1000,
-    // Usar los mismos filtros que la tabla para mostrar exactamente lo mismo
-    empleado: "",
-    idEmpleado: "",
-    idTipoPermiso: "",
-    estado: "",
-    // El calendario navega por mes: columnas y datos usan SIEMPRE el mes visible
-    // (antes se mezclaba con las fechas de los filtros y se desalineaba).
-    desde: desdeMes,
-    hasta: hastaMes,
-    excludeCancelados: true,
+  // Calendario mensual: el mes visible (columnas y datos usan SIEMPRE ese mes).
+  const desdeMes = useMemo(() => mesActual.startOf("month").format("YYYY-MM-DD"), [mesActual]);
+  const hastaMes = useMemo(() => mesActual.endOf("month").format("YYYY-MM-DD"), [mesActual]);
+  const { data: calendarioResp, mutate: mutateCalendario } = usePermisosData({
+    idEmpresa: vista === "calendario" ? ID_EMPRESA : null, page: 1, limit: demoCompartida ? 100 : 1000, empleado: "", idEmpleado: "", idTipoPermiso: "", estado: "",
+    desde: desdeMes, hasta: hastaMes, excludeCancelados: true,
   });
-  const registrosCalendario = calendarioResp?.data || [];
+  const registrosCalendario = useMemo(() => (calendarioResp?.data || []).filter((p) => pasaFiltros(p, filtros)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [calendarioResp, estado, texto, tipoMotivo]);
 
-  // Aprobar/Rechazar una solicitud Pendiente en un solo clic desde la tabla.
-  // Usa el mismo endpoint que el diálogo (permisosApi.actualizarEstado).
+  const refrescar = () => { mutate(); mutateCalendario?.(); setVuelta((v) => v + 1); };
+
+  // Aprobar/Rechazar una solicitud Pendiente en un solo clic desde la tabla (el mismo endpoint de siempre).
   const cambiarEstadoRapido = async (row, nuevoEstado) => {
     const id = row?.id;
-    if (!id) return;
+    if (!id || ocupados.has(id)) return;
+    setOcupados((s) => new Set(s).add(id));
     try {
-      await permisosApi.actualizarEstado(
-        id,
-        nuevoEstado,
-        dataUser?.id_usuario ?? null,
-      );
-      enqueueSnackbar(
-        nuevoEstado === "Aprobado" ? "Permiso aprobado" : "Permiso rechazado",
-        { variant: "success" },
-      );
-      mutate();
-      mutateCalendario && mutateCalendario();
+      await permisosApi.actualizarEstado(id, nuevoEstado, dataUser?.id_usuario ?? null);
+      enqueueSnackbar(nuevoEstado === "Aprobado" ? "Permiso aprobado" : "Permiso rechazado", { variant: "success" });
+      refrescar();
     } catch (e) {
-      enqueueSnackbar(
-        e?.response?.data?.error || "No se pudo actualizar el permiso",
-        { variant: "error" },
-      );
+      enqueueSnackbar(e?.response?.data?.error || "No se pudo actualizar el permiso", { variant: "error" });
+    } finally {
+      setOcupados((s) => { const n = new Set(s); n.delete(id); return n; });
     }
   };
 
-  // Construcción del grid del calendario a partir de `registrosCalendario`
-  // Estructura:
-  // - empleados: lista única de empleados
-  // - mapaPermisos[employeeKey][day] = permiso
-  const diasEnMes = useMemo(() => mesActual.daysInMonth(), [mesActual]);
-  const nombreMes = useMemo(() => mesActual.format("MMMM YYYY"), [mesActual]);
-  const diasSemana = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
-
-  // Ref del contenedor horizontal del calendario para resetear scroll
-  const scrollCalendarioRef = useRef(null);
-
-  const { empleadosCalendario, mapaPermisosCalendario } = useMemo(() => {
-    // Clave de empleado: se intenta usar id_empleado; si no viene, se usa el nombre (mantener consistencia)
-    const empKey = (r) =>
-      String(r.id_empleado ?? r.empleado_nombre ?? r.empleado ?? "NA");
-    const empName = (r) =>
-      String(r.empleado_nombre ?? r.empleado ?? "Empleado");
-
-    const empleadosMap = new Map();
-    const mapa = {};
-
-    registrosCalendario.forEach((p) => {
-      const key = empKey(p);
-      if (!empleadosMap.has(key)) empleadosMap.set(key, empName(p));
-      if (!mapa[key]) mapa[key] = {};
-
-      // Intersección de rango de permiso con el mes visible
-      const inicio = dayjs(p.fecha_inicio);
-      const fin = p.fecha_fin ? dayjs(p.fecha_fin) : inicio;
-      const isVacaciones = String(p.tipo_permiso_nombre || p.tipo || "")
-        .toLowerCase()
-        .includes("vacacion");
-      for (
-        let d = inicio.startOf("day");
-        d.isBefore(fin.endOf("day")) || d.isSame(fin, "day");
-        d = d.add(1, "day")
-      ) {
-        if (d.month() === mesActual.month() && d.year() === mesActual.year()) {
-          const dia = d.date();
-          // Para Vacaciones: solo marcar días laborables (excluir domingo y festivos)
-          const esDomingo = d.day() === 0;
-          const esFestivo = festivosSet?.has(d.format("YYYY-MM-DD"));
-          if (isVacaciones) {
-            if (esDomingo || esFestivo) {
-              continue; // no marcar como vacaciones este día
-            }
-          }
-          // Guardamos el permiso (último gana si se solapa)
-          mapa[key][dia] = p;
-        }
-      }
-    });
-
-    const empleados = Array.from(empleadosMap.entries()); // [ [key, nombre], ... ]
-    return { empleadosCalendario: empleados, mapaPermisosCalendario: mapa };
-  }, [registrosCalendario, mesActual, festivosSet]);
-
-  // Utilidad de color por tipo
-  const colorDeTipo = (tipoNombre) => {
-    const t = String(tipoNombre || "").toLowerCase();
-    if (t.includes("vacacion"))
-      return {
-        bg: "bg-emerald-100",
-        text: "text-emerald-800",
-        ring: "ring-emerald-400",
-      };
-    if (t.includes("médic") || t.includes("medic") || t.includes("enfermed"))
-      return {
-        bg: "bg-blue-100",
-        text: "text-blue-800",
-        ring: "ring-blue-400",
-      };
-    if (t.includes("personal"))
-      return {
-        bg: "bg-amber-100",
-        text: "text-amber-800",
-        ring: "ring-amber-400",
-      };
-    return { bg: "bg-rose-100", text: "text-rose-800", ring: "ring-rose-400" };
+  const limpiar = () => {
+    setEstado(""); setTexto(""); setTipoMotivo(""); setDesde(""); setHasta(""); setRangoEtiqueta("");
   };
+  const hayAlgo = filtrando || desde || hasta;
+  const exportar = () => exportarPermisos({
+    registros: filtrando ? filtradas : registros,
+    desde, hasta, festivosSet,
+    filtrosTexto: [
+      ["Estado", estado || "Todos"],
+      ["Buscar", texto.trim() || "—"],
+      ["Tipo o motivo", opcionesTipo.find((o) => o.value === tipoMotivo)?.label || "Todos"],
+      ["Desde", desde || "—"],
+      ["Hasta", hasta || "—"],
+    ],
+  });
+
+  // Franja de indicadores: filtra igual que las tarjetas de antes (mismo estado `estado`; otro clic en el activo lo quita).
+  const totalEstados = Number(estadisticas?.total ?? 0);
+  const segmentos = ORDEN_FRANJA.map((e) => TARJETAS_ESTADO.find((t) => t.estado === e)).map((t) => ({
+    id: t.estado, label: t.texto, n: Number(estadisticas?.[t.clave] ?? 0), color: COLOR_ESTADO[t.estado],
+    activo: estado === t.estado, onClick: () => setEstado(estado === t.estado ? "" : t.estado),
+  }));
+  const vacio = filtrando || desde || hasta
+    ? { titulo: "Nada con estos filtros", texto: "Prueba con otro estado, otro nombre o quita las fechas." }
+    : { titulo: "Sin permisos para mostrar", texto: "Cuando registres un permiso aparecerá aquí." };
 
   return (
-    <div className={`${styles.permisosTheme} space-y-6`}>
-      {/* Encabezado compacto homologado Adamia */}
-      <div>
-        <EncabezadoPagina
-          icono={CalendarCheck2}
-          titulo="Permisos"
-          subtitulo="Gestión de solicitudes, estados y calendario mensual."
-        />
-      </div>
-
-      {/* Estadísticas rápidas */}
-      {/* En móvil se compacta el espacio vertical y tipografías para no ocupar demasiada altura. */}
-      <div className="grid gap-2 sm:gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          title="Total permisos"
-          value={estadisticas.total}
-          icon={ClipboardList}
-        />
-        <StatCard
-          title="Pendientes"
-          value={estadisticas.pendientes}
-          icon={Clock3}
-        />
-        <StatCard
-          title="Aprobados"
-          value={estadisticas.aprobados}
-          icon={CheckCircle2}
-        />
-        <StatCard
-          title="Rechazados"
-          value={estadisticas.rechazados}
-          icon={XCircle}
-        />
-      </div>
-
-      {/* Fila de filtros homologada */}
-      <div className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
-        <FiltrosGrid columnas={4}>
-          <CampoFiltro etiqueta="Unidad de negocio">
-            <div className="[&_button]:h-[38px] [&_button]:w-full [&_button]:rounded-md [&_button]:border-gray-200 [&_button]:text-[13px] [&_button]:font-medium">
-              <Combobox
-                options={[
-                  { value: "all", label: "Todas las unidades de negocio" },
-                  ...unidadOptions,
-                ]}
-                value={unidadActiva}
-                onChange={(value) => {
-                  setUnidadActiva(value || "all");
-                  setPage(1);
-                }}
-                placeholder="Seleccionar unidad de negocio"
-                emptyText="No hay unidades disponibles."
-              />
-            </div>
-          </CampoFiltro>
-
-          <CampoFiltro etiqueta="Rango de fechas">
-            <SelectorBoton
-              valor={rangoEtiqueta}
-              placeholder="Todo el historial"
-              activo={Boolean(desde || hasta)}
-              onClick={() => setRangoOpen(true)}
-            />
-          </CampoFiltro>
-
-          <CampoFiltro>
-            <Button
-              onClick={() => {
-                setDesde("");
-                setHasta("");
-                setRangoEtiqueta("");
-                setPage(1);
-              }}
-              variant="outline"
-              className="h-[38px] w-full gap-2 rounded-md border-gray-200 text-[13px] font-medium text-gray-700 hover:bg-gray-50"
-            >
-              <RotateCcw className="h-4 w-4" />
-              Limpiar
-            </Button>
-          </CampoFiltro>
-        </FiltrosGrid>
-      </div>
-
-      {/* Modal de rango de fechas homologado */}
-      <RangoFechasModal
-        open={rangoOpen}
-        onOpenChange={setRangoOpen}
-        fechaInicio={desde}
-        fechaFin={hasta}
-        onAplicar={({ inicio, fin, etiqueta }) => {
-          setDesde(inicio);
-          setHasta(fin);
-          setRangoEtiqueta(etiqueta);
-          setPage(1);
-        }}
+    <>
+    <div className="space-y-5" data-vista="lista-permisos" data-estilo="adamia">
+      <EncabezadoPagina
+        titulo="Permisos"
+        descripcion="Solicitudes de tu equipo: apruébalas, revisa sus días y quién falta."
+        acciones={<Button onClick={abrirNuevo} className="rounded-xl" data-accion="nuevo-permiso"><Plus aria-hidden="true" /> Nuevo permiso</Button>}
       />
 
-      {/* Selector de vista encima de la tabla/calendario */}
-      <div className="flex items-center justify-start">
-        <div className="inline-flex rounded-lg border border-blue-100 p-1 bg-blue-50">
-          <Button
-            variant={vista === "tabla" ? "default" : "ghost"}
-            className={`gap-2 ${
-              vista === "tabla"
-                ? "bg-white text-[#2563EB] shadow-sm"
-                : "text-gray-600 hover:bg-white/60"
-            }`}
-            onClick={() => setVista("tabla")}
-          >
-            <TableIcon className="h-4 w-4" /> Tabla
-          </Button>
-          <Button
-            variant={vista === "calendario" ? "default" : "ghost"}
-            className={`gap-2 ${
-              vista === "calendario"
-                ? "bg-white text-[#2563EB] shadow-sm"
-                : "text-gray-600 hover:bg-white/60"
-            }`}
-            onClick={() => setVista("calendario")}
-          >
-            <CalendarDays className="h-4 w-4" /> Calendario
-          </Button>
-        </div>
+      <ResumenFranja
+        cifra={totalEstados}
+        etiqueta={<>Solicitudes<br />del periodo</>}
+        segmentos={segmentos}
+        cargando={isLoading && !effectiveData}
+      >
+        <button type="button" onClick={() => setEstado("")} aria-pressed={!estado} data-franja-todos
+          className={`inline-flex items-center gap-1.5 rounded-md px-1 text-xs font-semibold transition-colors ${!estado ? "text-brand shadow-[0_1.5px_0_0_#2563eb]" : "text-gray-600 hover:text-gray-900"}`}>
+          Todos <b className="font-bold tabular-nums text-gray-900">{totalEstados}</b>
+        </button>
+      </ResumenFranja>
+
+      {/* Respuestas de WhatsApp que parecen aprobar/rechazar solicitudes Pendiente (solo si el servidor encontró alguna). */}
+      <RespuestasWhatsapp idEmpresa={ID_EMPRESA} idUsuario={dataUser?.id_usuario} onAplicado={refrescar} />
+
+      <div role="search" aria-label="Filtros de permisos" className={FILA_FILTROS} data-filtros-permisos>
+        <label className={BUSCADOR}>
+          <span className="sr-only">Buscar persona, área, unidad o empresa</span>
+          <Search aria-hidden="true" className={BUSCADOR_ICONO} />
+          <Input type="search" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Buscar empleado…"
+            title="Busca por persona, área, unidad o empresa" data-buscar-permisos className={BUSCADOR_CAMPO} />
+        </label>
+        <Button variant="outline" onClick={() => setRangoOpen(true)} data-filtro="fechas" aria-label={`Rango de fechas: ${rangoEtiqueta || "todo el historial"}`}
+          className={cn(BOTON_FILTRO, (desde || hasta) && "border-blue-300 text-[#1d4ed8]")}>
+          <CalendarDays className="mr-1.5 h-4 w-4" aria-hidden="true" />
+          {rangoEtiqueta || "Todo el historial"}
+          <ChevronDown className="ml-1 h-3.5 w-3.5 text-gray-400" aria-hidden="true" />
+        </Button>
+        <ListaConBuscador id="permisos-filtro-tipo" opciones={opcionesTipo} valor={tipoMotivo} onCambio={setTipoMotivo} vacio="Tipo de permiso"
+          opcionVacia={tipoMotivo ? "Todos los tipos y motivos" : null} buscar="Buscar tipo o motivo…" sinResultados="No hay ese tipo ni motivo."
+          aria-label="Tipo de permiso o motivo" data-filtro="tipo"
+          className={cn(CONTROL_TIPO, tipoMotivo && "border-blue-300 text-[#1d4ed8]")} />
+        <Formato opciones={VISTAS} valor={vista} onElegir={setVista} etiqueta="Formato de permisos" />
+        <Button variant="ghost" onClick={limpiar} disabled={!hayAlgo} data-accion="limpiar" className={BOTON_LIMPIAR}>
+          <RotateCcw className="mr-1.5 h-4 w-4" aria-hidden="true" /> Limpiar
+        </Button>
+        <p className="sr-only" role="status" data-cuantos>{totalVisible === 1 ? "1 permiso" : `${totalVisible} permisos`}</p>
       </div>
 
-      {/* Vista: Tabla */}
-      {vista === "tabla" ? (
-        <>
-          {/* Tabla */}
+      <RangoFechasModal open={rangoOpen} onOpenChange={setRangoOpen} fechaInicio={desde} fechaFin={hasta}
+        onAplicar={({ inicio, fin, etiqueta }) => { setDesde(inicio); setHasta(fin); setRangoEtiqueta(etiqueta); }} />
+
+      <div id="permisos-vista" role="region" aria-label={vista === "tabla" ? "Tabla" : "Calendario"}>
+        {vista === "tabla" ? (
           <PermisosTable
-            items={registros}
-            filterOptionsRows={filterOptionsRows}
-            page={page}
-            limit={limit}
-            onHeaderFilteringMetaChange={setHeaderFilterMeta}
-            loading={isLoading}
+            items={visibles}
+            loading={isLoading && !effectiveData}
             festivosSet={festivosSet}
-            onCreate={() => {
-              setEditItem(null);
-              setOpenDialog(true);
-            }}
-            onEdit={(row) => {
-              setEditItem(row);
-              setOpenDialog(true);
-            }}
-            onChanged={() => {
-              mutate();
-              mutateCalendario && mutateCalendario();
-            }}
-            onView={(row) => {
-              setViewItem(row);
-              setOpenView(true);
-            }}
-            onDelete={(row) => {
-              setDeleteId(row?.id ?? null);
-              setOpenDelete(true);
-            }}
+            ocupados={ocupados}
+            columnas={columnas}
+            onCreate={hayAlgo ? null : abrirNuevo}
+            onEdit={abrirEditar}
+            onView={abrirDetalle}
+            onDelete={(row) => { setDeleteId(row?.id ?? null); setOpenDelete(true); }}
             onAprobar={(row) => cambiarEstadoRapido(row, "Aprobado")}
             onRechazar={(row) => cambiarEstadoRapido(row, "Rechazado")}
-            footer={
-              <TablePagination
+            vacio={vacio}
+            barra={(
+              <BarraTabla
                 page={page}
                 limit={limit}
-                total={headerFilterMeta.active ? headerFilterMeta.total : total}
+                total={totalVisible}
                 onPageChange={setPage}
                 onLimitChange={setLimit}
+                izquierda={(
+                  <Button variant="outline" onClick={exportar} disabled={!visibles.length} data-accion="exportar" className={BOTON_BARRA}>
+                    <FileSpreadsheet className="mr-2 h-4 w-4" aria-hidden="true" /> Exportar Excel
+                  </Button>
+                )}
+                derecha={<ColumnasSelector columnas={COLUMNAS_PERMISOS} visibles={columnas} onChange={setColumnas} storageKey={LS_COLUMNAS_PERMISOS} />}
               />
-            }
+            )}
           />
-
-        </>
-      ) : null}
-
-      {/* Vista: Calendario mensual (inspirado en Vacaciones.html) */}
-      {vista === "calendario" ? (
-        <Card className="border-gray-100 overflow-hidden">
-          <CardHeader className="border-b border-gray-100 bg-white">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-base font-bold text-gray-900 flex items-center gap-2">
-                <CalendarDays className="h-5 w-5 text-[#2563EB]" />
-                Calendario mensual
-              </CardTitle>
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setMesActual((m) => m.subtract(1, "month"))}
-                  className="gap-1 border-gray-300 text-gray-700 hover:bg-gray-100"
-                >
-                  <ChevronLeft className="h-4 w-4" /> Anterior
-                </Button>
-                <div className="min-w-[180px] text-center font-bold capitalize">
-                  {nombreMes}
-                </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setMesActual((m) => m.add(1, "month"))}
-                  className="gap-1 border-gray-300 text-gray-700 hover:bg-gray-100"
-                >
-                  Siguiente <ChevronRight className="h-4 w-4" />
-                </Button>
-              </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-3">
+              <Button variant="outline" onClick={() => setMesActual((m) => m.subtract(1, "month"))} aria-label="Mes anterior"><ChevronLeft aria-hidden="true" /> <span className="max-sm:sr-only">Anterior</span></Button>
+              <p className="m-0 font-titulo text-[20px] font-bold capitalize text-navy" data-mes-calendario>{mesActual.format("MMMM YYYY")}</p>
+              <Button variant="outline" onClick={() => setMesActual((m) => m.add(1, "month"))} aria-label="Mes siguiente"><span className="max-sm:sr-only">Siguiente</span> <ChevronRight aria-hidden="true" /></Button>
             </div>
-          </CardHeader>
-          <CardContent className="p-3">
-            <PermisosCalendario
-              idEmpresa={idEmpresa}
-              desde={desdeMes}
-              hasta={hastaMes}
-              registros={registrosCalendario}
-              festivosSet={festivosSet}
-              festivosMap={festivosMap}
-              onVerPermiso={(p) => {
-                setViewItem(p);
-                setOpenView(true);
-              }}
-              titulo="Calendario mensual"
-            />
-          </CardContent>
-        </Card>
-      ) : null}
+            <PermisosCalendario idEmpresa={ID_EMPRESA} desde={desdeMes} hasta={hastaMes} registros={registrosCalendario} festivosSet={festivosSet}
+              festivosMap={festivosMap} onVerPermiso={abrirDetalle} titulo="Calendario mensual" headerTone="suave" />
+          </div>
+        )}
+      </div>
 
-      {/* Modal crear/editar */}
-      <PermisoDialog
-        open={openDialog}
-        setOpen={setOpenDialog}
-        editItem={editItem}
-        idEmpresa={idEmpresa}
-        tiposPermiso={tiposPermiso}
-        festivosSet={festivosSet}
-        onSaved={() => {
-          setEditItem(null);
-          mutate();
-          mutateCalendario && mutateCalendario();
-        }}
-      />
-
-      {/* Confirmación de eliminación */}
-      <PermisoDeleteDialog
-        open={openDelete}
-        setOpen={setOpenDelete}
-        deleteId={deleteId}
-        onDeleted={() => {
-          setDeleteId(null);
-          mutate();
-          mutateCalendario && mutateCalendario();
-        }}
-      />
-
-      {/* Ver detalles */}
-      <PermisoViewDialog
-        open={openView}
-        setOpen={setOpenView}
-        item={viewItem}
-        festivosSet={festivosSet}
-      />
-
-      {/* Accesos Rápidos - Componente reutilizable (al final de la página) */}
-      <AccesosRapidos />
+      <PermisoDeleteDialog open={openDelete} setOpen={setOpenDelete} deleteId={deleteId} onDeleted={() => { setDeleteId(null); refrescar(); }} />
     </div>
+    {/* Accesos Rápidos - Componente reutilizable (al final de la página; todavía con su estilo de siempre). */}
+    <div className="mt-6"><AccesosRapidos /></div>
+    </>
   );
 }

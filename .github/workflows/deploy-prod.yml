@@ -14,11 +14,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # ─────────────────────────────────────────────
-  # 1. PREPARE
-  # ─────────────────────────────────────────────
-  prepare:
-    name: Prepare
+  validate:
+    name: Validate
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -34,36 +31,6 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Cache node_modules
-        uses: actions/cache/save@v4
-        with:
-          path: node_modules
-          key: node-modules-prod-${{ github.sha }}-${{ hashFiles('package-lock.json') }}
-
-  # ─────────────────────────────────────────────
-  # 2. VALIDATE
-  # ─────────────────────────────────────────────
-  validate:
-    name: Validate
-    runs-on: ubuntu-latest
-    needs: prepare
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-
-      - name: Setup Node.js 20
-        uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: "npm"
-
-      - name: Restore node_modules
-        uses: actions/cache/restore@v4
-        with:
-          path: node_modules
-          key: node-modules-prod-${{ github.sha }}-${{ hashFiles('package-lock.json') }}
-
       - name: Lint
         run: npm run lint
 
@@ -73,32 +40,20 @@ jobs:
   build:
     name: Build
     runs-on: ubuntu-latest
-    needs: validate
     environment: prod
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
 
-      - name: Setup Node.js 20
-        uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: "npm"
-
-      - name: Restore node_modules
-        uses: actions/cache/restore@v4
-        with:
-          path: node_modules
-          key: node-modules-prod-${{ github.sha }}-${{ hashFiles('package-lock.json') }}
-
-
       - name: Build frontend image on GitHub runner
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://adamia.com.mx/api
           NEXT_PUBLIC_RUTA_DOMAIN: https://adamia.com.mx
           NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: ${{ secrets.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY }}
-          NEXT_PUBLIC_RECRUITMENT_ENABLED: "false"
+          # (19/01/2027) Cobro domiciliado: llave PUBLICABLE de Stripe (pk_live_/pk_test_). Sin ella, «Forma de pago» no ofrece guardar tarjeta.
+          NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY }}
+          NEXT_PUBLIC_RECRUITMENT_ENABLED: "true"
           NEXT_PUBLIC_AWS_URL: https://hr360-redlab.s3.us-west-1.amazonaws.com
         run: |
           set -euo pipefail
@@ -108,6 +63,7 @@ jobs:
             --build-arg NEXT_PUBLIC_RUTA_BACKEND \
             --build-arg NEXT_PUBLIC_RUTA_DOMAIN \
             --build-arg NEXT_PUBLIC_GOOGLE_MAPS_API_KEY \
+            --build-arg NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY \
             --build-arg NEXT_PUBLIC_RECRUITMENT_ENABLED \
             --build-arg NEXT_PUBLIC_AWS_URL \
             --label "org.opencontainers.image.revision=${{ github.sha }}" \
@@ -128,7 +84,7 @@ jobs:
   deploy:
     name: Deploy
     runs-on: ubuntu-latest
-    needs: build
+    needs: [build, validate]
     environment: prod
     steps:
       - name: Download prebuilt frontend image
@@ -164,12 +120,18 @@ jobs:
             git merge --ff-only "${{ github.sha }}"
             test "$(git rev-parse HEAD)" = "${{ github.sha }}"
             cd ~/adamia
-            previous_image=$(docker inspect --format='{{.Image}}' adamia_frontend_prod)
-            docker tag "$previous_image" "adamia-frontend-prod:rollback-${{ github.sha }}"
+            previous_image=$(docker inspect --format='{{.Image}}' adamia_frontend_prod 2>/dev/null || true)
+            if [ -n "$previous_image" ] && docker image inspect "$previous_image" >/dev/null 2>&1; then
+              docker tag "$previous_image" "adamia-frontend-prod:rollback-${{ github.sha }}"
+            else
+              echo "⚠️  Sin imagen previa para respaldo de rollback (se omite)."
+            fi
             docker load --input "releases/frontend-prod-${{ github.sha }}/frontend-image.tar.gz"
             test "$(docker inspect --format='{{index .Config.Labels "org.opencontainers.image.revision"}}' adamia-frontend-prod:${{ github.sha }})" = "${{ github.sha }}"
             docker tag "adamia-frontend-prod:${{ github.sha }}" adamia-frontend-prod:latest
             docker compose up -d --no-build --no-deps frontend-prod
+            docker exec adamia_nginx nginx -t
+            docker exec adamia_nginx nginx -s reload
             echo "✅ Imagen precompilada de producción activada"
 
   # ─────────────────────────────────────────────

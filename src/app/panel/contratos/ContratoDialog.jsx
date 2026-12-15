@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import { cargarListadoEmpleados } from "@/lib/fetcher";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import dayjs from "dayjs";
 import {
   Dialog,
@@ -26,9 +27,11 @@ import { useSnackbar } from "notistack";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useAuth } from "@/context/AuthContext";
 import { contratosApi } from "@/lib/contratosApi";
+import { calculosLftApi } from "@/lib/calculosLftApi";
 import styles from "./contratos-theme.module.css";
 import { Combobox } from "@/components/Combobox";
 import { Copy, FileText, Pencil, Plus, Save } from "lucide-react";
+import { ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
 
 /**
  * Dialog para crear/editar/duplicar Contratos.
@@ -39,6 +42,8 @@ export default function ContratoDialog({
   setOpen,
   editItem,
   seedItem,
+  // (27/11/2026) Alta desde la ficha sin contrato vigente: { id_empresa, id_empleado, salario_base, periodicidad_pago }.
+  inicial = null,
   idEmpresa,
   onSaved,
   empresas = [],
@@ -77,7 +82,7 @@ export default function ContratoDialog({
     puesto: "",
     departamento: "",
     modalidad_trabajo: "presencial",
-    dias_vacaciones: 6,
+    dias_vacaciones: 12,
     aguinaldo_dias: 15,
     prima_vacacional: 25,
     prestaciones_superiores: "",
@@ -96,19 +101,45 @@ export default function ContratoDialog({
     }
   }, [open, empresas]);
 
+  // (27/11/2026) Días de vacaciones de ley (art. 76, tabla 2023) según la antigüedad del empleado al inicio del
+  // contrato; los calcula el servidor (motor LFT). En un contrato nuevo se proponen mientras RH no cambie el campo.
+  const [vacacionesLey, setVacacionesLey] = useState(null);
+  const vacacionesEditadas = useRef(false);
+  const ingresoEmpleado = empleados.find((e) => e.id === String(empleadoId))?.fecha_ingreso || null;
+  useEffect(() => {
+    if (!open) {
+      vacacionesEditadas.current = false;
+      return undefined;
+    }
+    const fecha = form.fecha_inicio;
+    if (!fecha) {
+      setVacacionesLey(null);
+      return undefined;
+    }
+    const desde = ingresoEmpleado && String(ingresoEmpleado).slice(0, 10) <= fecha ? String(ingresoEmpleado).slice(0, 10) : fecha;
+    let vivo = true;
+    calculosLftApi
+      .vacacionesLey({ fechaIngreso: desde, fecha })
+      .then((r) => {
+        if (!vivo || !r?.dias) return;
+        setVacacionesLey({ dias: r.dias, anio: r.anio_servicio });
+        if (!isEdit && !vacacionesEditadas.current) setForm((f) => ({ ...f, dias_vacaciones: r.dias }));
+      })
+      .catch(() => vivo && setVacacionesLey(null));
+    return () => {
+      vivo = false;
+    };
+  }, [open, form.fecha_inicio, ingresoEmpleado, isEdit]);
+
   // Cargar empleados al abrir
   useEffect(() => {
     if (!open || !empresaSeleccionada) return;
     (async () => {
       try {
-        const token = Cookies.get("token");
-        const res = await axios.get(
+        const data = await cargarListadoEmpleados(
           `/checador/empleados/activos?empresa=${empresaSeleccionada}&page=1&limit=1000`,
-          {
-            headers: { Authorization: `Bearer ${token}` },
-          },
         );
-        const list = Array.isArray(res.data?.data) ? res.data.data : [];
+        const list = Array.isArray(data?.data) ? data.data : [];
         const mapped = list.map((e) => ({
           id: String(e.id_empleado),
           nombre: [e.nombre, e.apellido_paterno, e.apellido_materno]
@@ -117,8 +148,9 @@ export default function ContratoDialog({
           puesto: e.puesto || "",
           departamento: e.departamento || "",
           id_puesto: e.id_puesto || null,
+          fecha_ingreso: e.fecha_ingreso || null,
         }));
-        setEmpleados(mapped);
+        setEmpleados(ordenarEmpleados(mapped, (e) => e.nombre)); // A→Z
       } catch {
         setEmpleados([]);
       }
@@ -204,10 +236,11 @@ export default function ContratoDialog({
           editItem?.tipo_jornada || editItem?.tipoJornada || "diurna",
         horas_semanales:
           editItem?.horas_semanales ?? editItem?.horasSemanales ?? 40,
-        hora_entrada: editItem?.hora_entrada || "09:00",
-        hora_salida: editItem?.hora_salida || "18:00",
-        hora_comida_inicio: editItem?.hora_comida_inicio || "14:00",
-        hora_comida_fin: editItem?.hora_comida_fin || "15:00",
+        // (27/11/2026) Antes se perdía el horario guardado al editar (se ponía 09:00–18:00): se lee de «horario».
+        hora_entrada: editItem?.hora_entrada || editItem?.horario?.match(/(\d{1,2}:\d{2})/g)?.[0] || "09:00",
+        hora_salida: editItem?.hora_salida || editItem?.horario?.match(/(\d{1,2}:\d{2})/g)?.[1] || "18:00",
+        hora_comida_inicio: editItem?.hora_comida_inicio || editItem?.horario?.match(/(\d{1,2}:\d{2})/g)?.[2] || "14:00",
+        hora_comida_fin: editItem?.hora_comida_fin || editItem?.horario?.match(/(\d{1,2}:\d{2})/g)?.[3] || "15:00",
         puesto: editItem?.puesto || "",
         departamento: editItem?.departamento || "",
         modalidad_trabajo:
@@ -215,7 +248,7 @@ export default function ContratoDialog({
           editItem?.modalidadTrabajo ||
           "presencial",
         dias_vacaciones:
-          editItem?.dias_vacaciones ?? editItem?.diasVacaciones ?? 6,
+          editItem?.dias_vacaciones ?? editItem?.diasVacaciones ?? 12,
         aguinaldo_dias:
           editItem?.aguinaldo_dias ?? editItem?.aguinaldoDias ?? 15,
         prima_vacacional:
@@ -264,29 +297,28 @@ export default function ContratoDialog({
         departamento: c?.departamento || "",
         modalidad_trabajo:
           c?.modalidad_trabajo || c?.modalidadTrabajo || "presencial",
-        dias_vacaciones: c?.dias_vacaciones ?? c?.diasVacaciones ?? 6,
+        dias_vacaciones: c?.dias_vacaciones ?? c?.diasVacaciones ?? 12,
         aguinaldo_dias: c?.aguinaldo_dias ?? c?.aguinaldoDias ?? 15,
         prima_vacacional:
           c?.prima_vacacional ?? c?.primaVacacionalPorcentaje ?? 25,
         prestaciones_superiores:
           c?.prestaciones_superiores ?? c?.prestacionesSuperiores ?? "",
-        notas: `RENOVACIÓN del contrato ${
-          c?.folio || c?.id
-        }\nContrato anterior: ${(c?.fecha_inicio || c?.fechaInicio) ?? ""} - ${
-          (c?.fecha_fin || c?.fechaFin) ?? "Indefinido"
-        }\n\n${c?.notas || ""}`,
+        // (27/11/2026) Las notas son la «causa u obra» del texto del contrato: se copian tal cual. La renovación queda
+        // en el historial (contrato_anterior_id), no en las notas.
+        notas: c?.notas || "",
         jefe_inmediato_id: String(c?.jefe_inmediato_id || ""),
         lugar_trabajo: c?.lugar_trabajo || "",
       }));
     } else {
-      setEmpleadoId("");
+      setEmpleadoId(inicial?.id_empleado ? String(inicial.id_empleado) : "");
+      if (inicial?.id_empresa) setEmpresaSeleccionada(String(inicial.id_empresa));
       setForm((f) => ({
         ...f,
         tipo_contrato: "",
         fecha_inicio: "",
         fecha_fin: "",
-        salario_base: "",
-        periodicidad_pago: "",
+        salario_base: inicial?.salario_base ?? "",
+        periodicidad_pago: inicial?.periodicidad_pago ?? "",
         moneda: "MXN",
         tipo_jornada: "diurna",
         horas_semanales: 40,
@@ -297,7 +329,7 @@ export default function ContratoDialog({
         puesto: "",
         departamento: "",
         modalidad_trabajo: "presencial",
-        dias_vacaciones: 6,
+        dias_vacaciones: 12,
         aguinaldo_dias: 15,
         prima_vacacional: 25,
         prestaciones_superiores: "",
@@ -307,7 +339,7 @@ export default function ContratoDialog({
         lugar_trabajo: "",
       }));
     }
-  }, [open, isEdit, seedItem, isDuplicate, editItem]);
+  }, [open, isEdit, seedItem, isDuplicate, editItem, inicial]);
 
   // Sincronizar textos visibles de empleado/jefe
   useEffect(() => {
@@ -380,7 +412,7 @@ export default function ContratoDialog({
       horario: `Entrada: ${form.hora_entrada} | Salida: ${form.hora_salida} | Comida: ${form.hora_comida_inicio} - ${form.hora_comida_fin}`,
       puesto: form.puesto || null,
       departamento: form.departamento || null,
-      dias_vacaciones: Number(form.dias_vacaciones || 6),
+      dias_vacaciones: Number(form.dias_vacaciones || vacacionesLey?.dias || 12),
       aguinaldo_dias: Number(form.aguinaldo_dias || 15),
       prima_vacacional: Number(form.prima_vacacional || 25),
       prestaciones_superiores: form.prestaciones_superiores || null,
@@ -428,7 +460,7 @@ export default function ContratoDialog({
       <DialogContent className="max-w-[95vw] sm:max-w-5xl max-h-[90vh] overflow-y-auto p-0">
         {/* Header ADAMIA */}
         <DialogHeader className="p-0">
-          <div className="bg-gradient-to-r from-[#2563EB] to-[#1d4ed8] p-6">
+          <div className="bg-brand p-6">
             <div className="flex items-center gap-3">
               <div className="bg-white/20 p-3 rounded-lg backdrop-blur-sm">
                 {isEdit ? (
@@ -481,7 +513,7 @@ export default function ContratoDialog({
           ) : null}
 
           {/* Información Básica */}
-          <div className="bg-gradient-to-br from-blue-50 via-white to-blue-50 border border-blue-100 rounded-xl p-5 space-y-4">
+          <div className="bg-blue-50/60 border border-blue-100 rounded-xl p-5 space-y-4">
             <div className="flex items-center gap-2">
               <div className="bg-[#2563EB] p-2 rounded-lg">
                 <FileText className="h-4 w-4 text-white" />
@@ -624,7 +656,7 @@ export default function ContratoDialog({
           </div>
 
           {/* Tipo y Vigencia */}
-          <div className="bg-gradient-to-br from-amber-50 via-white to-amber-50 border border-amber-100 rounded-xl p-5 space-y-4">
+          <div className="bg-amber-50/60 border border-amber-100 rounded-xl p-5 space-y-4">
             <div className="flex items-center gap-2">
               <div className="bg-amber-500 p-2 rounded-lg">
                 <svg
@@ -698,7 +730,7 @@ export default function ContratoDialog({
           </div>
 
           {/* Compensación */}
-          <div className="bg-gradient-to-br from-green-50 via-white to-green-50 border border-green-100 rounded-xl p-5 space-y-4">
+          <div className="bg-green-50/60 border border-green-100 rounded-xl p-5 space-y-4">
             <div className="flex items-center gap-2">
               <div className="bg-green-600 p-2 rounded-lg">
                 <svg
@@ -768,7 +800,7 @@ export default function ContratoDialog({
           </div>
 
           {/* Jornada */}
-          <div className="bg-gradient-to-br from-orange-50 via-white to-orange-50 border border-orange-100 rounded-xl p-5 space-y-4">
+          <div className="bg-orange-50/60 border border-orange-100 rounded-xl p-5 space-y-4">
             <div className="flex items-center gap-2">
               <div className="bg-orange-600 p-2 rounded-lg">
                 <svg
@@ -873,7 +905,7 @@ export default function ContratoDialog({
 
           {/* Prestaciones */}
           {form.tipo_contrato !== "prestacion_servicios" ? (
-            <div className="bg-gradient-to-br from-purple-50 via-white to-purple-50 border border-purple-100 rounded-xl p-5 space-y-4">
+            <div className="bg-purple-50/60 border border-purple-100 rounded-xl p-5 space-y-4">
               <div className="flex items-center gap-2">
                 <div className="bg-[#7C3AED] p-2 rounded-lg">
                   <svg
@@ -897,15 +929,27 @@ export default function ContratoDialog({
                   <Label>Días de Vacaciones</Label>
                   <Input
                     type="number"
-                    min="6"
+                    min={vacacionesLey?.dias || 12}
                     value={form.dias_vacaciones}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      vacacionesEditadas.current = true;
                       setForm((f) => ({
                         ...f,
                         dias_vacaciones: e.target.value,
-                      }))
-                    }
+                      }));
+                    }}
                   />
+                  <small className="block text-xs text-gray-500">
+                    {vacacionesLey
+                      ? `Por ley (art. 76): ${vacacionesLey.dias} días en el año ${vacacionesLey.anio} de servicio. Puedes dar más, no menos.`
+                      : "Por ley (art. 76): 12 días el primer año, 14 el segundo, 16 el tercero…"}
+                  </small>
+                  {vacacionesLey &&
+                    Number(form.dias_vacaciones) < vacacionesLey.dias && (
+                      <small className="block text-xs text-amber-700">
+                        Son menos días de los que pide la ley.
+                      </small>
+                    )}
                 </div>
                 <div className="space-y-2">
                   <Label>Días de Aguinaldo</Label>
@@ -951,7 +995,7 @@ export default function ContratoDialog({
           ) : null}
 
           {/* Ubicación y modalidad + Notas */}
-          <div className="bg-gradient-to-br from-teal-50 via-white to-teal-50 border border-teal-100 rounded-xl p-5 space-y-4">
+          <div className="bg-teal-50/60 border border-teal-100 rounded-xl p-5 space-y-4">
             <div className="flex items-center gap-2">
               <div className="bg-teal-600 p-2 rounded-lg">
                 <svg
@@ -1009,6 +1053,10 @@ export default function ContratoDialog({
               </div>
               <div className="md:col-span-2 space-y-2">
                 <Label>Notas</Label>
+                <p className="text-xs text-gray-600">
+                  En un contrato por tiempo u obra determinado escribe aquí la causa o la obra: es lo que dice el texto
+                  del contrato.
+                </p>
                 <Textarea
                   placeholder="Información adicional o acuerdos especiales…"
                   value={form.notas}

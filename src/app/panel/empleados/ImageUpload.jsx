@@ -5,6 +5,13 @@ import Cropper from "react-easy-crop";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Camera, Trash2 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Dialog,
   DialogContent,
@@ -12,8 +19,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { CALIDAD_WEBP, nombreConvertido } from "@/lib/imagenes/aWeb.mjs";
+import { soportaWebp } from "@/lib/imagenes/lienzo.mjs";
+import { TEXTO_PREPARANDO, usePrepararFoto } from "@/lib/imagenes/usePrepararFoto";
 
-// Recorta el pixelCrop del imageSrc y lo devuelve como File
+// Recorta el pixelCrop del imageSrc y lo devuelve como File (27/11/2026: WebP 0.82; JPEG si el navegador no codifica WebP).
+// La foto del empleado es solo para verla (ficha, credencial): el rostro del checador se registra aparte con la cámara.
 async function getCroppedFile(imageSrc, pixelCrop, fileName) {
   const img = await new Promise((resolve) => {
     const i = new Image();
@@ -40,11 +51,12 @@ async function getCroppedFile(imageSrc, pixelCrop, fileName) {
     canvas.height,
   );
 
-  return new Promise((resolve) => {
+  const mime = (await soportaWebp()) ? "image/webp" : "image/jpeg";
+  return new Promise((resolve, reject) => {
     canvas.toBlob(
-      (blob) => resolve(new File([blob], fileName, { type: "image/jpeg" })),
-      "image/jpeg",
-      0.8,
+      (blob) => (blob ? resolve(new File([blob], nombreConvertido(fileName, blob.type || mime), { type: blob.type || mime })) : reject(new Error("No se pudo recortar la foto."))),
+      mime,
+      mime === "image/webp" ? CALIDAD_WEBP : 0.8,
     );
   });
 }
@@ -54,6 +66,7 @@ export default function ImageUpload({
   setImagePreview,
   setSelectedFile,
   soloLectura = false,
+  iniciales = "",
 }) {
   const inputRef = useRef(null);
   const tieneImagenValida =
@@ -65,26 +78,34 @@ export default function ImageUpload({
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [croppedAreaPixels, setCroppedAreaPixels] = useState(null);
+  // La foto elegida se abre y endereza primero (HEIC que el navegador no abre: aviso claro) y el recorte sale de ella.
+  const { preparando, preparar } = usePrepararFoto("publicacion");
+  const [errorFoto, setErrorFoto] = useState("");
 
   const onCropComplete = useCallback((_, pixels) => {
     setCroppedAreaPixels(pixels);
   }, []);
 
-  const handleImageChange = (e) => {
+  const handleImageChange = async (e) => {
     if (soloLectura) return;
-    const file = e.target.files[0];
-    if (!file) return;
+    const elegido = e.target.files[0];
+    if (!elegido) return;
     e.target.value = ""; // permite volver a seleccionar el mismo archivo
-    const url = URL.createObjectURL(file);
+    setErrorFoto("");
+    const foto = await preparar(elegido);
+    if (foto.error) { setErrorFoto(foto.error); return; }
+    const url = URL.createObjectURL(foto.archivo);
     setCropSrc(url);
-    setCropFileName(file.name);
+    setCropFileName(elegido.name || "foto");
     setCrop({ x: 0, y: 0 });
     setZoom(1);
   };
 
   const handleConfirmarRecorte = async () => {
     if (!croppedAreaPixels) return;
-    const file = await getCroppedFile(cropSrc, croppedAreaPixels, cropFileName);
+    let file;
+    try { file = await getCroppedFile(cropSrc, croppedAreaPixels, cropFileName); }
+    catch (e) { setErrorFoto(e.message); return; }
     const previewUrl = URL.createObjectURL(file);
     setImagePreview(previewUrl);
     setSelectedFile(file);
@@ -103,46 +124,60 @@ export default function ImageUpload({
     setSelectedFile(null);
   };
 
+  const elegirFoto = () => {
+    if (!soloLectura) inputRef.current?.click();
+  };
+  // Avatar de 48 px del encabezado de la ficha: tocarlo cambia la foto; con foto, un menú ofrece cambiarla o quitarla.
+  const avatar = (
+    <span className="relative block size-12">
+      <Avatar className="size-12 cursor-[inherit] bg-slate-300">
+        <AvatarImage src={tieneImagenValida ? imagePreview : undefined} alt="" className="object-cover" />
+        <AvatarFallback data-chico className="bg-slate-300 text-[15px] font-bold text-slate-700">{iniciales || "?"}</AvatarFallback>
+      </Avatar>
+      {!soloLectura && (
+        <span aria-hidden="true" className="absolute -bottom-0.5 -right-0.5 flex size-5 items-center justify-center rounded-full border-2 border-white bg-slate-700 text-white">
+          <Camera className="size-2.5" />
+        </span>
+      )}
+    </span>
+  );
+
   return (
-    <section>
-      <div className="flex gap-3 flex-col justify-center">
-        <div
-          onClick={() => {
-            if (!soloLectura) inputRef.current?.click();
-          }}
-          className={
-            soloLectura
-              ? "cursor-default flex justify-center"
-              : "cursor-pointer flex justify-center"
-          }
-        >
-          <Avatar className="w-48 h-48">
-            <AvatarImage src={tieneImagenValida ? imagePreview : undefined} />
-            <AvatarFallback>👤</AvatarFallback>
-          </Avatar>
-        </div>
+    <section className="shrink-0">
+      {soloLectura ? (
+        avatar
+      ) : tieneImagenValida ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button type="button" aria-label="Foto: cambiar o quitar" data-foto-empleado className="block cursor-pointer rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-blue-500/50">
+              {avatar}
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="min-w-44">
+            <DropdownMenuItem className="min-h-11 text-sm" onSelect={elegirFoto}>
+              <Camera className="size-4" aria-hidden="true" /> Cambiar foto
+            </DropdownMenuItem>
+            <DropdownMenuItem className="min-h-11 text-sm text-rose-700 focus:text-rose-800" onSelect={removeImage}>
+              <Trash2 className="size-4" aria-hidden="true" /> Quitar foto
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : (
+        <button type="button" aria-label="Agregar foto" data-foto-empleado onClick={elegirFoto} className="block cursor-pointer rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-blue-500/50">
+          {avatar}
+        </button>
+      )}
 
-        <Input
-          ref={inputRef}
-          type="file"
-          accept="image/*"
-          className="hidden"
-          onChange={handleImageChange}
-        />
-
-        {tieneImagenValida && !soloLectura && (
-          <div className="flex flex-col justify-center">
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={removeImage}
-            >
-              Quitar imagen
-            </Button>
-          </div>
-        )}
-      </div>
+      <Input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        disabled={preparando}
+        onChange={handleImageChange}
+      />
+      {preparando ? <p role="status" className="mt-1 text-[13px] text-slate-600">{TEXTO_PREPARANDO}</p> : null}
+      {errorFoto ? <p role="alert" className="mt-1 max-w-48 text-[13px] text-red-700">{errorFoto}</p> : null}
 
       {/* Modal de recorte */}
       <Dialog open={!!cropSrc} onOpenChange={(open) => { if (!open) handleCancelarRecorte(); }}>

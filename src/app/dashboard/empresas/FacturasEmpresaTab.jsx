@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import styles from "./detalleEmpresa.module.css";
 import { enqueueSnackbar } from "notistack";
+import DomiciliadoEtiqueta from "@/components/cobranza/DomiciliadoEtiqueta";
 
 const formatMoney = (value) =>
   Number(value || 0).toLocaleString("es-MX", {
@@ -250,6 +251,7 @@ export default function FacturasEmpresaTab({ empresa }) {
           <p className="text-sm text-gray-500">
             Facturas generadas en Stripe y registradas en Adamia.
           </p>
+          <DomiciliadoEtiqueta empresaId={empresaId} onReintento={() => mutate()} />
         </div>
 
         <Button

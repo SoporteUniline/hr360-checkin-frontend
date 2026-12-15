@@ -21,7 +21,7 @@ const secciones = [
   },
   {
     title: "Derechos ARCO",
-    body: "Puedes solicitar acceso, rectificación, cancelación u oposición escribiendo a privacidad@adamia.mx. Daremos seguimiento en los plazos legales aplicables.",
+    body: "Puedes solicitar acceso, rectificación, cancelación u oposición escribiendo a sistema@adamia.com.mx. Daremos seguimiento en los plazos legales aplicables.",
   },
   {
     title: "Cookies",
@@ -32,6 +32,13 @@ const secciones = [
     body: "Podemos actualizar este documento por cambios legales o de servicio. Publicaremos la versión vigente en esta misma página.",
   },
 ];
+
+// (04/12/2026, SEO) Título, descripción y canonical propios.
+export const metadata = {
+  title: { absolute: "Política de privacidad | ADAMIA" },
+  description: "Política de privacidad de ADAMIA (Uniline Innovación en la Nube): datos que recabamos, finalidades, transferencias, seguridad, derechos ARCO y cookies.",
+  alternates: { canonical: "/politicas" },
+};
 
 export default function PoliticasPage() {
   return (
@@ -96,18 +103,18 @@ export default function PoliticasPage() {
                 Correo:{" "}
                 <a
                   className="font-semibold text-[var(--adamia-blue)]"
-                  href="mailto:privacidad@adamia.mx"
+                  href="mailto:sistema@adamia.com.mx"
                 >
-                  privacidad@adamia.mx
+                  sistema@adamia.com.mx
                 </a>
               </li>
               <li>
                 Soporte:{" "}
                 <a
                   className="font-semibold text-[var(--adamia-blue)]"
-                  href="mailto:sistema@adamia.mx"
+                  href="mailto:sistema@adamia.com.mx"
                 >
-                  sistema@adamia.mx
+                  sistema@adamia.com.mx
                 </a>
               </li>
               <li>Teléfono: +52 317 128 8029</li>

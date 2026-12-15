@@ -14,7 +14,17 @@ import NewVersionModal from "@/components/biblioteca/NewVersionModal";
 import VersionsHistoryModal from "@/components/biblioteca/VersionsHistoryModal";
 import CategoryModal from "@/components/biblioteca/CategoryModal";
 import FormatosPuestoPanel from "@/components/biblioteca/FormatosPuestoPanel";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import BarraTabla from "@/components/tabla/estandar/BarraTabla";
+import { Pestanas } from "@/components/tabla/estandar/Segmentado";
+
+// Biblioteca documental con el ESTÁNDAR DE LISTAS ADAMIA (01/12/2026, docs/estandar-listas.md y docs/homologacion.md):
+// EncabezadoPagina (DocumentHeader) → pestañas Documentos cargados / Formatos por puesto (Pestanas; antes Tabs) → fila de
+// filtros (DocumentFilters) → TARJETA_TABLA con BarraTabla arriba (10/50/100 y «1–10 de N», paginando aquí la lista que ya
+// llegó; no había exportar) y la tabla (DocumentsList). Las llamadas a la API, los filtros y las ventanas no cambian.
+const PESTANAS = [
+  { id: "documentos", texto: "Documentos cargados" },
+  { id: "formatos-puesto", texto: "Formatos por puesto" },
+];
 
 const initialUploadForm = {
   id_categoria: "",
@@ -43,7 +53,7 @@ export default function BibliotecaDocumentalPage() {
   const [openUpload, setOpenUpload] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadForm, setUploadForm] = useState(initialUploadForm);
-  const [openMenuId, setOpenMenuId] = useState(null);
+  const [, setOpenMenuId] = useState(null); // el menú «⋮» de antes; ahora AccionesFila maneja su propio menú
   const [deletingId, setDeletingId] = useState(null);
   const [documentToDelete, setDocumentToDelete] = useState(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -74,6 +84,11 @@ export default function BibliotecaDocumentalPage() {
     categorias: [],
     tipos_archivo: [],
   });
+
+  const [pestana, setPestana] = useState("documentos");
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+  useEffect(() => { setPage(1); }, [filters]);
 
   const [openCategoryModal, setOpenCategoryModal] = useState(false);
   const [savingCategory, setSavingCategory] = useState(false);
@@ -455,21 +470,23 @@ export default function BibliotecaDocumentalPage() {
   };
 
   const totalDocumentos = documentos.length;
+  // Si al borrar se vacía la última página, se muestra la anterior.
+  const pagina = Math.min(page, Math.max(1, Math.ceil(totalDocumentos / limit)));
+  const visibles = documentos.slice((pagina - 1) * limit, pagina * limit);
 
   return (
-    <div className="p-6">
+    <div className="space-y-5" data-vista="biblioteca" data-estilo="adamia">
       <DocumentHeader
         onOpenCategory={() => setOpenCategoryModal(true)}
         onOpenUpload={() => setOpenUpload(true)}
       />
 
-      <Tabs defaultValue="documentos" className="gap-5">
-        <TabsList className="h-auto flex-wrap justify-start">
-          <TabsTrigger value="documentos">Documentos cargados</TabsTrigger>
-          <TabsTrigger value="formatos-puesto">Formatos por puesto</TabsTrigger>
-        </TabsList>
+      <div className="max-w-full overflow-x-auto [scrollbar-width:none]">
+        <Pestanas opciones={PESTANAS} valor={pestana} onElegir={setPestana} etiqueta="Biblioteca documental" />
+      </div>
 
-        <TabsContent value="documentos" className="space-y-5">
+      {pestana === "documentos" ? (
+        <div className="space-y-5" role="tabpanel" aria-label="Documentos cargados">
           <DocumentFilters
             filters={filters}
             setFilters={setFilters}
@@ -480,10 +497,10 @@ export default function BibliotecaDocumentalPage() {
 
           <DocumentsList
             loading={loading}
-            documentos={documentos}
-            totalDocumentos={totalDocumentos}
-            openMenuId={openMenuId}
-            setOpenMenuId={setOpenMenuId}
+            documentos={visibles}
+            barra={(
+              <BarraTabla page={pagina} limit={limit} total={totalDocumentos} onPageChange={setPage} onLimitChange={setLimit} />
+            )}
             deletingId={deletingId}
             getDocumentoUrl={getDocumentoUrl}
             openEditDocument={openEditDocument}
@@ -495,12 +512,12 @@ export default function BibliotecaDocumentalPage() {
               setOpenMenuId(null);
             }}
           />
-        </TabsContent>
-
-        <TabsContent value="formatos-puesto">
+        </div>
+      ) : (
+        <div role="tabpanel" aria-label="Formatos por puesto">
           <FormatosPuestoPanel idEmpresa={idEmpresa} dataUser={dataUser} />
-        </TabsContent>
-      </Tabs>
+        </div>
+      )}
 
       <UploadDocumentModal
         open={openUpload}

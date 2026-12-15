@@ -24,6 +24,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { PRESETS, labelRange, rangeFromPreset } from "./lib/periodos";
+import { BOTON_LIMPIAR, FILA_FILTROS } from "@/components/tabla/estandar/estilos";
 import {
   Building2,
   CalendarDays,
@@ -34,9 +35,11 @@ import {
   RotateCcw,
 } from "lucide-react";
 
-function FieldLabel({ children }) {
+// Homologación 01/12/2026 (docs/estandar-listas.md): en escritorio la fila de filtros va sin tarjeta ni etiquetas
+// encima (quedan para lectores de pantalla); en el panel de celular (Sheet) se ven. Las fechas sí muestran su etiqueta.
+function FieldLabel({ children, visible = false }) {
   return (
-    <span className="mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+    <span className={`mb-1.5 block text-[12px] font-semibold text-slate-500 ${visible ? "" : "md:sr-only"}`}>
       {children}
     </span>
   );
@@ -48,14 +51,14 @@ function CompareControl({ active, onToggle }) {
       type="button"
       aria-pressed={active}
       onClick={onToggle}
-      className={`flex h-9 items-center justify-between gap-3 rounded-lg border px-3 text-xs font-medium transition ${
+      className={`flex h-9 items-center justify-between gap-3 rounded-xl border px-3 text-[13px] font-semibold transition ${
         active
           ? "border-blue-200 bg-blue-50 text-blue-700"
-          : "border-slate-200 bg-white text-slate-500 hover:bg-slate-50"
+          : "border-gray-200 bg-white text-gray-700 hover:bg-slate-50"
       }`}
     >
       <span className="inline-flex items-center gap-1.5">
-        <GitCompareArrows className="size-3.5" /> Comparar periodo anterior
+        <GitCompareArrows className="size-4" /> Comparar periodo anterior
       </span>
       <span
         className={`grid size-4 place-content-center rounded-full border ${
@@ -207,17 +210,17 @@ export default function DashboardFilters({
     <>
       <div className="min-w-0">
         <FieldLabel>Periodo</FieldLabel>
-        <div className="flex max-w-full gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-slate-50 p-1 [scrollbar-width:none]">
+        <div className="flex h-9 max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-gray-200 bg-slate-50 p-1 [scrollbar-width:none]">
           {PRESETS.map((p) => (
             <button
               key={p.key}
               type="button"
               aria-pressed={value.preset === p.key}
               onClick={() => selectPreset(p.key)}
-              className={`shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+              className={`h-7 shrink-0 rounded-lg px-2.5 text-[13px] font-semibold transition ${
                 value.preset === p.key
                   ? "bg-white text-slate-900 shadow-sm ring-1 ring-slate-200"
-                  : "text-slate-500 hover:text-slate-800"
+                  : "text-slate-600 hover:text-slate-900"
               }`}
             >
               {p.label}
@@ -229,10 +232,10 @@ export default function DashboardFilters({
       {value.preset === "custom" && (
         <div className="grid min-w-[310px] grid-cols-2 gap-2">
           <label className="min-w-0">
-            <FieldLabel>Desde</FieldLabel>
+            <FieldLabel visible>Desde</FieldLabel>
             <Input
               type="date"
-              className="w-full bg-white"
+              className="h-9 w-full rounded-xl bg-white text-[13px]"
               value={customDraft.fechaInicio}
               max={customDraft.fechaFin || undefined}
               onChange={(e) =>
@@ -244,10 +247,10 @@ export default function DashboardFilters({
             />
           </label>
           <label className="min-w-0">
-            <FieldLabel>Hasta</FieldLabel>
+            <FieldLabel visible>Hasta</FieldLabel>
             <Input
               type="date"
-              className="w-full bg-white"
+              className="h-9 w-full rounded-xl bg-white text-[13px]"
               value={customDraft.fechaFin}
               min={customDraft.fechaInicio || undefined}
               onChange={(e) =>
@@ -259,7 +262,7 @@ export default function DashboardFilters({
             />
           </label>
           <div className="col-span-2 flex items-center justify-between gap-2">
-            <span className="text-[10px] text-slate-400">
+            <span className="text-[12px] text-slate-500">
               {customDraftComplete
                 ? customDraftDirty
                   ? "Cambios sin aplicar"
@@ -271,7 +274,7 @@ export default function DashboardFilters({
               size="sm"
               onClick={applyCustomRange}
               disabled={!customDraftComplete || !customDraftDirty}
-              className="h-8 bg-blue-600 px-3 text-xs hover:bg-blue-700"
+              className="h-9 rounded-xl bg-blue-600 px-3.5 text-[13px] font-semibold hover:bg-blue-700"
             >
               Aplicar rango
             </Button>
@@ -283,7 +286,7 @@ export default function DashboardFilters({
         <div className="min-w-0">
           <FieldLabel>Empresa</FieldLabel>
           <Select value={value.id_empresa} onValueChange={selectEmpresa}>
-            <SelectTrigger className="w-full bg-white lg:w-[190px]">
+            <SelectTrigger className="h-9 w-full rounded-xl border-gray-200 bg-white text-[13px] font-semibold text-gray-700 lg:w-[190px]">
               <SelectValue placeholder="Empresa" />
             </SelectTrigger>
             <SelectContent>
@@ -304,7 +307,7 @@ export default function DashboardFilters({
           value={value.id_sucursal_option || "all"}
           onValueChange={selectUnidad}
         >
-          <SelectTrigger className="w-full bg-white lg:w-[190px]">
+          <SelectTrigger className="h-9 w-full rounded-xl border-gray-200 bg-white text-[13px] font-semibold text-gray-700 lg:w-[190px]">
             <SelectValue placeholder="Unidad" />
           </SelectTrigger>
           <SelectContent>
@@ -328,7 +331,7 @@ export default function DashboardFilters({
           onValueChange={(id) => set({ id_departamento: id })}
           disabled={!idEmpresaEfectiva}
         >
-          <SelectTrigger className="w-full bg-white lg:w-[180px]">
+          <SelectTrigger className="h-9 w-full rounded-xl border-gray-200 bg-white text-[13px] font-semibold text-gray-700 lg:w-[200px]">
             <SelectValue
               placeholder={
                 idEmpresaEfectiva ? "Departamento" : "Selecciona empresa"
@@ -336,7 +339,7 @@ export default function DashboardFilters({
             />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Todos</SelectItem>
+            <SelectItem value="all">Todos los departamentos</SelectItem>
             {departamentos.map((d) => (
               <SelectItem
                 key={d.id_departamento}
@@ -361,21 +364,21 @@ export default function DashboardFilters({
 
   return (
     <>
-      <div className="hidden rounded-2xl border border-slate-200 bg-white p-3 shadow-sm md:block">
-        <div className="flex flex-wrap items-end gap-3">
+      <div className="hidden md:block" data-filtros-dashboard>
+        <div className={`${FILA_FILTROS} items-end`}>
           {controls}
           <Button
             variant="ghost"
             size="sm"
             onClick={reset}
-            className="ml-auto gap-1.5 text-slate-500"
+            className={`h-9 gap-1.5 text-[13px] ${BOTON_LIMPIAR}`}
           >
-            <RotateCcw className="size-3.5" /> Restablecer
+            <RotateCcw className="size-4" /> Restablecer
           </Button>
         </div>
-        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 text-xs text-slate-500">
-          <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
-            <CalendarDays className="size-3.5 text-blue-500" />
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-[13px] text-slate-500">
+          <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700">
+            <CalendarDays className="size-4 text-blue-500" />
             {labelRange(rango)}
           </span>
           <span className="text-slate-300">•</span>
@@ -393,11 +396,11 @@ export default function DashboardFilters({
             <CalendarDays className="size-5" />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-medium text-slate-400">Periodo</p>
-            <p className="truncate text-sm font-semibold text-slate-800">
+            <p className="text-[12px] font-medium text-slate-500">Periodo</p>
+            <p className="truncate text-[13px] font-semibold text-slate-800">
               {labelRange(rango)}
             </p>
-            <p className="mt-0.5 truncate text-[11px] text-slate-500">
+            <p className="mt-0.5 truncate text-[12px] text-slate-500">
               {selectedUnitOption?.label || "Todas las unidades"}
               {selectedDepartment?.nombre
                 ? ` · ${selectedDepartment.nombre}`
@@ -437,17 +440,17 @@ export default function DashboardFilters({
 
         <div className="mt-3 flex gap-2 overflow-x-auto border-t border-slate-100 pt-3 [scrollbar-width:none]">
           {empresaFiltro && (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] text-slate-600">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[12px] text-slate-600">
               <Building2 className="size-3" />
               {empresas.find((e) => e.value === empresaFiltro)?.label}
             </span>
           )}
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] text-slate-600">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[12px] text-slate-600">
             <MapPin className="size-3" />
             {selectedUnitOption?.label || "Todas las unidades"}
           </span>
           {value.compare !== false && (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 text-[11px] text-blue-700">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 text-[12px] text-blue-700">
               <GitCompareArrows className="size-3" /> Comparación activa
             </span>
           )}

@@ -1,4 +1,4 @@
-import { User, Eraser, QrCode, Trash2 } from "lucide-react";
+import { User, Eraser, QrCode, Delete } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
@@ -10,7 +10,11 @@ export default function EmployeeInput({
   handleOpenFacialModal,
   registrando,
   enqueueSnackbar,
+  // (26/11/2026) Botón junto al código y el QR (p. ej. «Voy a comer»). El reloj de la empresa usa su propio panel
+  // (MetodosKiosco.jsx); este es el del reloj del empleado.
+  extra = null,
 }) {
+  const tecla = "py-6 text-2xl font-semibold rounded-2xl";
   const handleDigit = (digit) => {
     setCodigo((prev) => prev + digit);
   };
@@ -23,25 +27,9 @@ export default function EmployeeInput({
     setCodigo("");
   };
 
-  const handleKeyDown = (e) => {
-    if (/^[0-9]$/.test(e.key)) {
-      setCodigo((prev) => prev + e.key);
-    } else if (e.key === "Backspace") {
-      handleDelete();
-    } else if (e.key === "Enter") {
-      if (codigo.trim() !== "") handleRegistrar();
-      else
-        enqueueSnackbar("Ingresa un código antes de registrar", {
-          variant: "warning",
-        });
-    } else {
-      e.preventDefault();
-    }
-  };
-
   return (
     <div className="space-y-4">
-      <div className="flex items-stretch gap-3 w-full">
+      <div className="flex w-full items-stretch gap-3">
         <div className="relative flex-1">
           <User className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400 z-10" />
           <Input
@@ -67,13 +55,15 @@ export default function EmployeeInput({
           />
         </div>
 
+        {extra}
+
         <Button
           onClick={handleOpenQR}
           variant="outline"
-          className="hidden md:flex flex-col items-center justify-center h-auto aspect-square px-5 border-2 border-slate-200 rounded-2xl bg-white hover:bg-slate-50 hover:border-slate-400 transition-all active:scale-95 group shadow-sm"
+          className={`hidden md:flex h-auto px-5 flex-col items-center justify-center aspect-square border-2 border-slate-200 rounded-2xl bg-white hover:bg-slate-50 hover:border-slate-400 transition-all active:scale-95 group shadow-sm`}
           title="Escanear Código QR"
         >
-          <QrCode className="w-7 h-7 text-slate-600 group-hover:text-slate-900 transition-colors" />
+          <QrCode className="size-7 text-slate-600 group-hover:text-slate-900 transition-colors" />
           <span className="text-[10px] font-black text-slate-500 group-hover:text-slate-900 uppercase tracking-tighter">
             QR
           </span>
@@ -85,7 +75,7 @@ export default function EmployeeInput({
           <Button
             key={num}
             onClick={() => handleDigit(num.toString())}
-            className="py-6 text-2xl font-bold rounded-2xl text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 shadow-sm"
+            className={`${tecla} text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 shadow-sm`}
           >
             {num}
           </Button>
@@ -94,31 +84,33 @@ export default function EmployeeInput({
         <Button
           onClick={handleClear}
           variant="outline"
-          className="py-6 text-md font-bold rounded-2xl border-slate-300 text-slate-700 hover:bg-slate-100 flex justify-center items-center space-x-2"
+          className={`py-6 text-md font-bold rounded-2xl border-slate-300 text-slate-700 hover:bg-slate-100 flex justify-center items-center space-x-2`}
         >
-          <Eraser className="w-5 h-5 mr-2" />
+          <Eraser className="size-5 mr-2" aria-hidden="true" />
           <span>Limpiar</span>
         </Button>
 
         <Button
           onClick={() => handleDigit("0")}
-          className="py-6 text-2xl font-bold rounded-2xl text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 shadow-sm"
+          className={`${tecla} text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 shadow-sm`}
         >
           0
         </Button>
 
         <Button
           onClick={handleDelete}
-          className="py-6 text-2xl font-bold rounded-2xl bg-red-600 text-white hover:bg-red-700 shadow-sm flex justify-center items-center"
+          variant="outline"
+          className={`${tecla} text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 shadow-sm flex justify-center items-center`}
+          aria-label="Borrar último dígito"
         >
-          <Trash2 className="w-6 h-6" />
+          <Delete className="size-6" aria-hidden="true" />
         </Button>
       </div>
 
       <Button
         onClick={() => handleRegistrar()}
         disabled={registrando || !codigo.trim()}
-        className="w-full py-4 bg-blue-600 hover:bg-blue-700 text-white font-bold text-lg rounded-2xl shadow-md disabled:opacity-50"
+        className={`w-full py-4 bg-brand hover:bg-blue-700 text-white font-bold text-lg rounded-2xl shadow-md disabled:opacity-50`}
       >
         {registrando ? (
           <div className="flex items-center justify-center space-x-2">

@@ -4,6 +4,8 @@ import { createRequire } from "node:module";
 import vm from "node:vm";
 import test from "node:test";
 import { createRecorder } from "../src/lib/diagnostico-reloj/core.mjs";
+import { yaRegistrado, recordarChecada } from "../src/lib/reloj/recientes.mjs";
+import { encuadreRostro } from "../src/lib/reloj/encuadreRostro.mjs";
 
 const require = createRequire(import.meta.url);
 const babel = require("next/dist/compiled/babel/core");
@@ -18,7 +20,7 @@ const { code } = babel.transformSync(source, {
 });
 const tick = () => new Promise(setImmediate);
 
-function setup({ gpsFails = false, gpsUnavailable = false, gpsPending = false, postError = null, diag } = {}) {
+function setup({ gpsFails = false, gpsUnavailable = false, gpsPending = false, postError = null, diag, props = {} } = {}) {
   const slots = [];
   let cursor = 0;
   let effects = [];
@@ -30,6 +32,8 @@ function setup({ gpsFails = false, gpsUnavailable = false, gpsPending = false, p
   let successes = 0;
   let now = Date.now();
   const notifications = [];
+  const detectores = [];
+  let videoProps = null;
   const requests = [];
   let texts = [];
   let resolveModels;
@@ -38,6 +42,7 @@ function setup({ gpsFails = false, gpsUnavailable = false, gpsPending = false, p
   const models = new Promise((resolve) => { resolveModels = resolve; });
   const result = new Promise((resolve) => { resolveDetection = resolve; });
   const timers = new Set();
+  const startupTimers = new Map();
   const video = { readyState: 4, videoWidth: 640, videoHeight: 480,
     pause() {}, load() {}, removeAttribute() {} };
   const canvas = { getContext: () => ({ drawImage() {}, clearRect() {} }) };
@@ -62,12 +67,14 @@ function setup({ gpsFails = false, gpsUnavailable = false, gpsPending = false, p
     Date: class extends Date { static now() { return now; } },
     React: { createElement(type, props, ...children) {
       texts.push(...children.filter((child) => typeof child === "string"));
-      if (type === "video") props.ref.current = video;
+      if (type === "video") { props.ref.current = video; videoProps = props; }
       if (type === "canvas") props.ref.current = canvas;
       return null;
     } },
     Camera() {}, Power() {}, RotateCcw() {}, Button() {},
     loadBrowserFaceApi: () => models,
+    opcionesRapidas: () => ({ rapido: true }),
+    yaRegistrado, recordarChecada, encuadreRostro,
     enqueueSnackbar(message) { notifications.push(message); }, console,
     axiosInstance: { post: async (url, body) => {
       posts++;
@@ -79,7 +86,7 @@ function setup({ gpsFails = false, gpsUnavailable = false, gpsPending = false, p
       } };
       return { data: {} };
     } },
-    navigator: {
+    navigator: { onLine: true,
       mediaDevices: { async getUserMedia() {
         cameraCalls++;
         return { getTracks: () => [{ stop() { stops++; } }] };
@@ -93,12 +100,15 @@ function setup({ gpsFails = false, gpsUnavailable = false, gpsPending = false, p
         }
       } },
     },
-    window: { faceapi: { detectSingleFace() {
+    window: { faceapi: { detectSingleFace(_canvas, opciones) {
       detections++;
+      detectores.push(opciones?.rapido ? "rapido" : "ssd");
       return { withFaceLandmarks: () => ({ withFaceDescriptor: () => result }) };
     } } },
     setInterval(fn) { timers.add(fn); return fn; },
     clearInterval(fn) { timers.delete(fn); },
+    setTimeout(fn, delay) { startupTimers.set(fn, delay); return fn; },
+    clearTimeout(fn) { startupTimers.delete(fn); },
     __adamiaDiag: diag,
   });
   vm.runInContext(code, context);
@@ -106,11 +116,11 @@ function setup({ gpsFails = false, gpsUnavailable = false, gpsPending = false, p
     cursor = 0;
     effects = [];
     texts = [];
-    context.Component({ isOpen, idEmpresa: 1, onClose() {}, onSuccess() { successes++; } });
+    context.Component({ isOpen, idEmpresa: 1, onClose() {}, onSuccess() { successes++; }, ...props });
     effects.forEach(({ cleanup }) => cleanup?.());
     effects.forEach(({ index, run, deps }) => { slots[index] = { deps, cleanup: run() }; });
   };
-  return { render, video, resolveModels, resolveDetection, timers, notifications, requests,
+  return { render, video, resolveModels, resolveDetection, timers, startupTimers, notifications, requests, detectores, videoProps: () => videoProps,
     texts: () => texts,
     advance(ms) { now += ms; },
     setGpsFails(value) { gpsFails = value; },
@@ -118,6 +128,54 @@ function setup({ gpsFails = false, gpsUnavailable = false, gpsPending = false, p
     resolveLocation: () => resolveLocation(),
     counts: () => ({ cameraCalls, gpsCalls, detections, posts, stops, successes }) };
 }
+
+test("a camera that never delivers a frame stops without requiring a page reload", async () => {
+  const env = setup();
+  env.render();
+  await tick();
+  const onPlaying = env.video.onplaying;
+  for (const [timeout, delay] of env.startupTimers) if (delay === 15000) timeout();
+  onPlaying();
+  env.resolveModels();
+  await tick();
+  env.render();
+  assert.equal(env.counts().stops, 1);
+  assert.equal(env.counts().detections, 0);
+  assert.ok(env.texts().some((message) => message.includes("La cámara no inició")));
+});
+
+test("without a face, the next analysis starts almost immediately (60 ms), not after half a second", async () => {
+  const env = setup();
+  env.render();
+  await tick();
+  env.video.onplaying();
+  env.resolveModels();
+  await tick();
+  env.render();
+  env.resolveDetection(undefined);
+  await tick();
+  env.advance(30);
+  for (const detect of env.timers) detect();
+  assert.equal(env.counts().detections, 1, "no new analysis before 60 ms");
+  env.advance(40);
+  for (const detect of env.timers) detect();
+  assert.equal(env.counts().detections, 2);
+});
+
+test("slow model startup offers another check-in method and recovers when loading completes", async () => {
+  const env = setup();
+  env.render();
+  await tick();
+  env.video.onplaying();
+  for (const [timeout, delay] of env.startupTimers) if (delay === 20000) timeout();
+  env.render();
+  assert.ok(env.texts().some((message) => message.includes("Puedes usar código o QR")));
+  env.resolveModels();
+  await tick();
+  env.render();
+  assert.equal(env.counts().detections, 1);
+  assert.ok(env.texts().every((message) => !message.includes("Puedes usar código o QR")));
+});
 
 test("camera starts before models without requesting GPS; model readiness does not reopen the camera", async () => {
   const env = setup();
@@ -198,28 +256,47 @@ test("missing or denied GPS does not block employees without a GPS requirement",
   }
 });
 
-test("nonmatching faces retry with a stable inline error, no snackbar flood, and a pause", async () => {
+test("sin coincidencia: los primeros 1.5 s reintenta rápido sin aviso; después, aviso estable y pausa de 800 ms", async () => {
   const message = "No se encontr\u00f3 coincidencia facial";
   const env = setup({ postError: message });
   await startRecognition(env);
-  assert.ok(env.texts().includes(message));
-  for (let attempt = 0; attempt < 3; attempt++) {
+  // Primer cuadro borroso al entrar: no se muestra «no se encontró» y se reintenta a los 200 ms.
+  assert.ok(!env.texts().includes(message), "el primer fallo no muestra el aviso");
+  assert.equal(env.counts().posts, 1);
+  env.advance(150);
+  for (const fn of env.timers) fn();
+  await tick();
+  assert.equal(env.counts().posts, 1, "espera 200 ms entre intentos");
+  env.advance(60);
+  for (const fn of env.timers) fn();
+  await tick();
+  env.render();
+  assert.equal(env.counts().posts, 2, "reintenta rápido");
+  assert.ok(!env.texts().includes(message));
+  // Pasada la gracia, el aviso aparece y se queda mientras sigue reintentando cada 800 ms.
+  env.advance(1400);
+  for (const fn of env.timers) fn();
+  await tick();
+  env.render();
+  assert.equal(env.counts().posts, 3);
+  assert.ok(env.texts().includes(message), "después de 1.5 s sí avisa");
+  for (let attempt = 0; attempt < 2; attempt++) {
     for (const fn of env.timers) fn();
     await tick();
-    assert.equal(env.counts().posts, attempt + 1, "wait before submitting another frame");
-    env.advance(500);
+    assert.equal(env.counts().posts, attempt + 3, "wait before submitting another frame");
+    env.advance(800);
     for (const fn of env.timers) fn();
     env.render();
     assert.ok(env.texts().includes(message), "previous message stays visible during retry");
     await tick();
     env.render();
-    assert.equal(env.counts().posts, attempt + 2);
+    assert.equal(env.counts().posts, attempt + 4);
   }
   assert.equal(env.notifications.length, 0);
   assert.equal(env.counts().gpsCalls, 0, "unknown faces never trigger a location prompt");
   assert.equal(env.counts().successes, 0);
   env.setPostError(null);
-  env.advance(500);
+  env.advance(800);
   for (const fn of env.timers) fn();
   await tick();
   assert.equal(env.counts().successes, 1, "automatic retries can still succeed");
@@ -315,4 +392,106 @@ test("with diagnostics on, behavior is unchanged and every phase is recorded", a
   assert.equal(r.contadores.analisis.veces, 1);
   assert.equal(r.contadores.envio.veces, 2);
   assert.ok(r.fases.some((f) => f.fase === "Obtener GPS" && f.ms != null));
+});
+
+const cara = Float32Array.from({ length: 128 }, (_, i) => Math.sin(i * 1.3));
+
+test("se reconoce con el detector rápido (hay que acercarse al reloj; SSD ya no se usa)", async () => {
+  const env = setup();
+  env.render();
+  await tick();
+  env.video.onplaying();
+  env.resolveModels();
+  await tick();
+  env.render();
+  env.resolveDetection(undefined);
+  await tick();
+  for (let i = 0; i < 4; i++) { env.advance(100); for (const detect of env.timers) detect(); await tick(); }
+  assert.ok(env.detectores.length >= 2);
+  assert.ok(env.detectores.every((d) => d === "rapido"), JSON.stringify(env.detectores));
+});
+
+test("cara lejos (chica en el cuadro): pide «Acércate al reloj» y no intenta reconocer", async () => {
+  const env = setup();
+  env.render();
+  await tick();
+  env.video.onplaying();
+  env.resolveModels();
+  await tick();
+  env.render();
+  // 480 de alto: una cara de 60 px es 12.5 % del cuadro (mínimo 22 %).
+  const caraVista = { descriptor: cara, detection: { box: { height: 60 } } };
+  env.resolveDetection(caraVista);
+  await tick();
+  env.render();
+  assert.equal(env.counts().posts, 0, "no se envía a reconocer");
+  assert.ok(env.texts().includes("Acércate al reloj"), JSON.stringify(env.texts()));
+  // Ya cerca (200 px ≈ 42 %): reconoce.
+  caraVista.detection.box.height = 200; // el detector simulado devuelve siempre el mismo objeto
+  env.advance(100);
+  for (const fn of env.timers) fn();
+  await tick();
+  env.render();
+  assert.equal(env.counts().posts, 1);
+  assert.ok(!env.texts().includes("Acércate al reloj"));
+});
+
+test("modo reloj: la cámara sigue encendida tras checar y la misma persona no vuelve a checar en 60 s", async () => {
+  const env = setup({ props: { continuo: true } });
+  env.render();
+  await tick();
+  env.video.onloadeddata();
+  env.resolveModels();
+  await tick();
+  env.render();
+  env.resolveDetection({ descriptor: cara });
+  await tick();
+  env.render();
+  assert.equal(env.counts().posts, 1);
+  assert.equal(env.counts().successes, 1);
+  assert.equal(env.counts().stops, 0, "la cámara no se apaga");
+  // Pausa de 2 s con el nombre en pantalla: no analiza.
+  env.advance(500);
+  for (const fn of env.timers) fn();
+  await tick();
+  assert.equal(env.counts().posts, 1);
+  // Pasada la pausa, la misma cara sigue enfrente: aviso y sin otra checada.
+  for (const [fn, delay] of env.startupTimers) if (delay === 2000) { env.startupTimers.delete(fn); fn(); }
+  env.advance(2000);
+  for (const fn of env.timers) fn();
+  await tick();
+  env.render();
+  assert.equal(env.counts().posts, 1, "no se duplica la checada");
+  assert.ok(env.texts().some((t) => /ya registrado hace \d+ s/.test(t)), JSON.stringify(env.texts()));
+  // Después de 60 s sí puede volver a checar (p. ej. su salida).
+  env.advance(61000);
+  for (const fn of env.timers) fn();
+  await tick();
+  assert.equal(env.counts().posts, 2);
+});
+
+test("apagar «Cámara siempre encendida» con la cámara ya encendida sí la apaga al checar", async () => {
+  const props = { continuo: true };
+  const env = setup({ props });
+  env.render();
+  await tick();
+  env.video.onloadeddata();
+  env.resolveModels();
+  await tick();
+  env.render();
+  props.continuo = false; // el usuario apaga el interruptor; el análisis ya estaba corriendo
+  env.render();
+  env.resolveDetection({ descriptor: cara });
+  await tick();
+  env.render();
+  assert.equal(env.counts().posts, 1);
+  assert.ok(env.counts().stops > 0, "la cámara se apaga al checar");
+});
+
+test("la cámara frontal se ve en espejo (girar a la izquierda se ve a la izquierda)", async () => {
+  const env = setup();
+  env.render();
+  await tick();
+  env.render();
+  assert.equal(env.videoProps()?.style?.transform, "scaleX(-1)");
 });

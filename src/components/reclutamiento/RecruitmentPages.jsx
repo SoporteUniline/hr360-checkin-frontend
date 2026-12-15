@@ -3,21 +3,20 @@
 import { useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { STAGES, VACANCY_STATUSES } from "@/lib/reclutamiento/model";
 import { useRecruitment } from "./RecruitmentContext";
 import { EmptyState } from "./RecruitmentUI";
 import { RECRUITMENT_BASE as base, vacancyHref } from "./navigation";
 import VacanciesView from "./VacanciesView";
+import { InterruptorBolsa } from "@/components/whatsapp/EnlacesVacantes";
 import VacancyDetail from "./VacancyDetail";
 import CandidatesView from "./CandidatesView";
 import CandidatePanel from "./CandidatePanel";
 import CatalogDialog from "./CatalogDialog";
-import s from "./reclutamiento.module.css";
 
 export function VacanciesPage() {
-  const { data, vacancyFilters, setVacancyFilters, action, openVacancy, createVacancy } =
+  const { data, empresa, vacancyFilters, setVacancyFilters, action, openVacancy, createVacancy } =
     useRecruitment();
   const params = useSearchParams();
   const status = params.get("estado");
@@ -31,22 +30,27 @@ export function VacanciesPage() {
         page: 1,
       });
   }, [status, query, setVacancyFilters]);
+  // «Publicar mis vacantes en la bolsa de trabajo» a la vista, donde se crean las vacantes (antes solo estaba en
+  // Conversaciones → Enlaces de vacantes, que sigue igual).
   return (
-    <VacanciesView
-      data={data}
-      filters={vacancyFilters}
-      setFilters={setVacancyFilters}
-      onAction={action}
-      onOpen={openVacancy}
-      onCreate={createVacancy}
-    />
+    <div className="space-y-5">
+      {empresa ? <InterruptorBolsa idEmpresa={empresa} /> : null}
+      <VacanciesView
+        data={data}
+        filters={vacancyFilters}
+        setFilters={setVacancyFilters}
+        onAction={action}
+        onOpen={openVacancy}
+        onCreate={createVacancy}
+      />
+    </div>
   );
 }
 export function VacancyRecord({ vacancyId }) {
-  const { data, id, action, openCandidate, saveVacancy } = useRecruitment();
+  const { data, empresa, action, openCandidate, saveVacancy, createVacancy } = useRecruitment();
   const router = useRouter();
   const params = useSearchParams();
-  const tab = ["vacancy", "form", "candidates", "publication"].includes(params.get("seccion"))
+  const tab = ["vacancy", "form", "candidates", "publication", "whatsapp"].includes(params.get("seccion"))
     ? params.get("seccion")
     : "vacancy";
   const vacancy = data.vacancies.find((item) => item.id === vacancyId);
@@ -55,13 +59,13 @@ export function VacancyRecord({ vacancyId }) {
     <VacancyDetail
       vacancy={vacancy}
       data={data}
-      workspaceId={id}
+      empresa={empresa}
       tab={tab}
       setTab={(value) => router.replace(vacancyHref(vacancyId, value), { scroll: false })}
-      onBack={() => router.push(`${base}/vacantes`)}
       onAction={action}
       onCandidate={openCandidate}
       onSave={(value) => saveVacancy(value, false, false)}
+      onCreate={createVacancy}
     />
   );
 }
@@ -102,56 +106,37 @@ export function CandidatesPage({ hiring = false }) {
   );
 }
 export function CandidateRecord({ candidateId }) {
-  const { data, changeCandidate, scheduleInterview } = useRecruitment();
+  const { data } = useRecruitment();
   const router = useRouter();
   const params = useSearchParams();
-  const candidate = data.candidates.find((item) => item.id === candidateId);
+  const candidate =
+    data.candidates.find((item) => item.id === candidateId) ||
+    data.whatsappCandidates.find((item) => item.id === candidateId);
   if (!candidate) return <MissingRecord href={`${base}/candidatos`} label="Volver a candidatos" />;
   const tab = ["profile", "activity", "hiring"].includes(params.get("seccion"))
     ? params.get("seccion")
     : "profile";
   return (
-    <div className={s.stack}>
-      <Link href={`${base}/candidatos`} className={`${s.row} ${s.muted}`}>
-        <ArrowLeft size={15} />
-        Volver a candidatos
-      </Link>
-      <CandidatePanel
-        key={`${candidateId}-${tab}`}
-        embedded
-        candidate={candidate}
-        vacancy={data.vacancies.find((item) => item.id === candidate.vacancyId)}
-        data={data}
-        onChange={changeCandidate}
-        onScheduleInterview={scheduleInterview}
-        onClose={() => router.push(`${base}/candidatos`)}
-        initialTab={tab}
-      />
-    </div>
+    <CandidatePanel
+      key={`${candidateId}-${tab}`}
+      embedded
+      candidate={candidate}
+      vacancy={data.vacancies.find((item) => item.id === candidate.vacancyId)}
+      data={data}
+      onClose={() => router.push(`${base}/candidatos`)}
+      initialTab={tab}
+    />
   );
 }
 export function CatalogsPage() {
-  const { data, update, success } = useRecruitment();
-  return (
-    <CatalogDialog
-      embedded
-      data={data}
-      onSave={(modality) => {
-        const ok = update((current) => ({
-          ...current,
-          modalities: [...current.modalities, modality],
-        }));
-        if (ok) success("Modalidad agregada al catálogo de prueba.");
-        return ok;
-      }}
-    />
-  );
+  const { data, addModality, updateModality, deleteModality } = useRecruitment();
+  return <CatalogDialog embedded data={data} onSave={addModality} onUpdate={updateModality} onDelete={deleteModality} />;
 }
 function MissingRecord({ href, label }) {
   return (
     <EmptyState
       title="No encontramos este registro"
-      description="Puede pertenecer a otra prueba o a otro navegador. Consulta el listado para continuar."
+      description="Puede que lo hayan quitado o que pertenezca a otra empresa. Consulta el listado para continuar."
     >
       <Button asChild variant="outline">
         <Link href={href}>{label}</Link>

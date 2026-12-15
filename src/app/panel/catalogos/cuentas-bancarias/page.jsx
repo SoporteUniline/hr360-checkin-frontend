@@ -1,5 +1,7 @@
+// (02/12/2026) Esta página estaba vacía: las cuentas bancarias son de la administración de ADAMIA
+// (/dashboard/cuentas-bancarias). Quien llegue aquí por un enlace viejo vuelve al índice de catálogos.
+import { redirect } from "next/navigation";
+
 export default function CuentasBancarias() {
-  return (
-    <div className="grid grid-cols-1 gap-x-16 gap-y-8 mx-10 my-5 sm:grid-cols-2 lg:grid-cols-3"></div>
-  );
+  redirect("/panel/catalogos");
 }

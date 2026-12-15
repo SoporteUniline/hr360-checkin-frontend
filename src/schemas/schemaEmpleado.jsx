@@ -10,7 +10,7 @@ const horarioSchema = z.object({
 
 export const schemaEmpleado = z
   .object({
-    campos_personalizados: z.record(z.string()).optional(),
+    campos_personalizados: z.record(z.string(), z.string()).optional(),
     nombre: z.string().min(1, "El nombre del empleado es obligatorio"),
     apellido_paterno: z.string().min(1, "El apellido paterno es obligatorio"),
     apellido_materno: z.string().min(1, "El apellido materno es obligatorio"),
@@ -55,9 +55,11 @@ export const schemaEmpleado = z
     nombre_empresa: z.string().optional(),
     fecha_ingreso: z.string().optional(),
     nip: z.string().optional(),
-    checar_gps: z.boolean().default(false).optional(),
-    enviar_asistencia_automatica: z.boolean().default(true).optional(),
-    autoriza_horas_extra: z.boolean().default(false).optional(),
+    // (05/12/2026) Zod 4 sí aplica .default() dentro de .optional(); en Zod 3 nunca se aplicaba (el campo
+    // ausente quedaba sin valor). Se deja solo .optional() para que el formulario mande exactamente lo mismo.
+    checar_gps: z.boolean().optional(),
+    enviar_asistencia_automatica: z.boolean().optional(),
+    autoriza_horas_extra: z.boolean().optional(),
     cc_vacaciones: z
       .string()
       .nullable()
@@ -69,19 +71,18 @@ export const schemaEmpleado = z
       .optional()
       .transform((v) => v ?? ""),
     metodo_chequeo: z
-      .enum(["codigo", "facial", "ambos"])
-      .default("ambos")
+      .enum(["codigo", "facial", "ambos", "codigo_cara"])
       .optional(),
 
     cierre_turno: z.string().optional().default("Automático"),
 
     // Jornada - OBLIGATORIOS
     hrs_por_dia: z
-      .number({ invalid_type_error: "Las horas por día deben ser un número" })
+      .number({ error: (iss) => (iss.input === undefined ? undefined : "Las horas por día deben ser un número") })
       .min(0, "Las horas por día son obligatorias"),
 
     hrs_de_comida: z
-      .number({ invalid_type_error: "Las horas de comida deben ser un número" })
+      .number({ error: (iss) => (iss.input === undefined ? undefined : "Las horas de comida deben ser un número") })
       .min(0, "Las horas de comida son obligatorias"),
     horarios: z.array(horarioSchema).min(7),
 
@@ -113,6 +114,13 @@ export const schemaEmpleado = z
     // Nómina - OPCIONALES
     sueldo: z.coerce.number().nullable().optional(),
     porcentaje: z.coerce.number().nullable().optional(),
+    // Nómina R1, D-1: medio de pago y monto fijo por transferencia (vacío = sin definir).
+    medio_pago: z.enum(["", "Transferencia", "Efectivo", "Mixto"]).nullable().optional(),
+    monto_transferencia: z
+      .union([z.number(), z.string(), z.null()])
+      .optional()
+      .transform((v) => (v === "" || v == null ? null : Number(v)))
+      .refine((v) => v == null || (Number.isFinite(v) && v >= 0), { message: "Escribe un monto válido" }),
 
     // Otros campos opcionales
     id_empresa: z

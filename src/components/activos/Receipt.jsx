@@ -10,21 +10,28 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { useSnackbar } from "notistack";
+import { AlertTriangle, ArrowLeft, Undo2 } from "lucide-react";
+import { BotonTexto } from "@/components/tabla/estandar/Acciones";
+import { FILA } from "@/components/tabla/estandar/estilos";
+import { AvisoFicha, Campo, Campos } from "@/components/ficha/estandar/Ficha";
 import { useActivos } from "./ActivosProvider";
 import {
   Heading,
   Panel,
   Table,
-  ResourceLink,
   Field,
   Textarea,
   Empty,
   dateLabel,
+  useEnlace,
 } from "./ui";
+// (01/12/2026, homologación) El resguardo se conserva como documento (encabezado con logo, firmas y PDF); por dentro usa
+// secciones planas, Campo/Campos de la ficha y la tabla estándar. Acciones del encabezado con BotonTexto (36 px, 13 px).
 import { DeliveryStatus } from "./Deliveries";
 export default function Receipt({ id }) {
   const { allState: state, company, execute, self } = useActivos();
   const { enqueueSnackbar } = useSnackbar();
+  const enlace = useEnlace();
   const [dialog, setDialog] = useState(""),
     [note, setNote] = useState(""),
     [busy, setBusy] = useState(false);
@@ -59,37 +66,39 @@ export default function Receipt({ id }) {
             : "Documento de entrega con información conservada al momento de registrar."
         }
       >
-        <Button variant="outline" asChild>
-          <ResourceLink to="/resguardos">Volver</ResourceLink>
-        </Button>
-        <Button variant="outline" disabled={busy} onClick={pdf}>
+        <BotonTexto Icono={ArrowLeft} href={enlace("/resguardos")}>
+          Volver
+        </BotonTexto>
+        <BotonTexto accion="descargar" disabled={busy} onClick={pdf}>
           {busy ? "Generando…" : "Descargar PDF"}
-        </Button>
+        </BotonTexto>
         {self &&
           d.status === "confirmed" &&
           d.acknowledgement === "pending" && (
             <>
-              <Button
-                variant="outline"
+              <BotonTexto
+                Icono={AlertTriangle}
                 onClick={() => {
                   setDialog("difference");
                   setNote("");
                 }}
               >
                 Reportar diferencia
-              </Button>
-              <Button
+              </BotonTexto>
+              <BotonTexto
+                accion="aprobar"
+                variante="primario"
                 onClick={() => {
                   setDialog("accepted");
                   setNote("");
                 }}
               >
                 Confirmar recepción
-              </Button>
+              </BotonTexto>
             </>
           )}
       </Heading>
-      <article className="mx-auto max-w-4xl space-y-6 rounded-xl border border-slate-200 bg-white p-5 sm:p-9">
+      <article data-documento-resguardo className="mx-auto max-w-4xl space-y-6 rounded-2xl border border-slate-200 bg-white p-5 text-[13px] text-slate-700 sm:p-9">
         <header className="flex flex-wrap items-start justify-between gap-5 border-b-2 border-blue-600 pb-6">
           <div>
             <Image
@@ -100,21 +109,21 @@ export default function Receipt({ id }) {
               height={45}
               className="mb-4 h-auto"
             />
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+            <p className="text-[12px] font-semibold uppercase tracking-wide text-slate-500">
               {d.company?.name || company.name}
             </p>
-            <h2 className="mt-2 text-xl font-semibold">
+            <h2 className="mt-2 text-[18px] font-bold text-slate-900">
               Resguardo de activos y uniformes
             </h2>
           </div>
           <div className="text-right">
             <strong>{d.folio}</strong>
-            <p className="mb-3 text-xs text-slate-500">{dateLabel(d.date)}</p>
+            <p className="mb-3 text-slate-500">{dateLabel(d.date)}</p>
             <DeliveryStatus d={d} />
           </div>
         </header>
         <Panel title="Datos de la entrega">
-          <dl className="grid gap-5 p-5 sm:grid-cols-2">
+          <Campos columnas={2}>
             {[
               ["Recibe", d.employee.name],
               ["Puesto", d.employee.role],
@@ -124,12 +133,9 @@ export default function Receipt({ id }) {
                 d.due ? dateLabel(d.due) : "Al terminar la asignación",
               ],
             ].map(([label, value]) => (
-              <div key={label}>
-                <dt className="text-xs text-slate-500">{label}</dt>
-                <dd className="mt-1 font-medium">{value}</dd>
-              </div>
+              <Campo key={label} etiqueta={label} valor={value} />
             ))}
-          </dl>
+          </Campos>
         </Panel>
         {["asset", "uniform"].map((type) => {
           const lines = d.lines.filter((l) => l.snapshot.type === type);
@@ -145,25 +151,22 @@ export default function Receipt({ id }) {
               >
                 <Table
                   headers={[
-                    "Artículo / variante",
-                    "Código / serie",
+                    "Artículo",
+                    "Variante",
+                    "Código",
+                    "Serie",
                     "Cantidad",
                     "Retornable",
                   ]}
                 >
                   {lines.map((l) => (
-                    <tr key={l.id}>
-                      <td>
-                        <strong>{l.snapshot.name}</strong>
-                        <p className="text-xs text-slate-500">
-                          {l.snapshot.variant}
-                        </p>
+                    <tr key={l.id} className={FILA}>
+                      <td className="font-semibold text-slate-800">
+                        {l.snapshot.name}
                       </td>
-                      <td className="text-xs">
-                        {l.snapshot.code}
-                        <br />
-                        {l.snapshot.serial}
-                      </td>
+                      <td>{l.snapshot.variant}</td>
+                      <td>{l.snapshot.code}</td>
+                      <td>{l.snapshot.serial}</td>
                       <td>{l.qty}</td>
                       <td>{l.snapshot.returnable ? "Sí" : "No"}</td>
                     </tr>
@@ -174,28 +177,26 @@ export default function Receipt({ id }) {
           );
         })}
         <Panel title="Condición y observaciones">
-          <p className="whitespace-pre-wrap p-5 text-sm">{d.note}</p>
+          <p className="whitespace-pre-wrap">{d.note}</p>
         </Panel>
         {(d.ackNote || d.cancelReason) && (
-          <p className="rounded-lg bg-amber-50 p-4 text-sm text-amber-800">
-            {d.ackNote || d.cancelReason}
-          </p>
+          <AvisoFicha>{d.ackNote || d.cancelReason}</AvisoFicha>
         )}
         <div className="grid gap-8 pt-10 sm:grid-cols-2">
           <div className="border-t pt-3 text-center">
             <strong>{d.actor}</strong>
-            <p className="text-xs text-slate-500">Entrega · Recursos Humanos</p>
+            <p className="text-slate-500">Entrega · Recursos Humanos</p>
           </div>
           <div className="border-t pt-3 text-center">
             <strong>{d.employee.name}</strong>
-            <p className="text-xs text-slate-500">
+            <p className="text-slate-500">
               {d.acknowledgement === "accepted"
                 ? "Recepción confirmada por el empleado"
                 : "Recibe · Pendiente de confirmación"}
             </p>
           </div>
         </div>
-        <p className="text-center text-xs text-slate-400">
+        <p data-chico className="text-center text-[12px] text-slate-500">
           Registro de entrega y acuse de recepción. Conserva este documento para
           consultar los artículos recibidos.
         </p>
@@ -205,15 +206,16 @@ export default function Receipt({ id }) {
         d.acknowledgement === "pending" &&
         !d.lines.some((l) => l.returned || l.lost) && (
           <div className="mt-4 text-right">
-            <Button
-              variant="ghost"
+            <BotonTexto
+              variante="peligro"
+              Icono={Undo2}
               onClick={() => {
                 setDialog("cancel");
                 setNote("");
               }}
             >
               Revertir entrega por error
-            </Button>
+            </BotonTexto>
           </div>
         )}
       <Dialog open={!!dialog} onOpenChange={(v) => !v && setDialog("")}>

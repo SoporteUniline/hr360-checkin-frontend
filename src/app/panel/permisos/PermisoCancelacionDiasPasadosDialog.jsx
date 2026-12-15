@@ -165,7 +165,7 @@ export default function PermisoCancelacionDiasPasadosDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="p-0 overflow-hidden max-w-[95vw] sm:max-w-2xl">
-        <DialogHeader className="p-5 bg-gradient-to-r from-red-600 to-red-700 text-white">
+        <DialogHeader className="p-5 bg-red-600 text-white">
           <DialogTitle className="flex items-center gap-2 text-base font-bold">
             <span className="grid size-9 place-items-center rounded-lg bg-white/15">
               <AlertTriangle className="size-5 text-white" />
@@ -278,7 +278,7 @@ export default function PermisoCancelacionDiasPasadosDialog({
           <Button variant="outline" onClick={() => setOpen(false)} className="border-gray-300 text-gray-700 hover:bg-gray-100">
             Volver
           </Button>
-          <Button onClick={confirmar} className="bg-[#2563EB] hover:bg-[#1d4ed8] text-white gap-2">
+          <Button onClick={confirmar} size="lg" className="gap-2">
             <Save className="h-4 w-4" />
             Confirmar selección
           </Button>
