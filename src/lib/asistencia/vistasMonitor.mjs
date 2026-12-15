@@ -9,7 +9,7 @@
 // queda en minutos negativos respecto a hoy y el eje lo incluye sin trucos (las marcas muestran la hora del día).
 import { marcaEnMinutos } from "../fechaHora.mjs";
 import { describir, horaDe, VENTANA_COMIDA_ANTES } from "./hoy.mjs";
-import { conPermisoHoras, grupoMonitor, razonMonitor, saldraTarde, textoPermisoHoras } from "./monitor.mjs";
+import { conPermisoDia, conPermisoHoras, grupoMonitor, razonMonitor, saldraTarde, textoPermisoCorto } from "./monitor.mjs";
 import { columnasTablero, COLUMNAS_CELULAR, enHoraExtra, enTurno } from "./tablero.mjs";
 import { formatearMinutos } from "./jornada.mjs";
 
@@ -103,7 +103,14 @@ export function quePasaTabla(r, { debe = 0, ahora } = {}) {
   let frase;
   if (sinChecarSalida(r)) frase = { texto: `Sin checar salida · debía salir hace ${formatearMinutos(r.debiaSalirHace)}`, tono: "rojo" };
   else if (grupo === "saldran_tarde" && !saldraTarde(r)) frase = { texto: `En hora extra desde ${horaDe(r.salidaProg)}`, tono: "violeta" };
-  else {
+  else if (grupo === "permiso" && !conPermisoDia(r) && conPermisoHoras(r)) {
+    // (30/11/2026) Solo qué es y su horario («Salida entre jornada · 10:00–11:00 a.m.»); el motivo, en el ojo.
+    const textos = r.dia.permisos.map(textoPermisoCorto).join(" · ");
+    frase = { texto: r.estado === "ya_salio" ? `${textos} · salió ${horaDe(r.ultimaSalida)}` : textos, tono: "violeta" };
+  } else if (grupo === "saldran_tarde") {
+    const razon = razonMonitor({ ...r, dia: { ...r.dia, salidaExtra: r.dia.salidaExtra ? { ...r.dia.salidaExtra, motivo: null } : r.dia.salidaExtra } });
+    frase = { texto: razon.texto, tono: razon.tono };
+  } else {
     const razon = razonMonitor(r);
     // En RH el permiso es violeta (como su contador y la Línea del día).
     frase = { texto: razon.texto, tono: grupo === "permiso" ? "violeta" : razon.tono };
@@ -111,10 +118,15 @@ export function quePasaTabla(r, { debe = 0, ahora } = {}) {
   const dijoTarde = grupo === "atencion" && !sinChecarSalida(r) && r.estado === "trabajando" && r.llegoTarde != null;
   const candidatos = [
     r.llegoTarde != null && !dijoTarde ? { texto: `Llegó tarde +${formatearMinutos(r.llegoTarde)}`, tono: "naranja" } : null,
-    grupo !== "permiso" && conPermisoHoras(r) ? { texto: r.dia.permisos.map(textoPermisoHoras).join(" · "), tono: "violeta" } : null,
+    grupo !== "permiso" && conPermisoHoras(r) ? { texto: r.dia.permisos.map(textoPermisoCorto).join(" · "), tono: "violeta" } : null,
     debe > 0 ? { texto: `Debe ${formatearMinutos(debe)}`, tono: "ambar" } : null,
   ];
-  return { ...frase, extra: candidatos.find(Boolean) ?? null };
+  // Motivos del permiso por horas y de las horas extra: se leen en el ojo de la fila, no en la frase.
+  const motivos = [
+    ...(conPermisoHoras(r) ? r.dia.permisos.map((p) => p.motivo) : []),
+    grupo === "saldran_tarde" ? r.dia?.salidaExtra?.motivo : null,
+  ].map((m) => String(m ?? "").trim()).filter(Boolean);
+  return { ...frase, extra: candidatos.find(Boolean) ?? null, motivo: motivos.length ? [...new Set(motivos)].join(" · ") : null };
 }
 
 // Columna «Entrada»: la primera entrada real (naranja si llegó tarde) y, si ya salió, su salida: «7:55 a.m. → 3:10 p.m.».
