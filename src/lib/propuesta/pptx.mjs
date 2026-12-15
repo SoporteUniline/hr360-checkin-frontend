@@ -59,9 +59,15 @@ function texto(slide, it) {
       ...(r.salto ? { breakLine: true } : {}),
     },
   }));
+  // Sin las letras de la marca, PowerPoint usa otra más ancha. Una etiqueta espaciada de una línea no se parte (su
+  // segunda línea quedaba encima del título) y un título grande gana 12 % de ancho, hasta el margen, para no bajar una
+  // línea más y encimarse con lo de abajo. Los párrafos normales conservan su ancho (no invaden la columna vecina).
+  const etiqueta = (it.lineas?.length ?? 2) === 1 && it.runs.every((r) => r.espacio || r.salto);
+  const titulo = it.runs.some((r) => r.tam >= 24);
+  const holgura = titulo ? Math.max(it.w + 6, Math.min(it.w * 1.12, 1280 - 32 - it.x)) : it.w + 6;
   slide.addText(runs, {
-    x: pulg(it.x), y: pulg(it.y), w: pulg(it.w + 6), h: pulg(it.h),
-    margin: 0, valign: "top", align: it.alinear, lineSpacing: Math.round(it.interlineado * PT * 10) / 10, fit: "none", wrap: true,
+    x: pulg(it.x), y: pulg(it.y), w: pulg(holgura), h: pulg(it.h),
+    margin: 0, valign: "top", align: it.alinear, lineSpacing: Math.round(it.interlineado * PT * 10) / 10, fit: "none", wrap: !etiqueta,
   });
 }
 
