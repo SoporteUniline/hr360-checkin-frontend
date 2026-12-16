@@ -19,16 +19,23 @@ export const VACIO = "text-slate-300";
 export const SIN_DATOS = "py-12 text-center text-sm text-slate-400";
 
 // Barra de herramientas sobre la tabla (AsistenciaTable.jsx:688).
-export const BARRA_TABLA = "flex flex-col gap-3 border-b border-slate-100 px-4 py-3 sm:px-5 lg:flex-row lg:items-center lg:justify-between";
+// (16/12/2026) En celular el relleno baja a 8 px para que 10/50/100, «1–10 de N» y las flechas de 44 px quepan en un renglón a 390.
+export const BARRA_TABLA = "flex flex-col gap-3 border-b border-slate-100 px-2 py-3 sm:px-5 lg:flex-row lg:items-center lg:justify-between";
 export const BOTON_BARRA = "rounded-xl border-slate-200 text-slate-600 shadow-none hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900";
 
 // Filtros de la página (registro-asistencia/page.jsx:544-615).
+// (16/12/2026, decisiones definitivas, regla 3) Filtros y buscadores CON CAJA, exactamente como Permisos (nunca «en
+// línea»); regla 6: 44 px en celular (bajo md), 36 px desde md. Las piezas armadas están en ./Filtros.jsx.
 export const FILA_FILTROS = "flex flex-wrap items-center gap-2.5";
 export const BUSCADOR = "relative min-w-[220px] max-w-[340px] flex-1";
 export const BUSCADOR_ICONO = "pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400";
-export const BUSCADOR_CAMPO = "rounded-xl pl-9";
+export const BUSCADOR_CAMPO = "h-11 rounded-xl pl-9 md:h-9";
 export const BOTON_FILTRO = "rounded-xl border-gray-200 font-semibold text-gray-700";
-export const SELECT_FILTRO = "h-9 w-auto min-w-[170px] whitespace-nowrap rounded-xl border-gray-200 font-semibold text-gray-700 [&>span]:flex [&>span]:items-center [&>span]:gap-1.5";
+// Lista nativa (opciones cortas y fijas) con la misma caja que SELECT_FILTRO; 16 px en celular para que iOS no acerque.
+export const SELECT_FILTRO_NATIVO = "h-11 min-w-[170px] max-w-full cursor-pointer rounded-xl border border-gray-200 bg-white px-3 text-[16px] font-semibold text-gray-700 focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/20 md:h-9 md:text-sm";
+// Control con caja para ListaConBuscador usada como filtro (el «Tipo de permiso» de Permisos).
+export const CONTROL_FILTRO = "h-11 min-w-[190px] max-w-[260px] rounded-xl border border-gray-200 bg-white px-3 text-sm font-semibold text-gray-700 md:h-9";
+export const SELECT_FILTRO = "h-11 md:h-9 w-auto min-w-[170px] whitespace-nowrap rounded-xl border-gray-200 font-semibold text-gray-700 [&>span]:flex [&>span]:items-center [&>span]:gap-1.5";
 export const BOTON_LIMPIAR = "rounded-xl font-semibold text-gray-500 hover:text-gray-900";
 
 // Etiquetas de estado (11.5–12 px, píldora). Tonos con los colores de Asistencias.

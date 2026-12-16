@@ -133,7 +133,9 @@ async function rutas(ctx, usuario) {
 // de 17 px o más fuera del encabezado (nombre e iniciales), sin radios grandes, sin degradados, sin ventanas y sin desborde
 // horizontal de la página (las tablas se desplazan dentro de su caja).
 async function fichaCompacta(pagina, raiz, { ancho, nombre }) {
-  const r = await pagina.evaluate((raiz) => {
+  // (16/12/2026, regla 6) Bajo md (768) los botones de ícono y de texto miden 44 px.
+  const celular = ancho < 768;
+  const r = await pagina.evaluate(([raiz, celular]) => {
     const el = document.querySelector(raiz);
     if (!el) return { falta: true };
     const ve = (n) => n.getClientRects().length && getComputedStyle(n).visibility !== "hidden";
@@ -145,9 +147,9 @@ async function fichaCompacta(pagina, raiz, { ancho, nombre }) {
       letraRenglones: [...new Set(renglones.map((f) => getComputedStyle(f).fontSize))],
       letraCampos: [...new Set([...el.querySelectorAll("dl dt, dl dd")].filter(ve).map((n) => getComputedStyle(n).fontSize))],
       iconos: [...el.querySelectorAll("table td button[aria-label], table td a[aria-label]")].filter(ve)
-        .map((b) => [b.getAttribute("aria-label"), Math.round(b.getBoundingClientRect().height)]).filter(([, h]) => h !== 32),
+        .map((b) => [b.getAttribute("aria-label"), Math.round(b.getBoundingClientRect().height)]).filter(([, h]) => h !== (celular ? 44 : 32)),
       controles: [...el.querySelectorAll("button, input:not([type=checkbox]), select")].filter((b) => ve(b) && fuera(b))
-        .map((b) => [b.textContent.trim().slice(0, 30) || b.getAttribute("aria-label") || b.id, Math.round(b.getBoundingClientRect().height)]).filter(([, h]) => h < 32 || h > 36),
+        .map((b) => [b.textContent.trim().slice(0, 30) || b.getAttribute("aria-label") || b.id, Math.round(b.getBoundingClientRect().height)]).filter(([, h]) => h < 32 || h > (celular ? 44 : 36)),
       grandes: visibles.filter((n) => !n.closest("header") && [...n.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim())
         && parseFloat(getComputedStyle(n).fontSize) >= 17).map((n) => `${n.tagName}:${n.textContent.trim().slice(0, 30)}:${getComputedStyle(n).fontSize}`),
       redondos: el.querySelectorAll("[class*='rounded-3xl']").length,
@@ -155,7 +157,7 @@ async function fichaCompacta(pagina, raiz, { ancho, nombre }) {
       ventanas: document.querySelectorAll("[role=dialog], [role=alertdialog]").length,
       ancho: document.documentElement.scrollWidth,
     };
-  }, raiz);
+  }, [raiz, celular]);
   assert.ok(!r.falta, `${nombre}: no apareció ${raiz}`);
   assert.ok(r.renglones > 0, `${nombre}: tablas con renglones`);
   assert.deepEqual(r.letraRenglones, ["13px"], `${nombre}: renglones a 13 px`);
@@ -174,7 +176,9 @@ const alto = async (loc) => Math.round((await loc.boundingBox()).height);
 // seminegrita, sin letra grande (≥ 17 px) fuera del encabezado y la cifra, sin radios grandes (rounded-3xl), sin degradados, sin
 // ventanas y sin desborde horizontal de la página (la tabla se desplaza dentro de su caja).
 async function compacto(pagina, raiz, { ancho, nombre }) {
-  const r = await pagina.evaluate((raiz) => {
+  // (16/12/2026, regla 6) Bajo md los botones de ícono de la fila miden 44 px: la fila de una línea llega a ~57 px.
+  const limite = ancho < 768 ? 64 : 56;
+  const r = await pagina.evaluate(([raiz, limite]) => {
     const el = document.querySelector(raiz);
     if (!el) return { falta: true };
     const visibles = [...el.querySelectorAll("*")].filter((n) => n.getClientRects().length && getComputedStyle(n).visibility !== "hidden");
@@ -183,7 +187,7 @@ async function compacto(pagina, raiz, { ancho, nombre }) {
     return {
       filas: filas.length,
       letraFilas: [...new Set(filas.map((f) => getComputedStyle(f).fontSize))],
-      filasAltas: filas.map((f) => Math.round(f.getBoundingClientRect().height)).filter((h) => h > 56),
+      filasAltas: filas.map((f) => Math.round(f.getBoundingClientRect().height)).filter((h) => h > limite),
       pesoNombre: [...new Set(nombres.map((a) => getComputedStyle(a.closest("td")).fontWeight))],
       grandes: visibles.filter((n) => !n.closest("[data-encabezado-pagina], [data-resumen-franja]") && [...n.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim())
         && parseFloat(getComputedStyle(n).fontSize) >= 17).map((n) => `${n.tagName}:${n.textContent.trim().slice(0, 30)}:${getComputedStyle(n).fontSize}`),
@@ -194,7 +198,7 @@ async function compacto(pagina, raiz, { ancho, nombre }) {
       barra: el.querySelectorAll("[data-barra-tabla]").length,
       ancho: document.documentElement.scrollWidth,
     };
-  }, raiz);
+  }, [raiz, limite]);
   assert.ok(!r.falta, `${nombre}: no apareció ${raiz}`);
   assert.equal(r.franja, 1, `${nombre}: una franja de indicadores`);
   assert.equal(r.barra, 1, `${nombre}: barra de la tabla con paginación arriba`);
@@ -251,7 +255,7 @@ try {
     // Acciones de la fila (columna fija a la derecha): ver el expediente y bajar su ZIP.
     const verAna = tablero.locator("[data-persona='20']").getByRole("link", { name: "Ver expediente de Ana Demo Ejemplo" });
     assert.equal(await verAna.getAttribute("href"), "/panel/expediente/20?empresa=7", "«Ver» abre el expediente");
-    assert.equal(await alto(verAna), 32, "botón de ícono de 32 px");
+    assert.equal(await alto(verAna), ancho < 768 ? 44 : 32, "botón de ícono de 32 px (44 en celular, regla 6 del 16/12/2026)");
     const [zipFila] = await Promise.all([page.waitForEvent("download"), tablero.getByRole("button", { name: "Descargar ZIP de Ana Demo Ejemplo" }).click()]);
     assert.equal(zipFila.suggestedFilename(), "Expediente-Emp-20-2026-11-28.zip");
     assert.deepEqual(estado.exportes.filter((m) => m === "expediente"), ["expediente"], "el ZIP de la fila es el del expediente");
@@ -272,7 +276,7 @@ try {
     // Franja de datos y aviso de lo que falta.
     await exp.locator("dl").getByText("6 de 10").waitFor();
     await exp.locator("[role=status]").getByText(/CURP/).first().waitFor();
-    assert.equal(await alto(page.getByRole("button", { name: "Descargar ZIP", exact: true })), 36, "«Descargar ZIP» de 36 px (BotonTexto)");
+    assert.equal(await alto(page.getByRole("button", { name: "Descargar ZIP", exact: true })), ancho < 768 ? 44 : 36, "«Descargar ZIP» de 36 px (44 en celular; BotonTexto)");
     // En plazo: sin «Depurar» y con su plazo; fuera de plazo: «Depurar».
     const contrato = exp.locator("[data-documento='5']");
     await contrato.getByText(/Se conserva mientras dure la relación laboral/).waitFor();

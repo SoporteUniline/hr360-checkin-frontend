@@ -18,3 +18,14 @@ Orden: `EncabezadoFicha` → `FranjaDatos` → `AvisoFicha` (si hay pendientes) 
 - Sin tarjetas dentro de tarjetas, sin paneles laterales; las tablas dentro de la ficha usan las mismas clases que las listas (`TH`, `FILA`, `etiqueta()`) y `AccionesFila`.
 - Celular: franja en 2 columnas, pestañas con desplazamiento lateral.
 - Nada se pierde: mismas funciones, diálogos, API y reglas de negocio.
+
+## Decisiones definitivas 16/12/2026 (detalle en `docs/sistema-diseno.md` §10)
+- **Acciones del encabezado por intención:** `<BotonTexto accion="aprobar" variante="exito">` (verde), regresar/rechazar
+  con contorno (`secundario` / `peligro`), eliminar confirmado `peligroRelleno` (rojo), general `primario` (azul). Nunca un
+  verde o rojo propio (candado `boton-color-propio` / `intencion-color`).
+- **Archivar** azul (`accion="archivar"`, `variante="azul"`), **Restaurar** verde (`accion="restaurar"`).
+- **Detalle con ruta propia** cuando se llega desde una lista de revisión: «← Lista» regresa con los filtros, la página y
+  la fila; si falla la carga, `AvisoFicha tono="error"` con «Reintentar» y el «←» sigue a la vista. Lo que se escribe
+  (comentario) se guarda mientras se escribe y no se pierde si falla guardar o se recarga.
+- **Aviso de éxito** al volver: `AvisoFicha tono="exito"`.
+- En celular los botones del encabezado y el «⋯» miden 44 px.
