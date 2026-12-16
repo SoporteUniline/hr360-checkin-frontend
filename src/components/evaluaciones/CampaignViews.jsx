@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useEvaluations } from "./EvaluationContext";
 import {
   Heading,
@@ -85,7 +85,8 @@ export function CampaignWizard({ id }) {
     [subjectFilter, setSubjectFilter] = useState("all"),
     [dirty, setDirty] = useState(false),
     [confirm, setConfirm] = useState(false);
-  useUnsavedGuard(dirty);
+  const persistRef = useRef(null);
+  useUnsavedGuard(dirty, async () => Boolean(await persistRef.current?.()));
   if (actor.role !== "hr")
     return <Empty title="Solo RH puede programar campañas" />;
   if (id && (!original || original.status !== "draft"))
@@ -146,6 +147,7 @@ export function CampaignWizard({ id }) {
     }
     return saved;
   };
+  persistRef.current = persist;
   const preview = async () => {
     const saved = await persist();
     if (!saved) return;

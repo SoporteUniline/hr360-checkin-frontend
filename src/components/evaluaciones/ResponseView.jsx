@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
+import { useGuardiaSalida } from "@/components/cambios/CambiosPendientes";
 import { useEvaluations, useEvaluationQuery } from "./EvaluationContext";
 import { normalizeTemplate } from "@/lib/evaluaciones/api.mjs";
 import { EvidenciaEvaluacion, BorradorIa } from "./InsightViews";
@@ -33,45 +34,11 @@ import {
   validateAnswers,
   dateText,
 } from "@/lib/evaluaciones/model.mjs";
-export function useUnsavedGuard(dirty) {
-  useEffect(() => {
-    if (!dirty) return;
-    const unload = (e) => {
-      e.preventDefault();
-      e.returnValue = "";
-    };
-    const click = (e) => {
-      const target = e.target.closest(
-        'a[href], [data-slot="sidebar-menu-button"]'
-      );
-      if (
-        target &&
-        !target.hasAttribute("download") &&
-        !window.confirm(
-          "Tienes cambios sin guardar. ¿Quieres salir de esta pantalla?"
-        )
-      ) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-    };
-    const internal = (e) => {
-      if (
-        !window.confirm(
-          "Tienes cambios sin guardar. ¿Quieres cambiar de perfil?"
-        )
-      )
-        e.preventDefault();
-    };
-    window.addEventListener("evaluation-before-navigate", internal);
-    window.addEventListener("beforeunload", unload);
-    document.addEventListener("click", click, true);
-    return () => {
-      window.removeEventListener("evaluation-before-navigate", internal);
-      window.removeEventListener("beforeunload", unload);
-      document.removeEventListener("click", click, true);
-    };
-  }, [dirty]);
+// (16/12/2026, pedido del dueño) Sin ventanas del navegador: la salida con cambios la pregunta la ventana de ADAMIA
+// (CambiosPendientes: Guardar y salir · Salir sin guardar · Seguir editando), que ya cuida enlaces, menú lateral,
+// botón atrás y recargar. `guardar` regresa true solo si se guardó bien.
+export function useUnsavedGuard(dirty, guardar) {
+  useGuardiaSalida({ hayCambios: dirty, guardar: async () => Boolean(await guardar?.()) });
 }
 export function AnswerControl({
   question: q,
@@ -177,7 +144,8 @@ function ResponseEditor({ id, assignment }) {
     [dirty, setDirty] = useState(false),
     [errors, setErrors] = useState([]),
     [confirm, setConfirm] = useState(false);
-  useUnsavedGuard(dirty);
+  const saveRef = useRef(null);
+  useUnsavedGuard(dirty, () => saveRef.current?.(false));
   const campaign = assignment.campaign || {
     name: assignment.campaignName,
     periodStart: assignment.periodStart,
@@ -243,8 +211,11 @@ function ResponseEditor({ id, assignment }) {
       setDirty(false);
       setConfirm(false);
       if (submit) navigate("mis-pendientes");
+      return true;
     }
+    return false;
   };
+  saveRef.current = save;
   return (
     <>
       <Heading
