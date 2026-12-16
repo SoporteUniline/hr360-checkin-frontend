@@ -29,7 +29,7 @@ en producción con autorización, comprobado en producción, documentado, y con 
 | 1 | Piloto de homologación (Tareas, Proyectos, Checklists) | ✅ **Publicado y verificado** 16/12/2026 (f9d47abb) — falta el visto bueno del dueño en producción | Dueño: comprobación personal (abajo) |
 | 2 | Cupones y facturación | ✅ Publicado y aprobado por el dueño 17/12/2026 · ⛔ **Bloqueo externo:** caso CPAI espera consultas y estado de Stripe del dueño | Dueño: entregar datos de CPAI | CPAI: esperando consultas y estado de Stripe del dueño |
 | 3 | Infraestructura y estabilidad | ⏸️ **Movido al final** por el dueño (17/12/2026); propuesta A–D guardada abajo | Retomar después del proyecto 8 |
-| 4 | Optimización de pruebas | ✅ **Terminado en dev** 17/12/2026 — todo en verde (front ~10 min, back ~4 min); puerta comprobada | Dueño: autorizar producción (incluye INC-COBRO-001) y correr 2 SELECT de solo lectura |
+| 4 | Optimización de pruebas | ✅ **Publicado en producción** 17/12/2026 (back #304 run 49931551556, front #481 run 49931960060; la puerta pasó en ambos) | Dueño: 2 SELECT de solo lectura de INC-COBRO-001 |
 | 5 | Talento — Reclutamiento (replanteo centrado en la vacante) | En espera de requerimientos del dueño | El dueño entrega los requerimientos al llegar aquí |
 | 6 | Evaluación de desempeño — modo sencillo y decisiones pendientes | En espera | — |
 | 7 | Cumplimiento STPS 2027 | **Pendiente formal** — en espera de documentos del dueño | El dueño entrega auditoría independiente, matriz de cumplimiento y plan |
@@ -188,3 +188,4 @@ Por confirmar: por qué una postulación web de prueba apareció como «Llegó p
 | 17/12/2026 | Dueño: «déjalo al último, avanza siguiente punto». Proyecto 3 pasa al final; proyecto 4 activo con diagnóstico. |
 | 17/12/2026 | Dueño aprueba la opción 1 (DEV rápido, producción exige todo en verde). Construido: jobs Validate en cada envío (frontend 1+4 grupos, backend 2), puerta en deploy-prod, selector de afectadas, passkeys corregida. Ver `docs/estrategia-pruebas.md`. |
 | 17/12/2026 | Primera ejecución completa en CI: halló INC-COBRO-001 (colación en cobro domiciliado, defecto real), una prueba vieja del reloj y 3 exclusiones de ayuda faltantes; corregidos sin quitar pruebas. 6 grupos; segunda ejecución toda en verde. |
+| 17/12/2026 | Dueño autoriza producción. Publicado back y front; la puerta «Pruebas completas en DEV» pasó en ambas publicaciones reales; main = dev. INC-COBRO-001 corregido en producción; falta confirmar con SELECT si afectó a clientes. |
