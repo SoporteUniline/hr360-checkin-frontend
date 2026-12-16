@@ -8,9 +8,9 @@
 - **Regla vigente:** un solo proyecto activo a la vez (ver reglas permanentes en `plan-maestro.md`).
 - **Proyecto recién terminado:** 1 · Piloto de homologación (Tareas, Proyectos, Checklists) — publicado en producción
   el 16/12/2026 (PR #474, deploy run 49885205893) y verificado; falta el visto bueno del dueño con su usuario.
-- **Proyecto activo:** 2 · Cupones y facturación — desarrollo y pruebas terminados, en camino a DEV (`plan-maestro.md` §2).
-- **Siguiente paso exacto:** migración 20261217 corrida en DEV por el dueño (17/12/2026, sin errores); el dueño valida la pestaña Cupones; caso CPAI en
-  espera de sus consultas y del estado en Stripe. Producción solo con su autorización.
+- **Proyecto activo:** 2 · Cupones y facturación — **publicado en producción el 17/12/2026** (back PR #301 run 49910956380, front PR #478 run 49911433468; main = dev en ambos). Falta el caso CPAI (`plan-maestro.md` §2).
+- **Siguiente paso exacto:** migración 20261217 corrida por el dueño en DEV y en producción (17/12/2026, sin errores); el dueño da su visto bueno en producción; caso CPAI en
+  espera de sus consultas y del estado en Stripe. Conciliación automática: solo informe hasta que la autorice.
 
 ## Decisiones recientes
 - 16/12/2026 · cupones · «empresa nueva» = sin pago efectivo ni beneficio previo para nuevas; excepción del Super Admin con motivo; mockups aprobados.

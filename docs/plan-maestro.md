@@ -27,7 +27,7 @@ en producción con autorización, comprobado en producción, documentado, y con 
 | # | Proyecto | Estado | Siguiente paso exacto |
 |---|---|---|---|
 | 1 | Piloto de homologación (Tareas, Proyectos, Checklists) | ✅ **Publicado y verificado** 16/12/2026 (f9d47abb) — falta el visto bueno del dueño en producción | Dueño: comprobación personal (abajo) |
-| 2 | Cupones y facturación | 🔨 **Activo** — desarrollo terminado, en camino a DEV | Migración 20261217 corrida en DEV (17/12). Dueño: validar en DEV (lista en §2). CPAI: esperando consultas y estado de Stripe del dueño |
+| 2 | Cupones y facturación | 🔨 **Activo** — ✅ publicado en producción 17/12/2026 (back #301, front #478) | Dueño: visto bueno en producción. CPAI: esperando consultas y estado de Stripe del dueño |
 | 3 | Infraestructura y estabilidad | En espera | — |
 | 4 | Optimización de pruebas | En espera | — |
 | 5 | Talento — Reclutamiento (replanteo centrado en la vacante) | En espera de requerimientos del dueño | El dueño entrega los requerimientos al llegar aquí |
@@ -172,3 +172,4 @@ Por confirmar: por qué una postulación web de prueba apareció como «Llegó p
 |---|---|
 | 16/12/2026 | Creado con el corte general y el orden aprobado. Proyecto 1 cerrado y publicado. Siguiente: proyecto 2. |
 | 17/12/2026 | Proyecto 2 activo: mockups aprobados, desarrollo y pruebas terminados; PR a DEV. CPAI en espera de datos del dueño. |
+| 17/12/2026 | Migración 20261217 corrida por el dueño en DEV y prod. Publicado en producción con su autorización (back run 49910956380, front run 49911433468, Health Check en verde, main = dev). Proyecto 2 sigue abierto por el caso CPAI. |
