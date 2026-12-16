@@ -10,7 +10,6 @@
 // página a la derecha), una línea por persona (puesto y departamento en columnas propias), 13 px.
 import { useMemo, useState } from "react";
 import useSWR from "swr";
-import { useSnackbar } from "notistack";
 import { Download, Search, X } from "lucide-react";
 import axios from "@/lib/axios";
 import { Button } from "@/components/ui/button";
@@ -18,7 +17,9 @@ import BarraTabla from "@/components/tabla/estandar/BarraTabla";
 import {
   BOTON_BARRA, BUSCADOR, BUSCADOR_ICONO, CELDA_NOMBRE, DESPLAZA_TABLA, FILA_CLIC, FILA_ENCABEZADO, FILA_FILTROS, SECUNDARIO, TARJETA_TABLA, TH, TH_NOMBRE, etiqueta,
 } from "@/components/tabla/estandar/estilos";
-import { exportToExcel } from "@/utils/exportExcelJS";
+import { cargarCodigo } from "@/lib/cargaSegura.mjs";
+import { useAccionDescarga } from "@/components/carga/useAccionDescarga";
+import { AvisoFicha } from "@/components/ficha/estandar/Ficha";
 import { COLUMNAS_EXCEL, FILTROS_PRENOMINA, dineroExacto, filasExcel, filtrarPrenomina, personas, textoDiferencia, totalesDe } from "@/lib/nomina/resumen.mjs";
 import { FranjaCifras, mensajeError } from "./comun";
 import { usePaginacion } from "./ModuloNomina";
@@ -46,7 +47,6 @@ function Avisos({ avisos = [] }) {
 }
 
 export default function Prenomina({ idPeriodo, alAbrir, filtroInicial = "", fechaInicio = "" }) {
-  const { enqueueSnackbar } = useSnackbar();
   const { data, error, isLoading } = useSWR(idPeriodo ? `/checador/nomina/periodos/${idPeriodo}/prenomina` : null, get);
   const [buscar, setBuscar] = useState("");
   const [depto, setDepto] = useState("");
@@ -57,12 +57,16 @@ export default function Prenomina({ idPeriodo, alAbrir, filtroInicial = "", fech
   const filas = useMemo(() => filtrarPrenomina(todas, { buscar, depto, filtro }), [todas, buscar, depto, filtro]);
   const tot = totalesDe(filas);
   const pag = usePaginacion(filas);
+  // (16/12/2026, INC descargas cortadas) El código del Excel se descarga al pulsar; si no llega, aviso junto al botón.
+  const descarga = useAccionDescarga();
 
   if (error) return <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-[13px] text-red-800">{mensajeError(error, "No se pudo cargar la prenómina.")}</p>;
   if (isLoading || !data) return <p role="status" className="text-[13px] text-slate-500">Cargando la prenómina…</p>;
 
-  const exportar = () => exportToExcel(filasExcel(filas), COLUMNAS_EXCEL, `prenomina-${fechaInicio || idPeriodo}`, { sheetName: "Prenómina" })
-    .catch(() => enqueueSnackbar("No se pudo exportar el Excel.", { variant: "error" }));
+  const exportar = () => descarga.ejecutar("excel", async () => {
+    const { exportToExcel } = await cargarCodigo(() => import("@/utils/exportExcelJS"), { que: "el Excel" });
+    await exportToExcel(filasExcel(filas), COLUMNAS_EXCEL, `prenomina-${fechaInicio || idPeriodo}`, { sheetName: "Prenómina" });
+  }, "No se pudo exportar el Excel.");
   const abrir = (f) => alAbrir?.(f.id_recibo);
   const teclas = (e, f) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrir(f); } };
 
@@ -95,7 +99,8 @@ export default function Prenomina({ idPeriodo, alAbrir, filtroInicial = "", fech
 
       <section className={TARJETA_TABLA} aria-label="Personas de la prenómina">
         <BarraTabla page={pag.page} limit={pag.limit} total={pag.total} onPageChange={pag.onPageChange} onLimitChange={pag.onLimitChange}
-          izquierda={<Button variant="outline" onClick={exportar} disabled={!filas.length} data-exportar-prenomina className={`h-9 px-3.5 text-[13px] lg:h-9 ${BOTON_BARRA}`}><Download aria-hidden="true" className="size-4" /> Exportar Excel</Button>} />
+          izquierda={<Button variant="outline" onClick={exportar} disabled={!filas.length || Boolean(descarga.ocupada)} data-exportar-prenomina className={`h-9 px-3.5 text-[13px] lg:h-9 ${BOTON_BARRA}`}><Download aria-hidden="true" className="size-4" /> {descarga.ocupada ? "Preparando…" : "Exportar Excel"}</Button>} />
+        {descarga.error ? <div role="alert" className="px-4 pb-3"><AvisoFicha tono="error">{descarga.error.mensaje}</AvisoFicha></div> : null}
         {!filas.length ? (
           <p className="py-12 text-center text-[13px] text-slate-400">{todas.length ? "Nadie coincide con la búsqueda." : "Nadie entra en esta nómina."}</p>
         ) : (

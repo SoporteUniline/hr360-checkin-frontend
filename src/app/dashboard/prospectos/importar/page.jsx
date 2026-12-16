@@ -17,6 +17,8 @@ import { BarraAccionesFormulario, CampoFormulario, Dato, EncabezadoFormulario, P
 import { BotonTexto } from "@/components/tabla/estandar/Acciones";
 import { CELDA_NOMBRE, DESPLAZA_TABLA, FILA, FILA_ENCABEZADO, TARJETA_TABLA, TH, TH_NOMBRE } from "@/components/tabla/estandar/estilos";
 import { ENLACE, Etiqueta } from "../piezas";
+// (16/12/2026, INC descargas cortadas) Código pesado con reintentos y mensaje claro si no llega (lib/cargaSegura.mjs).
+import { cargarCodigo } from "@/lib/cargaSegura.mjs";
 
 const ENCABEZADOS = ["Empresa", "Contacto", "Puesto", "WhatsApp", "Correo", "Empleados", "Ciudad", "Giro", "Notas"];
 const ESTADO = { ok: ["exito", "Lista"], duplicado: ["aviso", "Ya existe"], error: ["error", "Con error"] };
@@ -24,7 +26,7 @@ const ARCHIVO = "block w-full text-[13px] text-slate-700 file:mr-3 file:h-9 file
 
 async function leerArchivo(archivo) {
   if (/\.csv$/i.test(archivo.name) || archivo.type === "text/csv") return leerCsv(await archivo.text());
-  const ExcelJS = (await import("exceljs")).default;
+  const ExcelJS = (await cargarCodigo(() => import("exceljs"), { que: "el Excel" })).default;
   const libro = new ExcelJS.Workbook();
   await libro.xlsx.load(await archivo.arrayBuffer());
   const hoja = libro.worksheets[0];

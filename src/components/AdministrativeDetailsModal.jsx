@@ -13,7 +13,7 @@ import { twMerge } from "tailwind-merge";
 import { AvisoFicha, Campo, Campos, SeccionFicha } from "@/components/ficha/estandar/Ficha";
 import { etiqueta as etiquetaEstandar } from "@/components/tabla/estandar/estilos";
 import { Button } from "@/components/ui/button";
-import { jsPDF } from "jspdf";
+import { cargarCodigo } from "@/lib/cargaSegura.mjs";
 import { useAuth } from "@/context/AuthContext";
 import useSWR from "swr";
 import { fetcherWithToken, swr_config } from "@/lib/fetcher";
@@ -59,6 +59,10 @@ import {
   Copy,
   ExternalLink,
 } from "lucide-react";
+
+// (16/12/2026, INC descargas cortadas) jsPDF se descarga al pedir el PDF, no al abrir la pantalla; si no llega, ErrorCarga
+// con «No se pudo preparar el PDF…» (lo muestra la acción o, si no lo atrapa, components/carga/AvisoCargaFallida).
+const cargarJsPDF = () => cargarCodigo(() => import("jspdf"), { que: "el PDF" }).then((m) => m.jsPDF);
 
 dayjs.locale("es");
 
@@ -251,6 +255,7 @@ export const AdministrativeDetailsModal = ({
    * - Relación: lo reutilizamos para descargar e imprimir.
    */
   const buildActaPdfFormatoPermisos = async () => {
+    const jsPDF = await cargarJsPDF();
     const doc = new jsPDF({
       orientation: "p",
       unit: "mm",

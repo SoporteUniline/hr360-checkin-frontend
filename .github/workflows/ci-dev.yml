@@ -6,8 +6,12 @@ on:
     branches:
       - dev
 
+# (16/12/2026, INC-013) Antes, un push a dev cancelaba TODO el flujo en curso (y el de producción, que compartía el
+# grupo «adamia-lightsail-deploy»), aunque estuviera copiando o activando en el servidor. Ahora la concurrencia es por
+# job: la validación y la compilación obsoletas sí se cancelan; la publicación (copiar, activar, verificar) NUNCA se
+# corta a la mitad: la nueva espera en cola. Con un push, el grupo del flujo es único por ejecución (no cancela nada).
 concurrency:
-  group: ${{ github.event_name == 'workflow_dispatch' && 'frontend-validacion-manual' || 'adamia-lightsail-deploy' }}
+  group: ${{ github.event_name == 'workflow_dispatch' && 'frontend-validacion-manual' || format('frontend-dev-ci-{0}', github.run_id) }}
   cancel-in-progress: true
 
 jobs:
@@ -15,6 +19,9 @@ jobs:
     if: github.event_name == 'push'
     name: Validacion basica
     runs-on: ubuntu-latest
+    concurrency:
+      group: frontend-dev-validacion
+      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,6 +32,10 @@ jobs:
         run: npm ci
       - name: Lint
         run: npm run lint
+      # (16/12/2026, INC-013) El verificador de estáticos y los scripts de espacio/retención deciden si una versión se
+      # activa o se da por sana: sus pruebas corren antes de cada publicación a dev (< 2 s, sin dependencias).
+      - name: Integridad de estáticos y scripts de despliegue — pruebas
+        run: node --test scripts/test-verificar-estaticos.mjs scripts/test-servidor-despliegue.mjs
 
   # ─────────────────────────────────────────────
   # 1. PREPARE — Validar instalación
@@ -115,12 +126,17 @@ jobs:
         run: node --test scripts/test-activos-modules.mjs scripts/test-activos-api.mjs
 
       - name: Asistencias — cálculo de horas y exportación
-        run: node --test scripts/test-fecha-input.mjs scripts/test-jornada-asistencia.mjs scripts/test-asistencias-hoy.mjs scripts/test-monitor.mjs scripts/test-situacion-hoy.mjs scripts/test-pausas-dia.mjs scripts/test-pin-rh.mjs scripts/test-pantalla-firma.mjs scripts/test-qr-imagen.mjs scripts/test-credencial.mjs scripts/test-consulta-periodo.mjs scripts/test-cambios-asistencia.mjs scripts/test-calendario-asistencia.mjs scripts/test-horas-extra.mjs scripts/test-horas-extra-dia.mjs scripts/test-reloj-dia.mjs scripts/test-tipos-goce.mjs scripts/test-quepaso-motivo.mjs scripts/test-monitor-equipo.mjs scripts/test-historial-asistencia.mjs scripts/test-semana-horas.mjs scripts/test-turnos-extra.mjs scripts/test-motivo-pendiente.mjs scripts/test-hora12.mjs scripts/test-masivo-asistencia.mjs scripts/test-control-horas-extra.mjs scripts/test-matriz-horas-extra.mjs scripts/test-permiso-horas.mjs scripts/test-horas-por-reponer.mjs scripts/test-horas-saldadas.mjs scripts/test-fecha-hora.mjs scripts/test-activos.mjs scripts/test-evaluaciones.mjs scripts/test-reloj-recientes.mjs scripts/test-reloj-confirmacion.mjs scripts/test-facial-startup.mjs scripts/test-faceapi-browser.mjs scripts/test-cuerpo-bloqueado.mjs scripts/test-faceapi-preload.mjs scripts/test-local-clock-events.mjs scripts/test-diagnostico-reloj.mjs scripts/test-popups.mjs scripts/test-prospectos.mjs scripts/test-newsletter.mjs scripts/test-consentimiento.mjs scripts/test-nomina.mjs scripts/test-rutas-internas.mjs scripts/test-fetch-seguro.mjs scripts/test-pdf-marca.mjs scripts/test-html-seguro.mjs scripts/test-postulacion-token.mjs scripts/test-reporte-comida.mjs scripts/test-limite-legal.mjs scripts/test-whatsapp.mjs scripts/test-whatsapp-agente.mjs scripts/test-whatsapp-agenda.mjs scripts/test-whatsapp-adjuntos.mjs scripts/test-whatsapp-calendario.mjs scripts/test-whatsapp-salud.mjs scripts/test-modulos.mjs scripts/test-reclutamiento-adaptador.mjs scripts/test-proceso-whatsapp.mjs scripts/test-rostro-celular.mjs scripts/test-bolsa-trabajo.mjs scripts/test-cambios-pendientes.mjs scripts/test-rostro-guia.mjs scripts/test-rostro-poses.mjs scripts/test-rostro-reglas.mjs scripts/test-reloj-en-linea.mjs scripts/test-reloj-sonido.mjs scripts/test-encuadre-rostro.mjs scripts/test-pantalla-encendida.mjs scripts/test-retire-offline-worker.mjs scripts/test-mi-cuenta.mjs scripts/test-datos-vivos.mjs scripts/test-guion-landing.mjs scripts/test-clima.mjs scripts/test-clima-resultados.mjs scripts/test-clima-aviso.mjs scripts/test-clima-sugerencias.mjs scripts/test-whatsapp-atencion.mjs scripts/test-permisos.mjs scripts/test-whatsapp-lumo.mjs scripts/test-whatsapp-lumo-b.mjs scripts/test-aprobacion-whatsapp.mjs scripts/test-motivo-correccion.mjs scripts/test-calculos-lft.mjs scripts/test-mosaico.mjs scripts/test-descargas.mjs scripts/test-contratos.mjs scripts/test-formulario-contrato.mjs scripts/test-permiso-acta-pagina.mjs scripts/test-nomina-formal.mjs scripts/test-timbrado.mjs scripts/test-timbres.mjs scripts/test-permisos-lista.mjs scripts/test-nomina-resumen.mjs scripts/test-pestanas-ficha.mjs scripts/test-detalle-empleado.mjs scripts/test-reporte-horas.mjs scripts/test-porcentaje-asistencia.mjs scripts/test-precios.mjs scripts/test-blog.mjs scripts/test-recursos.mjs scripts/test-ebooks.mjs scripts/test-ebooks-seo.mjs scripts/test-cursos.mjs scripts/test-gente-que-suma.mjs scripts/test-importar-excel.mjs scripts/test-nomina-fuera.mjs scripts/test-nomina-extra.mjs scripts/test-nomina-asistente.mjs scripts/test-ventas.mjs scripts/test-autenticador.mjs scripts/test-seguridad-entradas.mjs scripts/test-redes.mjs scripts/test-traer-reloj.mjs scripts/test-cobranza.mjs scripts/test-agrupar-niveles.mjs scripts/test-correos-reuniones.mjs scripts/test-propuesta-adamia.mjs
+        run: node --test scripts/test-fecha-input.mjs scripts/test-jornada-asistencia.mjs scripts/test-asistencias-hoy.mjs scripts/test-monitor.mjs scripts/test-situacion-hoy.mjs scripts/test-pausas-dia.mjs scripts/test-pin-rh.mjs scripts/test-pantalla-firma.mjs scripts/test-qr-imagen.mjs scripts/test-credencial.mjs scripts/test-consulta-periodo.mjs scripts/test-cambios-asistencia.mjs scripts/test-calendario-asistencia.mjs scripts/test-horas-extra.mjs scripts/test-horas-extra-dia.mjs scripts/test-reloj-dia.mjs scripts/test-tipos-goce.mjs scripts/test-quepaso-motivo.mjs scripts/test-monitor-equipo.mjs scripts/test-historial-asistencia.mjs scripts/test-semana-horas.mjs scripts/test-turnos-extra.mjs scripts/test-motivo-pendiente.mjs scripts/test-hora12.mjs scripts/test-masivo-asistencia.mjs scripts/test-control-horas-extra.mjs scripts/test-matriz-horas-extra.mjs scripts/test-permiso-horas.mjs scripts/test-horas-por-reponer.mjs scripts/test-horas-saldadas.mjs scripts/test-fecha-hora.mjs scripts/test-activos.mjs scripts/test-evaluaciones.mjs scripts/test-reloj-recientes.mjs scripts/test-reloj-confirmacion.mjs scripts/test-facial-startup.mjs scripts/test-faceapi-browser.mjs scripts/test-cuerpo-bloqueado.mjs scripts/test-faceapi-preload.mjs scripts/test-local-clock-events.mjs scripts/test-diagnostico-reloj.mjs scripts/test-popups.mjs scripts/test-prospectos.mjs scripts/test-newsletter.mjs scripts/test-consentimiento.mjs scripts/test-nomina.mjs scripts/test-rutas-internas.mjs scripts/test-fetch-seguro.mjs scripts/test-pdf-marca.mjs scripts/test-html-seguro.mjs scripts/test-postulacion-token.mjs scripts/test-reporte-comida.mjs scripts/test-limite-legal.mjs scripts/test-whatsapp.mjs scripts/test-whatsapp-agente.mjs scripts/test-whatsapp-agenda.mjs scripts/test-whatsapp-adjuntos.mjs scripts/test-whatsapp-calendario.mjs scripts/test-whatsapp-salud.mjs scripts/test-modulos.mjs scripts/test-reclutamiento-adaptador.mjs scripts/test-proceso-whatsapp.mjs scripts/test-rostro-celular.mjs scripts/test-bolsa-trabajo.mjs scripts/test-cambios-pendientes.mjs scripts/test-rostro-guia.mjs scripts/test-rostro-poses.mjs scripts/test-rostro-reglas.mjs scripts/test-reloj-en-linea.mjs scripts/test-reloj-sonido.mjs scripts/test-encuadre-rostro.mjs scripts/test-pantalla-encendida.mjs scripts/test-retire-offline-worker.mjs scripts/test-mi-cuenta.mjs scripts/test-datos-vivos.mjs scripts/test-guion-landing.mjs scripts/test-clima.mjs scripts/test-clima-resultados.mjs scripts/test-clima-aviso.mjs scripts/test-clima-sugerencias.mjs scripts/test-whatsapp-atencion.mjs scripts/test-permisos.mjs scripts/test-whatsapp-lumo.mjs scripts/test-whatsapp-lumo-b.mjs scripts/test-aprobacion-whatsapp.mjs scripts/test-motivo-correccion.mjs scripts/test-calculos-lft.mjs scripts/test-mosaico.mjs scripts/test-descargas.mjs scripts/test-contratos.mjs scripts/test-formulario-contrato.mjs scripts/test-permiso-acta-pagina.mjs scripts/test-nomina-formal.mjs scripts/test-timbrado.mjs scripts/test-timbres.mjs scripts/test-permisos-lista.mjs scripts/test-nomina-resumen.mjs scripts/test-pestanas-ficha.mjs scripts/test-detalle-empleado.mjs scripts/test-reporte-horas.mjs scripts/test-porcentaje-asistencia.mjs scripts/test-precios.mjs scripts/test-blog.mjs scripts/test-recursos.mjs scripts/test-ebooks.mjs scripts/test-ebooks-seo.mjs scripts/test-cursos.mjs scripts/test-gente-que-suma.mjs scripts/test-importar-excel.mjs scripts/test-nomina-fuera.mjs scripts/test-nomina-extra.mjs scripts/test-nomina-asistente.mjs scripts/test-ventas.mjs scripts/test-autenticador.mjs scripts/test-seguridad-entradas.mjs scripts/test-redes.mjs scripts/test-traer-reloj.mjs scripts/test-cobranza.mjs scripts/test-agrupar-niveles.mjs scripts/test-correos-reuniones.mjs scripts/test-propuesta-adamia.mjs scripts/test-carga-segura.mjs
 
       # (28/11/2026) Sistema de diseño de formularios (docs/sistema-diseno.md): reglas de los pasos guiados y de cn() con
       # los tokens, y el CANDADO: falla si aparece un degradado, peso 800, un <Button> de otro color, un --primary propio
       # en un .module.css o un fondo de color decorativo en un archivo ya migrado. Lo viejo está en
       # scripts/candado-diseno.excepciones.json y solo puede bajar.
+      # (16/12/2026, INC-013) Verificador de integridad de estáticos (corte a los 130,515 bytes, hash, 404, MIME, modo sin
+      # manifiesto desde el runtime webpack) y scripts del servidor (espacio previo y retención SIMULADA: no borran).
+      - name: Integridad de estáticos y scripts de despliegue — pruebas
+        run: node --test scripts/test-verificar-estaticos.mjs scripts/test-servidor-despliegue.mjs
+
       - name: Sistema de diseño — pruebas y candado
         run: |
           node --test scripts/test-pasos-guiados.mjs scripts/test-candado-diseno.mjs scripts/test-foco-campo.mjs scripts/test-lista-buscador.mjs
@@ -252,6 +268,20 @@ jobs:
           set -euo pipefail
           mkdir -p capturas-permisos
           CAPTURAS=capturas-permisos node scripts/verify-permisos.mjs
+
+      # (16/12/2026, incidente «ChunkLoadError», docs/incidentes/INC-descargas-cortadas-app.md) Con la compilación
+      # anterior y el backend simulado (1440 y 390): (a) ExcelJS cortado → Checklists y Entradas y salidas abren, consultan
+      # y editan; Exportar avisa en su lugar tras 4 intentos y luego descarga; (b) con un checklist a medio llenar, el
+      # código de «Revisar» llega cortado → aviso sin recarga, «Actualizar» confirma, sin red no recarga, «Reintentar»
+      # devuelve lo escrito y se guarda con UN POST de la misma empresa; (c) sin nada escrito y 404 → una recarga y el
+      # candado detiene la segunda.
+      - name: Descargas cortadas y versión nueva — la app no se cae ni pierde lo capturado (Playwright)
+        env:
+          NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
+        run: |
+          set -euo pipefail
+          mkdir -p capturas-carga
+          CAPTURAS=capturas-carga node scripts/verify-carga-resistente.mjs
 
       # (01/12/2026) Ajustes › Relojes checadores con el backend simulado (1440 y 390): lista de la empresa con su último
       # evento, acciones, asistente ZKTeco y Hikvision (credenciales una vez), prueba con checada, permisos y el Admin.
@@ -681,10 +711,18 @@ jobs:
     name: Build
     runs-on: ubuntu-latest
     environment: dev
+    concurrency:
+      group: frontend-dev-compilacion
+      cancel-in-progress: true
+    outputs:
+      paquete_sha256: ${{ steps.imagen.outputs.paquete_sha256 }}
+      paquete_bytes: ${{ steps.imagen.outputs.paquete_bytes }}
+      imagen_id: ${{ steps.imagen.outputs.imagen_id }}
     steps:
       - uses: actions/checkout@v4
 
       - name: Build frontend image on GitHub runner
+        id: imagen
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://dev.adamia.com.mx/api
           NEXT_PUBLIC_RUTA_DOMAIN: https://dev.adamia.com.mx
@@ -705,8 +743,18 @@ jobs:
             --build-arg NEXT_PUBLIC_RECRUITMENT_ENABLED \
             --build-arg NEXT_PUBLIC_AWS_URL \
             --label "org.opencontainers.image.revision=${{ github.sha }}" \
+            --label "mx.adamia.entorno=dev" \
             --tag "adamia-frontend-dev:${{ github.sha }}" .
           docker save "adamia-frontend-dev:${{ github.sha }}" | gzip > frontend-image.tar.gz
+          # (16/12/2026, INC-013) Huella del paquete y manifiesto de estáticos de la MISMA imagen (ver deploy-prod.yml).
+          {
+            echo "paquete_sha256=$(sha256sum frontend-image.tar.gz | cut -d' ' -f1)"
+            echo "paquete_bytes=$(stat -c %s frontend-image.tar.gz)"
+            echo "imagen_id=$(docker image inspect --format '{{.Id}}' "adamia-frontend-dev:${{ github.sha }}")"
+          } >> "$GITHUB_OUTPUT"
+          docker run --rm --entrypoint cat "adamia-frontend-dev:${{ github.sha }}" /app/.next/manifiesto-estaticos.json > manifiesto-estaticos.json
+          # shellcheck disable=SC2016 # la plantilla ${} es de JavaScript, no de la shell
+          node -e 'const m=require("./manifiesto-estaticos.json"); if(!(m.total>0)) process.exit(1); console.log(`Manifiesto: ${m.total} estáticos, ${m.bytesTotales} bytes`)'
 
       - name: Store frontend image
         uses: actions/upload-artifact@v4
@@ -716,6 +764,13 @@ jobs:
           compression-level: 0
           retention-days: 3
 
+      - name: Store static manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: estaticos-dev-${{ github.sha }}
+          path: manifiesto-estaticos.json
+          retention-days: 14
+
   # ─────────────────────────────────────────────
   # 4. UPLOAD — Despliegue a Lightsail
   # ─────────────────────────────────────────────
@@ -724,9 +779,17 @@ jobs:
     runs-on: ubuntu-latest
     needs: [build, quick_validate]
     environment: dev
+    # Publicación serializada y SIN cancelación: una ejecución más nueva espera; GitHub solo deja una en cola (la
+    # pendiente más vieja se descarta antes de empezar, nunca a media copia). Incluye la verificación de integridad para
+    # que otra publicación de dev no cambie la versión entre activar y verificar.
+    concurrency:
+      group: frontend-dev-publicacion
+      cancel-in-progress: false
     outputs:
       deploy_sha: ${{ github.sha }}
     steps:
+      - uses: actions/checkout@v4
+
       # (23/11/2026, «CONFIRMO limpieza automática en dev») El disco del servidor se llenó y los despliegues fallaron
       # («No space left on device»). Antes de cada despliegue: conservar solo las 3 versiones más recientes del
       # frontend en ~/adamia/releases y borrar imágenes/capas de Docker sin usar de más de 72 h. Docker nunca borra la
@@ -749,6 +812,35 @@ jobs:
             docker builder prune -af --filter "until=72h" || true
             echo "Espacio después:"; df -h / | tail -1
 
+      # (16/12/2026, INC-013) SOLO LECTURA: frena antes de copiar si libre < paquete × 3 + 2 GB o inodos > 90 %.
+      - name: Espacio previo (solo lectura)
+        uses: appleboy/ssh-action@v1
+        env:
+          ENTORNO: dev
+          COMPONENTE: frontend
+          PAQUETE_BYTES: ${{ needs.build.outputs.paquete_bytes }}
+        with:
+          host: ${{ secrets.LIGHTSAIL_HOST }}
+          username: ${{ secrets.LIGHTSAIL_USER }}
+          key: ${{ secrets.LIGHTSAIL_SSH_KEY }}
+          command_timeout: 5m
+          envs: ENTORNO,COMPONENTE,PAQUETE_BYTES
+          script_path: scripts/servidor/espacio-previo.sh
+
+      # (16/12/2026, INC-013) SIMULACIÓN de retención, prod y dev por separado. No borra nada.
+      - name: Retención simulada (solo imprime)
+        uses: appleboy/ssh-action@v1
+        env:
+          COMPONENTE: frontend
+          CONSERVAR: "3"
+        with:
+          host: ${{ secrets.LIGHTSAIL_HOST }}
+          username: ${{ secrets.LIGHTSAIL_USER }}
+          key: ${{ secrets.LIGHTSAIL_SSH_KEY }}
+          command_timeout: 5m
+          envs: COMPONENTE,CONSERVAR
+          script_path: scripts/servidor/retencion-simulada.sh
+
       - name: Download prebuilt frontend image
         uses: actions/download-artifact@v4
         with:
@@ -770,10 +862,31 @@ jobs:
           host: ${{ secrets.LIGHTSAIL_HOST }}
           username: ${{ secrets.LIGHTSAIL_USER }}
           key: ${{ secrets.LIGHTSAIL_SSH_KEY }}
-          command_timeout: 20m
+          # Incluye hasta 20 min de espera por el candado si prod u otro rollback está operando Docker.
+          command_timeout: 40m
           script: |
             set -e
             echo "🚀 Iniciando deploy — SHA: ${{ github.sha }}"
+            # (16/12/2026, INC-013) Candado compartido con prod y backend: una sola activación/rollback a la vez.
+            command -v flock >/dev/null || { echo "::error::Falta flock (util-linux) en el servidor"; exit 1; }
+            exec 9>>"$HOME/adamia/.candado-despliegue"
+            echo "⏳ Esperando el candado de despliegue (máx. 20 min)…"
+            flock -w 1200 9 || { echo "::error::Otro despliegue o rollback sigue operando Docker tras 20 min. No se activó nada."; exit 1; }
+            echo "🔒 Candado tomado"
+            release="$HOME/adamia/releases/frontend-dev-${{ github.sha }}"
+            paquete="$release/frontend-image.tar.gz"
+            test ! -L "$release" || { echo "::error::$release es un enlace simbólico: se rechaza"; exit 1; }
+            echo "${{ needs.build.outputs.paquete_sha256 }}  $paquete" | sha256sum -c - || {
+              echo "::error::El paquete copiado no coincide (SHA-256) con el compilado: copia incompleta o alterada. No se activa."
+              exit 1
+            }
+            raiz_docker=$(docker info --format '{{.DockerRootDir}}')
+            libre_kb=$(df -P -k "$raiz_docker" | awk 'NR==2{print $4}')
+            requerido_kb=$(( $(stat -c %s "$paquete") * 3 / 1024 + 2097152 ))
+            [ "$libre_kb" -ge "$requerido_kb" ] || {
+              echo "::error::Sin margen en $raiz_docker para cargar la imagen: libre $((libre_kb/1024)) MB < $((requerido_kb/1024)) MB. No se activa."
+              exit 1
+            }
             cd ~/adamia/frontend-dev
             test "$(git branch --show-current)" = "dev"
             git fetch origin refs/heads/dev
@@ -795,11 +908,68 @@ jobs:
             docker tag "$previous_image" "adamia-frontend-dev:rollback-${{ github.sha }}"
             docker load --input "releases/frontend-dev-${{ github.sha }}/frontend-image.tar.gz"
             test "$(docker inspect --format='{{index .Config.Labels "org.opencontainers.image.revision"}}' adamia-frontend-dev:${{ github.sha }})" = "${{ github.sha }}"
+            imagen_id=$(docker image inspect --format '{{.Id}}' "adamia-frontend-dev:${{ github.sha }}")
+            [ "$imagen_id" = "${{ needs.build.outputs.imagen_id }}" ] || echo "::warning::ID de imagen distinto al del runner ($imagen_id vs ${{ needs.build.outputs.imagen_id }}); el label de revisión sí coincide."
             docker tag "adamia-frontend-dev:${{ github.sha }}" adamia-frontend-dev:latest
             docker compose up -d --no-build --no-deps frontend-dev
             docker exec adamia_nginx nginx -t
             docker exec adamia_nginx nginx -s reload
             echo "✅ Imagen precompilada de dev activada"
+
+      # (16/12/2026, INC-013) Integridad de la versión recién activada (ver deploy-prod.yml). Va en este job, dentro del
+      # grupo serializado, para que una publicación de dev más nueva no cambie la versión entre activar y verificar.
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Download static manifest
+        uses: actions/download-artifact@v4
+        with:
+          name: estaticos-dev-${{ github.sha }}
+
+      - name: Integridad de estáticos (todos los JS y CSS)
+        run: |
+          sleep 15
+          node scripts/verificar-estaticos.mjs https://dev.adamia.com.mx manifiesto-estaticos.json \
+            --paginas /,/login --concurrencia 6 --json reporte-estaticos.json
+
+      - name: Guardar reporte de integridad
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reporte-estaticos-dev-${{ github.sha }}
+          path: reporte-estaticos.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+      # Marca la versión como SANA para la retención (solo crea un archivo vacío en su carpeta; no borra nada).
+      - name: Marcar versión verificada
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.LIGHTSAIL_HOST }}
+          username: ${{ secrets.LIGHTSAIL_USER }}
+          key: ${{ secrets.LIGHTSAIL_SSH_KEY }}
+          script: |
+            set -e
+            release="$HOME/adamia/releases/frontend-dev-${{ github.sha }}"
+            if [ -d "$release" ] && [ ! -L "$release" ]; then
+              date -u '+%Y-%m-%dT%H:%M:%SZ' > "$release/.verificada"
+              echo "✅ $release marcada como verificada"
+            else
+              echo "::warning::No existe $release (o es un enlace): no se marcó"
+            fi
+
+      - name: Qué hacer si la integridad falló
+        if: failure()
+        run: |
+          {
+            echo "## ❌ Dev: la publicación o la verificación falló"
+            echo "Si la versión \`${{ github.sha }}\` ya estaba activa, sigue ACTIVA: no se revierte sola."
+            echo "- Todos los archivos grandes cortados en el mismo byte → infraestructura (disco, temporales de nginx); un"
+            echo "  rollback no lo arregla. Ver docs/incidentes/INC-013-descargas-cortadas.md."
+            echo "- Solo esta versión (404, hash, MIME) → flujo «Rollback — Dev» (\`~/adamia/rollback-dev.sh\` en el servidor)."
+          } >> "$GITHUB_STEP_SUMMARY"
 
   # ─────────────────────────────────────────────
   # 5. DEPLOY — Health check

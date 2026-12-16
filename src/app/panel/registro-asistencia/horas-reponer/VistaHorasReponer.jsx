@@ -25,9 +25,11 @@ import {
 } from "@/lib/asistencia/horasPorReponer.mjs";
 import DetalleCuentaReponer from "./DetalleCuentaReponer";
 import { ConfirmarCancelarPermiso, DialogoCierre, DialogoReposicion } from "./DialogosReponer";
+// (16/12/2026, INC descargas cortadas) Código pesado con reintentos y mensaje claro si no llega (lib/cargaSegura.mjs).
+import { cargarCodigo, mensajeDeAccion } from "@/lib/cargaSegura.mjs";
 
 // ExcelJS (~900 KB) se descarga y evalúa solo al exportar, no al entrar a Asistencias (27/11/2026, rendimiento en celular).
-const cargarExportador = () => import("@/utils/exportExcelJS").then((m) => m.exportToExcel);
+const cargarExportador = () => cargarCodigo(() => import("@/utils/exportExcelJS"), { que: "el Excel" }).then((m) => m.exportToExcel);
 
 const auth = () => ({ headers: { Authorization: `Bearer ${Cookies.get("token")}` } });
 export const urlPorReponer = (idEmpresa) => `/checador/cuenta-horas/por-reponer?empresa=${idEmpresa && idEmpresa !== "all" ? idEmpresa : "all"}`;
@@ -223,7 +225,11 @@ export default function VistaHorasReponer({ idEmpresa, movil = false }) {
   );
   const exportar = async () => {
     if (!filas.length) { enqueueSnackbar("No hay personas con estos filtros.", { variant: "info" }); return; }
-    await (await cargarExportador())(filasExcel(filas), COLUMNAS_EXCEL, `Horas por reponer ${datos?.hoy ?? ""}`.trim(), { sheetName: "Por reponer", headerColor: "2563EB" });
+    try {
+      await (await cargarExportador())(filasExcel(filas), COLUMNAS_EXCEL, `Horas por reponer ${datos?.hoy ?? ""}`.trim(), { sheetName: "Por reponer", headerColor: "2563EB" });
+    } catch (e) {
+      enqueueSnackbar(mensajeDeAccion(e, "No se pudo exportar el Excel."), { variant: "error" });
+    }
   };
 
   const control = `min-h-11 rounded-xl border border-slate-300 bg-white px-3.5 text-[15px] text-slate-900 ${movil ? "w-full" : ""}`;
