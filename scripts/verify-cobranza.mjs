@@ -199,6 +199,12 @@ try {
     assert.ok(await pg.locator("[data-invitacion-domiciliado]").isVisible());
     assert.match(await pg.locator("[data-saldo-fecha]").innerText(), /Pagar la más antigua · \$2,280\.00/, "noviembre primero");
     assert.equal(await pg.locator("#forma-de-pago").count(), 1, "lugar de «Forma de pago»");
+    // (16/12/2026) Desde 62238481 (12/12/2026) Mi suscripción tiene 3 pestañas: los comprobantes viven en «Facturas»
+    // (montada pero oculta al entrar). Se abre esa pestaña, como lo hace el dueño, y se exige que se VEAN.
+    const pestanaFacturas = pg.getByRole("tab", { name: /^Facturas/ });
+    assert.equal(await pg.locator("[data-pendientes]").innerText(), "2", "contador de facturas pendientes en la pestaña");
+    await pestanaFacturas.click();
+    assert.equal(await pestanaFacturas.getAttribute("aria-selected"), "true");
     await pg.locator("[data-comprobante=validado_ia]").waitFor({ timeout: 10000 });
     assert.match(await pg.locator("[data-comprobante=validado_ia]").innerText(), /Validado por IA/);
     assert.match(await pg.locator("[data-comprobante=rechazado]").innerText(), /No aparece en el banco/);
