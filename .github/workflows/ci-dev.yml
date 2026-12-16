@@ -38,11 +38,15 @@ jobs:
         run: node --test scripts/test-verificar-estaticos.mjs scripts/test-servidor-despliegue.mjs
 
   # ─────────────────────────────────────────────
-  # 1. PREPARE — Validar instalación
+  # VALIDATE — pruebas completas (17/12/2026, proyecto 4 · optimización de pruebas, opción 1 aprobada por el dueño)
   # ─────────────────────────────────────────────
-  prepare:
-    if: github.event_name == 'workflow_dispatch'
-    name: Prepare
+  # Corren en CADA push a dev (y a mano con workflow_dispatch) en paralelo con la publicación a DEV: no la frenan.
+  # La publicación a producción (deploy-prod.yml) exige que estos jobs «Validate · …» hayan pasado para la misma versión
+  # (scripts/ci/exigir-validacion-dev.sh). Ninguna prueba se quitó: las verificaciones en navegador se reparten en 4
+  # grupos que corren a la vez sobre su propia compilación con el backend simulado (if: matrix.grupo == N).
+  # Para rebalancear los grupos usar los tiempos de cada paso que muestra GitHub.
+  validate:
+    name: Validate · lógica
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -55,35 +59,6 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
-
-      - name: Cache node_modules
-        uses: actions/cache/save@v4
-        with:
-          path: node_modules
-          key: node-modules-${{ github.sha }}-${{ hashFiles('package-lock.json') }}
-
-  # ─────────────────────────────────────────────
-  # 2. VALIDATE — Lint e integración MySQL
-  # ─────────────────────────────────────────────
-  validate:
-    name: Validate
-    runs-on: ubuntu-latest
-    needs: prepare
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Setup Node.js 20
-        uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: "npm"
-
-      - name: Restore node_modules
-        uses: actions/cache/restore@v4
-        with:
-          path: node_modules
-          key: node-modules-${{ github.sha }}-${{ hashFiles('package-lock.json') }}
 
       - name: Start MySQL for integration tests
         run: |
@@ -136,6 +111,11 @@ jobs:
       # manifiesto desde el runtime webpack) y scripts del servidor (espacio previo y retención SIMULADA: no borran).
       - name: Integridad de estáticos y scripts de despliegue — pruebas
         run: node --test scripts/test-verificar-estaticos.mjs scripts/test-servidor-despliegue.mjs
+
+      # (17/12/2026, proyecto 4) Selector de pruebas afectadas para el desarrollo (grafo de imports → pantallas → rutas
+      # que abre cada verificación). Ver docs/estrategia-pruebas.md.
+      - name: Selector de pruebas afectadas — reglas
+        run: node --test scripts/test-pruebas-afectadas.mjs
 
       - name: Sistema de diseño — pruebas y candado
         run: |
@@ -197,9 +177,33 @@ jobs:
       - name: Fotos a formato web y 413 de nginx — reglas
         run: node --test scripts/test-fotos-web.mjs
 
-      # Verificación en navegador con el backend simulado (1440 y 390): panel, aviso emergente (no se cierra con clic al
-      # fondo) y muro de Mi espacio. Compila con un backend inexistente para que nada salga a la red.
-      - name: Centro de comunicados — verificación en navegador (Playwright)
+      # (27/11/2026) Centro de ayuda: formato de las guías (frontmatter y Markdown del subconjunto), imágenes y enlaces que
+      # existen, pantallas y fuentes que existen, nada interno en lo público y cobertura de pantallas (COBERTURA_ESTRICTA
+      # en el script). Avisa —sin fallar— si una fuente cambió después de «actualizado».
+      - name: Centro de ayuda — formato, enlaces, capturas, cobertura y vigencia
+        run: node --test scripts/test-ayuda.mjs
+
+  validate_navegador:
+    name: Validate · navegador ${{ matrix.grupo }}/4
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        grupo: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Una sola compilación por grupo con un backend inexistente: nada sale a la red.
+      - name: Playwright y compilación con backend simulado
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
@@ -207,12 +211,22 @@ jobs:
           npm install --no-save --no-package-lock playwright@1.63.0
           npx playwright install --with-deps chromium
           npx next build
+
+      # Verificación en navegador con el backend simulado (1440 y 390): panel, aviso emergente (no se cierra con clic al
+      # fondo) y muro de Mi espacio. Compila con un backend inexistente para que nada salga a la red.
+      - name: Centro de comunicados — verificación en navegador (Playwright)
+        if: matrix.grupo == 4
+        env:
+          NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
+        run: |
+          set -euo pipefail
           mkdir -p capturas-comunicados
           CAPTURAS=capturas-comunicados node scripts/verify-comunicados.mjs
 
       # (27/11/2026, INC-009) Con la compilación anterior: una foto JPEG de 4000×3000 (ruido, EXIF girada) en la portada
       # del muro sale como WebP < 900 KB a lo derecho; un 413 de nginx en HTML muestra el mensaje claro; HEIC sin abrir avisa.
       - name: Fotos a formato web — portada del muro (Playwright)
+        if: matrix.grupo == 3
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
@@ -220,15 +234,10 @@ jobs:
           mkdir -p capturas-fotos-web
           CAPTURAS=capturas-fotos-web node scripts/verify-fotos-web.mjs
 
-      # (27/11/2026) Centro de ayuda: formato de las guías (frontmatter y Markdown del subconjunto), imágenes y enlaces que
-      # existen, pantallas y fuentes que existen, nada interno en lo público y cobertura de pantallas (COBERTURA_ESTRICTA
-      # en el script). Avisa —sin fallar— si una fuente cambió después de «actualizado».
-      - name: Centro de ayuda — formato, enlaces, capturas, cobertura y vigencia
-        run: node --test scripts/test-ayuda.mjs
-
       # Con el build del paso anterior (backend inexistente): /ayuda público, búsqueda, guía, ruta, PDF, botón «?» en el
       # panel y en Mi espacio, filtro por rol y módulos, y «Cómo usar ADAMIA» en Adamia AI (1440 y 390).
       - name: Centro de ayuda — verificación en navegador (Playwright)
+        if: matrix.grupo == 1
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
@@ -241,6 +250,7 @@ jobs:
       # «Usar esta plantilla» / «Duplicar y editar» llaman la copia y abren el editor, «Empezar en blanco», sin desborde
       # ni texto recortado y botones de 44 px en celular. Reusa la compilación anterior.
       - name: Evaluación de desempeño — galería de plantillas (Playwright)
+        if: matrix.grupo == 4
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
@@ -251,6 +261,7 @@ jobs:
       # (29/12/2026) Permisos › «Respuestas de WhatsApp sin aplicar» con el backend simulado (1440 y 390): tarjeta, confirmar
       # antes de aplicar (PATCH normal de la tabla) y oculta sin número de notificaciones. Reusa la compilación anterior.
       - name: Permisos — respuestas de WhatsApp sin aplicar (Playwright)
+        if: matrix.grupo == 4
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
@@ -261,6 +272,7 @@ jobs:
       # (16/12/2026) Reclutamiento: candidato de la página → «Escribir por WhatsApp» (wa.me con mensaje); el de WhatsApp
       # conserva «Abrir chat». 1440 y 390 px. Reusa la compilación anterior.
       - name: Reclutamiento — escribir por WhatsApp al candidato (Playwright)
+        if: matrix.grupo == 1
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
@@ -272,6 +284,7 @@ jobs:
       # tabla con estado en etiqueta, aprobar y rechazar desde la lista y el detalle, alta con UNA persona (lista con
       # buscador) que lleva al detalle, errores con foco y ?empleado=. Reusa la compilación anterior.
       - name: Permisos — lista, detalle y alta en estilo ADAMIA (Playwright)
+        if: matrix.grupo == 2
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
@@ -286,6 +299,7 @@ jobs:
       # devuelve lo escrito y se guarda con UN POST de la misma empresa; (c) sin nada escrito y 404 → una recarga y el
       # candado detiene la segunda.
       - name: Descargas cortadas y versión nueva — la app no se cae ni pierde lo capturado (Playwright)
+        if: matrix.grupo == 3
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
@@ -299,6 +313,7 @@ jobs:
       # intención (Archivar azul, Restaurar/Aprobar verde); Revisar → detalle → volver conserva búsqueda, filtros, página y
       # fila; nada se abre solo; Reintentar en error; el comentario no se pierde; Aprobar manda el mismo POST de siempre.
       - name: Piloto de homologación — Tareas y Checklists (Playwright)
+        if: matrix.grupo == 4
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
@@ -309,6 +324,7 @@ jobs:
       # (01/12/2026) Ajustes › Relojes checadores con el backend simulado (1440 y 390): lista de la empresa con su último
       # evento, acciones, asistente ZKTeco y Hikvision (credenciales una vez), prueba con checada, permisos y el Admin.
       - name: Relojes checadores — autoservicio ZKTeco y Hikvision (Playwright)
+        if: matrix.grupo == 4
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
@@ -320,6 +336,7 @@ jobs:
       # lista y esperarla, Personas del reloj (Nuevas / Ya están / Revisar), crear con confirmación, Empleados › Por
       # completar con «Descargar Excel para completar» y sin la migración del servidor.
       - name: Relojes checadores — traer personas del reloj (Playwright)
+        if: matrix.grupo == 2
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
@@ -332,6 +349,7 @@ jobs:
       # «Pasar a enlace o transferencia», oculto sin permiso o sin migración y «Domiciliado · VISA •••• 4242» con «Reintentar
       # cargo» en Super Admin › Empresas › Facturas. Reusa la compilación anterior.
       - name: Cobro domiciliado — Forma de pago y facturas del Super Admin (Playwright)
+        if: matrix.grupo == 3
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
@@ -343,6 +361,7 @@ jobs:
       # de robots «no indexar» se omite con aviso): portada, mosaico, secciones nuevas (WhatsApp hasta el último mensaje,
       # clima con pausa real, tablero y muro), enlaces sin 404, reducir movimiento, 390 px y blog.
       - name: Página de inicio — verificación en navegador (Playwright)
+        if: matrix.grupo == 1
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
@@ -353,6 +372,7 @@ jobs:
       # (03/12/2026) Precios y cupones con la compilación anterior (backend simulado, 1440 y 390): /precios, Contratar y
       # Cotizar con la lista (y $60/$15 sin servidor), Dashboard › Precios, Cupones, precio especial y Mi suscripción.
       - name: Precios y cupones — verificación en navegador (Playwright)
+        if: matrix.grupo == 4
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
@@ -367,6 +387,7 @@ jobs:
       # sin promesas de timbrado; /contacto guarda con origen «contacto»; /baja con botón, idempotente y sin token; panel
       # /dashboard/prospectos solo Admin con buscador, filtros, CSV y páginas; letra ≥ 16/17 px, botones ≥ 48 px, sin degradados.
       - name: Pop-ups y prospectos — correo opcional, noticias, baja y panel (Playwright)
+        if: matrix.grupo == 2
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
@@ -380,6 +401,7 @@ jobs:
       # comisión pagada»), página pública /p/<slug> (visita, cookie de 90 días, formulario origen partner) y panel del partner
       # sin datos personales. Reusa la compilación.
       - name: Ventas y partners (Playwright)
+        if: matrix.grupo == 4
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
@@ -392,6 +414,7 @@ jobs:
       # adjuntar/quitar y tope de 20 MB, vista previa = cuerpo enviado, «Enviarme una prueba», enviar, «Enviados» y el botón
       # «Invitar a reunión» de la ficha. Reusa la compilación.
       - name: Correos y reuniones (Playwright)
+        if: matrix.grupo == 3
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
@@ -404,6 +427,7 @@ jobs:
       # vista previa = prueba = envío, presentación PDF de 11 páginas apaisadas y .pptx de 11 láminas con texto editable,
       # cotización PDF, 409 si cambiaron los precios y envío con confirmación. Reusa la compilación.
       - name: Propuesta ADAMIA (Playwright)
+        if: matrix.grupo == 2
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
@@ -417,6 +441,7 @@ jobs:
       # incorrecto con intentos, bloqueo de 15 minutos y Sistema › Seguridad (sin desactivar); RH sin cambios. Reusa la
       # compilación.
       - name: Super Admin — menú, Resumen y autenticador (Playwright)
+        if: matrix.grupo == 3
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
@@ -429,6 +454,7 @@ jobs:
       # comprobantes, invitación al pago automático), empresa suspendida → /reactivar con la llave de cobro y entrada al
       # panel al pagar, y Por cobrar del Super Admin (indicadores, WhatsApp, confirmar pago con el dictamen). Reusa la compilación.
       - name: Cobranza — franja, Reactiva ADAMIA y Por cobrar (Playwright)
+        if: matrix.grupo == 1
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
@@ -441,6 +467,7 @@ jobs:
       # que cambió), aprobar y cancelar con confirmación en línea, ajustes, Guía 2027 «por confirmar» → confirmada, celulares
       # de aviso en prospectos; solo Admin; letra ≥ 16 px, botones ≥ 48 px, sin degradados, sin ventanas. Reusa la compilación.
       - name: Newsletter semanal y avisos de prospectos (Playwright)
+        if: matrix.grupo == 2
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
@@ -453,6 +480,7 @@ jobs:
       # OG article 1200×630, JSON-LD), RSS, sitemap y 404; panel /dashboard/blog (lista, generar, ajustes, editar con
       # revisión y 409, publicar bloqueado sin fuente oficial, despublicar en línea). Reusa la compilación.
       - name: Blog automático (Playwright)
+        if: matrix.grupo == 2
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
@@ -465,6 +493,7 @@ jobs:
       # fallidos, tabla con enlace al post, menú «⋯» (Reintentar solo en una fallida), «Publicar el siguiente ahora» con
       # confirmación y el 409 del día, menú Marketing y paleta. Nunca llama a Zernio. Reusa la compilación.
       - name: Redes sociales — Facebook (Playwright)
+        if: matrix.grupo == 2
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
@@ -478,6 +507,7 @@ jobs:
       # confirmar y encuesta públicas, y el panel (Gente que Suma: editar, quitar el dato, aprobar en línea; importar
       # contactos: revisar → importar → confirmaciones). Reusa la compilación.
       - name: Recursos RH y Gente que Suma (Playwright)
+        if: matrix.grupo == 3
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
@@ -489,6 +519,7 @@ jobs:
       # alt, «Descargar … en PDF», descarga real con nombre bonito, PDF 200 application/pdf, botón ≥ 48 px, 16/17 px,
       # títulos 700, sin degradados, apiladas en celular, reducir movimiento) y robots.txt sin bloquear /descargas/.
       - name: Descargas (brochure y tríptico) — verificación en navegador (Playwright)
+        if: matrix.grupo == 1
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
@@ -500,6 +531,7 @@ jobs:
       # elegida (?v=), chips y hoja de filtros con los parámetros del API, «Postularme por WhatsApp» (wa.me exacto, QR),
       # solicitud corta con SMS, JSON-LD, letra ≥ 17 px en celular, botones ≥ 48 px, sin degradados ni desborde.
       - name: Bolsa de trabajo y vacante — verificación en navegador (Playwright)
+        if: matrix.grupo == 2
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
@@ -512,6 +544,7 @@ jobs:
       # servidor, finiquito con fórmulas y «Incluir 20 días por año (art. 50)», guardado con entradas = detalle, versión
       # anterior marcada sin recalcular y aguinaldo con corte al 31/12. Reusa la compilación anterior.
       - name: Finiquitos, aguinaldos y calculadora — cálculos LFT (Playwright)
+        if: matrix.grupo == 1
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
@@ -524,6 +557,7 @@ jobs:
       # sueldos» con la nómina bloqueada, editor de plantillas de contrato; letra ≥ 16/17 px, botones ≥ 48 px, sin
       # desborde ni fondos degradados. Reusa la compilación anterior.
       - name: Contratos — vista de detalle, editar en página, ventanas que no se cierran afuera, firmas, convenio y revisar sueldos (Playwright)
+        if: matrix.grupo == 3
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
@@ -536,6 +570,7 @@ jobs:
       # encabezado gris, letra 16/17, títulos 700, gris no más claro que #4B5563, campos 52/56, sin degradados ni
       # desborde, y la ventana no se cierra al hacer clic afuera. Reusa la compilación anterior.
       - name: Sistema de diseño — formularios y ventana chica (Playwright)
+        if: matrix.grupo == 3
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
@@ -544,6 +579,7 @@ jobs:
           CAPTURAS=capturas-diseno node scripts/verify-diseno.mjs
 
       - name: Hojas de celular — no se cierran al tocar afuera; sí con la X, Esc o deslizando (Playwright)
+        if: matrix.grupo == 1
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
@@ -557,6 +593,7 @@ jobs:
       # pedir al reabrir el menú, y portada del muro / foto del aviso emergente con tamaño y decodificación asíncrona.
       # Reusa la compilación anterior.
       - name: Panel en celular — Asistencias sin peticiones repetidas y menú que no se come toques (Playwright)
+        if: matrix.grupo == 4
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
@@ -569,6 +606,7 @@ jobs:
       # el reloj del día y cuya ventanita cabe en la pantalla), renglón → reloj del día, Línea del día (tramos y «ahora»),
       # Asistencias sin «En vivo», sin desborde ni errores de JS. Reusa la compilación anterior.
       - name: Monitor — tabla, motivo en el ojo y línea del día (Playwright)
+        if: matrix.grupo == 2
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
@@ -581,6 +619,7 @@ jobs:
       # quitar nivel, se recuerda al recargar, con páginas de 10 los grupos cuentan TODO el periodo, hoja inferior en
       # celular y sin desbordes. Reusa la compilación anterior.
       - name: Asistencias — agrupar por niveles (Playwright)
+        if: matrix.grupo == 1
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
@@ -594,6 +633,7 @@ jobs:
       # toque ≤ 800 ms; antes 4.4–5.8 s), sin tareas largas > 200 ms al navegar, y el reloj deja el rostro listo.
       # Reusa la compilación anterior.
       - name: Modo empleado en celular — navegación sin bloqueos al abrir (Playwright)
+        if: matrix.grupo == 3
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
@@ -604,6 +644,7 @@ jobs:
       # (04/12/2026) El reloj abre al instante aunque el aparato no tenga validación guardada y el servidor tarde;
       # un error del servidor (503) no bloquea y solo «inactiva» confirmada bloquea (390 y 1280).
       - name: Reloj — abre al instante sin esperar la suscripción (Playwright)
+        if: matrix.grupo == 4
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: node scripts/verify-reloj-instantaneo.cjs
@@ -613,6 +654,7 @@ jobs:
       # modo «Prefiero poner cuánto por nómina», aprobar en N pagos y pedirlo desde Mi espacio; letra ≥ 16/17 px, botones
       # ≥ 48 px, títulos 700, sin degradados ni desborde. Reusa la compilación anterior.
       - name: Préstamos — formularios en pagos, calendario y legibilidad (Playwright)
+        if: matrix.grupo == 2
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
@@ -626,6 +668,7 @@ jobs:
       # el desglose del recibo (ISR e IMSS de solo lectura, «Pre-nómina, no timbrada»); letra ≥ 16 px, títulos 700,
       # botones ≥ 48 px, sin degradados ni desborde. Reusa la compilación anterior.
       - name: Nómina formal — configuración, tablas fiscales y desglose del recibo (Playwright)
+        if: matrix.grupo == 4
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
@@ -637,6 +680,7 @@ jobs:
       # personas a esta nómina» con el motivo de cada una y el enlace para arreglarlo, «Recalcular para que entren» y por
       # autorizar sin Recalcular. Reusa la compilación anterior.
       - name: Nómina — quién no entró y por qué (Playwright)
+        if: matrix.grupo == 1
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
@@ -648,6 +692,7 @@ jobs:
       # las horas por persona, «Revisar horas extra» a Asistencias con las fechas del periodo, Recalcular, por autorizar y
       # autorizada; el puesto en la prenómina, «Asistencia y pago» y el recibo. Reusa la compilación anterior.
       - name: Nómina — horas extra por autorizar y puesto (Playwright)
+        if: matrix.grupo == 4
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
@@ -662,6 +707,7 @@ jobs:
       # (29/11/2026) Ahora a 1920, 1366 y 390, con la venta de timbres: Mis timbres (paquetes, cantidad libre, total y pago),
       # bloqueo «Te faltan N timbres» + Comprar, ZIP, vista previa, logo y el panel del admin (cobro, precio y paquetes).
       - name: Timbrado de nómina — CSD, lote, cancelación, Mis recibos y venta de timbres (Playwright)
+        if: matrix.grupo == 4
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
@@ -674,35 +720,41 @@ jobs:
       # filtra todo («Filtrado: X · Ver todos»), mes y año, «Antes de autorizar» con sus enlaces, prenómina con totales,
       # buscador, departamento y ?filtro=, abrir el recibo y «Autorizar y timbrar» → confirmación de siempre. Reusa la compilación.
       - name: Dashboard de nómina y prenómina (Playwright)
+        if: matrix.grupo == 2
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
           set -euo pipefail
           mkdir -p capturas-dashboard-nomina
           CAPTURAS=capturas-dashboard-nomina node scripts/verify-dashboard-nomina.mjs
+
       # (29/11/2026) Empleados en estilo ADAMIA con el backend simulado (1920, 1366 y 390): alta y edición en página por
       # pestañas (campos en línea, secciones #F5F6FB, «Guardar y ver empleado» siempre a la vista), errores en rojo con
       # círculo rojo en la pestaña y salto a la primera con error, cambiar de pestaña conserva lo capturado, catálogos con
       # buscador y «+ Crear» en ventana chica, POST y PUT IGUALES a los de la ficha anterior
       # (scripts/fixtures/empleado-payload-antes.json) y el detalle con avisos y pestañas. Reusa la compilación anterior.
       - name: Empleados — alta, edición y detalle en estilo ADAMIA (Playwright)
+        if: matrix.grupo == 1
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
           set -euo pipefail
           mkdir -p capturas-empleado-adamia
           CAPTURAS=capturas-empleado-adamia node scripts/verify-empleado-adamia.mjs
+
       # (04/12/2026) «Importar desde Excel» con el backend simulado (1440 y 390): la lista lleva a la página, los 3 tipos
       # (empleados nuevos, actualizar empleados, saldos de vacaciones), plantilla, subir → revisión (filtros, celda con
       # error), «Descargar filas con error (.xlsx)», importar con su franja «Listo», empleado sin acceso, estándar de
       # diseño y sin desborde; también las capturas de la guía. Reusa la compilación anterior.
       - name: Importar desde Excel — 3 tipos, revisión, filas con error e importar (Playwright)
+        if: matrix.grupo == 3
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
           set -euo pipefail
           mkdir -p capturas-importar-excel
           CAPTURAS=capturas-importar-excel node scripts/verify-importar-excel.mjs
+
       # (29/11/2026) Reporte de horas en estilo ADAMIA con el backend simulado (1920, 1366 y 390): una sola llamada a
       # /horas-ley con sesión, sin «Generar reporte» (se actualiza solo al cambiar un filtro, 300 ms, una petición y la
       # respuesta vieja no pisa a la nueva), tarjetas, resumen por persona con buscador, filtros rápidos y TOTAL, día por
@@ -710,23 +762,27 @@ jobs:
       # la pantalla anterior (scripts/fixtures/reporte-horas-*-antes.*). Reusa la compilación anterior.
       # (30/11/2026) Y tocar un día abre el reloj de esa persona y fecha; guardar pide el reporte una vez sin cerrar la hoja.
       - name: Reporte de horas — filtros sin botón, resumen por persona y exportaciones iguales (Playwright)
+        if: matrix.grupo == 3
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
           set -euo pipefail
           mkdir -p capturas-reporte-horas
           CAPTURAS=capturas-reporte-horas node scripts/verify-reporte-horas.mjs
+
       # (28/11/2026) Expediente por etapas con el backend simulado (1440 y 390): tablero (porcentaje general, más incompleto
       # primero, filtro, Excel), pasos con quién y cuándo, «no aplica» con motivo, subir en la página (Esc), en plazo sin
       # «Depurar», depurar confirmando en la página y ZIP; letra ≥ 16/17 px, títulos 700, botones ≥ 48 px (principal ≥ 56),
       # secundario #4B5563, sin degradados, sin ventanas ni desborde. Reusa la compilación anterior.
       - name: Expediente por etapas — tablero, pasos, depurar y exportar (Playwright)
+        if: matrix.grupo == 1
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
         run: |
           set -euo pipefail
           mkdir -p capturas-expediente
           CAPTURAS=capturas-expediente node scripts/verify-expediente.mjs
+
 
   # ─────────────────────────────────────────────
   # 3. BUILD — Validar compilación
