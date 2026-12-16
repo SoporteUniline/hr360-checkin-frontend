@@ -19,7 +19,7 @@ import {
 } from "@/components/ficha/estandar/Ficha";
 import { SECUNDARIO } from "@/components/tabla/estandar/estilos";
 import { STAGES, formatDate, formatDateTime } from "@/lib/reclutamiento/model";
-import { mensajeError, urlConversacion, urlEmpleado } from "@/lib/reclutamiento/adaptador.mjs";
+import { mensajeError, urlConversacion, urlEmpleado, urlWhatsappCandidato } from "@/lib/reclutamiento/adaptador.mjs";
 import { usePostulacion } from "@/hooks/useReclutamiento";
 import { Modal, iniciales, tonoEtapa } from "./RecruitmentUI";
 import { useRecruitment } from "./RecruitmentContext";
@@ -165,6 +165,7 @@ function WebCandidate({ candidate, vacancy, data, onClose, initialTab, embedded 
   const { detail, error: detailError, isLoading } = usePostulacion(candidate.id, candidate);
   const person = detail || candidate;
   const wa = person.origin === "whatsapp" ? person.whatsapp : null;
+  const escribirWhatsapp = wa ? null : urlWhatsappCandidato(person.phone, { nombre: person.name, vacante: vacancy?.title });
   const [tab, setTab] = useState(initialTab);
   const [note, setNote] = useState("");
   const [discard, setDiscard] = useState(false);
@@ -217,6 +218,10 @@ function WebCandidate({ candidate, vacancy, data, onClose, initialTab, embedded 
         acciones={
           wa?.conversationId ? (
             <BotonTexto accion="chat" etiqueta="Abrir chat" Icono={MessageCircle} variante="secundario" href={urlConversacion(wa.conversationId)} data-abrir-chat="" />
+          ) : escribirWhatsapp ? (
+            // Llegó por la página: RH le escribe desde su propio WhatsApp (sin el agente).
+            <BotonTexto accion="chat" etiqueta="Escribir por WhatsApp" Icono={MessageCircle} variante="secundario" href={escribirWhatsapp}
+              target="_blank" rel="noopener noreferrer" data-escribir-whatsapp="" />
           ) : null
         }
         menu={[
