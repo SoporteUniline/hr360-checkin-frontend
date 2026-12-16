@@ -1,0 +1,10 @@
+[Unit]
+Description=Retencion de releases del frontend de desarrollo
+
+[Service]
+Type=oneshot
+User=ubuntu
+Environment=HOME=/home/ubuntu
+WorkingDirectory=/home/ubuntu/adamia
+ExecStartPre=/usr/bin/bash /home/ubuntu/adamia/mantenimiento-dev/comprobar-mantenimiento-dev.sh
+ExecStart=/usr/bin/bash /home/ubuntu/adamia/mantenimiento-dev/mantenimiento-dev-diario.sh

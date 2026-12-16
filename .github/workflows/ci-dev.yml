@@ -790,28 +790,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # (23/11/2026, «CONFIRMO limpieza automática en dev») El disco del servidor se llenó y los despliegues fallaron
-      # («No space left on device»). Antes de cada despliegue: conservar solo las 3 versiones más recientes del
-      # frontend en ~/adamia/releases y borrar imágenes/capas de Docker sin usar de más de 72 h. Docker nunca borra la
-      # imagen de un contenedor existente (en marcha o detenido), así que no toca lo que está corriendo.
-      - name: Liberar espacio en Lightsail
-        uses: appleboy/ssh-action@v1
-        with:
-          host: ${{ secrets.LIGHTSAIL_HOST }}
-          username: ${{ secrets.LIGHTSAIL_USER }}
-          key: ${{ secrets.LIGHTSAIL_SSH_KEY }}
-          command_timeout: 10m
-          script: |
-            set -u
-            echo "Espacio antes:"; df -h / | tail -1
-            releases="$HOME/adamia/releases"
-            if [ -d "$releases" ]; then
-              ls -1dt "$releases"/frontend-dev-* 2>/dev/null | tail -n +4 | xargs -r rm -rf --
-            fi
-            docker image prune -af --filter "until=72h" || true
-            docker builder prune -af --filter "until=72h" || true
-            echo "Espacio después:"; df -h / | tail -1
-
       # (16/12/2026, INC-013) SOLO LECTURA: frena antes de copiar si libre < paquete × 3 + 2 GB o inodos > 90 %.
       - name: Espacio previo (solo lectura)
         uses: appleboy/ssh-action@v1
@@ -846,15 +824,41 @@ jobs:
         with:
           name: frontend-dev-${{ github.sha }}
 
-      - name: Transfer frontend image to Lightsail
-        uses: appleboy/scp-action@v1
+      - name: Espacio antes del despliegue
+        uses: appleboy/ssh-action@v1
         with:
           host: ${{ secrets.LIGHTSAIL_HOST }}
           username: ${{ secrets.LIGHTSAIL_USER }}
           key: ${{ secrets.LIGHTSAIL_SSH_KEY }}
-          source: frontend-image.tar.gz
-          target: /home/${{ secrets.LIGHTSAIL_USER }}/adamia/releases/frontend-dev-${{ github.sha }}
-          command_timeout: 10m
+          script: |
+            set -e
+            for file in rollback-dev.sh rollback-prod.sh; do
+              grep -Fxq '# ADAMIA_SHARED_ROLLBACK_V1' "$HOME/adamia/$file" || {
+                echo "Instala primero los rollbacks protegidos: $file" >&2
+                exit 1
+              }
+            done
+            df -h "$HOME/adamia/releases"
+            usage=$(df -P "$HOME/adamia/releases" | awk 'NR==2 {gsub(/%/, "", $5); print $5}')
+            if [ "$usage" -gt 80 ]; then
+              echo "ADVERTENCIA: disco al ${usage}% de uso (mas del 80%)."
+            fi
+
+      - name: Transfer frontend image with shared lock
+        env:
+          LIGHTSAIL_HOST: ${{ secrets.LIGHTSAIL_HOST }}
+          LIGHTSAIL_USER: ${{ secrets.LIGHTSAIL_USER }}
+          LIGHTSAIL_SSH_KEY: ${{ secrets.LIGHTSAIL_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          key_dir=$(mktemp -d)
+          trap 'rm -f -- "$key_dir/key"; rmdir -- "$key_dir"' EXIT
+          printf '%s\n' "$LIGHTSAIL_SSH_KEY" > "$key_dir/key"
+          chmod 600 "$key_dir/key"
+          ssh -i "$key_dir/key" -o BatchMode=yes -o ConnectTimeout=30 -o StrictHostKeyChecking=accept-new \
+            "$LIGHTSAIL_USER@$LIGHTSAIL_HOST" \
+            'flock -x "$HOME/adamia/.frontend-maintenance.lock" sh -c '"'"'mkdir -p "$HOME/adamia/incoming/frontend-dev-${{ github.run_id }}-${{ github.run_attempt }}" && cat > "$HOME/adamia/incoming/frontend-dev-${{ github.run_id }}-${{ github.run_attempt }}/frontend-image.tar.gz"'"'"'' \
+            < frontend-image.tar.gz
 
       - name: Activate prebuilt frontend image on Lightsail
         uses: appleboy/ssh-action@v1
@@ -874,7 +878,7 @@ jobs:
             flock -w 1200 9 || { echo "::error::Otro despliegue o rollback sigue operando Docker tras 20 min. No se activó nada."; exit 1; }
             echo "🔒 Candado tomado"
             release="$HOME/adamia/releases/frontend-dev-${{ github.sha }}"
-            paquete="$release/frontend-image.tar.gz"
+            paquete="$HOME/adamia/incoming/frontend-dev-${{ github.run_id }}-${{ github.run_attempt }}/frontend-image.tar.gz"
             test ! -L "$release" || { echo "::error::$release es un enlace simbólico: se rechaza"; exit 1; }
             echo "${{ needs.build.outputs.paquete_sha256 }}  $paquete" | sha256sum -c - || {
               echo "::error::El paquete copiado no coincide (SHA-256) con el compilado: copia incompleta o alterada. No se activa."
@@ -906,6 +910,10 @@ jobs:
             cd ~/adamia
             previous_image=$(docker inspect --format='{{.Image}}' adamia_frontend_dev)
             docker tag "$previous_image" "adamia-frontend-dev:rollback-${{ github.sha }}"
+            mkdir -p "releases/frontend-dev-${{ github.sha }}"
+            touch "releases/frontend-dev-${{ github.sha }}/.deploy-pending"
+            mv -- "$HOME/adamia/incoming/frontend-dev-${{ github.run_id }}-${{ github.run_attempt }}/frontend-image.tar.gz" "releases/frontend-dev-${{ github.sha }}/frontend-image.tar.gz"
+            rmdir -- "$HOME/adamia/incoming/frontend-dev-${{ github.run_id }}-${{ github.run_attempt }}" || true
             docker load --input "releases/frontend-dev-${{ github.sha }}/frontend-image.tar.gz"
             test "$(docker inspect --format='{{index .Config.Labels "org.opencontainers.image.revision"}}' adamia-frontend-dev:${{ github.sha }})" = "${{ github.sha }}"
             imagen_id=$(docker image inspect --format '{{.Id}}' "adamia-frontend-dev:${{ github.sha }}")
@@ -980,6 +988,21 @@ jobs:
     needs: upload
     environment: dev
     steps:
+      - name: Espacio despues del despliegue
+        if: always()
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.LIGHTSAIL_HOST }}
+          username: ${{ secrets.LIGHTSAIL_USER }}
+          key: ${{ secrets.LIGHTSAIL_SSH_KEY }}
+          script: |
+            set -e
+            df -h "$HOME/adamia/releases"
+            usage=$(df -P "$HOME/adamia/releases" | awk 'NR==2 {gsub(/%/, "", $5); print $5}')
+            if [ "$usage" -gt 80 ]; then
+              echo "ADVERTENCIA: disco al ${usage}% de uso (mas del 80%)."
+            fi
+
       - name: Esperar que la app levante
         run: sleep 15
 
@@ -992,6 +1015,33 @@ jobs:
             exit 1
           fi
           echo "✅ La app responde correctamente (HTTP $STATUS)"
+
+      - name: Checkout del script de retencion
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Transferir script de retencion
+        uses: appleboy/scp-action@v1
+        with:
+          host: ${{ secrets.LIGHTSAIL_HOST }}
+          username: ${{ secrets.LIGHTSAIL_USER }}
+          key: ${{ secrets.LIGHTSAIL_SSH_KEY }}
+          source: scripts/retencion-frontend.sh
+          target: /home/${{ secrets.LIGHTSAIL_USER }}/adamia/incoming/retencion-dev-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Retener releases verificadas
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.LIGHTSAIL_HOST }}
+          username: ${{ secrets.LIGHTSAIL_USER }}
+          key: ${{ secrets.LIGHTSAIL_SSH_KEY }}
+          script: |
+            set -e
+            dir="$HOME/adamia/incoming/retencion-dev-${{ github.run_id }}-${{ github.run_attempt }}"
+            trap 'rm -f -- "$dir/scripts/retencion-frontend.sh"; rmdir -- "$dir/scripts" "$dir" 2>/dev/null || true' EXIT
+            bash "$dir/scripts/retencion-frontend.sh" dev "${{ github.sha }}"
+            df -h "$HOME/adamia/releases"
 
       - name: Registrar SHA desplegado
         run: |

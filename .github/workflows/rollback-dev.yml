@@ -59,6 +59,7 @@ jobs:
             echo "   Motivo       : ${{ inputs.reason }}"
             echo "   Solicitado por: ${{ github.actor }}"
 
+            grep -Fxq '# ADAMIA_SHARED_ROLLBACK_V1' "$HOME/adamia/rollback-dev.sh" || { echo "Rollback sin bloqueo; detener." >&2; exit 1; }
             bash ~/adamia/rollback-dev.sh
             echo "✅ Rollback completado"
 
