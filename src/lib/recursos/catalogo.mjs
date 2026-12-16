@@ -5,6 +5,7 @@
 // descarga manda origen { tipo: "recurso", slug } y el backend la valida.
 
 import { EBOOKS } from "../ebooks/catalogo.mjs";
+import OG_VERSIONES from "./og-versiones.json" with { type: "json" };
 
 export const TIPOS = Object.freeze({
   ebook: { etiqueta: "Ebook", filtro: "Ebooks" },
@@ -86,7 +87,9 @@ export const RECURSOS = Object.freeze([
 
 // (09/12/2026) Imagen para compartir el enlace (og:image 1200×630, estilo de los posts de Facebook): la genera
 // scripts/social/og.mjs en public/og/recursos/<slug>.jpg. En Facebook, tocar la vista previa abre la página.
-export const ogDeRecurso = (slug) => `/og/recursos/${slug}.jpg`;
+// (16/12/2026, corrección) Con ?v= (8 hex del sha256 del .jpg, en og-versiones.json) para que Facebook y WhatsApp
+// pidan la imagen nueva cuando se regenera; scripts/test-recursos.mjs comprueba que coincida con el archivo real.
+export const ogDeRecurso = (slug) => `/og/recursos/${slug}.jpg${OG_VERSIONES[slug] ? `?v=${OG_VERSIONES[slug]}` : ""}`;
 
 export const recursoPorSlug = (slug) => RECURSOS.find((r) => r.slug === slug) ?? null;
 /** Recursos con página propia en /blog/recursos/<slug> (plantillas y generadores; las guías viven en /blog/<slug>). */

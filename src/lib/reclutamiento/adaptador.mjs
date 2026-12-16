@@ -364,3 +364,13 @@ export function mensajeError(error, porDefecto = "No se pudo completar. Intenta 
 export const urlVacantePublica = (slug, origen = "") => (slug ? `${origen}/vacante/${encodeURIComponent(slug)}` : "");
 export const urlConversacion = (id) => `/panel/whatsapp?c=${encodeURIComponent(id)}`;
 export const urlEmpleado = (id) => `/panel/empleados?id=${encodeURIComponent(id)}`;
+// (16/12/2026) Candidato que llegó por la página (sin conversación con el agente): RH le escribe desde SU WhatsApp con un
+// mensaje ya escrito. 10 dígitos → México (52); con lada 52/521 se respeta. Sin número válido → null (no hay botón).
+export function urlWhatsappCandidato(telefono, { nombre = "", vacante = "" } = {}) {
+  const d = String(telefono ?? "").replace(/\D/g, "");
+  const numero = d.length === 10 ? `52${d}` : d.length >= 11 && d.length <= 15 ? d : "";
+  if (!numero) return null;
+  const pila = String(nombre ?? "").trim().split(/\s+/)[0] || "";
+  const texto = `Hola${pila ? ` ${pila}` : ""}, te escribo por tu postulación${vacante ? ` a la vacante «${vacante}»` : ""}.`;
+  return `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
+}

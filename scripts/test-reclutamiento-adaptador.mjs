@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   aDatos, aDetalle, aCuerpoVacante, aCuerpoContratacion, dividirNombre, htmlANodos, textoDeNodos,
-  erroresDeCampos, mensajeError, urlVacantePublica, urlConversacion, VISTA_A_ETAPA,
+  erroresDeCampos, mensajeError, urlVacantePublica, urlConversacion, urlWhatsappCandidato, VISTA_A_ETAPA,
 } from "../src/lib/reclutamiento/adaptador.mjs";
 import { faltantes, respuestasParaEnviar } from "../src/lib/reclutamiento/respuestas.mjs";
 
@@ -130,4 +130,14 @@ test("candidato de WhatsApp: postulación con proceso, entrevista, sugerencia y 
   assert.deepEqual(aCuerpoEtapa("interview", { motivo: "x" }), { etapa: "entrevista" }, "el motivo solo al descartar");
   const sinProceso = aCandidatoWhatsapp({ id: "wa-3", id_entrevista: 3, id_vacante: 5, puede_iniciar: true });
   assert.deepEqual([sinProceso.readOnly, sinProceso.canStart, sinProceso.interviewId], [true, true, 3]);
+});
+
+test("urlWhatsappCandidato: RH le escribe por WhatsApp al candidato de la página, con mensaje ya escrito", () => {
+  const u = new URL(urlWhatsappCandidato("317 103 5768", { nombre: "Diego León", vacante: "Frontend" }));
+  assert.equal(u.origin + u.pathname, "https://wa.me/523171035768");
+  assert.equal(u.searchParams.get("text"), "Hola Diego, te escribo por tu postulación a la vacante «Frontend».");
+  assert.match(urlWhatsappCandidato("523171035768"), /^https:\/\/wa\.me\/523171035768\?/);
+  assert.match(urlWhatsappCandidato("+52 1 317 103 5768"), /^https:\/\/wa\.me\/5213171035768\?/);
+  assert.equal(urlWhatsappCandidato(""), null);
+  assert.equal(urlWhatsappCandidato("12345"), null);
 });
