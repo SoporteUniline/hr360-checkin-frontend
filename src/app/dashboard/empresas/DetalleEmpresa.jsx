@@ -17,6 +17,7 @@ import {
   FileText,
   LayoutGrid,
   BadgeDollarSign,
+  Tag,
 } from "lucide-react";
 import Image from "next/image";
 import React, { useState } from "react";
@@ -28,6 +29,7 @@ import PagoAdelantadoEmpresaTab from "./PagoAdelantadoEmpresaTab";
 import NuevaEmpresa from "./NuevaEmpresa";
 import { ModulosEmpresaAdmin } from "@/components/modulos/ModulosAdmin";
 import PrecioEspecialEmpresa from "@/components/precios/PrecioEspecialEmpresa";
+import CuponesEmpresa from "@/components/precios/CuponesEmpresa";
 import { fetchCompanySummary, getValidity, money } from "./empresaResumen";
 import styles from "./detalleEmpresa.module.css";
 
@@ -45,6 +47,8 @@ const sections = [
   { value: "modulos", label: "Módulos", icon: LayoutGrid },
   // (03/12/2026) Precio especial: reemplaza la lista general solo para esta empresa (docs/precios-adamia.md del backend).
   { value: "precio", label: "Precio especial", icon: BadgeDollarSign },
+  // (17/12/2026) Cupones: vista previa del impacto, regla «empresa nueva», excepción del Super Admin e historial.
+  { value: "cupones", label: "Cupones", icon: Tag },
 ];
 
 export default function DetalleEmpresa({
@@ -183,6 +187,9 @@ export default function DetalleEmpresa({
         </TabsContent>
         <TabsContent value="precio">
           <PrecioEspecialEmpresa idEmpresa={item.id_empresa} />
+        </TabsContent>
+        <TabsContent value="cupones">
+          <CuponesEmpresa idEmpresa={item.id_empresa} nombreEmpresa={item.nombre_empresa} alVerFacturas={() => setTab("facturas")} />
         </TabsContent>
       </Tabs>
     </section>

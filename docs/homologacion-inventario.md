@@ -7,6 +7,12 @@ Estados: **corregida — pendiente de aprobación del dueño en DEV** · **pendi
 
 **Avance por vistas:** 7 de 267 rutas del inventario del dueño (`ADAMIA_Inventario.xlsx`, hoja Rutas, 15/12/2026) ≈ 3 %.
 
+## Vistas nuevas que nacen homologadas
+
+| Vista | Ruta | Archivos | Estado | Notas |
+|---|---|---|---|---|
+| Cupones de la empresa (pestaña) | `/dashboard/empresas` › ficha › Cupones | `src/components/precios/CuponesEmpresa.jsx`, `src/lib/precios/cupones.mjs` | **corregida — pendiente de aprobación del dueño en DEV** | Proyecto 2 (17/12/2026), según los mockups aprobados: `SeccionFicha`, `FranjaDatos` (vigencia que baja de línea en celular: opción `ajustar`), `TablaEstandar`, `AvisoFicha`, ventana chica de excepción; 1440 y 390 en `scripts/verify-cupones-empresa.mjs`. Es una pestaña, no una ruta: no cambia el conteo de rutas. Preexistente fuera de alcance: en 390 «Ver facturas» del encabezado de la ficha se sale de la tarjeta. |
+
 ## Piloto (Tareas y Checklists) — aprobado por el dueño y publicado el 16/12/2026
 
 | Vista | Ruta | Archivos | Estado | Qué cambió |

@@ -2,7 +2,8 @@
 
 // Empresas › <empresa> › Precio especial (03/12/2026, maqueta aprobada «Precios ADAMIA», pantalla 2). Reemplaza la lista
 // general solo para esta empresa: precio del empleado activo y archivado y de cada módulo (vacío = igual que la lista),
-// vigencia (sin fecha fin = para siempre), motivo, aviso por correo al dueño, historial y aplicar un cupón.
+// vigencia (sin fecha fin = para siempre), motivo, aviso por correo al dueño e historial.
+// (17/12/2026) Los cupones pasaron a su propia pestaña «Cupones» (CuponesEmpresa.jsx, con vista previa del impacto).
 // Backend: /checador/precios/empresas/:id (solo Admin; hr360-checkin-backend/docs/precios-adamia.md).
 // Precedencia: el precio especial reemplaza la lista; un cupón se aplica encima.
 import { useEffect, useState } from "react";
@@ -44,7 +45,6 @@ export default function PrecioEspecialEmpresa({ idEmpresa }) {
   const [f, setF] = useState(null);
   const [errores, setErrores] = useState({});
   const [ocupado, setOcupado] = useState(false);
-  const [codigo, setCodigo] = useState("");
 
   useEffect(() => { if (data && !f) setF(formularioDe(data)); }, [data, f]);
 
@@ -108,21 +108,6 @@ export default function PrecioEspecialEmpresa({ idEmpresa }) {
       await recargar(r);
     } catch (err) {
       enqueueSnackbar(errorDe(err, "No se pudo quitar el precio especial."), { variant: "error" });
-    } finally {
-      setOcupado(false);
-    }
-  };
-
-  const aplicarCupon = async () => {
-    if (!codigo.trim()) return;
-    setOcupado(true);
-    try {
-      const { data: r } = await axiosInstance.post(`${ruta}/cupon`, { codigo: codigo.trim().toUpperCase() }, auth());
-      enqueueSnackbar(r.message || "Cupón aplicado.", { variant: "success" });
-      setCodigo("");
-      await recargar(r);
-    } catch (err) {
-      enqueueSnackbar(errorDe(err, "No se pudo aplicar el cupón."), { variant: "error" });
     } finally {
       setOcupado(false);
     }
@@ -209,19 +194,15 @@ export default function PrecioEspecialEmpresa({ idEmpresa }) {
         </TablaEstandar>
       </SeccionFicha>
 
-      <SeccionFicha titulo="Cupón" subtitulo="Se aplica a su contratación, encima del precio que tenga (lista o especial). Uno vigente a la vez.">
+      <SeccionFicha titulo="Cupón" subtitulo="Se aplica encima del precio que tenga (lista o especial). Uno vigente a la vez.">
         {data.cupones?.length ? (
-          <ul className="m-0 mb-3 grid list-none gap-1.5 p-0" data-cupones-empresa>
+          <ul className="m-0 mb-2 grid list-none gap-1.5 p-0" data-cupones-empresa>
             {data.cupones.map((c, i) => (
               <li key={`${c.codigo}-${i}`}><b className="font-mono text-slate-900">{c.codigo}</b> · {textoBeneficio(c)} · {fechaCorta(c.fecha_inicio)} → {c.fecha_fin ? fechaCorta(c.fecha_fin) : c.duracion === "una_factura" ? "una factura" : "siempre"}</li>
             ))}
           </ul>
-        ) : <p className={`m-0 mb-3 ${SECUNDARIO}`}>Sin cupón.</p>}
-        <div className="flex flex-wrap items-center gap-2">
-          <input aria-label="Código del cupón" placeholder="Código del cupón" className="h-9 w-56 rounded-xl border border-slate-200 px-3 text-[13px] uppercase text-slate-900 focus:border-[#2563eb] focus:outline-none"
-            value={codigo} onChange={(e) => setCodigo(e.target.value.toUpperCase().replace(/\s+/g, ""))} data-campo="codigo-cupon" />
-          <BotonTexto onClick={aplicarCupon} disabled={ocupado || !codigo.trim() || !data.contratacion_id} data-accion="aplicar-cupon">Aplicar cupón</BotonTexto>
-        </div>
+        ) : <p className={`m-0 mb-2 ${SECUNDARIO}`}>Sin cupón.</p>}
+        <p className="m-0 text-slate-700">Para aplicar uno y ver antes su impacto, usa la pestaña <b>Cupones</b>.</p>
       </SeccionFicha>
 
       <SeccionFicha titulo="Historial de precios">
