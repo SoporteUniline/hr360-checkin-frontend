@@ -1,5 +1,9 @@
-import ExcelJS from "exceljs";
+// (16/12/2026, INC descargas cortadas) ExcelJS (~930 KB) se descarga al pulsar Exportar, no al abrir la pantalla: antes
+// esta importación estática lo metía en la carga de Checklists, Prenómina y Entradas y salidas, y si ese archivo llegaba
+// cortado la pantalla entera se caía. Si no llega, lanza ErrorCarga («No se pudo preparar el Excel…») para mostrarlo en
+// el lugar de la acción.
 import { saveAs } from "file-saver";
+import { cargarCodigo } from "@/lib/cargaSegura.mjs";
 
 export const exportToExcel = async (
   data = [],
@@ -12,6 +16,7 @@ export const exportToExcel = async (
     return;
   }
 
+  const { default: ExcelJS } = await cargarCodigo(() => import("exceljs"), { que: "el Excel" });
   const workbook = new ExcelJS.Workbook();
   const worksheet = workbook.addWorksheet(options.sheetName || "Hoja1");
 

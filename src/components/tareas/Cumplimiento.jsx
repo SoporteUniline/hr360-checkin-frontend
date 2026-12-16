@@ -3,12 +3,15 @@
 // Cumplimiento de checklists: % promedio por persona en el periodo (lo que aprobó el
 // revisor, según el peso de cada pregunta; no enviado = 0 %; no aplica y por revisar no cuentan), a tiempo y tarde, y si
 // gana el bono. Abajo, productividad: las preguntas que más fallan. Todo lo calcula el servidor; se exporta a Excel.
+// (16/12/2026, INC descargas cortadas) El código del Excel se descarga al pulsar Exportar: si no llega, el aviso queda
+// junto al botón y la pantalla sigue (antes ExcelJS venía en la carga de Checklists y un archivo cortado la tumbaba).
 import { useState } from "react";
 import useSWR from "swr";
 import { Download } from "lucide-react";
 import axios from "@/lib/axios";
 import { ganaBono } from "@/lib/tareas/reglas.mjs";
-import { exportToExcel } from "@/utils/exportExcelJS";
+import { cargarCodigo } from "@/lib/cargaSegura.mjs";
+import { useAccionDescarga } from "@/components/carga/useAccionDescarga";
 import { useTareas } from "./store";
 import { Avatar, Barra, colorCalificacion, fechaCorta } from "./comun";
 import { Button } from "@/components/ui/button";
@@ -40,16 +43,18 @@ export default function Cumplimiento() {
   const fallas = data?.fallas ?? [];
   const ganan = filas.filter((r) => ganaBono(r.promedio, minimo)).length;
 
-  const exportar = () => exportToExcel(
+  const descarga = useAccionDescarga();
+  const excel = () => cargarCodigo(() => import("@/utils/exportExcelJS"), { que: "el Excel" }).then((m) => m.exportToExcel);
+  const exportar = () => descarga.ejecutar("personas", async () => (await excel())(
     filas.map((r) => ({ persona: r.nombre, puesto: r.puesto, sucursal: r.sucursal, asignados: r.asignados, enviados: r.enviados, aTiempo: r.a_tiempo, tarde: r.tarde, sinEnviar: r.no_enviados, porRevisar: r.por_revisar, promedio: r.promedio ?? "", bono: ganaBono(r.promedio, minimo) ? "Sí" : "No" })),
     [{ header: "Persona", key: "persona", width: 24 }, { header: "Puesto", key: "puesto", width: 22 }, { header: "Sucursal", key: "sucursal", width: 14 }, { header: "Asignados", key: "asignados", width: 11 }, { header: "Enviados", key: "enviados", width: 11 }, { header: "A tiempo", key: "aTiempo", width: 10 }, { header: "Tarde", key: "tarde", width: 8 }, { header: "Sin enviar", key: "sinEnviar", width: 11 }, { header: "Por revisar", key: "porRevisar", width: 11 }, { header: "% cumplimiento", key: "promedio", width: 15 }, { header: `Bono (>=${minimo}%)`, key: "bono", width: 12 }],
     `Cumplimiento checklists ${desde} a ${hoy}`, { sheetName: "Cumplimiento" },
-  );
-  const exportarFallas = () => exportToExcel(
+  ));
+  const exportarFallas = () => descarga.ejecutar("fallas", async () => (await excel())(
     fallas.map((f) => ({ pregunta: f.pregunta, checklist: f.checklist, promedio: f.promedio, veces: f.veces, mal: f.porcentaje_mal })),
     [{ header: "Pregunta", key: "pregunta", width: 40 }, { header: "Checklist", key: "checklist", width: 28 }, { header: "Promedio %", key: "promedio", width: 12 }, { header: "Veces", key: "veces", width: 8 }, { header: "% salió mal", key: "mal", width: 12 }],
     `Fallas por pregunta ${desde} a ${hoy}`, { sheetName: "Preguntas" }, // sin acentos: con «más» Chromium nombró el archivo «download»
-  );
+  ));
 
   // (01/12/2026) Homologado (docs/homologacion.md): fila de filtros sin tarjeta, tabla estándar con BarraTabla arriba
   // (Exportar a la izquierda, 10/50/100 a la derecha), puesto y sucursal en columnas propias (una línea por persona) y
@@ -75,7 +80,8 @@ export default function Cumplimiento() {
       {error ? <div role="alert"><AvisoFicha tono="error">No se pudo cargar el cumplimiento.</AvisoFicha></div> : null}
       <div className={TARJETA_TABLA}>
         <BarraTabla page={actual} limit={porPagina} total={filas.length} onPageChange={setPagina} onLimitChange={(n) => { setPorPagina(n); setPagina(1); }}
-          izquierda={<Button variant="outline" size="sm" className={BOTON_BARRA} onClick={exportar} disabled={!filas.length}><Download className="size-4" /> Exportar a Excel</Button>} />
+          izquierda={<Button variant="outline" size="sm" className={BOTON_BARRA} onClick={exportar} disabled={!filas.length || Boolean(descarga.ocupada)}><Download className="size-4" /> {descarga.ocupada === "personas" ? "Preparando…" : "Exportar a Excel"}</Button>} />
+        {descarga.error?.clave === "personas" ? <div role="alert" className="px-4 pb-3"><AvisoFicha tono="error">{descarga.error.mensaje}</AvisoFicha></div> : null}
         <div className={DESPLAZA_TABLA}>
           <table className="w-full border-collapse">
             <thead><tr className={FILA_ENCABEZADO}>
@@ -104,7 +110,8 @@ export default function Cumplimiento() {
 
       <SeccionFicha aria-label="Preguntas que más fallan" titulo="Preguntas que más fallan"
         subtitulo="Promedio de cada pregunta en los checklists revisados del periodo: dónde está el problema."
-        acciones={<Button variant="outline" size="sm" className={BOTON_BARRA} disabled={!fallas.length} onClick={exportarFallas}><Download className="size-4" /> Exportar preguntas</Button>}>
+        acciones={<Button variant="outline" size="sm" className={BOTON_BARRA} disabled={!fallas.length || Boolean(descarga.ocupada)} onClick={exportarFallas}><Download className="size-4" /> {descarga.ocupada === "fallas" ? "Preparando…" : "Exportar preguntas"}</Button>}>
+        {descarga.error?.clave === "fallas" ? <div role="alert" className="mb-3"><AvisoFicha tono="error">{descarga.error.mensaje}</AvisoFicha></div> : null}
         <div className={TARJETA_TABLA}>
           <div className={DESPLAZA_TABLA}>
             <table className="w-full border-collapse">

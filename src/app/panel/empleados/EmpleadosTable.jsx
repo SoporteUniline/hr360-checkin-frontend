@@ -41,6 +41,8 @@ import {
   CELDA_ACCIONES,
 } from "@/components/tabla/estandar/estilos";
 import { compararNombres } from "@/lib/ordenEmpleados.mjs";
+// (16/12/2026, INC descargas cortadas) Código pesado con reintentos y mensaje claro si no llega (lib/cargaSegura.mjs).
+import { cargarCodigo } from "@/lib/cargaSegura.mjs";
 
 dayjs.locale("es");
 
@@ -400,7 +402,7 @@ export default function EmpleadosTable({
     if (!filas.length) return;
     try {
       setExportando(true);
-      const ExcelJS = (await import("exceljs")).default;
+      const ExcelJS = (await cargarCodigo(() => import("exceljs"), { que: "el Excel" })).default;
 
       const fileSaverModule = await import("file-saver");
       const saveAs =

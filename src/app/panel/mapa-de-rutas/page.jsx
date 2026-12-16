@@ -14,7 +14,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import dayjs from "dayjs";
-import { jsPDF } from "jspdf";
+import { cargarCodigo } from "@/lib/cargaSegura.mjs";
 import dynamic from "next/dynamic";
 import useSWR from "swr";
 
@@ -80,6 +80,10 @@ import {
   TH,
 } from "@/components/tabla/estandar/estilos";
 import { ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
+
+// (16/12/2026, INC descargas cortadas) jsPDF se descarga al pedir el PDF, no al abrir la pantalla; si no llega, ErrorCarga
+// con «No se pudo preparar el PDF…» (lo muestra la acción o, si no lo atrapa, components/carga/AvisoCargaFallida).
+const cargarJsPDF = () => cargarCodigo(() => import("jspdf"), { que: "el PDF" }).then((m) => m.jsPDF);
 
 // (01/12/2026, homologación; docs/homologacion.md) Encabezado estándar y columna izquierda plana: filtros sin tarjeta
 // (etiquetas y campos de 13 px / 36 px), cifras en FranjaDatos y la lista de días en tabla estándar (una línea por día;
@@ -1261,6 +1265,7 @@ export default function PageMapaDeRutas() {
       return;
     }
 
+    const jsPDF = await cargarJsPDF();
     const doc = new jsPDF("p", "mm", "a4");
     // Tipografía Poppins (fallback helvetica). Los tamaños siguen siendo pt.
     const FONT = await applyAdamiaFont(doc);

@@ -11,11 +11,13 @@ import { CambiosPendientesProvider } from '@/components/cambios/CambiosPendiente
 import { demoBasePath } from '@/lib/demo-base-path.mjs';
 import OfertaPasskey from '@/components/seguridad/OfertaPasskey';
 import CanonicalUnico from '@/components/seo/CanonicalUnico';
+import RegistroCapturas from '@/components/cambios/RegistroCapturas';
+import AvisoCargaFallida from '@/components/carga/AvisoCargaFallida';
 
 export function ClientProviders({ children }) {
   useNativeBackButton();
 
-  if (demoCompartida) return <CambiosPendientesProvider>{children}</CambiosPendientesProvider>;
+  if (demoCompartida) return <CambiosPendientesProvider>{children}<RegistroCapturas /><AvisoCargaFallida /></CambiosPendientesProvider>;
 
   return (
     <AuthProvider>
@@ -27,6 +29,10 @@ export function ClientProviders({ children }) {
       {/* Guardia común de «cambios sin guardar»: cubre el panel, el menú lateral y el buscador. */}
       <CambiosPendientesProvider>
         {children}
+        {/* (16/12/2026, INC descargas cortadas) Lo escrito, en memoria y por encima de cualquier pantalla que se caiga
+            (app/panel/error.jsx no recarga con cambios), y el aviso de una descarga de código que falló. */}
+        <RegistroCapturas />
+        <AvisoCargaFallida />
         <CommandPalette />
         {/* «¿Activar Face ID para entrar más rápido?» justo después de entrar con contraseña. */}
         <OfertaPasskey />

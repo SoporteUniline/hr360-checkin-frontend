@@ -43,7 +43,7 @@ import {
 } from "lucide-react";
 import dayjs from "dayjs";
 import { NOTA_BRUTO, corteAguinaldoPorOmision, formulaAguinaldo } from "@/lib/calculos/calculosLft.mjs";
-import { jsPDF } from "jspdf";
+import { cargarCodigo } from "@/lib/cargaSegura.mjs";
 import AguinaldoViewDialog from "./AguinaldoViewDialog";
 import CambiarEstadoDialog from "./CambiarEstadoDialog";
 import styles from "./aguinaldos-theme.module.css";
@@ -73,6 +73,10 @@ import {
 import { CLASE_CONTROL, EncabezadoPagina, Nota } from "@/components/formulario";
 import { AvisoFicha, FranjaDatos, SeccionFicha } from "@/components/ficha/estandar/Ficha";
 import { compararNombres, ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
+
+// (16/12/2026, INC descargas cortadas) jsPDF se descarga al pedir el PDF, no al abrir la pantalla; si no llega, ErrorCarga
+// con «No se pudo preparar el PDF…» (lo muestra la acción o, si no lo atrapa, components/carga/AvisoCargaFallida).
+const cargarJsPDF = () => cargarCodigo(() => import("jspdf"), { que: "el PDF" }).then((m) => m.jsPDF);
 
 // Tono de etiqueta del estado de un cálculo guardado (estándar de listas).
 const TONO_ESTADO_CALCULO = { Pagado: "exito", Cancelado: "error", Pendiente: "aviso" };
@@ -722,9 +726,10 @@ export default function PageAguinaldos() {
   // Función para generar PDF individual de un empleado
   // - Relación: genera un PDF solo con la información del empleado específico
   // - Importante: cada empleado recibe solo su información, no la de otros
-  const generarPDFIndividual = (emp) => {
+  const generarPDFIndividual = async (emp) => {
     if (!emp || !resultadoCalculo) return;
 
+    const jsPDF = await cargarJsPDF();
     const doc = new jsPDF({
       orientation: "portrait",
       unit: "mm",
@@ -907,6 +912,7 @@ export default function PageAguinaldos() {
   const generarPDFIndividualFormatoNuevo = async (emp) => {
     if (!emp || !resultadoCalculo) return;
 
+    const jsPDF = await cargarJsPDF();
     const doc = new jsPDF("p", "mm", "a4");
     const FONT = await applyAdamiaFont(doc);
     const marcaAdamia = await loadAdamiaMarca();
@@ -1213,9 +1219,10 @@ export default function PageAguinaldos() {
     );
   };
 
-  const generarPDFMasivo = () => {
+  const generarPDFMasivo = async () => {
     if (!resultadoCalculo) return;
 
+    const jsPDF = await cargarJsPDF();
     const doc = new jsPDF({
       orientation: "portrait",
       unit: "mm",
@@ -1390,6 +1397,7 @@ export default function PageAguinaldos() {
   const generarPDFMasivoFormatoNuevo = async () => {
     if (!resultadoCalculo) return;
 
+    const jsPDF = await cargarJsPDF();
     const doc = new jsPDF("p", "mm", "a4");
     const FONT = await applyAdamiaFont(doc);
     const marcaAdamia = await loadAdamiaMarca();

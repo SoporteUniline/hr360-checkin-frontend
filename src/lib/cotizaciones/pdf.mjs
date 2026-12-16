@@ -1,6 +1,8 @@
 // (12/12/2026) PDF de la cotización (estilo corporativo tipo Conversa) en el NAVEGADOR con jsPDF. Devuelve el dataURI
 // base64 que se manda al backend para adjuntarlo al correo. Reusa el tema de marca de ADAMIA (fuente, logo, colores).
 import { applyAdamiaFont, loadAdamiaLogo, ADAMIA, dibujarLogoAdamia } from "@/lib/pdfAdamiaTheme";
+// (16/12/2026, INC descargas cortadas) Código pesado con reintentos y mensaje claro si no llega (lib/cargaSegura.mjs).
+import { cargarCodigo } from "../cargaSegura.mjs";
 
 const money = (n, moneda = "MXN") => `$${Number(n || 0).toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const fechaLarga = (d) => new Date(d).toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" });
@@ -19,7 +21,7 @@ const VERDE = [22, 163, 74];
  * @returns {Promise<string>} dataURI (data:application/pdf;base64,...)
  */
 export async function generarPdfCotizacion({ emisor, cotizacion }) {
-  const { jsPDF } = await import("jspdf");
+  const { jsPDF } = await cargarCodigo(() => import("jspdf"), { que: "el PDF" });
   const doc = new jsPDF({ unit: "mm", format: "letter" });
   const font = (await applyAdamiaFont(doc)) ? "Poppins" : "helvetica";
   const logo = await loadAdamiaLogo().catch(() => null);

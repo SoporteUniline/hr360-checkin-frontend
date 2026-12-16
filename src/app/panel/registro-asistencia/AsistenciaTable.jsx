@@ -43,9 +43,11 @@ import {
 } from "@/lib/asistencia/agruparNiveles.mjs";
 import { BarraPlegado } from "./AgruparNiveles";
 import { PUNTO_GRUPO } from "@/app/panel/monitor/comunes";
+// (16/12/2026, INC descargas cortadas) Código pesado con reintentos y mensaje claro si no llega (lib/cargaSegura.mjs).
+import { cargarCodigo, mensajeDeAccion } from "@/lib/cargaSegura.mjs";
 
 // ExcelJS (~900 KB) se descarga y evalúa solo al exportar, no al entrar a Asistencias (27/11/2026, rendimiento en celular).
-const cargarExportador = () => import("@/utils/exportExcelJS").then((m) => m.exportToExcel);
+const cargarExportador = () => cargarCodigo(() => import("@/utils/exportExcelJS"), { que: "el Excel" }).then((m) => m.exportToExcel);
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -583,7 +585,7 @@ export default function AsistenciaTable({
       });
       enqueueSnackbar(`Se exportaron ${filas.length} registros del periodo.`, { variant: "success" });
     } catch (error) {
-      enqueueSnackbar("No se pudo exportar: no se descargó el periodo completo. Intenta de nuevo.", { variant: "error" });
+      enqueueSnackbar(mensajeDeAccion(error, "No se pudo exportar: no se descargó el periodo completo. Intenta de nuevo."), { variant: "error" });
     } finally {
       setExportando(false);
     }
