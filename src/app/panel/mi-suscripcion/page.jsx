@@ -45,7 +45,7 @@ function formatDate(value) {
   });
 }
 
-const TONO_FACTURA = { Pendiente: "aviso", Vencida: "error", "Pagada Stripe": "exito", "Pagada Externa": "exito", Cancelada: "neutro" };
+const TONO_FACTURA = { Pendiente: "aviso", Vencida: "error", "Pagada Stripe": "exito", "Pagada Externa": "exito", Cancelada: "neutro", Compensada: "info", Reembolsada: "neutro" };
 const TONO_CUENTA = { "Al corriente": "exito", "Con adeudo": "aviso", "En segundo adeudo": "aviso", Suspendido: "error" };
 const estadoFacturaBadge = (estado) => <span className={etiqueta(TONO_FACTURA[estado] ?? "neutro")}>{estado || "Sin estado"}</span>;
 const estadoCuentaBadge = (estado) => <span className={etiqueta(TONO_CUENTA[estado] ?? "neutro")}>{estado || "Sin estado"}</span>;

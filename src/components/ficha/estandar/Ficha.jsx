@@ -56,6 +56,7 @@ export function EncabezadoFicha({ volver, migas, titulo, subtitulo, iniciales, f
 }
 
 // Franja de datos clave: [{ etiqueta, valor, href?, onClick?, destacado? }]. Una línea en escritorio, 2 columnas en celular.
+// (16/12/2026) ajustar: true deja que un valor largo (p. ej. un rango de fechas) baje de línea en celular en vez de cortarse.
 export function FranjaDatos({ datos = [], ...resto }) {
   const items = datos.filter(Boolean);
   return (
@@ -64,7 +65,7 @@ export function FranjaDatos({ datos = [], ...resto }) {
         const cuerpo = (
           <>
             <dt className={ETIQUETA_CAMPO}>{d.etiqueta}</dt>
-            <dd className={`${VALOR_CAMPO} truncate ${d.destacado ? "font-semibold tabular-nums" : ""}`}>{d.valor ?? <span className="italic text-slate-500">—</span>}</dd>
+            <dd className={`${VALOR_CAMPO} ${d.ajustar ? "break-words" : "truncate"} ${d.destacado ? "font-semibold tabular-nums" : ""}`}>{d.valor ?? <span className="italic text-slate-500">—</span>}</dd>
           </>
         );
         const borde = `border-slate-100 ${i % 2 === 0 ? "border-r" : ""} ${i < items.length - 2 ? "border-b" : ""} lg:border-0`;

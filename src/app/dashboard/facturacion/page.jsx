@@ -49,13 +49,16 @@ const fecha = (v) => {
   return `${d}/${m}/${y}${h ? ` ${h.slice(0, 5)}` : ""}`;
 };
 
-const ESTADOS = ["Pendiente", "Vencida", "Pagada Stripe", "Pagada Externa", "Cancelada"];
+const ESTADOS = ["Pendiente", "Vencida", "Pagada Stripe", "Pagada Externa", "Cancelada", "Compensada", "Reembolsada"];
 const TONO = {
   Pendiente: "aviso",
   Vencida: "error",
   "Pagada Stripe": "exito",
   "Pagada Externa": "info",
   Cancelada: "neutro",
+  // (17/12/2026, docs/cupones-y-stripe.md del backend) Ni deuda ni pago: saldo a favor y dinero devuelto.
+  Compensada: "info",
+  Reembolsada: "neutro",
 };
 const esPendiente = (e) => e === "Pendiente" || e === "Vencida";
 function mensajeRecalc(r, nombre) {
