@@ -28,6 +28,8 @@ import {
 // (01/12/2026, homologación) El resguardo se conserva como documento (encabezado con logo, firmas y PDF); por dentro usa
 // secciones planas, Campo/Campos de la ficha y la tabla estándar. Acciones del encabezado con BotonTexto (36 px, 13 px).
 import { DeliveryStatus } from "./Deliveries";
+// (16/12/2026, INC descargas cortadas) Código pesado con reintentos y mensaje claro si no llega (lib/cargaSegura.mjs).
+import { cargarCodigo, mensajeDeAccion } from "@/lib/cargaSegura.mjs";
 export default function Receipt({ id }) {
   const { allState: state, company, execute, self } = useActivos();
   const { enqueueSnackbar } = useSnackbar();
@@ -40,10 +42,10 @@ export default function Receipt({ id }) {
   async function pdf() {
     setBusy(true);
     try {
-      const { downloadReceipt } = await import("@/lib/activos/pdf");
+      const { downloadReceipt } = await cargarCodigo(() => import("@/lib/activos/pdf"), { que: "el PDF" });
       await downloadReceipt(d, d.company || company);
-    } catch {
-      enqueueSnackbar("No fue posible generar el PDF.", { variant: "error" });
+    } catch (e) {
+      enqueueSnackbar(mensajeDeAccion(e, "No fue posible generar el PDF."), { variant: "error" });
     } finally {
       setBusy(false);
     }

@@ -5,7 +5,7 @@ import React, { useEffect, useState } from "react";
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 import timezone from "dayjs/plugin/timezone";
-import { jsPDF } from "jspdf";
+import { cargarCodigo } from "@/lib/cargaSegura.mjs";
 import useSWR from "swr";
 import { useAuth } from "@/context/AuthContext";
 import { EstadoBadge } from "@/lib/estados";
@@ -30,6 +30,10 @@ import {
 } from "@/lib/pdfAdamiaTheme";
 import { nombreArchivoPdf } from "@/lib/nombreArchivo.mjs";
 import { Download, FileText, Loader2, Printer } from "lucide-react";
+
+// (16/12/2026, INC descargas cortadas) jsPDF se descarga al pedir el PDF, no al abrir la pantalla; si no llega, ErrorCarga
+// con «No se pudo preparar el PDF…» (lo muestra la acción o, si no lo atrapa, components/carga/AvisoCargaFallida).
+const cargarJsPDF = () => cargarCodigo(() => import("jspdf"), { que: "el PDF" }).then((m) => m.jsPDF);
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -305,6 +309,7 @@ export default function ContratoViewDialog({ open, setOpen, item }) {
   }
 
   async function buildContratoPDF() {
+    const jsPDF = await cargarJsPDF();
     const doc = new jsPDF("p", "mm", "a4");
 
     // Tipografía corporativa Adamia (Poppins con fallback a Helvetica).

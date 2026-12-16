@@ -3,6 +3,9 @@
 // EDITABLES (Outfit y Plus Jakarta Sans; si la computadora no las tiene, PowerPoint usa su letra de respaldo); cajas y
 // sombras son formas; las fotos van como imagen. Cada ventana de navegador o teléfono va como UNA imagen ya compuesta
 // (marco + captura con esquinas redondeadas, imagenes.mjs) sobre una forma con su sombra.
+// (16/12/2026, INC descargas cortadas) Código pesado con reintentos y mensaje claro si no llega (lib/cargaSegura.mjs).
+import { cargarCodigo } from "../cargaSegura.mjs";
+
 export const PX = 96; // px por pulgada (1280 px = 13.333 in, LAYOUT_WIDE)
 const PT = 0.75;
 
@@ -104,7 +107,7 @@ export function recorteLamina(it, ancho = 1280, alto = 720) {
  * → pptxgenjs listo (.write({ outputType: "blob" | "nodebuffer" })).
  */
 export async function armarPptxPresentacion(modelo, recursos, info = {}) {
-  const mod = await import("pptxgenjs");
+  const mod = await cargarCodigo(() => import("pptxgenjs"), { que: "la presentación" });
   const PptxGenJS = mod.default || mod;
   const pptx = new PptxGenJS();
   pptx.layout = "LAYOUT_WIDE";

@@ -3,6 +3,8 @@
 // seleccionable) con Outfit y Plus Jakarta Sans incrustadas (TTF estáticos de public/fonts); cajas y sombras son
 // vectoriales y las fotos van como JPEG ya recortado y comprimido (imagenes.mjs). Las esquinas redondeadas de las
 // ventanas y teléfonos se recortan con trazos de recorte del PDF. Corre igual en el navegador y en Node (pruebas).
+// (16/12/2026, INC descargas cortadas) Código pesado con reintentos y mensaje claro si no llega (lib/cargaSegura.mjs).
+import { cargarCodigo } from "../cargaSegura.mjs";
 export const K = 0.75; // 1 px de la lámina = 0.75 pt (1280 px → 960 pt)
 
 export const FUENTES_PDF = Object.freeze([
@@ -126,7 +128,7 @@ function pintar(doc, items, recursos, conFuentes) {
  * + info { titulo, autor, asunto } → jsPDF (llama a .output("blob") o .output("arraybuffer")).
  */
 export async function armarPdfPresentacion(modelo, recursos, info = {}) {
-  const { jsPDF } = await import("jspdf");
+  const { jsPDF } = await cargarCodigo(() => import("jspdf"), { que: "el PDF" });
   const doc = new jsPDF({ unit: "pt", format: [modelo.ancho * K, modelo.alto * K], orientation: "landscape", compress: true });
   let conFuentes = false;
   try {

@@ -8,7 +8,9 @@ import {
 } from "@/components/ui/table";
 import EntradasSalidasRow from "./EntradasSalidasRow";
 import LocalClockRows from '@/components/Clock/LocalClockRows';
-import { exportToExcel } from "@/utils/exportExcelJS";
+import { cargarCodigo } from "@/lib/cargaSegura.mjs";
+import { useAccionDescarga } from "@/components/carga/useAccionDescarga";
+import { AvisoFicha } from "@/components/ficha/estandar/Ficha";
 import { Button } from "@/components/ui/button";
 import { FileSpreadsheet } from "lucide-react";
 import { useEmpresaTimezone } from "@/context/AuthContext";
@@ -79,6 +81,7 @@ export default function EntradasSalidasTable({
   const [departamentoSeleccionado, setDepartamentoSeleccionado] = useState([]);
   const [estadoSeleccionado, setEstadoSeleccionado] = useState([]);
   const [collapsedGroups, setCollapsedGroups] = useState(() => new Set());
+  const descarga = useAccionDescarga();
 
   // Visibilidad de columnas: si `visibleColumns` viene (no vacío) decide qué
   // columnas de datos se muestran; si no, se muestran todas.
@@ -307,9 +310,13 @@ export default function EntradasSalidasTable({
       }),
     );
 
-    await exportToExcel(data, columns, "Entradas_Salidas", {
-      sheetName: "Registros",
-      headerColor: "2563EB",
+    // (16/12/2026, INC descargas cortadas) El código del Excel se descarga al pulsar; si no llega, aviso junto al botón.
+    await descarga.ejecutar("excel", async () => {
+      const { exportToExcel } = await cargarCodigo(() => import("@/utils/exportExcelJS"), { que: "el Excel" });
+      await exportToExcel(data, columns, "Entradas_Salidas", {
+        sheetName: "Registros",
+        headerColor: "2563EB",
+      });
     });
   };
 
@@ -368,12 +375,13 @@ export default function EntradasSalidasTable({
           onPageChange={setPage}
           onLimitChange={onLimitChange}
           izquierda={
-            <Button onClick={handleExportExcel} variant="outline" size="sm" className={BOTON_BARRA}>
+            <Button onClick={handleExportExcel} variant="outline" size="sm" className={BOTON_BARRA} disabled={Boolean(descarga.ocupada)}>
               <FileSpreadsheet className="mr-2 h-4 w-4" />
-              Exportar Excel
+              {descarga.ocupada ? "Preparando…" : "Exportar Excel"}
             </Button>
           }
         />
+        {descarga.error ? <div role="alert" className="px-4 pb-3"><AvisoFicha tono="error">{descarga.error.mensaje}</AvisoFicha></div> : null}
         <ActiveFilterChips
           groups={[
             {
