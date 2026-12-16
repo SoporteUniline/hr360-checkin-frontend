@@ -5,7 +5,7 @@
 //  Etiqueta y valor del MISMO tamaño (13 px). (01/12/2026, aprobado por el dueño: «todo el texto negro») Etiqueta en
 //  negritas slate-900 y valor slate-900; subtítulos slate-700; «Sin capturar» en cursiva slate-500. Sin tarjetas dentro de tarjetas.
 import Link from "next/link";
-import { AlertTriangle, ArrowLeft, Pencil } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CheckCircle2, Pencil } from "lucide-react";
 import { MenuAcciones } from "@/components/tabla/estandar/Acciones";
 import { etiqueta as clasesEtiqueta } from "@/components/tabla/estandar/estilos";
 
@@ -43,7 +43,7 @@ export function EncabezadoFicha({ volver, migas, titulo, subtitulo, iniciales, f
             {menu.length ? (
               <MenuAcciones acciones={menu} boton={
                 <button type="button" aria-label="Más acciones" title="Más acciones"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 [&_svg]:h-4 [&_svg]:w-4">
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 md:h-9 md:w-9 bg-white text-slate-600 hover:bg-slate-50 [&_svg]:h-4 [&_svg]:w-4">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
                 </button>} />
             ) : null}
@@ -79,12 +79,14 @@ export function FranjaDatos({ datos = [], ...resto }) {
 }
 
 // Aviso de lo urgente con una acción para resolverlo.
+// (16/12/2026) tono «exito»: el aviso estándar de algo que salió bien («Checklist guardado», «Aprobado con 87.5 %»).
 export function AvisoFicha({ children, accion = null, tono = "aviso" }) {
-  const t = tono === "error" ? "border-red-200 bg-red-50 text-red-900" : "border-amber-200 bg-amber-50 text-amber-900";
-  const ic = tono === "error" ? "text-red-600" : "text-amber-600";
+  const t = tono === "error" ? "border-red-200 bg-red-50 text-red-900" : tono === "exito" ? "border-green-200 bg-green-50 text-green-900" : "border-amber-200 bg-amber-50 text-amber-900";
+  const ic = tono === "error" ? "text-red-600" : tono === "exito" ? "text-green-600" : "text-amber-600";
+  const Icono = tono === "exito" ? CheckCircle2 : AlertTriangle;
   return (
-    <div role="status" className={`flex items-start gap-2.5 rounded-xl border px-4 py-2.5 text-[13px] ${t}`}>
-      <AlertTriangle className={`mt-0.5 h-4 w-4 shrink-0 ${ic}`} aria-hidden="true" />
+    <div role="status" className={`flex items-start gap-2.5 rounded-xl border px-4 py-2.5 text-[13px] ${t}`} data-aviso-ficha={tono}>
+      <Icono className={`mt-0.5 h-4 w-4 shrink-0 ${ic}`} aria-hidden="true" />
       <span className="min-w-0">
         {children}
         {accion ? (accion.href

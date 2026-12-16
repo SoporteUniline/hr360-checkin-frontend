@@ -47,3 +47,17 @@ También se reutilizan los componentes de tabla que ya existen:
   - se conservan todas las funciones: filtros, exportar, acciones, diálogos, navegación al detalle y vista celular;
   - las llamadas a la API, las reglas de negocio y los datos no cambian;
   - en celular (<1024 px) puede quedarse la vista de tarjetas que ya exista.
+
+## Decisiones definitivas 16/12/2026 (mandan sobre lo de arriba; detalle en `docs/sistema-diseno.md` §10)
+- **Alta arriba a la derecha del encabezado**, a la altura del título: `EncabezadoPagina alta={<BotonAlta …>}` o, desde una
+  vista dentro de un marco con encabezado, `<AltaEncabezado>` (`ProveedorRanuraAlta`). Nunca en `BarraTabla` ni en los filtros.
+- **Filtros con caja como Permisos**, con las piezas de `tabla/estandar/Filtros.jsx` (`FilaFiltros`, `Buscador`,
+  `FiltroLista`, `FiltroCatalogo`, `FiltroSegmentado`, `BotonLimpiar`, `FinFiltros`). Un indicador («N por revisar») va al
+  final de esa fila (`FinFiltros`), sin franja propia.
+- **Paginación encima de la tabla** (`BarraTabla`), también en celular sobre las filas apiladas.
+- **Celular:** filas apiladas (sin desplazamiento de página), acciones a la vista con texto y lo demás en «⋯»; todo lo
+  táctil ≥ 44 px (ya lo dan las piezas).
+- **Revisar o aprobar registros:** tabla + detalle con ruta propia; al volver se conserva búsqueda, filtros, página y fila;
+  nada se abre solo (patrón `tareas/Revisar.jsx` + `lib/tareas/revisarLista.mjs`).
+- **Color por intención** en las acciones de fila: archivar azul, restaurar/reactivar/aprobar verde, eliminar/rechazar rojo
+  (catálogo `ACCIONES`).

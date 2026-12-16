@@ -139,7 +139,7 @@ jobs:
 
       - name: Sistema de diseño — pruebas y candado
         run: |
-          node --test scripts/test-pasos-guiados.mjs scripts/test-candado-diseno.mjs scripts/test-foco-campo.mjs scripts/test-lista-buscador.mjs
+          node --test scripts/test-pasos-guiados.mjs scripts/test-candado-diseno.mjs scripts/test-foco-campo.mjs scripts/test-lista-buscador.mjs scripts/test-revisar-lista.mjs
           node scripts/candado-diseno.mjs
 
       # (28/11/2026) Expediente por etapas: estados (hecho / falta / no aplica), plazo de guarda en palabras, botones de
@@ -292,6 +292,19 @@ jobs:
           set -euo pipefail
           mkdir -p capturas-carga
           CAPTURAS=capturas-carga node scripts/verify-carga-resistente.mjs
+
+      # (16/12/2026, «Decisiones definitivas» del dueño, docs/sistema-diseno.md §10) Piloto de homologación con el backend
+      # simulado (1440 y 390): Proyectos, Checklists, Revisar, Detalle de revisión, Cumplimiento y Tareas. Alta arriba a la
+      # derecha del encabezado, filtros con caja, paginación encima, sin desborde, táctil ≥ 44 px en celular, colores por
+      # intención (Archivar azul, Restaurar/Aprobar verde); Revisar → detalle → volver conserva búsqueda, filtros, página y
+      # fila; nada se abre solo; Reintentar en error; el comentario no se pierde; Aprobar manda el mismo POST de siempre.
+      - name: Piloto de homologación — Tareas y Checklists (Playwright)
+        env:
+          NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
+        run: |
+          set -euo pipefail
+          mkdir -p capturas-piloto
+          CAPTURAS=capturas-piloto node scripts/verify-piloto-homologacion.mjs
 
       # (01/12/2026) Ajustes › Relojes checadores con el backend simulado (1440 y 390): lista de la empresa con su último
       # evento, acciones, asistente ZKTeco y Hikvision (credenciales una vez), prueba con checada, permisos y el Admin.

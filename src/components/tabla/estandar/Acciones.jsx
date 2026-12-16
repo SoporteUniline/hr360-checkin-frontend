@@ -4,9 +4,14 @@
 //  - botón de ícono 32×32, radio 8 px, ícono 16 px; nombre en tooltip (title) y aria-label;
 //  - azul para todo, rojo solo para lo que borra/da de baja/rechaza, verde solo para aprobar/reactivar;
 //  - orden fijo (ORDEN) y máximo `max` visibles; el resto va al menú «⋯». «Eliminar» siempre al final.
+// (16/12/2026, decisiones definitivas del dueño; docs/sistema-diseno.md §10) El COLOR SALE DE LA INTENCIÓN, aquí y solo
+// aquí: crear y acciones generales en AZUL, ARCHIVAR en azul (es reversible), APROBAR y REACTIVAR/RESTAURAR en VERDE,
+// ELIMINAR, DAR DE BAJA y RECHAZAR en ROJO. Nadie pinta un botón verde o rojo por su cuenta (el candado lo detecta):
+// en la fila, la acción del catálogo; en el encabezado, <BotonTexto accion="aprobar" variante="exito" /> o <BotonAlta />.
+// Táctil (regla 6): bajo md (< 768 px, celular) los botones miden 44 px; desde md, las medidas del estándar (32 y 36).
 import Link from "next/link";
 import {
-  Check, Download, Ellipsis, Eye, History, KeyRound, Copy, Pencil, Printer, Send, Share2, Upload, UserPlus, Trash2, UserCheck, UserX, X,
+  Archive, ArchiveRestore, Check, Download, Plus, Ellipsis, Eye, History, KeyRound, Copy, Pencil, Printer, Send, Share2, Upload, UserPlus, Trash2, UserCheck, UserX, X,
 } from "lucide-react";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
@@ -30,8 +35,14 @@ export const ACCIONES = {
   enviar: { Icono: Send, texto: "Enviar", tono: "azul" },
   subir: { Icono: Upload, texto: "Subir", tono: "azul" },
   mas: { Icono: Ellipsis, texto: "Más acciones", tono: "azul" },
+  // (16/12/2026) Decisiones definitivas: archivar es reversible → azul; restaurar es reactivar → verde; crear → azul.
+  archivar: { Icono: Archive, texto: "Archivar", tono: "azul" },
+  restaurar: { Icono: ArchiveRestore, texto: "Restaurar", tono: "verde" },
+  crear: { Icono: Plus, texto: "Nuevo", tono: "azul" },
 };
-const ORDEN = ["aprobar", "rechazar", "ver", "editar", "duplicar", "asignar", "enviar", "subir", "descargar", "historial", "compartir", "contrasena", "reactivar", "baja", "eliminar"];
+/** Intención → tono. Lo usan las pruebas y el candado para saber qué color le toca a cada acción. */
+export const TONO_DE_ACCION = Object.fromEntries(Object.entries(ACCIONES).map(([k, v]) => [k, v.tono]));
+const ORDEN = ["aprobar", "rechazar", "ver", "editar", "duplicar", "asignar", "enviar", "subir", "descargar", "historial", "compartir", "contrasena", "archivar", "reactivar", "restaurar", "baja", "eliminar"];
 const posicion = (a) => { const i = ORDEN.indexOf(a.accion); return i < 0 ? ORDEN.length - 2 : i; };
 
 export const TONO_ICONO = {
@@ -39,7 +50,7 @@ export const TONO_ICONO = {
   rojo: "text-red-500 hover:bg-red-50 hover:text-red-600",
   verde: "text-green-600 hover:bg-green-50 hover:text-green-700",
 };
-export const BOTON_ICONO = "inline-grid h-8 w-8 shrink-0 place-items-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb] disabled:pointer-events-none disabled:opacity-40 [&_svg]:h-4 [&_svg]:w-4";
+export const BOTON_ICONO = "inline-grid h-11 w-11 shrink-0 md:h-8 md:w-8 place-items-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb] disabled:pointer-events-none disabled:opacity-40 [&_svg]:h-4 [&_svg]:w-4";
 
 function datos(a) {
   const base = ACCIONES[a.accion] || {};
@@ -52,10 +63,10 @@ export function BotonAccion({ accion, etiqueta, Icono, tono, onClick, href, disa
   const clases = `${BOTON_ICONO} ${TONO_ICONO[d.tono]} ${className}`;
   const parar = (e) => { e.stopPropagation(); onClick?.(e); };
   if (href && !disabled) {
-    return <Link href={href} title={d.texto} aria-label={d.texto} className={clases} onClick={(e) => e.stopPropagation()} {...resto}><d.Icono strokeWidth={1.9} /></Link>;
+    return <Link href={href} title={d.texto} aria-label={d.texto} data-tono={d.tono} className={clases} onClick={(e) => e.stopPropagation()} {...resto}><d.Icono strokeWidth={1.9} /></Link>;
   }
   return (
-    <button type="button" title={d.texto} aria-label={d.texto} onClick={parar} disabled={disabled} className={clases} {...resto}>
+    <button type="button" title={d.texto} aria-label={d.texto} data-tono={d.tono} onClick={parar} disabled={disabled} className={clases} {...resto}>
       <d.Icono strokeWidth={1.9} />
     </button>
   );
@@ -90,7 +101,7 @@ export function MenuAcciones({ acciones = [], etiqueta = "Más acciones", boton 
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
-        {boton || <button type="button" title={etiqueta} aria-label={etiqueta} className={`${BOTON_ICONO} ${TONO_ICONO.azul}`} onClick={(e) => e.stopPropagation()}><Ellipsis strokeWidth={1.9} /></button>}
+        {boton || <button type="button" title={etiqueta} aria-label={etiqueta} data-tono="azul" className={`${BOTON_ICONO} ${TONO_ICONO.azul}`} onClick={(e) => e.stopPropagation()}><Ellipsis strokeWidth={1.9} /></button>}
       </DropdownMenuTrigger>
       <DropdownMenuContent align={align} className="w-56 rounded-xl p-1">
         {acciones.filter((a) => a && !a.oculto).map((a, i) => {
@@ -107,13 +118,21 @@ export function MenuAcciones({ acciones = [], etiqueta = "Más acciones", boton 
   );
 }
 
-// Botón con texto para encabezados de página o ficha: 36 px, 13 px, mismo ícono y color que en la tabla.
-export const BOTON_TEXTO = "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb] disabled:pointer-events-none disabled:opacity-50 [&_svg]:h-4 [&_svg]:w-4";
+// Botón con texto para encabezados de página o ficha: 36 px, 13 px, mismo ícono y color que en la tabla (44 px en celular).
+export const BOTON_TEXTO = "inline-flex h-11 shrink-0 md:h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb] disabled:pointer-events-none disabled:opacity-50 [&_svg]:h-4 [&_svg]:w-4";
 export const VARIANTE_TEXTO = {
   primario: "bg-[#2563eb] text-white hover:bg-[#1d4ed8]",
   secundario: "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50",
+  // (16/12/2026, regla 2) Contorno con texto azul: acciones generales reversibles con nombre (Archivar).
+  azul: "border border-slate-200 bg-white text-[#2563eb] hover:bg-blue-50",
   peligro: "border border-slate-200 bg-white text-red-600 hover:bg-red-50",
+  // (16/12/2026, regla 7) Aprobar, reactivar y restaurar como acción principal del encabezado: verde, relleno.
+  exito: "bg-green-600 text-white hover:bg-green-700",
+  // Eliminar o rechazar como acción principal (confirmada): rojo, relleno.
+  peligroRelleno: "bg-red-600 text-white hover:bg-red-700",
 };
+// Variante que le toca a una acción si no se dice: rojo → peligro (contorno), lo demás → secundario. Las acciones
+// principales se piden explícitas: variante="primario" (azul), "exito" (verde) o "peligroRelleno" (rojo).
 export function BotonTexto({ accion, etiqueta, Icono, variante, onClick, href, disabled, className = "", children, ...resto }) {
   const d = datos({ accion, etiqueta, Icono });
   // Sin ícono si se pasa Icono={false} o la acción no está en el catálogo y no trae ícono propio.
@@ -121,6 +140,18 @@ export function BotonTexto({ accion, etiqueta, Icono, variante, onClick, href, d
   const v = variante || (d.tono === "rojo" ? "peligro" : "secundario");
   const clases = `${BOTON_TEXTO} ${VARIANTE_TEXTO[v]} ${className}`;
   const cuerpo = <>{d.Icono ? <d.Icono strokeWidth={1.9} /> : null}{children || d.texto}</>;
-  if (href && !disabled) return <Link href={href} className={clases} {...resto}>{cuerpo}</Link>;
-  return <button type="button" onClick={onClick} disabled={disabled} className={clases} {...resto}>{cuerpo}</button>;
+  if (href && !disabled) return <Link href={href} onClick={onClick} className={clases} data-variante-accion={v} {...resto}>{cuerpo}</Link>;
+  return <button type="button" onClick={onClick} disabled={disabled} className={clases} data-variante-accion={v} {...resto}>{cuerpo}</button>;
+}
+
+// (16/12/2026, regla 5) Botón de ALTA: azul, con «+», para la esquina superior derecha del encabezado
+// (EncabezadoPagina `alta` o AltaEncabezado). En celular, `corto` («Nuevo») cabe junto al título.
+// Con `corto`, el nombre accesible sigue siendo el completo («Nuevo checklist»), que contiene el texto visible.
+export function BotonAlta({ children, corto = null, ...resto }) {
+  const nombre = corto && typeof children === "string" ? { "aria-label": children } : {};
+  return (
+    <BotonTexto accion="crear" variante="primario" data-alta {...nombre} {...resto}>
+      {corto ? <><span className="md:hidden">{corto}</span><span className="max-md:hidden">{children}</span></> : children}
+    </BotonTexto>
+  );
 }

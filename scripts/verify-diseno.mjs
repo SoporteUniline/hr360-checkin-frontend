@@ -71,11 +71,14 @@ async function revisarBotones(zona, donde, { principal, cancelar = "Cancelar", m
   const m = minimos(movil, ESTANDAR);
   const p = await estilo(zona.getByRole("button", { name: principal }).first());
   assert.equal(p.fondo, AZUL, `${donde}: «${principal}» en azul ADAMIA`);
-  assert.equal(Math.round(p.alto), m.principal, `${donde}: «${principal}» de ${m.principal} px (mide ${p.alto})`);
+  // (16/12/2026, regla 6 de las decisiones definitivas) En celular las piezas estándar (BotonTexto) miden 44 px: ahí se
+  // pide «al menos»; en escritorio, la medida exacta.
+  const mide = (alto, esperado) => (movil ? Math.round(alto) >= esperado : Math.round(alto) === esperado);
+  assert.ok(mide(p.alto, m.principal), `${donde}: «${principal}» de ${m.principal} px${movil ? " o más" : ""} (mide ${p.alto})`);
   assert.deepEqual([p.peso, p.letra], ["600", "13px"], `${donde}: «${principal}» en 600 con letra de 13 px`);
   const c = await estilo(zona.getByRole("button", { name: cancelar }).first());
   assert.deepEqual([c.fondo, BORDES_CAMPO.includes(c.borde), c.ancho], [BLANCO, true, "1px"], `${donde}: «${cancelar}» blanco con contorno slate-200 (${c.borde})`);
-  assert.equal(Math.round(c.alto), m.boton, `${donde}: «${cancelar}» de ${m.boton} px (mide ${c.alto})`);
+  assert.ok(mide(c.alto, m.boton), `${donde}: «${cancelar}» de ${m.boton} px${movil ? " o más" : ""} (mide ${c.alto})`);
 }
 
 const { base, firmar, cerrar } = await levantarNext();

@@ -1,148 +1,163 @@
 "use client";
 
-// Revisar checklists enviados: el revisor puede CORREGIR una respuesta y la calificación se recalcula al momento
-// («Respondió X → corregido a Y»). El servidor vuelve a calcular todo al aprobar o regresar.
-import { useMemo, useState } from "react";
+// Revisar checklists: LISTA de envíos por revisar (decisiones definitivas del dueño, 16/12/2026, regla 1; mockup
+// «PilotoRevisar»). Una fila por envío (Persona, Checklist, Sucursal, Enviado, Puntualidad, Nota y «Revisar») y cada
+// envío se revisa en SU página (/panel/checklists/revisar/<id>, DetalleRevision.jsx). Nada se abre solo: el revisor elige.
+// Al volver del detalle se conservan búsqueda, filtros, página y la fila (el estado vive en la dirección y la fila en
+// sessionStorage). La consulta al servidor es la de siempre (lib/tareas/revisarLista.mjs explica qué se filtra aquí).
+import { useEffect, useMemo, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import useSWR from "swr";
-import { Check, Pencil, RotateCcw } from "lucide-react";
 import axios from "@/lib/axios";
-import { aplicarCorrecciones, calificarRespuestas, esCalificable, puntajePregunta, textoRespuesta } from "@/lib/tareas/preguntas.mjs";
-import { dePreguntaApi } from "@/lib/tareas/api.mjs";
+import {
+  ESTADO_INICIAL, PERIODOS_REVISAR, PUNTUALIDAD, consultaDeEstado, desdeDePeriodo, filtrarEnvios, hayFiltros, leerEstado, opcionesChecklist,
+  paginar, textoEnviado,
+} from "@/lib/tareas/revisarLista.mjs";
+import BarraTabla from "@/components/tabla/estandar/BarraTabla";
+import { BotonTexto } from "@/components/tabla/estandar/Acciones";
+import { BotonLimpiar, Buscador, FilaFiltros, FiltroCatalogo, FiltroLista } from "@/components/tabla/estandar/Filtros";
+import { AvisoFicha } from "@/components/ficha/estandar/Ficha";
+import {
+  CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA_CLIC, FILA_ENCABEZADO, SIN_DATOS, TARJETA_TABLA, TH, TH_ACCIONES, TH_NOMBRE, etiqueta,
+} from "@/components/tabla/estandar/estilos";
 import { useTareas } from "./store";
-import { CampoRespuesta, ChipPuntaje, IconoTipo } from "./Preguntas";
-import { Avatar, FotoSegura, botonSecundario, campo, colorCalificacion, fechaDia } from "./comun";
+import { Avatar, colorCalificacion } from "./comun";
 
 const get = (url) => axios.get(url).then((r) => r.data);
+// sessionStorage: a dónde regresar desde el detalle, qué fila se abrió, el aviso al volver y los datos de la fila.
+export const CLAVES_REVISAR = { volver: "revisar:volver", ultimo: "revisar:ultimo", aviso: "revisar:aviso", fila: (id) => `revisar:fila:${id}` };
+export const sesion = {
+  leer: (k) => { try { return window.sessionStorage.getItem(k); } catch { return null; } },
+  poner: (k, v) => { try { window.sessionStorage.setItem(k, v); } catch { /* sin almacenamiento: no se conserva */ } },
+  quitar: (k) => { try { window.sessionStorage.removeItem(k); } catch { /* nada */ } },
+};
+const iniciales = (nombre = "") => nombre.split(" ").filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase() || "?";
 
-// (01/12/2026) Homologado en parte (docs/homologacion.md): texto de 13 px, título 15 px en 700 y sin pesos 800. La lista
-// «Por revisar» con su panel de revisión se queda como estaba (escoger y revisar a la vez).
-function Panel({ idEnvio, alTerminar }) {
-  const { persona, hoy, revisarEnvio } = useTareas();
-  const { data, error } = useSWR(`/checador/tareas/envios/${idEnvio}`, get);
-  const envio = data?.envio;
-  // Preguntas como estaban al responder (texto, tipo y peso guardados) con sus opciones; y lo que respondió.
-  const { preguntas, base } = useMemo(() => {
-    const rs = envio?.respuestas ?? [];
-    return {
-      preguntas: rs.map((r) => ({ ...(r.pregunta ? dePreguntaApi(r.pregunta) : { opciones: [] }), id: r.id_pregunta, texto: r.pregunta_texto, tipo: r.tipo, peso: r.peso })),
-      base: Object.fromEntries(rs.map((r) => [r.id_pregunta, r.respuesta])),
-    };
-  }, [envio]);
-  const [correcciones, setCorrecciones] = useState({});
-  const [abierta, setAbierta] = useState(null);
-  const [comentario, setComentario] = useState("");
-  const [enviando, setEnviando] = useState(false);
-  if (error) return <p role="alert" className="text-[13px] text-red-700">No se pudo abrir este checklist.</p>;
-  if (!envio) return <p role="status" className="text-[13px] text-slate-500">Abriendo…</p>;
-  const { finales, cambios } = aplicarCorrecciones(preguntas, base, correcciones);
-  const calif = calificarRespuestas(preguntas, finales);
-  const p = persona(envio.id_empleado) ?? { nombre: "", ini: "?" };
-  const nombre = p.nombre.split(" ")[0];
-  const revisar = async (aprobar) => {
-    setEnviando(true);
-    const r = await revisarEnvio(envio, { aprobar, comentario, correcciones: Object.fromEntries(cambios.map((c) => [c.pregunta, correcciones[c.pregunta]])) });
-    setEnviando(false);
-    if (r.ok) alTerminar(aprobar ? `Aprobado con ${r.data?.envio?.calificacion ?? calif}%${cambios.length ? ` (corregiste ${cambios.length})` : ""}.` : `Regresado a ${nombre} con tu comentario.`);
-  };
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-start gap-3">
-        <Avatar persona={p} tam="size-10" />
-        <div className="min-w-0 flex-1">
-          <h3 className="text-[15px] font-bold text-slate-900">{envio.checklist_nombre ?? "Checklist"}{p.sucursal ? ` · ${p.sucursal}` : ""}</h3>
-          <p className="text-[13px] text-slate-600">Lo envió <b>{p.nombre}</b> {fechaDia(envio.fecha, hoy).toLowerCase()} {envio.a_tiempo ? <span className="font-semibold text-green-700">(a tiempo)</span> : <span className="font-semibold text-amber-700">(tarde)</span>}</p>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-center">
-          <p className={`text-[20px] font-bold tabular-nums ${colorCalificacion(calif)}`} data-calificacion>{calif ?? "—"}%</p>
-          <p className="text-[11.5px] text-slate-500">{cambios.length ? <>con tus correcciones · <s>{envio.calificacion_persona}%</s></> : "calificación"}</p>
-        </div>
-      </div>
-
-      <ol className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
-        {preguntas.map((pg, i) => {
-          const rBase = base[pg.id];
-          const cambio = cambios.find((c) => c.pregunta === pg.id);
-          const puntaje = puntajePregunta(pg, finales[pg.id]);
-          const llave = pg.tipo === "foto" || pg.tipo === "firma" ? rBase?.valor : rBase?.foto;
-          return (
-            <li key={pg.id} className={`space-y-2 px-3.5 py-3 ${puntaje != null && puntaje < 100 ? "bg-red-50/50" : ""}`}>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                <span className="flex min-w-0 flex-[1_1_240px] items-center gap-2 text-[13px]">
-                  <IconoTipo tipo={pg.tipo} className="size-4 shrink-0 text-slate-400" />
-                  <span className="font-medium">{i + 1}. {pg.texto}</span>
-                  {esCalificable(pg) ? <span className="text-[11px] font-semibold text-slate-400">peso {pg.peso}</span> : null}
-                </span>
-                <span className="text-[13px]">
-                  {cambio ? <><s className="text-slate-400">{cambio.antes}</s> → <b className="text-slate-900">{cambio.despues}</b></> : <b className="text-slate-900">{pg.tipo === "foto" || pg.tipo === "firma" ? (llave ? "" : "Sin contestar") : textoRespuesta(pg, rBase)}</b>}
-                </span>
-                {llave ? <FotoSegura llave={llave} alt={pg.tipo === "firma" ? `Firma: ${pg.texto}` : `Foto: ${pg.texto}`} className={pg.tipo === "firma" ? "h-12 rounded-md border border-slate-200 bg-white object-contain" : "h-12 w-16 rounded-md object-cover"} /> : null}
-                {esCalificable(pg) ? <ChipPuntaje valor={puntaje} /> : null}
-                {esCalificable(pg) && pg.tipo !== "foto" && pg.opciones !== undefined ? (
-                  abierta === pg.id
-                    ? <button type="button" onClick={() => setAbierta(null)} className="min-h-9 rounded-lg px-2 text-[12.5px] font-semibold text-brand">Listo</button>
-                    : <button type="button" onClick={() => setAbierta(pg.id)} aria-label={`Corregir «${pg.texto}»`} className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-slate-200 px-2.5 text-[12.5px] font-semibold text-slate-600 hover:border-slate-300"><Pencil className="size-3.5" /> Corregir</button>
-                ) : null}
-              </div>
-              {cambio ? <p className="text-[12px] text-amber-800">Respondió «{cambio.antes}»; tú lo corriges a «{cambio.despues}».</p> : null}
-              {abierta === pg.id ? (
-                <div className="rounded-lg border border-blue-200 bg-blue-50/50 p-3">
-                  <CampoRespuesta pregunta={{ ...pg, pideFoto: false }} respuesta={finales[pg.id]} onChange={(r) => setCorrecciones((c) => ({ ...c, [pg.id]: r }))} />
-                  {cambio ? <button type="button" onClick={() => setCorrecciones((c) => { const x = { ...c }; delete x[pg.id]; return x; })} className="mt-2 inline-flex items-center gap-1 text-[12.5px] font-semibold text-slate-600"><RotateCcw className="size-3.5" /> Dejar lo que respondió</button> : null}
-                </div>
-              ) : null}
-            </li>
-          );
-        })}
-        {envio.nota ? <li className="bg-slate-50 px-3.5 py-2.5 text-[13px]"><b>Nota de {nombre}:</b> {envio.nota}</li> : null}
-      </ol>
-
-      <label className="block text-[12.5px] font-semibold text-slate-700">Comentario para {nombre} (obligatorio si lo regresas)
-        <textarea rows={2} className={`mt-1 ${campo} h-auto py-2`} value={comentario} onChange={(e) => setComentario(e.target.value)} placeholder="Ej. En la foto el comedor no se ve limpio." />
-      </label>
-      <div className="flex flex-wrap justify-end gap-2">
-        <button type="button" className={botonSecundario} disabled={!comentario.trim() || enviando} onClick={() => revisar(false)}>Regresar para corregir</button>
-        <button type="button" disabled={enviando} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-green-600 px-4 text-[13px] font-semibold text-white hover:bg-green-700 disabled:opacity-50" onClick={() => revisar(true)}><Check className="size-4" /> {enviando ? "Guardando…" : `Aprobar con ${calif ?? 0}%`}</button>
-      </div>
-    </div>
-  );
-}
-
-export default function Revisar({ alCambiar }) {
+export default function Revisar() {
   const { idEmpresa, persona, hoy } = useTareas();
-  const desde = new Date(Date.parse(`${hoy}T12:00:00Z`) - 30 * 86400000).toISOString().slice(0, 10);
-  const { data, isLoading, mutate } = useSWR(`/checador/tareas/envios?empresa=${idEmpresa}&desde=${desde}&hasta=${hoy}&estado=por_revisar`, get);
-  const pendientes = useMemo(() => data?.envios ?? [], [data]);
-  const [elegido, setElegido] = useState(null);
-  const [aviso, setAviso] = useState("");
-  const actual = pendientes.find((e) => e.id === elegido) ?? pendientes[0];
-  const avisoEl = aviso ? <p role="status" className="rounded-lg bg-green-50 px-3 py-2 text-[13px] text-green-800">{aviso}</p> : null;
-  if (isLoading) return <p role="status" className="text-[13px] text-slate-500">Cargando…</p>;
-  if (!pendientes.length) return (
-    <div className="space-y-3">{avisoEl}<div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center"><p className="font-semibold">No hay checklists por revisar</p><p className="text-[13px] text-slate-500">Cuando alguien envíe uno, aparece aquí.</p></div></div>
-  );
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const [estado, setEstado] = useState(() => leerEstado(params));
+  const [aviso] = useState(() => { const a = sesion.leer(CLAVES_REVISAR.aviso); sesion.quitar(CLAVES_REVISAR.aviso); return a; });
+  const [ultimo, setUltimo] = useState(null);
+  const restaurado = useRef(false);
+  const desde = desdeDePeriodo(hoy, estado.periodo);
+  const { data, isLoading, error, mutate } = useSWR(`/checador/tareas/envios?empresa=${idEmpresa}&desde=${desde}&hasta=${hoy}&estado=por_revisar`, get);
+  const envios = useMemo(() => data?.envios ?? [], [data]);
+  const sucursalDe = (e) => e.sucursal || persona(e.id_empleado)?.sucursal || "";
+  const lista = filtrarEnvios(envios, estado, sucursalDe);
+  const { filas, pagina, total } = paginar(lista, estado.pagina, estado.por);
+  const consulta = consultaDeEstado(estado);
+
+  // El estado de la lista va a la dirección (sin agregar historial): así «← Revisar checklists» y el botón Atrás vuelven igual.
+  useEffect(() => {
+    const destino = consulta ? `${pathname}?${consulta}` : pathname;
+    sesion.poner(CLAVES_REVISAR.volver, destino);
+    if (`?${params.toString()}` !== `?${consulta}`) router.replace(destino, { scroll: false });
+  }, [consulta, pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Al volver del detalle: la fila que se abrió queda a la vista, marcada y con el foco en su «Revisar» (una sola vez).
+  useEffect(() => {
+    if (restaurado.current || !data) return;
+    restaurado.current = true;
+    const id = sesion.leer(CLAVES_REVISAR.ultimo);
+    sesion.quitar(CLAVES_REVISAR.ultimo);
+    if (!id) return;
+    setUltimo(id);
+    const enfocar = () => {
+      const fila = [...document.querySelectorAll(`[data-envio="${CSS.escape(id)}"]`)].find((el) => el.getBoundingClientRect().height > 0);
+      fila?.scrollIntoView({ block: "center" });
+      fila?.querySelector("[data-revisar]")?.focus({ preventScroll: true });
+    };
+    // Dos veces: al dibujarse y después del desplazamiento al inicio que hace el enrutador al cambiar de página.
+    requestAnimationFrame(enfocar);
+    const t = setTimeout(enfocar, 200);
+    return () => clearTimeout(t);
+  }, [data]);
+
+  const cambiar = (cambios) => setEstado((e) => ({ ...e, pagina: 1, ...cambios }));
+  const abrir = (e) => {
+    sesion.poner(CLAVES_REVISAR.ultimo, String(e.id));
+    sesion.poner(CLAVES_REVISAR.fila(e.id), JSON.stringify({ persona: e.persona, sucursal: sucursalDe(e), checklist: e.checklist }));
+  };
+  const rutaDe = (e) => `/panel/checklists/revisar/${e.id}`;
+  const personaDe = (e) => persona(e.id_empleado) ?? { nombre: e.persona, ini: iniciales(e.persona) };
+  const sucursales = [...new Set(envios.map(sucursalDe).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
+  const puntualidad = (e) => (Number(e.a_tiempo) ? <span className={etiqueta("exito")}>A tiempo</span> : <span className={etiqueta("aviso")}>Tarde</span>);
+  const nota = (e) => <b className={`font-semibold tabular-nums ${colorCalificacion(e.calificacion)}`}>{e.calificacion ?? "—"} %</b>;
+  const vacio = envios.length ? "Ningún envío coincide con los filtros." : "No hay checklists por revisar. Cuando alguien envíe uno, aparece aquí.";
+
   return (
-    <div className="space-y-3">
-      {avisoEl}
-      <div className="flex flex-wrap items-start gap-4">
-        <ul aria-label="Por revisar" className="min-w-0 flex-[1_1_260px] space-y-2">
-          {pendientes.map((e) => (
-            <li key={e.id}>
-              <button type="button" aria-current={e.id === actual?.id ? "true" : undefined} onClick={() => setElegido(e.id)}
-                className={`flex w-full items-center gap-2.5 rounded-xl border bg-white p-3 text-left ${e.id === actual?.id ? "border-brand ring-2 ring-blue-100" : "border-slate-200 hover:border-blue-300"}`}>
-                <Avatar persona={persona(e.id_empleado) ?? { nombre: e.persona, ini: "?" }} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] font-semibold">{e.checklist}</span>
-                  <span className="block text-[12px] text-slate-500">{e.persona} · {fechaDia(e.fecha, hoy)}{e.a_tiempo ? "" : " · tarde"}</span>
-                </span>
-                <span className={`text-[13px] font-bold tabular-nums ${colorCalificacion(e.calificacion)}`}>{e.calificacion}%</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        <div className="min-w-0 flex-[999_1_620px]">
-          {actual ? <Panel key={actual.id} idEnvio={actual.id} alTerminar={(t) => { setAviso(t); setElegido(null); mutate(); alCambiar?.(); }} /> : null}
-        </div>
-      </div>
+    <div className="space-y-5" data-lista-revisar>
+      {aviso ? <AvisoFicha tono="exito">{aviso}</AvisoFicha> : null}
+      <FilaFiltros etiqueta="Filtros de envíos por revisar" data-filtros-revisar>
+        <Buscador valor={estado.q} alCambiar={(q) => cambiar({ q })} placeholder="Buscar persona…" etiqueta="Buscar persona" className="md:min-w-[180px] md:max-w-[190px]" data-buscar-revisar />
+        <FiltroCatalogo id="revisar-filtro-checklist" etiqueta="Checklist" todos="Todos los checklists" buscar="Buscar checklist…" valor={estado.checklist}
+          alCambiar={(checklist) => cambiar({ checklist })} opciones={opcionesChecklist(envios)} className="md:min-w-[170px]" data-filtro="checklist" />
+        <FiltroCatalogo id="revisar-filtro-sucursal" etiqueta="Sucursal" todos="Todas las sucursales" buscar="Buscar sucursal…" valor={estado.sucursal}
+          alCambiar={(sucursal) => cambiar({ sucursal })} opciones={sucursales.map((x) => ({ value: x, label: x }))} className="md:min-w-[170px]" data-filtro="sucursal" />
+        <FiltroLista etiqueta="Periodo" valor={estado.periodo} alCambiar={(periodo) => cambiar({ periodo })} opciones={PERIODOS_REVISAR} data-filtro="periodo" />
+        <FiltroLista etiqueta="Puntualidad" valor={estado.puntualidad} alCambiar={(p) => cambiar({ puntualidad: p })} opciones={PUNTUALIDAD} data-filtro="puntualidad" />
+        <BotonLimpiar alLimpiar={() => setEstado({ ...ESTADO_INICIAL, por: estado.por })} deshabilitado={!hayFiltros(estado)} />
+      </FilaFiltros>
+      {error ? <AvisoFicha tono="error" accion={{ texto: "Reintentar", onClick: () => mutate() }}>No se pudieron cargar los envíos por revisar.</AvisoFicha> : null}
+      <section className={TARJETA_TABLA} aria-label="Envíos por revisar" data-tabla-revisar>
+        <BarraTabla page={pagina} limit={estado.por} total={total} onPageChange={(p) => setEstado((e) => ({ ...e, pagina: p }))} onLimitChange={(por) => setEstado((e) => ({ ...e, por, pagina: 1 }))} />
+        {isLoading && !data ? <p role="status" className={SIN_DATOS}>Cargando…</p> : !filas.length ? <p className={SIN_DATOS}>{vacio}</p> : (
+          <>
+            <div className={`${DESPLAZA_TABLA} max-md:hidden`}>
+              <table className="w-full border-collapse">
+                <thead>
+                  <tr className={FILA_ENCABEZADO}>
+                    <th scope="col" className={TH_NOMBRE}>Persona</th>
+                    <th scope="col" className={TH}>Checklist</th>
+                    <th scope="col" className={TH}>Sucursal</th>
+                    <th scope="col" className={TH}>Enviado</th>
+                    <th scope="col" className={TH}>Puntualidad</th>
+                    <th scope="col" className={TH}>Nota</th>
+                    <th scope="col" className={TH_ACCIONES}><span className="sr-only">Revisar</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filas.map((e) => (
+                    <tr key={e.id} className={`${FILA_CLIC} ${ultimo === String(e.id) ? "bg-blue-50/60" : ""}`} data-envio={e.id} data-ultimo={ultimo === String(e.id) ? "" : undefined}
+                      onClick={() => { abrir(e); router.push(rutaDe(e)); }}>
+                      <td className={CELDA_NOMBRE}><span className="flex items-center gap-2"><Avatar persona={personaDe(e)} tam="size-7" />{e.persona}</span></td>
+                      <td>{e.checklist}</td>
+                      <td>{sucursalDe(e) || <span className="text-slate-300">—</span>}</td>
+                      <td>{textoEnviado(e)}</td>
+                      <td>{puntualidad(e)}</td>
+                      <td>{nota(e)}</td>
+                      <td className={CELDA_ACCIONES}>
+                        <BotonTexto href={rutaDe(e)} variante="azul" Icono={false} onClick={(ev) => { ev.stopPropagation(); abrir(e); }} data-revisar aria-label={`Revisar «${e.checklist}» de ${e.persona}`}>Revisar</BotonTexto>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <ul className="divide-y divide-slate-100 md:hidden" aria-label="Envíos por revisar" data-revisar-movil>
+              {filas.map((e) => (
+                <li key={e.id} className={`space-y-2 px-4 py-3.5 ${ultimo === String(e.id) ? "bg-blue-50/60" : ""}`} data-envio={e.id}>
+                  <div className="flex items-start gap-3">
+                    <Avatar persona={personaDe(e)} tam="size-9" />
+                    <div className="min-w-0 flex-1">
+                      <p className="m-0 truncate text-[15px] font-semibold text-slate-900">{e.persona}</p>
+                      <p className="m-0 truncate text-[13px] text-slate-600">{e.checklist}{sucursalDe(e) ? ` · ${sucursalDe(e)}` : ""}</p>
+                    </div>
+                    <span className="text-[17px]">{nota(e)}</span>
+                  </div>
+                  <p className="m-0 flex flex-wrap items-center gap-2 text-[13px] text-slate-700">Enviado {textoEnviado(e)} {puntualidad(e)}</p>
+                  <BotonTexto href={rutaDe(e)} variante="azul" Icono={false} className="w-full" onClick={() => abrir(e)} data-revisar aria-label={`Revisar «${e.checklist}» de ${e.persona}`}>Revisar</BotonTexto>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
+      {/* Para pruebas y lectores: cuántos envíos se ven con los filtros. */}
+      <p className="sr-only" role="status" data-cuantos>{total === 1 ? "1 envío" : `${total} envíos`}</p>
     </div>
   );
 }

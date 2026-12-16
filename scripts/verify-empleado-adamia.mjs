@@ -113,7 +113,9 @@ async function revisarEstandar(page, donde, raiz = "[data-vista='detalle-emplead
     for (const b of el.querySelectorAll("button[aria-label][title]")) {
       if (!visible(b) || b.textContent.trim()) continue;
       const c = b.getBoundingClientRect();
-      if (b.closest("td") && (Math.round(c.width) !== 32 || Math.round(c.height) !== 32)) malos.push(`ícono ${Math.round(c.width)}×${Math.round(c.height)} «${b.getAttribute("aria-label")}»`);
+      // (16/12/2026, regla 6) Bajo md (768) los botones de ícono miden 44 px.
+      const icono = window.innerWidth < 768 ? 44 : 32;
+      if (b.closest("td") && (Math.round(c.width) !== icono || Math.round(c.height) !== icono)) malos.push(`ícono ${Math.round(c.width)}×${Math.round(c.height)} «${b.getAttribute("aria-label")}»`);
     }
     for (const e of el.querySelectorAll("*")) {
       if (!visible(e)) continue;
@@ -379,7 +381,7 @@ try {
       assert.deepEqual(await accionesFila.locator("button").evaluateAll((els) => els.map((b) => b.getAttribute("aria-label"))), ["Editar", "Cambiar contraseña", "Dar de baja"], `lista ${sufijo}: acciones a la vista`);
       for (const [nombre, color] of [["Editar", AZUL], ["Cambiar contraseña", AZUL], ["Dar de baja", ROJO_ICONO]]) {
         const b = await botonCaja(accionesFila.getByRole("button", { name: nombre, exact: true }));
-        assert.deepEqual([b.ancho, b.alto, b.color], [32, 32, color], `lista ${sufijo}: «${nombre}» de 32 px en su color`);
+        assert.deepEqual([b.ancho, b.alto, b.color], ancho < 768 ? [44, 44, color] : [32, 32, color], `lista ${sufijo}: «${nombre}» de 32 px en su color`);
       }
       assert.equal(await page.locator("table [aria-label='Más acciones']").count(), 0, `lista ${sufijo}: sin menú «⋯» (todo cabe a la vista)`);
       // Cambiar contraseña y Dar de baja abren su ventana y NO abren la ficha.
@@ -422,10 +424,10 @@ try {
     assert.equal((await estilo(enc.locator("[data-estado]"))).fondo, "oklch(0.962 0.044 156.743)" /* bg-green-100 de Tailwind 4 */, `detalle ${sufijo}: Activo en verde`);
     assert.ok(await enc.getByText("Almacenista", { exact: true }).isVisible(), `detalle ${sufijo}: subtítulo = puesto`);
     const editar = await estilo(enc.locator("[data-accion='editar']"));
-    assert.deepEqual([Math.round(editar.alto), editar.fondo, editar.letra], [36, AZUL, "13px"], `detalle ${sufijo}: Editar azul de 36 px`);
+    assert.deepEqual([Math.round(editar.alto), editar.fondo, editar.letra], [ancho < 768 ? 44 : 36, AZUL, "13px"], `detalle ${sufijo}: Editar azul de 36 px`);
     const baja = enc.locator("[data-accion='baja']");
     const eb = await estilo(baja);
-    assert.deepEqual([Math.round(eb.alto), eb.letra, eb.color], [36, "13px", "oklch(0.577 0.245 27.325)" /* text-red-600 de Tailwind 4 */], `detalle ${sufijo}: Dar de baja rojo de 36 px`);
+    assert.deepEqual([Math.round(eb.alto), eb.letra, eb.color], [ancho < 768 ? 44 : 36, "13px", "oklch(0.577 0.245 27.325)" /* text-red-600 de Tailwind 4 */], `detalle ${sufijo}: Dar de baja rojo de 36 px`);
     // Dar de baja abre su ventana (sin guardar al cancelar).
     await tocar(page, baja, movil);
     await page.getByRole("dialog", { name: /dar de baja a este empleado/ }).waitFor();
@@ -505,7 +507,7 @@ try {
         assert.equal(await page.locator("#panel-emp-contactos [data-contacto] td").first().innerText().then((t) => t.includes("Contacto Demo")), true);
         for (const [nombre, color] of [["Editar", AZUL], ["Eliminar", ROJO_ICONO]]) {
           const b = await botonCaja(page.locator("#panel-emp-contactos [data-contacto]").getByRole("button", { name: nombre, exact: true }));
-          assert.deepEqual([b.ancho, b.alto, b.color], [32, 32, color], `detalle ${sufijo}: contacto «${nombre}» de 32 px`);
+          assert.deepEqual([b.ancho, b.alto, b.color], ancho < 768 ? [44, 44, color] : [32, 32, color], `detalle ${sufijo}: contacto «${nombre}» de 32 px`);
         }
         assert.ok(await page.locator("#panel-emp-contactos [data-accion='agregar-contacto']").isVisible(), `detalle ${sufijo}: agregar contacto`);
       }

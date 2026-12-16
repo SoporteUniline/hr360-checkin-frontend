@@ -19,16 +19,18 @@ export default function ResumenFranja({ cifra, etiqueta, segmentos = [], cargand
       <div className="min-w-[280px] flex-1">
         <div className="flex h-3.5 gap-0.5 overflow-hidden rounded-full">
           {enBarra.map((s) => s.onClick ? (
-            <button key={s.id} type="button" onClick={s.onClick} title={`${s.label}: ${s.n} — clic para filtrar`} aria-label={`${s.label}: ${s.n}`}
+            // (16/12/2026, regla 6) La barra es un atajo con el ratón: en celular no se toca (14 px no llega a 44) y el
+            // teclado y los lectores usan la leyenda, que hace lo mismo.
+            <button key={s.id} type="button" onClick={s.onClick} title={`${s.label}: ${s.n} — clic para filtrar`} aria-hidden="true" tabIndex={-1}
               style={{ flex: Number(s.n), backgroundColor: s.color }}
-              className={`min-w-[8px] transition-opacity hover:brightness-105 ${hayActivo && !s.activo ? "opacity-25" : ""}`} />
+              className={`min-w-[8px] transition-opacity hover:brightness-105 max-md:pointer-events-none ${hayActivo && !s.activo ? "opacity-25" : ""}`} />
           ) : (
             <div key={s.id} title={`${s.label}: ${s.n}`} style={{ flex: Number(s.n), backgroundColor: s.color }}
               className={`min-w-[8px] ${hayActivo ? "opacity-25" : ""}`} />
           ))}
           {total === 0 && <div className="flex-1 bg-gray-100" aria-hidden="true" />}
         </div>
-        <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1">
+        <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 max-md:gap-y-0">
           {segmentos.map((s) => {
             const contenido = (
               <>
@@ -38,7 +40,8 @@ export default function ResumenFranja({ cifra, etiqueta, segmentos = [], cargand
                 {s.activo && <span className="text-[10px] font-bold text-blue-400">✕ quitar</span>}
               </>
             );
-            const base = "inline-flex items-center gap-1.5 rounded-md px-1 text-xs font-semibold";
+            // Leyenda: 44 px de alto en celular (regla 6), la misma línea en escritorio.
+            const base = "inline-flex items-center gap-1.5 rounded-md px-1 text-xs font-semibold max-md:min-h-11";
             const extra = s.dato ? { "data-segmento": s.dato } : {};
             if (!s.onClick) return <span key={s.id} className={`${base} text-gray-600`} {...extra}>{contenido}</span>;
             return (
