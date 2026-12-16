@@ -258,6 +258,16 @@ jobs:
           mkdir -p capturas-aprobacion-whatsapp
           CAPTURAS=capturas-aprobacion-whatsapp node scripts/verify-aprobacion-whatsapp.mjs
 
+      # (16/12/2026) Reclutamiento: candidato de la página → «Escribir por WhatsApp» (wa.me con mensaje); el de WhatsApp
+      # conserva «Abrir chat». 1440 y 390 px. Reusa la compilación anterior.
+      - name: Reclutamiento — escribir por WhatsApp al candidato (Playwright)
+        env:
+          NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
+        run: |
+          set -euo pipefail
+          mkdir -p capturas-escribir-whatsapp
+          CAPTURAS=capturas-escribir-whatsapp node scripts/verify-reclutamiento-escribir-whatsapp.mjs
+
       # (28/11/2026) Permisos en estilo ADAMIA con el backend simulado (1920, 1366 y 390): tarjetas que filtran, buscador,
       # tabla con estado en etiqueta, aprobar y rechazar desde la lista y el detalle, alta con UNA persona (lista con
       # buscador) que lleva al detalle, errores con foco y ?empleado=. Reusa la compilación anterior.
