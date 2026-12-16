@@ -61,7 +61,9 @@ por SEO. Reglas del backend, API, migración y variables: `docs/marketing-rh.md`
   real (dos estilos de FAQ, títulos `##` o `###`, Schema en arreglo, `@graph` o `<script>`): `src/lib/ebooks/seo.mjs`. Si
   falta una sección, la página usa el catálogo. El sitemap usa como lastmod el `dateModified` del Article del seo.md.
 - Metadatos: title y description del seo.md (el title va tal cual, sin « | ADAMIA»), canonical absoluto,
-  `alternates.languages { "es-MX" }`, Open Graph (`og:type=article`) y Twitter con `og-1200x630.png?v=…`. JSON-LD:
+  `alternates.languages { "es-MX" }`, Open Graph (`og:type=article`) y Twitter con `/og/recursos/<slug>.jpg?v=…`
+  (`ogDeRecurso`, desde 09/12; el `?v=` sale de `src/lib/recursos/og-versiones.json` = 8 hex del sha256 del .jpg, comprobado
+  por `scripts/test-recursos.mjs`; si regeneras una imagen, actualiza ese valor). El JSON-LD sigue con `og-1200x630.png`. JSON-LD:
   Article (con `image` = la OG, el libro como `about: Book` con sus páginas; ya no hay un Book suelto), FAQPage igual a la
   FAQ visible y BreadcrumbList igual a las migas; todo con `jsonSeguro` (escapa `</script>`).
 - Cache-busting: `v_img` en el catálogo = 8 hex del sha256 de portada + og + social; se agrega `?v=` a esas URL

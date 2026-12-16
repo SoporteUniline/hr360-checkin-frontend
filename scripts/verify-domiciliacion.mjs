@@ -121,6 +121,14 @@ async function recorrido(browser, base, firmar, { ancho, alto, sufijo }) {
 
   // 1. Invitación sin tarjeta.
   await page.goto(base + "/panel/mi-suscripcion", { waitUntil: "domcontentloaded" });
+  // (16/12/2026) Desde 62238481 (12/12/2026) Mi suscripción tiene 3 pestañas y «Forma de pago» vive en la tercera
+  // (montada pero oculta al entrar). El dueño llega a ella con el aviso «Ver forma de pago →» de «Estado de cuenta»:
+  // la prueba sigue ese camino real y comprueba que la invitación queda VISIBLE (no solo en el DOM).
+  const irAPago = page.locator("[data-invitacion-domiciliado]");
+  await irAPago.waitFor({ timeout: 30000 });
+  assert.equal(await page.getByRole("tab", { name: "Estado de cuenta" }).getAttribute("aria-selected"), "true", "al entrar abre «Estado de cuenta»");
+  await irAPago.click();
+  assert.equal(await page.getByRole("tab", { name: "Forma de pago" }).getAttribute("aria-selected"), "true", "«Ver forma de pago →» cambia de pestaña");
   const invitacion = page.locator("[data-invitacion-domiciliar]");
   await invitacion.waitFor({ timeout: 30000 });
   assert.equal(await seccion.getAttribute("data-estado"), "sin_tarjeta");

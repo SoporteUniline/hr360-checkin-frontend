@@ -19,6 +19,7 @@ import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import crypto from "node:crypto";
 import { EBOOKS, ebookPorSlug } from "../src/lib/ebooks/catalogo.mjs";
+import { ogDeRecurso } from "../src/lib/recursos/catalogo.mjs";
 import { parsearSeo, textoArticulo } from "../src/lib/ebooks/seo.mjs";
 
 const SEO = Object.fromEntries(EBOOKS.map((e) => [e.slug, parsearSeo(readFileSync(new URL(`../src/content/recursos/${e.slug}.md`, import.meta.url), "utf8"))]));
@@ -200,8 +201,8 @@ try {
     assert.equal((html.match(/rel="canonical"/g) ?? []).length, 1, `${e.slug}: un canonical`);
     assert.ok(html.includes(`<link rel="canonical" href="https://adamia.com.mx/recursos/${e.slug}"/>`), `${e.slug}: canonical absoluto`);
     assert.ok(html.includes(`hrefLang="es-MX" href="https://adamia.com.mx/recursos/${e.slug}"`), `${e.slug}: alternate es-MX`);
-    assert.ok(html.includes(`<meta property="og:image" content="https://adamia.com.mx${e.imagenes.og}"/>`), `${e.slug}: og:image con ?v=`);
-    assert.ok(html.includes(`<meta name="twitter:image" content="https://adamia.com.mx${e.imagenes.og}"/>`), `${e.slug}: twitter:image`);
+    assert.ok(html.includes(`<meta property="og:image" content="https://adamia.com.mx${ogDeRecurso(e.slug)}"/>`) && ogDeRecurso(e.slug).includes("?v="), `${e.slug}: og:image con ?v=`);
+    assert.ok(html.includes(`<meta name="twitter:image" content="https://adamia.com.mx${ogDeRecurso(e.slug)}"/>`), `${e.slug}: twitter:image`);
     assert.ok(html.includes(`<title>${seo.title.replace(/&/g, "&amp;")}</title>`), `${e.slug}: title del seo.md`);
     assert.ok(html.includes(`<meta name="description" content="${seo.description.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}"/>`), `${e.slug}: description`);
     const rel = /<section[^>]*class="wrap eb-relacionadas"[^>]*>([\s\S]*?)<\/section>/.exec(html);
@@ -228,7 +229,7 @@ try {
     const r = await fetch(`${base}/recursos/${e.slug}?utm_source=google&utm_medium=cpc&utm_campaign=${e.slug}`);
     assert.equal(r.status, 200, e.slug);
     const html = await r.text();
-    assert.ok(html.includes(`property="og:image" content="https://adamia.com.mx${e.imagenes.og}"`), `${e.slug}: og:image`);
+    assert.ok(html.includes(`property="og:image" content="https://adamia.com.mx${ogDeRecurso(e.slug).replace(/&/g, "&amp;")}"`), `${e.slug}: og:image`);
     assert.ok(html.includes(`"numberOfPages":${e.paginas}`), `${e.slug}: el libro (about del Article) con ${e.paginas} páginas`);
     assert.ok(html.includes(`rel="canonical" href="https://adamia.com.mx/recursos/${e.slug}"`), `${e.slug}: canonical`);
     assert.match(html, new RegExp(`${e.paginas}(<!-- -->)? páginas`), `${e.slug}: páginas visibles`);
@@ -355,7 +356,7 @@ try {
     await page.getByRole("heading", { level: 1, name: SEO["ley-2027"].h1 }).waitFor({ timeout: 15000 });
     await sinCookies(page);
     const meta = (sel) => page.locator(sel).first().getAttribute("content");
-    assert.equal(await meta('meta[property="og:image"]'), `https://adamia.com.mx/descargas/ebooks/ley-2027/og-1200x630.png?v=${ebookPorSlug("ley-2027").v_img}`);
+    assert.equal(await meta('meta[property="og:image"]'), `https://adamia.com.mx${ogDeRecurso("ley-2027")}`);
     assert.equal(await meta('meta[name="twitter:card"]'), "summary_large_image");
     assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"), "https://adamia.com.mx/recursos/ley-2027");
     const ldb = await jsonLd(page);
