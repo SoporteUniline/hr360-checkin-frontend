@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Plus, Eye } from "lucide-react";
 import { BotonAccion } from "@/components/tabla/estandar/Acciones";
 import { BarraAccionesFormulario } from "@/components/formulario";
@@ -51,7 +51,8 @@ export function TemplateEditor({ id }) {
     [errors, setErrors] = useState([]),
     [dirty, setDirty] = useState(false),
     [preview, setPreview] = useState({});
-  useUnsavedGuard(dirty);
+  const guardarRef = useRef(null);
+  useUnsavedGuard(dirty, () => guardarRef.current?.());
   if (actor.role !== "hr") return <Empty title="Vista exclusiva de RH" />;
   if (id !== "nueva" && !original)
     return (
@@ -76,14 +77,18 @@ export function TemplateEditor({ id }) {
         i === qi ? { ...q, ...patch } : q
       ),
     });
-  const save = async () => {
+  // guardar: true solo si quedó guardada (la ventana «Guardar y salir» decide con eso si sale).
+  const guardar = async () => {
     const issues = validateTemplate(template);
     setErrors(issues);
-    if (issues.length) return;
-    if (await run({ type: "template.save", template }, "Plantilla guardada")) {
-      setDirty(false);
-      navigate("plantillas");
-    }
+    if (issues.length) return false;
+    if (!(await run({ type: "template.save", template }, "Plantilla guardada"))) return false;
+    setDirty(false);
+    return true;
+  };
+  guardarRef.current = guardar;
+  const save = async () => {
+    if (await guardar()) navigate("plantillas");
   };
   const total = template.categories.reduce(
     (s, c) => s + Number(c.weight || 0),
