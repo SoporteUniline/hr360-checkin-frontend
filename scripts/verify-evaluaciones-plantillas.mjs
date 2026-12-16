@@ -142,6 +142,14 @@ try {
 
     // 1) La galería: 8 tarjetas del backend, en orden (la destacada primero), con sus datos.
     await ir();
+    // (16/12/2026) Como en Encuestas: la pantalla principal de Evaluación de desempeño trae la misma galería.
+    await page.goto(`${base}/panel/evaluaciones/campanas`, { waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { level: 1, name: "Evaluación de desempeño", exact: true }).waitFor({ timeout: 30000 });
+    await page.locator("[data-ev-galeria] [data-ev-plantilla-base]").nth(biblioteca.length - 1).waitFor({ timeout: 30000 });
+    assert.ok(await page.getByRole("heading", { level: 2, name: "Tus evaluaciones", exact: true }).isVisible(), `${ancho}: «Tus evaluaciones» debajo de la galería`);
+    await revisar("principal", "h1, [data-ev-galeria]");
+    console.log(`PASS ${ancho}: la galería también sale en la pantalla principal`);
+    await ir();
     const tarjetas = page.locator("[data-ev-plantilla-base]");
     assert.equal(await tarjetas.count(), biblioteca.length);
     const claves = await tarjetas.evaluateAll((els) => els.map((el) => el.getAttribute("data-ev-plantilla-base")));

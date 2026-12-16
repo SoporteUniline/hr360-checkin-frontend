@@ -191,6 +191,9 @@ export function Campaigns() {
         }
       />
       <Indicadores />
+      {/* (16/12/2026, aprobado por el dueño) Como en Encuestas: las plantillas precargadas en la pantalla principal. */}
+      <GaleriaPlantillas />
+      <h2 className="m-0 mt-2 font-titulo text-[19px] font-bold text-slate-900">Tus evaluaciones</h2>
       <div role="search" aria-label="Filtros de campañas" className={FILTROS}>
         <SearchInput
           value={q}
