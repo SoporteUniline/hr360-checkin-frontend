@@ -33,6 +33,8 @@ import {
   dibujarPieAdamia,
 } from "@/lib/pdfAdamiaTheme";
 import { nombreArchivoPdf } from "@/lib/nombreArchivo.mjs";
+// (16/12/2026, INC descargas cortadas) Código pesado con reintentos y mensaje claro si no llega (lib/cargaSegura.mjs).
+import { cargarCodigo } from "@/lib/cargaSegura.mjs";
 
 const COUNTRY_CODES = [
   { code: "+52", label: "MX (+52)" },
@@ -481,7 +483,7 @@ export default function CotizaPage() {
 
     try {
       setLoading(true);
-      const { jsPDF } = await import("jspdf");
+      const { jsPDF } = await cargarCodigo(() => import("jspdf"), { que: "el PDF" });
       const doc = new jsPDF({ unit: "mm", format: "letter" });
       const planNombre =
         seleccion.meses === 1

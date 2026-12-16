@@ -8,6 +8,8 @@
 
 import { applyAdamiaFont, loadAdamiaMarca, dibujarPieAdamia } from "@/lib/pdfAdamiaTheme";
 import { nombreArchivoPdf } from "@/lib/nombreArchivo.mjs";
+// (16/12/2026, INC descargas cortadas) Código pesado con reintentos y mensaje claro si no llega (lib/cargaSegura.mjs).
+import { cargarCodigo } from "./cargaSegura.mjs";
 
 /**
  * Exporta el contenido del div referenciado por `containerRef` a un PDF A4.
@@ -36,8 +38,8 @@ export async function exportReportePersonalizadoPDF({
   onStart?.();
 
   try {
-    const html2canvas = (await import("html2canvas")).default;
-    const { jsPDF } = await import("jspdf");
+    const html2canvas = (await cargarCodigo(() => import("html2canvas"), { que: "el PDF" })).default;
+    const { jsPDF } = await cargarCodigo(() => import("jspdf"), { que: "el PDF" });
 
     // ── Configuración de página A4 (portrait o landscape) ───────────────────
     const pdf = new jsPDF({

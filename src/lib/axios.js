@@ -87,8 +87,12 @@ function alCerrarseLaSesion(error) {
 
 // (25/11/2026) Un guardado que cambia asistencias (de cualquier pantalla: Asistencias, Monitor, Incidencias, Permisos,
 // Turnos extra, registro masivo…) recarga TODO lo que depende de ellas, no solo la tabla (lib/asistencia/refrescoAsistencias.js).
+// (16/12/2026, INC descargas cortadas) Y cualquier escritura confirmada avisa «adamia-escritura-ok»: lo escrito en esa
+// pantalla ya no cuenta como «sin guardar» (components/cambios/RegistroCapturas.jsx).
+const ESCRITURA = /^(post|put|patch|delete)$/i;
 function alResponder(r) {
   try { alResponderAxios(r?.config); } catch { /* el aviso nunca rompe la respuesta */ }
+  try { if (ESCRITURA.test(r?.config?.method ?? "")) window.dispatchEvent(new CustomEvent("adamia-escritura-ok")); } catch { /* nunca rompe */ }
   return r;
 }
 

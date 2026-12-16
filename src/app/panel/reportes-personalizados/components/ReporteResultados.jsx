@@ -31,6 +31,8 @@ import { agruparFilas } from "@/hooks/useReportePersonalizado";
 import { exportReportePersonalizadoPDF } from "@/lib/pdfReportePersonalizado";
 import { fetchImageAsDataUrl } from "@/lib/pdfCompanyLogo";
 import { fetcherWithToken } from "@/lib/fetcher";
+// (16/12/2026, INC descargas cortadas) Código pesado con reintentos y mensaje claro si no llega (lib/cargaSegura.mjs).
+import { cargarCodigo, mensajeDeAccion } from "@/lib/cargaSegura.mjs";
 
 const FILAS_POR_PAGINA = 25;
 
@@ -315,7 +317,7 @@ const ReporteResultados = forwardRef(function ReporteResultados({
       onEnd: (err) => {
         setExportandoPDF(false);
         closeSnackbar(snackKey);
-        if (err) enqueueSnackbar("Error al generar el PDF.", { variant: "error" });
+        if (err) enqueueSnackbar(mensajeDeAccion(err, "Error al generar el PDF."), { variant: "error" });
       },
     });
   };
@@ -323,7 +325,7 @@ const ReporteResultados = forwardRef(function ReporteResultados({
   const handleExportExcel = async () => {
     setExportandoExcel(true);
     try {
-      const { exportToExcel } = await import("@/utils/exportExcelJS");
+      const { exportToExcel } = await cargarCodigo(() => import("@/utils/exportExcelJS"), { que: "el Excel" });
       const excelColumns = columnas.map((col) => ({ header: col.label, key: col.key }));
       const excelRows = filasTodas.map((fila) => {
         const row = {};
@@ -337,6 +339,7 @@ const ReporteResultados = forwardRef(function ReporteResultados({
       });
     } catch (e) {
       console.error("[ReporteResultados] exportExcel:", e);
+      enqueueSnackbar(mensajeDeAccion(e, "No se pudo exportar el Excel."), { variant: "error" });
     } finally {
       setExportandoExcel(false);
     }

@@ -16,6 +16,8 @@ import { useAuth } from "@/context/AuthContext";
 import { prepararMarcaAdamia } from "@/lib/pdfAdamiaTheme";
 import { dibujarMatrizAsistencia } from "@/lib/asistencia/matrizPdf.mjs";
 import { nombreArchivoPdf } from "@/lib/nombreArchivo.mjs";
+// (16/12/2026, INC descargas cortadas) Código pesado con reintentos y mensaje claro si no llega (lib/cargaSegura.mjs).
+import { cargarCodigo, mensajeDeAccion } from "@/lib/cargaSegura.mjs";
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -141,7 +143,7 @@ export default function AsistenciaMatriz({
     if (!empleados.length) return;
     try {
       setExportando("excel");
-      const ExcelJS = (await import("exceljs")).default;
+      const ExcelJS = (await cargarCodigo(() => import("exceljs"), { que: "el Excel" })).default;
       const { saveAs } = await import("file-saver");
       const wb = new ExcelJS.Workbook();
       const ws = wb.addWorksheet("Asistencia");
@@ -195,7 +197,7 @@ export default function AsistenciaMatriz({
       const buffer = await wb.xlsx.writeBuffer();
       saveAs(new Blob([buffer]), `asistencia_${fechaInicio}_a_${fechaFin}.xlsx`);
     } catch (e) {
-      enqueueSnackbar("No se pudo exportar a Excel", { variant: "error" });
+      enqueueSnackbar(mensajeDeAccion(e, "No se pudo exportar a Excel"), { variant: "error" });
     } finally {
       setExportando(null);
     }
@@ -206,8 +208,8 @@ export default function AsistenciaMatriz({
     if (!empleados.length) return;
     try {
       setExportando("pdf");
-      const { jsPDF } = await import("jspdf");
-      const autoTableModule = await import("jspdf-autotable");
+      const { jsPDF } = await cargarCodigo(() => import("jspdf"), { que: "el PDF" });
+      const autoTableModule = await cargarCodigo(() => import("jspdf-autotable"), { que: "el PDF" });
       const autoTable = autoTableModule.autoTable || autoTableModule.default;
 
       const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
@@ -231,7 +233,7 @@ export default function AsistenciaMatriz({
         }),
       );
     } catch (e) {
-      enqueueSnackbar("No se pudo exportar a PDF", { variant: "error" });
+      enqueueSnackbar(mensajeDeAccion(e, "No se pudo exportar a PDF"), { variant: "error" });
     } finally {
       setExportando(null);
     }

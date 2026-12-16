@@ -6,6 +6,8 @@ import { loadAdamiaMarca, dibujarPieAdamia } from "@/lib/pdfAdamiaTheme";
 import { textoComida, resumenComida } from "@/lib/reporte/comida.mjs";
 import { lineasHorasExtra, totalDelDia } from "@/lib/asistencia/horasExtraReporte.mjs";
 import { humanDate, nombreArchivoReporte } from "@/lib/reporte-horas/reporte.mjs";
+// (16/12/2026, INC descargas cortadas) Código pesado con reintentos y mensaje claro si no llega (lib/cargaSegura.mjs).
+import { cargarCodigo, mensajeDeAccion } from "@/lib/cargaSegura.mjs";
 
 /** Genera y descarga el PDF (una hoja por persona, con firmas). */
 export async function exportarPdf({ reportes, fechaInicio, fechaFin, enqueueSnackbar, setExporting }) {
@@ -17,8 +19,8 @@ export async function exportarPdf({ reportes, fechaInicio, fechaFin, enqueueSnac
     // Diseño corporativo Adamia: sin rellenos de color, solo líneas de acento
     // con el degradado azul → morado de la marca, logotipo real y tipografía
     // Poppins (public/fonts). Si logo o fuentes no cargan, hay fallback.
-    const { jsPDF } = await import("jspdf");
-    const autoTableModule = await import("jspdf-autotable");
+    const { jsPDF } = await cargarCodigo(() => import("jspdf"), { que: "el PDF" });
+    const autoTableModule = await cargarCodigo(() => import("jspdf-autotable"), { que: "el PDF" });
     const autoTable = autoTableModule.autoTable || autoTableModule.default;
 
     // Colorimetría oficial ADAMIA (ver variables --adamia-* en globals.css)
@@ -470,7 +472,7 @@ export async function exportarPdf({ reportes, fechaInicio, fechaFin, enqueueSnac
     enqueueSnackbar("PDF guardado", { variant: "success" });
   } catch (err) {
     console.error("PDF error:", err);
-    enqueueSnackbar("No se pudo generar el PDF", { variant: "error" });
+    enqueueSnackbar(mensajeDeAccion(err, "No se pudo generar el PDF"), { variant: "error" });
   } finally {
     setExporting(null);
   }

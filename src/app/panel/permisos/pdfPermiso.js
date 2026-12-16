@@ -8,12 +8,16 @@ import useSWR from "swr";
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 import timezone from "dayjs/plugin/timezone";
-import { jsPDF } from "jspdf";
+import { cargarCodigo } from "@/lib/cargaSegura.mjs";
 import { fetcherWithToken, swr_config } from "@/lib/fetcher";
 import { fetchImageAsDataUrl, tryAddCompanyMarkToPdf } from "@/lib/pdfCompanyLogo";
 import { ADAMIA, gradientLine, applyAdamiaFont, loadAdamiaMarca, dibujarPieAdamia } from "@/lib/pdfAdamiaTheme";
 import { nombreArchivoPdf } from "@/lib/nombreArchivo.mjs";
 import { calcDiasTotalesYHabiles } from "@/lib/permisosDias";
+
+// (16/12/2026, INC descargas cortadas) jsPDF se descarga al pedir el PDF, no al abrir la pantalla; si no llega, ErrorCarga
+// con «No se pudo preparar el PDF…» (lo muestra la acción o, si no lo atrapa, components/carga/AvisoCargaFallida).
+const cargarJsPDF = () => cargarCodigo(() => import("jspdf"), { que: "el PDF" }).then((m) => m.jsPDF);
 dayjs.extend(utc);
 dayjs.extend(timezone);
 
@@ -214,6 +218,7 @@ export async function construirPdfPermiso({ item, empresaData = null, logoDataUr
   });
   // Valor histórico «Total de días»: para Vacaciones los hábiles; para el resto, los naturales.
   const totalDias = isVacaciones ? diasHabiles : diasTotales;
+  const jsPDF = await cargarJsPDF();
   const doc = new jsPDF("p", "mm", "a4");
   // Tipografía corporativa Poppins (fallback: helvetica). Ver pdfAdamiaTheme.
   const FONT = await applyAdamiaFont(doc);

@@ -110,7 +110,8 @@ function Marco({ clave }) {
   useEffect(() => { if (vieja && vieja !== pathname) router.replace(vieja); }, [vieja, pathname, router]);
   if (vieja && vieja !== pathname) return <p role="status" className="p-6 text-[13px] text-slate-500">Cargando…</p>;
   return (
-    <div className="space-y-5">
+    // data-borrador-empresa: lo escrito aquí solo se recupera en la misma empresa (components/cambios/RegistroCapturas).
+    <div className="space-y-5" data-borrador-empresa={empresa.idEmpresa ?? undefined}>
       <EncabezadoPagina titulo={vista.titulo ?? config.titulo} descripcion={vista.subtitulo} acciones={<SelectorEmpresa {...empresa} />} />
       {empresa.idEmpresa ? (
         <TareasProvider key={empresa.idEmpresa} modo="panel" idEmpresa={empresa.idEmpresa}><Contenido clave={clave} /></TareasProvider>

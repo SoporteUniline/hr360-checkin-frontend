@@ -33,6 +33,8 @@ import {
   dibujarPieAdamia,
 } from "@/lib/pdfAdamiaTheme";
 import { nombreArchivoPdf } from "@/lib/nombreArchivo.mjs";
+// (16/12/2026, INC descargas cortadas) Código pesado con reintentos y mensaje claro si no llega (lib/cargaSegura.mjs).
+import { cargarCodigo } from "./cargaSegura.mjs";
 
 export async function htmlToPdf(
   html,
@@ -40,8 +42,8 @@ export async function htmlToPdf(
   { download = true, nombreArchivo } = {},
 ) {
   const [{ default: html2canvas }, { default: jsPDF }] = await Promise.all([
-    import("html2canvas"),
-    import("jspdf"),
+    cargarCodigo(() => import("html2canvas"), { que: "el PDF" }),
+    cargarCodigo(() => import("jspdf"), { que: "el PDF" }),
   ]);
 
   return new Promise((resolve, reject) => {
