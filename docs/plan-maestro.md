@@ -27,7 +27,7 @@ en producción con autorización, comprobado en producción, documentado, y con 
 | # | Proyecto | Estado | Siguiente paso exacto |
 |---|---|---|---|
 | 1 | Piloto de homologación (Tareas, Proyectos, Checklists) | ✅ **Publicado y verificado** 16/12/2026 (f9d47abb) — falta el visto bueno del dueño en producción | Dueño: comprobación personal (abajo) |
-| 2 | Cupones y facturación | 🔨 **Activo** — desarrollo terminado, en camino a DEV | Dueño: correr la migración 20261217 en DEV y validar (lista en §2). CPAI: esperando consultas y estado de Stripe del dueño |
+| 2 | Cupones y facturación | 🔨 **Activo** — desarrollo terminado, en camino a DEV | Migración 20261217 corrida en DEV (17/12). Dueño: validar en DEV (lista en §2). CPAI: esperando consultas y estado de Stripe del dueño |
 | 3 | Infraestructura y estabilidad | En espera | — |
 | 4 | Optimización de pruebas | En espera | — |
 | 5 | Talento — Reclutamiento (replanteo centrado en la vacante) | En espera de requerimientos del dueño | El dueño entrega los requerimientos al llegar aquí |

@@ -9,7 +9,7 @@
 - **Proyecto recién terminado:** 1 · Piloto de homologación (Tareas, Proyectos, Checklists) — publicado en producción
   el 16/12/2026 (PR #474, deploy run 49885205893) y verificado; falta el visto bueno del dueño con su usuario.
 - **Proyecto activo:** 2 · Cupones y facturación — desarrollo y pruebas terminados, en camino a DEV (`plan-maestro.md` §2).
-- **Siguiente paso exacto:** el dueño corre la migración 20261217 en DEV y valida la pestaña Cupones; caso CPAI en
+- **Siguiente paso exacto:** migración 20261217 corrida en DEV por el dueño (17/12/2026, sin errores); el dueño valida la pestaña Cupones; caso CPAI en
   espera de sus consultas y del estado en Stripe. Producción solo con su autorización.
 
 ## Decisiones recientes
