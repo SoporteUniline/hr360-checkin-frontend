@@ -194,3 +194,21 @@ test("Gente que Suma público: enlaces de confirmar y de encuesta, y sus mensaje
   assert.equal(R.resultadoEncuesta(200, { ok: true, elegida: "App" }).elegida, "App");
   assert.equal(R.resultadoEncuesta(404, {}).tipo, "invalido");
 });
+
+// (16/12/2026) La imagen para compartir lleva ?v= con el sha256 real del .jpg (si se regenera, cambia y las redes la
+// vuelven a pedir). Si falla: pon el valor indicado en src/lib/recursos/og-versiones.json.
+test("og:image de recursos con ?v= del archivo real", async () => {
+  const { createHash } = await import("node:crypto");
+  const { readdirSync } = await import("node:fs");
+  const { ogDeRecurso } = await import("../src/lib/recursos/catalogo.mjs");
+  const versiones = JSON.parse(readFileSync(new URL("../src/lib/recursos/og-versiones.json", import.meta.url), "utf8"));
+  const dir = new URL("../public/og/recursos/", import.meta.url);
+  const jpgs = readdirSync(dir).filter((f) => f.endsWith(".jpg"));
+  assert.ok(jpgs.length > 0);
+  for (const f of jpgs) {
+    const slug = f.replace(/\.jpg$/, "");
+    const real = createHash("sha256").update(readFileSync(new URL(f, dir))).digest("hex").slice(0, 8);
+    assert.equal(versiones[slug], real, `${slug}: cambió la imagen; pon "${real}" en og-versiones.json`);
+    assert.equal(ogDeRecurso(slug), `/og/recursos/${slug}.jpg?v=${real}`);
+  }
+});
