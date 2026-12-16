@@ -236,6 +236,13 @@ try {
     assert.ok(await page.getByText("Versión 1", { exact: true }).first().isVisible(), "muestra la versión");
     assert.equal(await page.getByRole("textbox", { name: /^Nombre de categoría \d+$/ }).count(), comp.categories.length, "todas las categorías");
     await captura(page, `evaluaciones-plantilla-copiada-${ancho}`, false);
+    // «Pesos y escala» (en producción tronaba con «reading 'map'» al leer las bandas): escala y semáforo con datos.
+    await page.getByRole("button", { name: "Pesos y escala" }).or(page.getByRole("tab", { name: "Pesos y escala" })).first().click();
+    await page.getByRole("textbox", { name: "Semáforo 1" }).waitFor({ timeout: 15000 });
+    assert.equal(await page.getByRole("textbox", { name: /^Semáforo \d+$/ }).count(), 3, "semáforo con sus 3 niveles");
+    assert.equal(await page.getByRole("textbox", { name: /^Nombre nivel \d+$/ }).count(), comp.scale.length, "escala completa");
+    await page.getByRole("button", { name: "Contenido" }).or(page.getByRole("tab", { name: "Contenido" })).first().click();
+    await page.getByRole("textbox", { name: "Nombre de categoría 1" }).waitFor({ timeout: 15000 });
     // Salir con cambios sin guardar: pregunta la ventana de ADAMIA, nunca la del navegador.
     const nativos = [];
     const alNativo = (d) => { nativos.push(d.message()); d.dismiss().catch(() => {}); };
