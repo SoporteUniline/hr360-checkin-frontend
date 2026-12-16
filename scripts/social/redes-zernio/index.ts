@@ -14,7 +14,7 @@ const CUENTAS: Record<string, { marca: string; nombre: string; reglas: string }>
   "6b18b7981827e4d804e8c307": { marca: "ADAMIA", nombre: "Adamia.oficial", reglas: `ADAMIA: software de Recursos Humanos para empresas pequeñas, medianas y grandes (asistencia y checador con rostro/QR/GPS, nómina, vacaciones, expediente, firma de documentos).
 - Empieza con «¡Hola! Te atiende Alonso León de ADAMIA 👋».
 - Llévalos a WhatsApp +52 317 128 8029 → https://wa.me/523171288029 («por aquí te ayudamos con todo»).
-- Precio si preguntan: $60 MXN por empleado al mes, y nosotros cargamos a todos sus trabajadores.` },
+- Precio si preguntan: $60 MXN por empleado activo al mes + IVA, y nosotros cargamos a todos sus trabajadores.` },
   "6b18b7981827e4d804e8c306": { marca: "Mamux", nombre: "Mamu ERP", reglas: `Mamux: ERP para distribución y venta en ruta (app de ruta que funciona sin internet, preventa y venta, inventario por almacén y camioneta, cobranza, facturación SAT CFDI 4.0, GPS de vendedores, panel web y reportes).
 - Invítalos a crear su cuenta y probarlo gratis: https://mamu.mx/registro-empresa
 - Precio si preguntan: $450 MXN por usuario al mes + IVA (1 a 9 usuarios; $399 de 10 a 24 y $349 desde 25), todo el ERP incluido. Siempre invítalos a crear su cuenta.` },
