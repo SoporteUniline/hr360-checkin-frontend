@@ -9,9 +9,13 @@ on:
         default: "Deploy a producción"
         type: string
 
+# (16/12/2026, INC-013) Producción tiene su PROPIO grupo y nunca se cancela: antes compartía «adamia-lightsail-deploy»
+# con cancel-in-progress del flujo de dev, y un push a dev podía cortar una publicación de prod a media copia. Dev y prod
+# siguen sin operar Docker a la vez gracias al candado del servidor (~/adamia/.candado-despliegue, flock) que toman la
+# activación y los rollbacks de ambos entornos (frontend y backend).
 concurrency:
-  group: adamia-lightsail-deploy
-  cancel-in-progress: true
+  group: adamia-frontend-prod-publicacion
+  cancel-in-progress: false
 
 jobs:
   validate:
@@ -41,12 +45,17 @@ jobs:
     name: Build
     runs-on: ubuntu-latest
     environment: prod
+    outputs:
+      paquete_sha256: ${{ steps.imagen.outputs.paquete_sha256 }}
+      paquete_bytes: ${{ steps.imagen.outputs.paquete_bytes }}
+      imagen_id: ${{ steps.imagen.outputs.imagen_id }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
 
       - name: Build frontend image on GitHub runner
+        id: imagen
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://adamia.com.mx/api
           NEXT_PUBLIC_RUTA_DOMAIN: https://adamia.com.mx
@@ -67,8 +76,19 @@ jobs:
             --build-arg NEXT_PUBLIC_RECRUITMENT_ENABLED \
             --build-arg NEXT_PUBLIC_AWS_URL \
             --label "org.opencontainers.image.revision=${{ github.sha }}" \
+            --label "mx.adamia.entorno=prod" \
             --tag "adamia-frontend-prod:${{ github.sha }}" .
           docker save "adamia-frontend-prod:${{ github.sha }}" | gzip > frontend-image.tar.gz
+          # (16/12/2026, INC-013) Huella del paquete (el servidor la comprueba antes de activar) y manifiesto de
+          # estáticos sacado de la MISMA imagen (lo genera el Dockerfile) para el health check de integridad.
+          {
+            echo "paquete_sha256=$(sha256sum frontend-image.tar.gz | cut -d' ' -f1)"
+            echo "paquete_bytes=$(stat -c %s frontend-image.tar.gz)"
+            echo "imagen_id=$(docker image inspect --format '{{.Id}}' "adamia-frontend-prod:${{ github.sha }}")"
+          } >> "$GITHUB_OUTPUT"
+          docker run --rm --entrypoint cat "adamia-frontend-prod:${{ github.sha }}" /app/.next/manifiesto-estaticos.json > manifiesto-estaticos.json
+          # shellcheck disable=SC2016 # la plantilla ${} es de JavaScript, no de la shell
+          node -e 'const m=require("./manifiesto-estaticos.json"); if(!(m.total>0)) process.exit(1); console.log(`Manifiesto: ${m.total} estáticos, ${m.bytesTotales} bytes`)'
 
       - name: Store frontend image
         uses: actions/upload-artifact@v4
@@ -77,6 +97,13 @@ jobs:
           path: frontend-image.tar.gz
           compression-level: 0
           retention-days: 3
+
+      - name: Store static manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: estaticos-prod-${{ github.sha }}
+          path: manifiesto-estaticos.json
+          retention-days: 30
 
   # ─────────────────────────────────────────────
   # 4. DEPLOY
@@ -87,6 +114,42 @@ jobs:
     needs: [build, validate]
     environment: prod
     steps:
+      # Los scripts del servidor (scripts/servidor/*.sh) se mandan por ssh-action con script_path.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      # (16/12/2026, INC-013) SOLO LECTURA. Antes de copiar: libre ≥ paquete × 3 + 2 GB e inodos ≤ 90 % en ~/adamia,
+      # la raíz de Docker y /tmp (donde scp deja el tar). Si no alcanza, el job se detiene sin tocar nada.
+      - name: Espacio previo (solo lectura)
+        uses: appleboy/ssh-action@v1
+        env:
+          ENTORNO: prod
+          COMPONENTE: frontend
+          PAQUETE_BYTES: ${{ needs.build.outputs.paquete_bytes }}
+        with:
+          host: ${{ secrets.LIGHTSAIL_HOST }}
+          username: ${{ secrets.LIGHTSAIL_USER }}
+          key: ${{ secrets.LIGHTSAIL_SSH_KEY }}
+          command_timeout: 5m
+          envs: ENTORNO,COMPONENTE,PAQUETE_BYTES
+          script_path: scripts/servidor/espacio-previo.sh
+
+      # (16/12/2026, INC-013) SIMULACIÓN: lista releases e imágenes de prod y dev por separado y qué se propondría
+      # quitar (conservando activa, rollback y 3 sanas). No borra nada.
+      - name: Retención simulada (solo imprime)
+        uses: appleboy/ssh-action@v1
+        env:
+          COMPONENTE: frontend
+          CONSERVAR: "3"
+        with:
+          host: ${{ secrets.LIGHTSAIL_HOST }}
+          username: ${{ secrets.LIGHTSAIL_USER }}
+          key: ${{ secrets.LIGHTSAIL_SSH_KEY }}
+          command_timeout: 5m
+          envs: COMPONENTE,CONSERVAR
+          script_path: scripts/servidor/retencion-simulada.sh
+
       - name: Download prebuilt frontend image
         uses: actions/download-artifact@v4
         with:
@@ -108,12 +171,34 @@ jobs:
           host: ${{ secrets.LIGHTSAIL_HOST }}
           username: ${{ secrets.LIGHTSAIL_USER }}
           key: ${{ secrets.LIGHTSAIL_SSH_KEY }}
-          command_timeout: 10m
+          # Incluye hasta 20 min de espera por el candado si dev u otro rollback está operando Docker.
+          command_timeout: 30m
           script: |
             set -e
             echo "🚀 Iniciando deploy — SHA: ${{ github.sha }}"
             echo "   Motivo: ${{ inputs.reason }}"
             echo "   Ejecutado por: ${{ github.actor }}"
+            # (16/12/2026, INC-013) Candado compartido del servidor: una sola activación/rollback a la vez (dev, prod,
+            # frontend y backend usan el mismo archivo). flock lo suelta solo al terminar este script.
+            command -v flock >/dev/null || { echo "::error::Falta flock (util-linux) en el servidor"; exit 1; }
+            exec 9>>"$HOME/adamia/.candado-despliegue"
+            echo "⏳ Esperando el candado de despliegue (máx. 20 min)…"
+            flock -w 1200 9 || { echo "::error::Otro despliegue o rollback sigue operando Docker tras 20 min. No se activó nada."; exit 1; }
+            echo "🔒 Candado tomado"
+            release="$HOME/adamia/releases/frontend-prod-${{ github.sha }}"
+            paquete="$release/frontend-image.tar.gz"
+            test ! -L "$release" || { echo "::error::$release es un enlace simbólico: se rechaza"; exit 1; }
+            echo "${{ needs.build.outputs.paquete_sha256 }}  $paquete" | sha256sum -c - || {
+              echo "::error::El paquete copiado no coincide (SHA-256) con el compilado: copia incompleta o alterada. No se activa."
+              exit 1
+            }
+            raiz_docker=$(docker info --format '{{.DockerRootDir}}')
+            libre_kb=$(df -P -k "$raiz_docker" | awk 'NR==2{print $4}')
+            requerido_kb=$(( $(stat -c %s "$paquete") * 3 / 1024 + 2097152 ))
+            [ "$libre_kb" -ge "$requerido_kb" ] || {
+              echo "::error::Sin margen en $raiz_docker para cargar la imagen: libre $((libre_kb/1024)) MB < $((requerido_kb/1024)) MB. No se activa."
+              exit 1
+            }
             cd ~/adamia/frontend
             test "$(git branch --show-current)" = "main"
             git fetch origin main
@@ -128,6 +213,8 @@ jobs:
             fi
             docker load --input "releases/frontend-prod-${{ github.sha }}/frontend-image.tar.gz"
             test "$(docker inspect --format='{{index .Config.Labels "org.opencontainers.image.revision"}}' adamia-frontend-prod:${{ github.sha }})" = "${{ github.sha }}"
+            imagen_id=$(docker image inspect --format '{{.Id}}' "adamia-frontend-prod:${{ github.sha }}")
+            [ "$imagen_id" = "${{ needs.build.outputs.imagen_id }}" ] || echo "::warning::ID de imagen distinto al del runner ($imagen_id vs ${{ needs.build.outputs.imagen_id }}); el label de revisión sí coincide."
             docker tag "adamia-frontend-prod:${{ github.sha }}" adamia-frontend-prod:latest
             docker compose up -d --no-build --no-deps frontend-prod
             docker exec adamia_nginx nginx -t
@@ -143,6 +230,20 @@ jobs:
     needs: deploy
     environment: prod
     steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Download static manifest
+        uses: actions/download-artifact@v4
+        with:
+          name: estaticos-prod-${{ github.sha }}
+
       - name: Esperar que la app levante
         run: sleep 20
 
@@ -155,6 +256,55 @@ jobs:
             exit 1
           fi
           echo "✅ La app responde correctamente (HTTP $STATUS)"
+
+      # (16/12/2026, INC-013) Integridad: descarga TODOS los .js/.css del manifiesto de esta compilación más el HTML
+      # de / y /login, con identity y gzip (concurrencia 6); exige HTTP 200, bytes completos, MIME y SHA-256. El 15/12
+      # nginx entregaba 200 con Content-Length correcto y cortaba en el byte 130,515: el health check de arriba pasaba.
+      - name: Integridad de estáticos (todos los JS y CSS)
+        run: |
+          node scripts/verificar-estaticos.mjs https://adamia.com.mx manifiesto-estaticos.json \
+            --paginas /,/login --concurrencia 6 --json reporte-estaticos.json
+
+      - name: Guardar reporte de integridad
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reporte-estaticos-prod-${{ github.sha }}
+          path: reporte-estaticos.json
+          if-no-files-found: ignore
+          retention-days: 30
+
+      # Marca la versión como SANA para la retención (solo crea un archivo vacío en su carpeta; no borra nada).
+      - name: Marcar versión verificada
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.LIGHTSAIL_HOST }}
+          username: ${{ secrets.LIGHTSAIL_USER }}
+          key: ${{ secrets.LIGHTSAIL_SSH_KEY }}
+          script: |
+            set -e
+            release="$HOME/adamia/releases/frontend-prod-${{ github.sha }}"
+            if [ -d "$release" ] && [ ! -L "$release" ]; then
+              date -u '+%Y-%m-%dT%H:%M:%SZ' > "$release/.verificada"
+              echo "✅ $release marcada como verificada"
+            else
+              echo "::warning::No existe $release (o es un enlace): no se marcó"
+            fi
+
+      - name: Qué hacer si la integridad falló
+        if: failure()
+        run: |
+          {
+            echo "## ❌ Producción NO pasó la verificación"
+            echo "La versión \`${{ github.sha }}\` quedó ACTIVA. No se revierte sola."
+            echo ""
+            echo "1. Mira el reporte (artifact \`reporte-estaticos-prod-${{ github.sha }}\`)."
+            echo "2. **Si todos los archivos grandes se cortan en el mismo byte** (como el 15/12 en 130,515): es infraestructura"
+            echo "   (disco, temporales de nginx). Un rollback NO lo arregla: revisa la lista de docs/incidentes/INC-013-descargas-cortadas.md."
+            echo "3. **Si solo falla esta versión** (404, hash distinto, MIME): ejecutar el flujo «Rollback — Prod» con el SHA"
+            echo "   anterior (en el servidor corre \`~/adamia/rollback-prod.sh <sha>\`) y volver a verificar:"
+            echo "   \`node scripts/verificar-estaticos.mjs https://adamia.com.mx --sin-manifiesto\`"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Resumen del deploy
         if: success()
