@@ -1,23 +1,33 @@
 # Estado del proyecto — DOCUMENTO VIVO
 > Se lee al iniciar cada sesión y se actualiza después de cada respuesta, decisión, cambio o hallazgo.
+> **El orden de trabajo y todos los pendientes viven en [`plan-maestro.md`](plan-maestro.md).**
 
-**Última actualización:** 2026-11-13 · **Agente:** auditor / arquitecto
+**Última actualización:** 2026-12-16 · **Agente:** desarrollador
 
 ## Dónde vamos
-- **Fase:** sistema existente — FASE 1 inventario ✅ (`00-mapa.md`, `preguntas.md`; riesgos en registro privado fuera del repo público).
-- **Trabajo en curso:** funcionalidad "Jornadas laborales, motor de cálculo y Resumen de jornada" — análisis entregado, propuesta en 5 rebanadas (R1 motor y reglas · R2 datos · R3 recálculo y seguridad · R4 pantallas · R5 incidencias). **Sin APROBADO todavía.**
-- **Última pregunta:** P-001 — RESPONDIDA: A, backend `redlab_back` (D-002). Falta su owner/repo.
-- **Siguiente paso exacto:** recibir `APROBADO R1` para construir el motor de cálculo y sus pruebas en `src/lib/jornadas/`, y el owner/repo de `redlab_back` para R2.
+- **Regla vigente:** un solo proyecto activo a la vez (ver reglas permanentes en `plan-maestro.md`).
+- **Proyecto recién terminado:** 1 · Piloto de homologación (Tareas, Proyectos, Checklists) — publicado en producción
+  el 16/12/2026 (PR #474, deploy run 49885205893) y verificado; falta el visto bueno del dueño con su usuario.
+- **Proyecto activo:** ninguno. El dueño pidió detenerse al cierre del proyecto 1.
+- **Siguiente paso exacto:** proyecto 2 · Cupones y facturación — presentar al dueño el estado actual del cupón CPAI
+  y la acción necesaria **antes** de cualquier operación financiera. No empezar sin su indicación.
 
 ## Decisiones recientes
-- [D-002](decisiones.md) · jornadas · motor y tablas en el backend `redlab_back`
+- 16/12/2026 · plataforma · orden de 8 proyectos y reglas permanentes de trabajo (`plan-maestro.md`).
+- 16/12/2026 · homologación · piloto aprobado por el dueño; 7 decisiones definitivas en `sistema-diseno.md` §10.
+- [D-002](decisiones.md) · jornadas · motor y tablas en el backend.
 - [D-001](decisiones.md) · plataforma · método Uniline instalado desde `uniline-plantilla` (PR #39).
 
-## Propuestas pendientes de aprobación 💡
-- R1–R5 de jornadas laborales (ver conversación del 2026-11-13 y P-001…P-004).
+## Pendientes de autorización o decisión del dueño
+- Visto bueno del piloto en producción (lista en `plan-maestro.md` §1) y escala de letra de las tarjetas de Tareas.
+- Cupones: confirmar `COMMIT` del SQL manual, anular la factura en Stripe, elegir a/b/c (§2).
+- Evaluación sencilla: 7 decisiones (§6).
+- STPS 2027: entregar auditoría, matriz y plan (§7).
+- Jornadas R1–R5 (13/11/2026, sin APROBADO): confirmar si sigue vigente.
 
-## Pendientes / bloqueos ❓
-- Backend `redlab_back` aún no agregado a la sesión (falta owner/repo). Reforma LFT 2026 sin verificar contra DOF (P-004).
+## Bloqueos externos
+- Luis: I7 retención, I8 monitoreo, limpieza de Docker de DEV (§3).
+- Reforma LFT sin verificar contra el DOF (P-004).
 
 ## Módulos
 Ver `00-mapa.md` (29 módulos, conocimiento 45–85% solo desde el frontend).
