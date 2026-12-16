@@ -32,6 +32,11 @@ const EXCLUIDAS = new Map([
   ["/panel/catalogos", "índice viejo de catálogos sin entrada en el menú (cada catálogo tiene su pantalla)"],
   ["/panel/reportes-personalizados/debug", "herramienta interna de desarrollo («NO incluir en sidebar ni en producción»)"],
   ["/panel/cotizaciones", "herramienta del administrador de ADAMIA, sin uso del cliente"],
+  // (17/12/2026) Sus pantallas hijas (Nueva, Configuración y Propuesta ADAMIA, 14-15/12/2026) son la misma herramienta del
+  // Super Admin: faltaba excluirlas (la prueba no corría en CI desde el 08/12).
+  ["/panel/cotizaciones/nueva", "herramienta del administrador de ADAMIA, sin uso del cliente"],
+  ["/panel/cotizaciones/configuracion", "herramienta del administrador de ADAMIA, sin uso del cliente"],
+  ["/panel/cotizaciones/propuesta", "herramienta del administrador de ADAMIA, sin uso del cliente"],
   ["/panel/mensajes-sistema", "herramienta del administrador de ADAMIA, sin uso del cliente"],
   ["/panel/reclutamiento/entrevistas", "solo redirige a la agenda real de entrevistas (/panel/whatsapp?vista=entrevistas)"],
   // (01/12/2026) Dos rutas viejas de catálogos que ya solo redirigen (sin pantalla propia); sus destinos tienen guía.

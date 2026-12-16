@@ -27,9 +27,9 @@ en producción con autorización, comprobado en producción, documentado, y con 
 | # | Proyecto | Estado | Siguiente paso exacto |
 |---|---|---|---|
 | 1 | Piloto de homologación (Tareas, Proyectos, Checklists) | ✅ **Publicado y verificado** 16/12/2026 (f9d47abb) — falta el visto bueno del dueño en producción | Dueño: comprobación personal (abajo) |
-| 2 | Cupones y facturación | 🔨 **Activo** — desarrollo terminado, en camino a DEV | Dueño: correr la migración 20261217 en DEV y validar (lista en §2). CPAI: esperando consultas y estado de Stripe del dueño |
-| 3 | Infraestructura y estabilidad | En espera | — |
-| 4 | Optimización de pruebas | En espera | — |
+| 2 | Cupones y facturación | ✅ Publicado y aprobado por el dueño 17/12/2026 · ⛔ **Bloqueo externo:** caso CPAI espera consultas y estado de Stripe del dueño | Dueño: entregar datos de CPAI | CPAI: esperando consultas y estado de Stripe del dueño |
+| 3 | Infraestructura y estabilidad | ⏸️ **Movido al final** por el dueño (17/12/2026); propuesta A–D guardada abajo | Retomar después del proyecto 8 |
+| 4 | Optimización de pruebas | 🔨 **Activo** — opción 1 aprobada y construida 17/12/2026 (back #302, front #479 en dev) | Medir la primera ejecución completa en CI y corregir lo que salga |
 | 5 | Talento — Reclutamiento (replanteo centrado en la vacante) | En espera de requerimientos del dueño | El dueño entrega los requerimientos al llegar aquí |
 | 6 | Evaluación de desempeño — modo sencillo y decisiones pendientes | En espera | — |
 | 7 | Cumplimiento STPS 2027 | **Pendiente formal** — en espera de documentos del dueño | El dueño entrega auditoría independiente, matriz de cumplimiento y plan |
@@ -104,6 +104,11 @@ migraciones · pendientes de seguridad · coordinación con Luis.
   - Números de referencia en los errores 5xx (propuesta no aprobada).
   - P-005: validaciones de seguridad del backend.
 - Dependencia externa: **Luis** (servidor; el agente no tiene acceso a producción).
+- Propuesta del 17/12/2026 (sin aprobar; el dueño lo movió al final): **A.** salud real `/api/health` (hoy NO existe:
+  el Health Check cae a `/`, que responde OK sin base de datos ni migraciones); **B.** aviso automático si producción
+  se cae; **C.** número de referencia en errores 5xx; **D.** con Luis: retención (I7) y acotar el `docker image prune
+  -af --filter until=72h` del CI de DEV del backend (`ci-cd-backend-dev.yml:149-150`), que puede borrar versiones
+  guardadas de producción en el servidor compartido.
 
 ## 4. Optimización de pruebas
 
@@ -116,6 +121,12 @@ diagnóstico con ahorro estimado y riesgos; esperar aprobación antes de impleme
 - Hecho: corregidas las inestables de recursos, domiciliación y cobranza.
 - Hallazgo: el job **Validate** de `ci-dev.yml` (las 46 verificaciones visuales) solo corre con `workflow_dispatch`
   manual: hoy no frena los envíos a DEV. Automatizarlo sin perder cobertura.
+- **Diagnóstico 17/12/2026:** desde el 08/12/2026 (commit «ci: agilizar despliegue de desarrollo», ambos repos) un
+  envío a dev solo corre lint y 2 pruebas de despliegue; las suites completas (frontend 906 unitarias + 47 visuales;
+  backend ~1984 rápidas + ~796 con BD) quedaron en el job manual y **no se han lanzado en las últimas 100
+  ejecuciones**. La publicación a producción tampoco las corre (solo lint). Hoy solo corren en la sesión del agente.
+  Duración local secuencial de las 47 visuales ≈ 45 min. Clasificación: brecha QA / desviación de proceso, no defecto
+  del producto.
 - Conocido: `tests/passkeysSesiones.test.cjs` del backend se cuelga si hay una MariaDB local encendida durante la suite
   sin base de datos.
 
@@ -172,3 +183,7 @@ Por confirmar: por qué una postulación web de prueba apareció como «Llegó p
 |---|---|
 | 16/12/2026 | Creado con el corte general y el orden aprobado. Proyecto 1 cerrado y publicado. Siguiente: proyecto 2. |
 | 17/12/2026 | Proyecto 2 activo: mockups aprobados, desarrollo y pruebas terminados; PR a DEV. CPAI en espera de datos del dueño. |
+| 17/12/2026 | Migración 20261217 corrida por el dueño en DEV y prod. Publicado en producción con su autorización (back run 49910956380, front run 49911433468, Health Check en verde, main = dev). Proyecto 2 sigue abierto por el caso CPAI. |
+| 17/12/2026 | Dueño: «ya todo eso quedó bien, siguiente punto». Proyecto 2 aprobado; CPAI queda como bloqueo externo documentado. Proyecto 3 activo. |
+| 17/12/2026 | Dueño: «déjalo al último, avanza siguiente punto». Proyecto 3 pasa al final; proyecto 4 activo con diagnóstico. |
+| 17/12/2026 | Dueño aprueba la opción 1 (DEV rápido, producción exige todo en verde). Construido: jobs Validate en cada envío (frontend 1+4 grupos, backend 2), puerta en deploy-prod, selector de afectadas, passkeys corregida. Ver `docs/estrategia-pruebas.md`. |

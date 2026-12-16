@@ -8,27 +8,6 @@
 - **Regla vigente:** un solo proyecto activo a la vez (ver reglas permanentes en `plan-maestro.md`).
 - **Proyecto recién terminado:** 1 · Piloto de homologación (Tareas, Proyectos, Checklists) — publicado en producción
   el 16/12/2026 (PR #474, deploy run 49885205893) y verificado; falta el visto bueno del dueño con su usuario.
-- **Proyecto activo:** 2 · Cupones y facturación — desarrollo y pruebas terminados, en camino a DEV (`plan-maestro.md` §2).
-- **Siguiente paso exacto:** el dueño corre la migración 20261217 en DEV y valida la pestaña Cupones; caso CPAI en
-  espera de sus consultas y del estado en Stripe. Producción solo con su autorización.
-
-## Decisiones recientes
-- 16/12/2026 · cupones · «empresa nueva» = sin pago efectivo ni beneficio previo para nuevas; excepción del Super Admin con motivo; mockups aprobados.
-- 16/12/2026 · plataforma · orden de 8 proyectos y reglas permanentes de trabajo (`plan-maestro.md`).
-- 16/12/2026 · homologación · piloto aprobado por el dueño; 7 decisiones definitivas en `sistema-diseno.md` §10.
-- [D-002](decisiones.md) · jornadas · motor y tablas en el backend.
-- [D-001](decisiones.md) · plataforma · método Uniline instalado desde `uniline-plantilla` (PR #39).
-
-## Pendientes de autorización o decisión del dueño
-- Visto bueno del piloto en producción (lista en `plan-maestro.md` §1) y escala de letra de las tarjetas de Tareas.
-- Cupones: migración 20261217 en DEV y validación; CPAI: consultas y estado de Stripe; autorizar producción y, después, la conciliación automática (§2).
-- Evaluación sencilla: 7 decisiones (§6).
-- STPS 2027: entregar auditoría, matriz y plan (§7).
-- Jornadas R1–R5 (13/11/2026, sin APROBADO): confirmar si sigue vigente.
-
-## Bloqueos externos
-- Luis: I7 retención, I8 monitoreo, limpieza de Docker de DEV (§3).
-- Reforma LFT sin verificar contra el DOF (P-004).
-
-## Módulos
-Ver `00-mapa.md` (29 módulos, conocimiento 45–85% solo desde el frontend).
+- **Proyecto activo:** 4 · Optimización de pruebas — opción 1 aprobada y construida (en dev); falta ver la primera ejecución completa en CI. (Proyecto 3 movido al final por el dueño.)
+- **Proyecto 2 (Cupones):** publicado en producción y aprobado por el dueño el 17/12/2026. Bloqueo externo: caso CPAI espera consultas y estado de Stripe del dueño.
+- **Siguiente paso exacto:** revisar la primera ejecución completa en CI; corregir lo que falle sin quitar pruebas. **Desde ahora producción exige pruebas completas en verde** (`docs/estrategia-pruebas.md`).
