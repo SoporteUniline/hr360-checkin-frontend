@@ -239,18 +239,20 @@ async function revisarLectura(page, movil, donde, opciones = { estandar: true })
 // 15 px en 700, botones de ícono de las tablas de 32 px, botones con texto del encabezado de 36 px, título en Outfit,
 // sin degradados y sin desborde horizontal.
 async function revisarFicha(page, movil, donde) {
-  const r = await page.evaluate(() => {
+  // (16/12/2026, regla 6 de las decisiones definitivas) En celular los botones de ícono y de texto miden 44 px o más;
+  // en escritorio, 32 px (ícono de fila) y 36 px (texto).
+  const r = await page.evaluate((enCelular) => {
     const raiz = document.querySelector("[data-vista]") ?? document.body;
     const visible = (el) => { const b = el.getBoundingClientRect(); const s = getComputedStyle(el); return b.width > 0 && b.height > 0 && s.visibility !== "hidden" && s.display !== "none"; };
     const px = (el) => parseFloat(getComputedStyle(el).fontSize);
     const alto = (el) => Math.round(el.getBoundingClientRect().height);
     const campos = [...raiz.querySelectorAll("dt, dd")].filter(visible).filter((el) => px(el) !== 13).map((el) => `${el.tagName} ${px(el)}px «${el.textContent.trim().slice(0, 30)}»`);
     const secciones = [...raiz.querySelectorAll("section h2")].filter(visible).filter((el) => px(el) !== 15 || Number(getComputedStyle(el).fontWeight) !== 700).map((el) => el.textContent.trim());
-    const iconos = [...raiz.querySelectorAll("td button[aria-label], td a[aria-label]")].filter(visible).filter((el) => alto(el) !== 32).map((el) => `${el.getAttribute("aria-label")} ${alto(el)}px`);
-    const textos = [...raiz.querySelectorAll("[role=toolbar] [data-accion]")].filter(visible).filter((el) => alto(el) !== 36 || px(el) !== 13).map((el) => `${el.textContent.trim()} ${alto(el)}px`);
+    const iconos = [...raiz.querySelectorAll("td button[aria-label], td a[aria-label]")].filter(visible).filter((el) => (enCelular ? alto(el) < 44 : alto(el) !== 32)).map((el) => `${el.getAttribute("aria-label")} ${alto(el)}px`);
+    const textos = [...raiz.querySelectorAll("[role=toolbar] [data-accion]")].filter(visible).filter((el) => (enCelular ? alto(el) < 44 : alto(el) !== 36) || px(el) !== 13).map((el) => `${el.textContent.trim()} ${alto(el)}px`);
     const degradados = [...raiz.querySelectorAll("*")].filter(visible).filter((el) => /gradient/.test(getComputedStyle(el).backgroundImage)).map((el) => el.tagName);
     return { campos, secciones, iconos, textos, degradados, doc: document.documentElement.scrollWidth, ventana: window.innerWidth };
-  });
+  }, Boolean(movil));
   assert.deepEqual(r.campos, [], `${donde}: etiquetas y valores que no son de 13 px`);
   assert.deepEqual(r.secciones, [], `${donde}: títulos de sección que no son de 15 px en 700`);
   assert.deepEqual(r.iconos, [], `${donde}: botones de ícono que no son de 32 px`);
@@ -460,7 +462,8 @@ try {
     const cancelarE = page.locator("[data-barra-formulario] [data-accion='cancelar']");
     assert.ok(await guardarE.isVisible() && await cancelarE.isVisible(), "Guardar y Cancelar siempre a la vista");
     assert.equal(await page.locator("[data-barra-formulario] [data-accion='atras'], [data-barra-formulario] [data-accion='continuar'], [data-barra-formulario] [data-accion='siguiente']").count(), 0, "sin Atrás ni Continuar");
-    assert.equal(Math.round((await guardarE.boundingBox()).height), 36, "Guardar de 36 px (BotonTexto)");
+    // (16/12/2026, regla 6) BotonTexto: 36 px en escritorio, 44 en celular.
+    assert.equal(Math.round((await guardarE.boundingBox()).height), movil ? 44 : 36, "Guardar de 36 px (44 en celular; BotonTexto)");
     // Sin cambios, Cancelar regresa sin preguntar.
     await cancelarE.click();
     await page.waitForURL(/\/panel\/contratos\/142$/, { timeout: 30000 });

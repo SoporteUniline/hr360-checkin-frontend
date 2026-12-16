@@ -51,3 +51,42 @@ test("el código de hoy pasa el candado y los archivos migrados no tienen degrad
     assert.deepEqual([r.degradado ?? 0, r["peso-800"] ?? 0, r["boton-no-azul"] ?? 0], [0, 0, 0], ruta);
   }
 });
+
+// (16/12/2026) Reglas de las «Decisiones definitivas» (docs/sistema-diseno.md §10).
+test("botón propio verde o rojo: cuenta <button> con bg-green/red 500–700; no hover ni fondos suaves ni las piezas estándar", () => {
+  assert.deepEqual(contarReglas('<button className="bg-green-600 text-white">Aprobar</button>', "src/x.jsx"), { "boton-color-propio": 1 });
+  assert.deepEqual(contarReglas('<button className={`h-9 ${a ? "bg-red-600" : ""}`} onClick={() => x > 1}>Borrar</button>', "src/x.jsx"), { "boton-color-propio": 1 });
+  assert.deepEqual(contarReglas('<button className="hover:bg-red-600 bg-red-50">x</button>', "src/x.jsx"), {});
+  assert.deepEqual(contarReglas('<button className="bg-green-600">x</button>', "src/components/tabla/estandar/Acciones.jsx"), {});
+});
+
+test("color por intención: aprobar/reactivar/restaurar sin «exito» y eliminar/rechazar en azul o verde", () => {
+  assert.deepEqual(contarReglas('<BotonTexto accion="aprobar" variante="primario">Aprobar</BotonTexto>', "src/x.jsx"), { "intencion-color": 1 });
+  assert.deepEqual(contarReglas('<BotonTexto accion="restaurar" onClick={() => r()} />', "src/x.jsx"), { "intencion-color": 1 });
+  assert.deepEqual(contarReglas('<BotonTexto accion="eliminar" variante="primario" />', "src/x.jsx"), { "intencion-color": 1 });
+  assert.deepEqual(contarReglas('<BotonTexto accion="aprobar" variante="exito" /><BotonTexto accion="rechazar" variante="peligro" />', "src/x.jsx"), {});
+});
+
+test("alta fuera del encabezado: «Nuevo…» o BotonAlta en la barra de la tabla o en la fila de filtros", () => {
+  assert.deepEqual(contarReglas('<BarraTabla izquierda={<Button>Nuevo proyecto</Button>} page={1} />', "src/x.jsx"), { "alta-fuera-encabezado": 1 });
+  assert.deepEqual(contarReglas('<FilaFiltros><Buscador /><BotonAlta>Nuevo</BotonAlta></FilaFiltros>', "src/x.jsx"), { "alta-fuera-encabezado": 1 });
+  assert.deepEqual(contarReglas('<AltaEncabezado><BotonAlta>Nuevo proyecto</BotonAlta></AltaEncabezado><BarraTabla page={1} />', "src/x.jsx"), {});
+});
+
+test("filtro propio: buscador sin BUSCADOR_CAMPO o <select> propio dentro de <FilaFiltros>", () => {
+  assert.deepEqual(contarReglas('<input type="search" className="h-8 border-b" />', "src/x.jsx"), { "filtro-propio": 1 });
+  assert.deepEqual(contarReglas('<Input type="search" className={BUSCADOR_CAMPO} />', "src/x.jsx"), {});
+  assert.deepEqual(contarReglas('<FilaFiltros><select className="h-8"><option /></select></FilaFiltros>', "src/x.jsx"), { "filtro-propio": 1 });
+  assert.deepEqual(contarReglas('<FilaFiltros><input type="number" className={cn(SELECT_FILTRO_NATIVO, "w-20")} /></FilaFiltros>', "src/x.jsx"), {});
+});
+
+test("las vistas del piloto (16/12/2026) no tienen casos de las reglas nuevas", () => {
+  const conteos = contarSrc();
+  const piloto = ["Proyectos", "Revisar", "DetalleRevision", "Cumplimiento", "Tablero", "ModuloTareas", "comun", "DialogTarea"].map((n) => `src/components/tareas/${n}.jsx`);
+  for (const ruta of piloto) {
+    const r = conteos[ruta] ?? {};
+    assert.deepEqual(["boton-color-propio", "intencion-color", "alta-fuera-encabezado", "filtro-propio"].map((k) => r[k] ?? 0), [0, 0, 0, 0], ruta);
+  }
+  // Checklists.jsx: solo el selector Sí/No de «respuesta correcta» del editor (anotado en la lista de excepciones).
+  assert.equal(conteos["src/components/tareas/Checklists.jsx"]?.["boton-color-propio"] ?? 0, 1);
+});

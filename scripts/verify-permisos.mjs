@@ -121,7 +121,8 @@ const SUAVE = "rgb(245, 246, 251)";
 // etiqueta y valor de 13 px, títulos de sección de 15 px en 700, botones con texto del encabezado (Aprobar, Rechazar,
 // Editar) de 36 px y 13 px, sin degradados y sin desborde horizontal.
 async function revisarFicha(page, movil, donde) {
-  const r = await page.evaluate((NEGRO) => {
+  // (16/12/2026, regla 6 de las decisiones definitivas) Botones del encabezado: 36 px en escritorio, 44 o más en celular.
+  const r = await page.evaluate(([NEGRO, enCelular]) => {
     const raiz = document.querySelector("[data-vista='detalle-permiso']");
     const visible = (el) => { const b = el.getBoundingClientRect(); const s = getComputedStyle(el); return b.width > 0 && b.height > 0 && s.visibility !== "hidden" && s.display !== "none"; };
     const px = (el) => parseFloat(getComputedStyle(el).fontSize);
@@ -129,13 +130,13 @@ async function revisarFicha(page, movil, donde) {
     const campos = [...raiz.querySelectorAll("dt, dd")].filter(visible).filter((el) => px(el) !== 13).map((el) => `${el.tagName} ${px(el)}px «${el.textContent.trim().slice(0, 30)}»`);
     const secciones = [...raiz.querySelectorAll("h2")].filter(visible).filter((el) => px(el) !== 15 || Number(getComputedStyle(el).fontWeight) !== 700).map((el) => el.textContent.trim());
     const encabezado = [...raiz.querySelectorAll("button, a")].filter(visible).filter((el) => /^(Aprobar|Rechazar|Editar)$/.test(el.textContent.trim()));
-    const textos = encabezado.filter((el) => alto(el) !== 36 || px(el) !== 13).map((el) => `${el.textContent.trim()} ${alto(el)}px ${px(el)}px`);
+    const textos = encabezado.filter((el) => (enCelular ? alto(el) < 44 : alto(el) !== 36) || px(el) !== 13).map((el) => `${el.textContent.trim()} ${alto(el)}px ${px(el)}px`);
     const degradados = [...raiz.querySelectorAll("*")].filter(visible).filter((el) => /gradient/.test(getComputedStyle(el).backgroundImage)).map((el) => el.tagName);
     const etiquetas = [...raiz.querySelectorAll("dt")].filter(visible).filter((el) => getComputedStyle(el).color !== NEGRO || getComputedStyle(el).fontWeight !== "600").map((el) => `${el.textContent.trim()} ${getComputedStyle(el).color}/${getComputedStyle(el).fontWeight}`);
     const valores = [...raiz.querySelectorAll("dd")].filter(visible).filter((el) => !el.className.includes("italic") && !/amber|red/.test(el.className))
       .filter((el) => getComputedStyle(el).color !== NEGRO).map((el) => `${el.textContent.trim().slice(0, 30)} ${getComputedStyle(el).color}`);
     return { campos, secciones, textos, encabezado: encabezado.length, degradados, etiquetas, valores, doc: document.documentElement.scrollWidth, ventana: window.innerWidth };
-  }, NEGRO);
+  }, [NEGRO, Boolean(movil)]);
   assert.deepEqual(r.etiquetas, [], `${donde}: etiquetas que no son negras (slate-900) en negritas`);
   assert.deepEqual(r.valores, [], `${donde}: valores que no son negros (slate-900)`);
   assert.deepEqual(r.campos, [], `${donde}: etiquetas y valores que no son de 13 px`);

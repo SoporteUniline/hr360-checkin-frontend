@@ -111,7 +111,6 @@
     "src/components/tareas/Checklists.jsx": 2,
     "src/components/tareas/DialogTarea.jsx": 1,
     "src/components/tareas/MisTareasApp.jsx": 2,
-    "src/components/tareas/Proyectos.jsx": 1,
     "src/components/whatsapp/plantillas/CatalogoSistema.jsx": 1
   },
   "degradado": {
@@ -135,5 +134,63 @@
   },
   "fondo-decorativo": {
     "src/components/NewActaModal.jsx": 1
-  }
+  },
+  "boton-color-propio": {
+    "src/app/dashboard/facturacion/page.jsx": 2,
+    "src/app/panel/empleados/tabs/FirmaPinRh.jsx": 1,
+    "src/app/panel/registro-asistencia/BotonAgregarComida.jsx": 1,
+    "src/app/panel/registro-asistencia/CeldaHorasExtra.jsx": 3,
+    "src/app/panel/registro-asistencia/HorasExtraMovil.jsx": 1,
+    "src/app/panel/registro-asistencia/horas-reponer/DialogosReponer.jsx": 1,
+    "src/components/avisos/FelicitarDialog.jsx": 1,
+    "src/components/biblioteca/DeleteDocumentModal.jsx": 1,
+    "src/components/comunicados/Comentarios.jsx": 2,
+    "src/components/comunicados/EditorPortada.jsx": 1,
+    "src/components/comunicados/Moderacion.jsx": 1,
+    "src/components/comunicados/MuroPanel.jsx": 1,
+    "src/components/comunicados/PanelComunicados.jsx": 1,
+    "src/components/comunicados/Seguimiento.jsx": 1,
+    "src/components/ia/CobroInterruptor.jsx": 2,
+    "src/components/induccion/DetalleIngreso.jsx": 1,
+    "src/components/tareas/Checklists.jsx": 1,
+    "src/components/tareas/MisTareasApp.jsx": 1,
+    "src/components/whatsapp/AdjuntoMensaje.jsx": 1,
+    "src/components/whatsapp/ComposerChat.jsx": 2,
+    "src/components/whatsapp/ListaConversaciones.jsx": 1
+  },
+  "intencion-color": {
+    "src/app/panel/nomina/[id]/page.jsx": 1,
+    "src/app/panel/permisos/[id]/DetallePermiso.jsx": 1,
+    "src/components/activos/Receipt.jsx": 1,
+    "src/components/comunicados/Seguimiento.jsx": 1,
+    "src/components/evaluaciones/ResultViews.jsx": 1,
+    "src/components/induccion/DetalleIngreso.jsx": 1,
+    "src/components/nomina/DetallePrestamo.jsx": 1
+  },
+  "alta-fuera-encabezado": {},
+  "filtro-propio": {
+    "src/app/dashboard/blog/page.jsx": 1,
+    "src/app/dashboard/empresas/Filters.jsx": 1,
+    "src/app/dashboard/redes/page.jsx": 1,
+    "src/app/dashboard/whatsapp/SaludAdmin.jsx": 1,
+    "src/app/dashboard/whatsapp/page.jsx": 1,
+    "src/app/panel/gestion-documental/generar/page.jsx": 1,
+    "src/app/panel/monitor/VistaMonitor.jsx": 1,
+    "src/app/panel/registro-asistencia/horas-reponer/VistaHorasReponer.jsx": 1,
+    "src/app/panel/reporte-horas/SelectorPersonas.jsx": 1,
+    "src/components/ayuda/CentroAyudaApp.jsx": 1,
+    "src/components/ayuda/PanelAyuda.jsx": 1,
+    "src/components/ayuda/PublicoCliente.jsx": 1,
+    "src/components/comunicados/PanelComunicados.jsx": 1,
+    "src/components/comunicados/SelectorAudiencia.jsx": 1,
+    "src/components/empleado/MonitorEquipo.jsx": 1,
+    "src/components/evaluaciones/ui.jsx": 1,
+    "src/components/nomina/Prenomina.jsx": 1,
+    "src/components/whatsapp/BaseConocimiento.jsx": 1,
+    "src/components/whatsapp/DialogoAgendarAqui.jsx": 1,
+    "src/components/whatsapp/EnlacesVacantes.jsx": 1,
+    "src/components/whatsapp/ListaConversaciones.jsx": 1,
+    "src/components/whatsapp/plantillas/PanelPlantillas.jsx": 1
+  },
+  "_nota_16_12_2026": "Las reglas boton-color-propio, intencion-color, alta-fuera-encabezado y filtro-propio empezaron el 16/12/2026 (decisiones definitivas del dueño, docs/sistema-diseno.md §10). Sus números son lo que YA existía ese día fuera del piloto; solo pueden bajar. Excepción a propósito: src/components/tareas/Checklists.jsx (boton-color-propio 1) es el selector Sí/No de «respuesta correcta» del editor: verde marca la opción ELEGIDA, no es un botón de acción."
 }

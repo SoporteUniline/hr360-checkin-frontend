@@ -6,13 +6,18 @@ import { useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowUp, Copy, Plus, Smartphone, Trash2 } from "lucide-react";
 import { OPCIONES_RAPIDAS, TIPOS, calificarRespuestas, esCalificable, problemasChecklist, valorDePregunta } from "@/lib/tareas/preguntas.mjs";
 import { useTareas } from "./store";
-import { textoAsignacion, textoFrecuencia } from "@/lib/tareas/api.mjs";
+import { textoAsignacion, textoFrecuenciaCorta } from "@/lib/tareas/api.mjs";
+import { paginar } from "@/lib/tareas/revisarLista.mjs";
+import { normalizar } from "@/lib/formulario/listaConBuscador.mjs";
 import { CampoRespuesta, IconoTipo } from "./Preguntas";
-import { colorCalificacion } from "./comun";
-import { BarraAccionesFormulario, CampoFormulario, EstiloCampos, Nota, SeccionFormulario, claseControl } from "@/components/formulario";
+import { IndicadorPorRevisar, colorCalificacion } from "./comun";
+import { AltaEncabezado, BarraAccionesFormulario, CampoFormulario, EstiloCampos, Nota, SeccionFormulario, claseControl } from "@/components/formulario";
 import { TOKENS_ESTANDAR } from "@/components/formulario/estandar";
 import { cn } from "@/lib/utils";
-import { AccionesFila, BotonTexto } from "@/components/tabla/estandar/Acciones";
+import { AccionesFila, BotonAlta, BotonTexto } from "@/components/tabla/estandar/Acciones";
+import BarraTabla from "@/components/tabla/estandar/BarraTabla";
+import { Buscador, FilaFiltros, FiltroCatalogo, FinFiltros } from "@/components/tabla/estandar/Filtros";
+import { AvisoFicha } from "@/components/ficha/estandar/Ficha";
 
 // (01/12/2026) Editor de checklists con el estándar de editar ADAMIA (docs/estandar-editar.md): campos de 36 px y 13 px
 // (CLASE_CONTROL), secciones planas, botones de ícono de 32 px y la barra de guardar pegada abajo. Va dentro del módulo
@@ -262,7 +267,7 @@ function Editor({ inicial, alCerrar }) {
           </nav>
           <h2 className="m-0 mt-2 text-[22px] font-bold leading-tight text-slate-900">{f.id ? "Editar checklist" : "Checklist nuevo"}</h2>
         </div>
-        {f.id ? <BotonTexto variante="peligro" Icono={false} disabled={guardando} onClick={archivar} data-accion="archivar">Archivar</BotonTexto> : null}
+        {f.id ? <BotonTexto accion="archivar" variante="azul" disabled={guardando} onClick={archivar} data-accion="archivar">Archivar</BotonTexto> : null}
       </div>
 
       {/* Nombre (2) | Sucursal ; A quién le toca (2) | Quién lo revisa ; Cada cuándo | Antes de qué hora | Solo los días que checó. */}
@@ -354,20 +359,36 @@ function Editor({ inicial, alCerrar }) {
   );
 }
 
-export default function Checklists() {
-  const { checklists, enviosHoy, puestos, personas } = useTareas();
+export default function Checklists({ porRevisar = 0 }) {
+  const { checklists, enviosHoy, puestos, personas, sucursales } = useTareas();
   const [editando, setEditando] = useState(null); // null | "nuevo" | checklist
   const [aviso, setAviso] = useState("");
+  const [texto, setTexto] = useState("");
+  const [sucursal, setSucursal] = useState("");
+  const [pagina, setPagina] = useState(1);
+  const [porPagina, setPorPagina] = useState(10);
   if (editando) return <Editor key={editando === "nuevo" ? "nuevo" : editando.id} inicial={editando === "nuevo" ? null : editando} alCerrar={(t) => { setEditando(null); setAviso(t ?? ""); }} />;
-  // (01/12/2026) Homologado (docs/homologacion.md): la lista de checklists pasó de tarjetas a la tabla estándar (una línea
-  // por checklist, «Editar» a la derecha y clic en la fila para abrirlo). El editor se queda como estaba.
+  // (01/12/2026) Homologado (docs/homologacion.md): la lista de checklists pasó de tarjetas a la tabla estándar.
+  // (16/12/2026, decisiones definitivas) «Nuevo checklist» arriba a la derecha del encabezado; buscador y sucursal en la
+  // fila de filtros con caja y «N por revisar» al final de esa fila; paginación 10/50/100 encima de la tabla; la tabla
+  // cabe a 1440 (frecuencia corta, un tipo de pregunta y «+N»). Los filtros trabajan sobre lo ya cargado.
+  const palabras = normalizar(texto).split(" ").filter(Boolean);
+  const lista = checklists.filter((c) => (!palabras.length || palabras.every((p) => normalizar(c.nombre).includes(p)))
+    && (!sucursal || !c.sucursal || c.sucursal === sucursal));
+  const { filas, pagina: actual, total } = paginar(lista, pagina, porPagina);
+  const nuevo = () => { setAviso(""); setEditando("nuevo"); };
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center gap-3">
-        {aviso ? <p role="status" className="rounded-xl bg-green-50 px-3 py-2 text-[13px] text-green-800">{aviso}</p> : null}
-        <BotonTexto variante="primario" Icono={Plus} className="ml-auto" onClick={() => { setAviso(""); setEditando("nuevo"); }}>Nuevo checklist</BotonTexto>
-      </div>
-      <div className={TARJETA_TABLA}>
+    <div className="space-y-5" data-lista-checklists>
+      <AltaEncabezado><BotonAlta onClick={nuevo} corto="Nuevo" data-accion="nuevo-checklist">Nuevo checklist</BotonAlta></AltaEncabezado>
+      {aviso ? <AvisoFicha tono="exito">{aviso}</AvisoFicha> : null}
+      <FilaFiltros etiqueta="Filtros de checklists" data-filtros-checklists>
+        <Buscador valor={texto} alCambiar={(v) => { setTexto(v); setPagina(1); }} placeholder="Buscar checklist…" etiqueta="Buscar checklist" />
+        <FiltroCatalogo id="checklists-filtro-sucursal" etiqueta="Sucursal" todos="Todas las sucursales" buscar="Buscar sucursal…" valor={sucursal}
+          alCambiar={(v) => { setSucursal(v); setPagina(1); }} opciones={sucursales.map((x) => ({ value: x, label: x }))} />
+        <FinFiltros><IndicadorPorRevisar n={porRevisar} /></FinFiltros>
+      </FilaFiltros>
+      <div className={TARJETA_TABLA} data-tabla-checklists>
+        <BarraTabla page={actual} limit={porPagina} total={total} onPageChange={setPagina} onLimitChange={(n) => { setPorPagina(n); setPagina(1); }} />
         <div className={DESPLAZA_TABLA}>
           <table className="w-full border-collapse">
             <thead>
@@ -377,42 +398,43 @@ export default function Checklists() {
                 <th className={TH}>Cada cuándo</th>
                 <th className={TH}>A quién le toca</th>
                 <th className={TH}>Tipos de pregunta</th>
-                <th className={TH}>Hoy</th>
-                <th className={TH_ACCIONES}>Acciones</th>
+                <th className={TH}>Enviados hoy</th>
+                <th className={TH_ACCIONES}><span className="sr-only">Acciones</span></th>
               </tr>
             </thead>
             <tbody>
-              {checklists.map((c) => {
+              {filas.map((c) => {
                 const deHoy = enviosHoy.filter((e) => e.id_checklist === c.id && e.estado !== "no_aplica");
                 const enviados = deHoy.filter((e) => ["por_revisar", "aprobado", "regresado"].includes(e.estado)).length;
                 const tipos = [...new Set(c.preguntas.map((p) => p.tipo))];
+                const nombresTipos = tipos.map((t) => TIPOS.find((x) => x.clave === t)?.texto ?? t);
                 const abrir = () => { setAviso(""); setEditando(c); };
                 return (
-                  <tr key={c.id} className={FILA_CLIC} onClick={abrir}>
+                  <tr key={c.id} className={FILA_CLIC} onClick={abrir} data-checklist={c.id}>
                     <td className={CELDA_NOMBRE}>{c.nombre}</td>
                     <td>{c.preguntas.length}</td>
-                    <td>{textoFrecuencia(c)}, antes de las {c.hora}</td>
-                    <td>{textoAsignacion(c, { puestos, personas })}</td>
+                    <td>{textoFrecuenciaCorta(c)} · antes de {c.hora}</td>
+                    <td><span className="block max-w-[260px] truncate" title={textoAsignacion(c, { puestos, personas })}>{textoAsignacion(c, { puestos, personas, corto: true })}</span></td>
                     <td>
-                      <span className="inline-flex gap-1.5">
-                        {tipos.map((t) => <span key={t} className={`${etiquetaEstado("neutro")} gap-1`}><IconoTipo tipo={t} className="size-3" />{TIPOS.find((x) => x.clave === t)?.texto}</span>)}
-                      </span>
+                      {tipos.length ? (
+                        <span className="inline-flex items-center gap-1.5" title={nombresTipos.join(", ")}>
+                          <span className={`${etiquetaEstado("neutro")} gap-1`}><IconoTipo tipo={tipos[0]} className="size-3" />{nombresTipos[0]}</span>
+                          {tipos.length > 1 ? <span className={etiquetaEstado("neutro")}>+{tipos.length - 1}</span> : null}
+                        </span>
+                      ) : <span className={SECUNDARIO}>—</span>}
                     </td>
-                    <td>
-                      {deHoy.length
-                        ? <span className={etiquetaEstado(enviados === deHoy.length ? "exito" : "neutro")}>{`Hoy: ${enviados} de ${deHoy.length} enviados`}</span>
-                        : <span className={SECUNDARIO}>Hoy no toca</span>}
-                    </td>
+                    <td>{deHoy.length ? `${enviados} de ${deHoy.length}` : <span className={SECUNDARIO}>Hoy no toca</span>}</td>
                     <td className={CELDA_ACCIONES}>
                       <AccionesFila acciones={[{ accion: "editar", etiqueta: `Editar «${c.nombre}»`, onClick: abrir }]} />
                     </td>
                   </tr>
                 );
               })}
-              {!checklists.length ? (
+              {!lista.length ? (
                 <tr>
                   <td colSpan={7} className={SIN_DATOS}>
-                    Aún no hay checklists. Crea el primero (apertura, cierre, limpieza…): eliges las preguntas, cuánto vale cada respuesta y a quién le toca.
+                    {checklists.length ? "Ningún checklist coincide con los filtros."
+                      : "Aún no hay checklists. Crea el primero (apertura, cierre, limpieza…): eliges las preguntas, cuánto vale cada respuesta y a quién le toca."}
                   </td>
                 </tr>
               ) : null}

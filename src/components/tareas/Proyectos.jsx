@@ -4,21 +4,28 @@
 // (03/12/2026) Editar (misma ventana que «Nuevo proyecto», PUT), Archivar (con confirmación; sus tareas siguen en el
 // tablero) y el filtro «Archivados» para verlos y restaurarlos. Nada se borra.
 import { useState } from "react";
-import { Archive, ArchiveRestore, ArrowLeft, Pencil, Plus } from "lucide-react";
+import { ArrowLeft, Pencil, Plus } from "lucide-react";
 import BarraTabla from "@/components/tabla/estandar/BarraTabla";
-import { AccionesFila, BOTON_TEXTO, VARIANTE_TEXTO } from "@/components/tabla/estandar/Acciones";
+import { AccionesFila, BOTON_TEXTO, BotonAlta, BotonTexto, MenuAcciones, VARIANTE_TEXTO } from "@/components/tabla/estandar/Acciones";
+import { Buscador, FilaFiltros, FiltroSegmentado } from "@/components/tabla/estandar/Filtros";
+import { normalizar } from "@/lib/formulario/listaConBuscador.mjs";
 import {
-  CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA_CLIC, FILA_ENCABEZADO, SIN_DATOS, TARJETA_TABLA, TH, TH_ACCIONES, TH_NOMBRE, VACIO,
+  CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA, FILA_CLIC, FILA_ENCABEZADO, SIN_DATOS, TARJETA_TABLA, TH, TH_ACCIONES, TH_NOMBRE, VACIO,
   etiqueta as etiquetaEstandar,
 } from "@/components/tabla/estandar/estilos";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { avanceProyecto } from "@/lib/tareas/reglas.mjs";
-import { VentanaChica } from "@/components/formulario";
+import { AltaEncabezado, VentanaChica, claseControl } from "@/components/formulario";
 import { useProyectosArchivados, useTareas } from "./store";
 import Tablero from "./Tablero";
-import { Avatar, Barra, botonPrimario, botonSecundario, campo, etiqueta, fechaCorta } from "./comun";
+import { Avatar, Barra, fechaCorta } from "./comun";
 
 const COLORES = ["#2563eb", "#dc2626", "#7c3aed", "#059669", "#d97706", "#0891b2"];
+
+// (16/12/2026, decisiones definitivas, regla 4) Campos con línea inferior únicamente, como «Nuevo empleado»
+// (claseControl «linea» del sistema de diseño); botones de la ventana con BotonTexto (36 px, 44 en celular).
+const CAMPO_LINEA = (extra = "") => claseControl(null, extra, "linea");
+const ETIQUETA_CAMPO = "block text-[13px] font-semibold text-slate-900";
 
 function FormProyecto({ abierto, alCerrar, inicial = null }) {
   const { guardarProyecto, personas } = useTareas();
@@ -31,27 +38,30 @@ function FormProyecto({ abierto, alCerrar, inicial = null }) {
   return (
     <Dialog open={abierto} onOpenChange={(v) => !v && alCerrar()}>
       <DialogContent className="sm:max-w-lg">
-        <DialogTitle className="text-lg font-extrabold text-[#080d36]">{editando ? "Editar proyecto" : "Nuevo proyecto"}</DialogTitle>
+        <DialogTitle className="text-lg font-bold text-[#080d36]">{editando ? "Editar proyecto" : "Nuevo proyecto"}</DialogTitle>
         <DialogDescription className="text-sm text-slate-500">{editando ? "Los cambios se ven en su tablero y en sus tareas." : "Agrupa tareas que tienen fin. Luego le agregas sus tareas."}</DialogDescription>
         <form className="space-y-3" data-form-proyecto={editando ? "editar" : "nuevo"} onSubmit={async (e) => { e.preventDefault(); if (!f.nombre.trim()) return; setGuardando(true); const r = await guardarProyecto({ ...f, id: editando ? inicial.id : undefined, responsable: f.responsable ? Number(f.responsable) : null }); setGuardando(false); if (r.ok) alCerrar(); }}>
-          <label className={etiqueta}>Nombre<input autoFocus className={`mt-1 ${campo}`} value={f.nombre} onChange={set("nombre")} placeholder="Ej. Remodelación de cocina" /></label>
-          <label className={etiqueta}>Para qué es (opcional)<textarea rows={2} className={`mt-1 ${campo} h-auto py-2`} value={f.descripcion} onChange={set("descripcion")} /></label>
+          <label className={ETIQUETA_CAMPO}>Nombre<input autoFocus className={`mt-1 ${CAMPO_LINEA()}`} data-variante="linea" value={f.nombre} onChange={set("nombre")} placeholder="Ej. Remodelación de cocina" /></label>
+          <label className={ETIQUETA_CAMPO}>Para qué es (opcional)<textarea rows={2} className={`mt-1 ${CAMPO_LINEA("h-auto py-2")}`} data-variante="linea" value={f.descripcion} onChange={set("descripcion")} /></label>
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className={etiqueta}>Responsable
-              <select className={`mt-1 ${campo}`} value={f.responsable} onChange={set("responsable")}>
+            <label className={ETIQUETA_CAMPO}>Responsable
+              <select className={`mt-1 ${CAMPO_LINEA()}`} data-variante="linea" value={f.responsable} onChange={set("responsable")}>
                 <option value="">Sin responsable</option>
                 {personas.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
               </select>
             </label>
-            <label className={etiqueta}>Termina<input type="date" className={`mt-1 ${campo}`} value={f.fin} onChange={set("fin")} /></label>
+            <label className={ETIQUETA_CAMPO}>Termina<input type="date" className={`mt-1 ${CAMPO_LINEA()}`} data-variante="linea" value={f.fin} onChange={set("fin")} /></label>
           </div>
-          <fieldset><legend className={etiqueta}>Color</legend>
+          <fieldset><legend className={ETIQUETA_CAMPO}>Color</legend>
             <div className="mt-1 flex gap-2">{COLORES.map((c) => (
               <button key={c} type="button" aria-label={`Color ${c}`} aria-pressed={f.color === c} onClick={() => setF((v) => ({ ...v, color: c }))}
                 className={`size-8 rounded-full ${f.color === c ? "ring-2 ring-offset-2 ring-slate-800" : ""}`} style={{ backgroundColor: c }} />
             ))}</div>
           </fieldset>
-          <div className="flex justify-end gap-2"><button type="button" className={botonSecundario} onClick={alCerrar}>Cancelar</button><button type="submit" className={botonPrimario} disabled={!f.nombre.trim() || guardando}>{editando ? (guardando ? "Guardando…" : "Guardar cambios") : (guardando ? "Creando…" : "Crear proyecto")}</button></div>
+          <div className="flex justify-end gap-2">
+            <BotonTexto variante="secundario" Icono={false} onClick={alCerrar}>Cancelar</BotonTexto>
+            <BotonTexto variante="primario" Icono={false} type="submit" disabled={!f.nombre.trim() || guardando}>{editando ? (guardando ? "Guardando…" : "Guardar cambios") : (guardando ? "Creando…" : "Crear proyecto")}</BotonTexto>
+          </div>
         </form>
       </DialogContent>
     </Dialog>
@@ -67,6 +77,7 @@ export default function Proyectos({ alAbrirTarea }) {
   const [vista, setVista] = useState("activos"); // «activos» | «archivados»
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
+  const [texto, setTexto] = useState("");
   const pry = proyectos.find((p) => p.id === abierto);
 
   if (pry) {
@@ -97,71 +108,101 @@ export default function Proyectos({ alAbrirTarea }) {
     );
   }
 
-  if (vista === "archivados") return <ProyectosArchivados selector={<SelectorVista vista={vista} alCambiar={(v) => { setVista(v); setPage(1); }} />} />;
+  const filtros = (
+    <FilaFiltros etiqueta="Filtros de proyectos" data-filtros-proyectos>
+      <FiltroSegmentado etiqueta="Qué proyectos ver" valor={vista} alCambiar={(v) => { setVista(v); setPage(1); }} opciones={VISTAS} data-filtro-proyectos />
+      <Buscador valor={texto} alCambiar={(v) => { setTexto(v); setPage(1); }} placeholder="Buscar proyecto o responsable…" etiqueta="Buscar proyecto o responsable" data-buscar-proyectos />
+    </FilaFiltros>
+  );
+  if (vista === "archivados") return <ProyectosArchivados filtros={filtros} texto={texto} />;
 
-  const pagina = proyectos.slice((page - 1) * limit, page * limit);
+  const lista = proyectos.filter((p) => coincide(texto, p.nombre, persona(p.responsable)?.nombre));
+  const pagina = lista.slice((page - 1) * limit, page * limit);
+  const datosDe = (p) => {
+    const propias = tareas.filter((t) => t.proyecto === p.id);
+    return { propias, a: avanceProyecto(propias, hoy), gente: [...new Set(propias.map((t) => t.persona))].map(persona).filter(Boolean) };
+  };
+  const accionesDe = (p, propias) => [
+    { accion: "ver", etiqueta: "Abrir proyecto", onClick: () => setAbierto(p.id) },
+    { accion: "editar", etiqueta: "Editar proyecto", onClick: () => setEditar(p) },
+    // (16/12/2026, decisiones definitivas, regla 2) Archivar es reversible: azul (el tono sale del catálogo de acciones).
+    { accion: "archivar", etiqueta: "Archivar proyecto", onClick: () => setArchivar({ ...p, tareas: propias.length, abiertas: propias.filter((t) => t.estado !== "hecho").length }) },
+  ];
   return (
-    <div className="space-y-3" data-lista-proyectos data-estilo="adamia">
-      {/* ESTÁNDAR DE LISTAS ADAMIA (01/12/2026, docs/estandar-listas.md): antes tarjetas en 3 columnas; ahora una línea por
-          proyecto en TARJETA_TABLA con BarraTabla arriba («Nuevo proyecto» a la izquierda) y AccionesFila a la derecha.
-          Clic en el nombre (o «Ver») abre su tablero, como antes. */}
+    <div className="space-y-5" data-lista-proyectos data-estilo="adamia">
+      {/* ESTÁNDAR DE LISTAS ADAMIA + decisiones definitivas (16/12/2026): «Nuevo proyecto» arriba a la derecha del
+          encabezado (AltaEncabezado), Activos/Archivados y el buscador en la fila de filtros con caja, la paginación encima
+          de la tabla y una línea por proyecto que cabe a 1440. En celular, una fila apilada por proyecto. */}
+      <AltaEncabezado><BotonAlta onClick={() => setNuevo(true)} corto="Nuevo" data-accion="nuevo-proyecto">Nuevo proyecto</BotonAlta></AltaEncabezado>
+      {filtros}
       <section className={TARJETA_TABLA} aria-label="Proyectos" data-tabla-proyectos>
-        <BarraTabla page={page} limit={limit} total={proyectos.length} onPageChange={setPage} onLimitChange={setLimit}
-          izquierda={<>
-            <button type="button" className={`${BOTON_TEXTO} ${VARIANTE_TEXTO.primario}`} onClick={() => setNuevo(true)}><Plus aria-hidden="true" /> Nuevo proyecto</button>
-            <SelectorVista vista={vista} alCambiar={(v) => { setVista(v); setPage(1); }} />
-          </>} />
-        {!proyectos.length ? <p className={SIN_DATOS}>Aún no hay proyectos. Crea uno con «Nuevo proyecto» y luego agrégale sus tareas.</p> : (
-          <div className={DESPLAZA_TABLA}>
-            <table className="w-full border-collapse" data-tabla-proyectos-estandar>
-              <thead>
-                <tr className={FILA_ENCABEZADO}>
-                  <th scope="col" className={TH_NOMBRE}>Proyecto</th>
-                  <th scope="col" className={TH}>Para qué es</th>
-                  <th scope="col" className={TH}>Responsable</th>
-                  <th scope="col" className={TH}>Equipo</th>
-                  <th scope="col" className={TH}>Avance</th>
-                  <th scope="col" className={TH}>Vencidas</th>
-                  <th scope="col" className={TH}>Termina</th>
-                  <th scope="col" className={TH_ACCIONES}><span className="sr-only">Acciones</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                {pagina.map((p) => {
-                  const propias = tareas.filter((t) => t.proyecto === p.id);
-                  const a = avanceProyecto(propias, hoy);
-                  const gente = [...new Set(propias.map((t) => t.persona))].map(persona).filter(Boolean);
-                  return (
-                    <tr key={p.id} className={FILA_CLIC} data-proyecto={p.id} onClick={() => setAbierto(p.id)}>
-                      <td className={CELDA_NOMBRE}>
-                        <button type="button" onClick={(e) => { e.stopPropagation(); setAbierto(p.id); }} className="inline-flex items-center gap-2 text-left hover:text-brand">
-                          <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: p.color }} aria-hidden="true" />{p.nombre}
-                        </button>
-                      </td>
-                      <td className="max-w-[320px] truncate" title={p.descripcion || undefined}>{p.descripcion || <span className={VACIO}>—</span>}</td>
-                      <td>{persona(p.responsable)?.nombre ?? <span className={VACIO}>Sin asignar</span>}</td>
-                      <td><span className="flex -space-x-1.5">{gente.slice(0, 4).map((g) => <Avatar key={g.id} persona={g} tam="size-6" />)}</span></td>
-                      <td>
-                        <span className="flex items-center gap-2">
-                          <span className="w-24"><Barra porcentaje={a.porcentaje} color="bg-green-600" alto="h-2" /></span>
-                          <span>{a.hechas} de {a.total} · {a.porcentaje}%</span>
-                        </span>
-                      </td>
-                      <td>{a.vencidas ? <span className={etiquetaEstandar("error")}>{a.vencidas} vencida{a.vencidas === 1 ? "" : "s"}</span> : <span className={VACIO}>—</span>}</td>
-                      <td>{p.fin ? fechaCorta(p.fin) : <span className={VACIO}>Sin fecha</span>}</td>
-                      <td className={CELDA_ACCIONES}>
-                        <AccionesFila acciones={[
-                          { accion: "ver", etiqueta: "Abrir proyecto", onClick: () => setAbierto(p.id) },
-                          { accion: "editar", etiqueta: "Editar proyecto", onClick: () => setEditar(p) },
-                          { accion: "archivar", etiqueta: "Archivar proyecto", Icono: Archive, tono: "rojo", onClick: () => setArchivar({ ...p, tareas: propias.length, abiertas: propias.filter((t) => t.estado !== "hecho").length }) },
-                        ]} />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+        <BarraTabla page={page} limit={limit} total={lista.length} onPageChange={setPage} onLimitChange={setLimit} />
+        {!lista.length ? <p className={SIN_DATOS}>{texto ? "Ningún proyecto coincide con la búsqueda." : "Aún no hay proyectos. Crea uno con «Nuevo proyecto» y luego agrégale sus tareas."}</p> : (
+          <>
+            <div className={`${DESPLAZA_TABLA} max-md:hidden`}>
+              <table className="w-full border-collapse" data-tabla-proyectos-estandar>
+                <thead>
+                  <tr className={FILA_ENCABEZADO}>
+                    <th scope="col" className={TH_NOMBRE}>Proyecto</th>
+                    <th scope="col" className={TH}>Para qué es</th>
+                    <th scope="col" className={TH}>Responsable</th>
+                    <th scope="col" className={TH}>Equipo</th>
+                    <th scope="col" className={TH}>Avance</th>
+                    <th scope="col" className={TH}>Vencidas</th>
+                    <th scope="col" className={TH}>Termina</th>
+                    <th scope="col" className={TH_ACCIONES}><span className="sr-only">Acciones</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pagina.map((p) => {
+                    const { propias, a, gente } = datosDe(p);
+                    return (
+                      <tr key={p.id} className={FILA_CLIC} data-proyecto={p.id} onClick={() => setAbierto(p.id)}>
+                        <td className={CELDA_NOMBRE}>
+                          <button type="button" onClick={(e) => { e.stopPropagation(); setAbierto(p.id); }} className="inline-flex items-center gap-2 text-left hover:text-brand">
+                            <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: p.color }} aria-hidden="true" />{p.nombre}
+                          </button>
+                        </td>
+                        <td title={p.descripcion || undefined}>{p.descripcion ? <span className={RECORTE}>{p.descripcion}</span> : <span className={VACIO}>—</span>}</td>
+                        <td>{persona(p.responsable)?.nombre ?? <span className={VACIO}>Sin asignar</span>}</td>
+                        <td><Equipo gente={gente} /></td>
+                        <td><AvanceCelda a={a} /></td>
+                        <td>{a.vencidas ? <span className={etiquetaEstandar("error")}>{a.vencidas} vencida{a.vencidas === 1 ? "" : "s"}</span> : <span className={VACIO}>—</span>}</td>
+                        <td>{p.fin ? fechaCorta(p.fin) : <span className={VACIO}>—</span>}</td>
+                        <td className={CELDA_ACCIONES}><AccionesFila acciones={accionesDe(p, propias)} /></td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <ul className="divide-y divide-slate-100 md:hidden" aria-label="Proyectos" data-proyectos-movil>
+              {pagina.map((p) => {
+                const { propias, a } = datosDe(p);
+                const [ver, editarAccion, archivarAccion] = accionesDe(p, propias);
+                return (
+                  <li key={p.id} className="space-y-2 px-4 py-3.5" data-proyecto-movil={p.id}>
+                    <div className="flex items-start gap-2">
+                      <div className="min-w-0 flex-1">
+                        <p className="m-0 flex items-center gap-2 text-[15px] font-semibold text-slate-900"><span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: p.color }} aria-hidden="true" />{p.nombre}</p>
+                        <p className="m-0 truncate text-[13px] text-slate-600">{p.descripcion || "Sin descripción"}</p>
+                      </div>
+                      <MenuAcciones acciones={[archivarAccion]} />
+                    </div>
+                    <p className="m-0 flex items-center justify-between gap-3 text-[13px] text-slate-700"><span className="min-w-0 truncate">{persona(p.responsable)?.nombre ?? "Sin asignar"}</span><AvanceCelda a={a} /></p>
+                    <p className="m-0 flex flex-wrap items-center gap-2 text-[13px] text-slate-700">
+                      {a.vencidas ? <span className={etiquetaEstandar("error")}>{a.vencidas} vencida{a.vencidas === 1 ? "" : "s"}</span> : null}
+                      {p.fin ? `Termina ${fechaCorta(p.fin)}` : "Sin fecha de término"}
+                    </p>
+                    <div className="grid grid-cols-2 gap-2">
+                      <BotonTexto accion="ver" onClick={ver.onClick}>Ver proyecto</BotonTexto>
+                      <BotonTexto accion="editar" onClick={editarAccion.onClick}>Editar</BotonTexto>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
         )}
       </section>
       {nuevo ? <FormProyecto abierto alCerrar={() => setNuevo(false)} /> : null}
@@ -171,15 +212,32 @@ export default function Proyectos({ alAbrirTarea }) {
   );
 }
 
-// «Activos | Archivados» (mismo control segmentado que «Registros por página»).
-function SelectorVista({ vista, alCambiar }) {
+const VISTAS = [{ value: "activos", label: "Activos" }, { value: "archivados", label: "Archivados" }];
+// Texto largo de una celda en una sola línea con «…» (el <td> solo no recorta).
+const RECORTE = "block max-w-[180px] truncate";
+const coincide = (q, ...textos) => {
+  const palabras = normalizar(q).split(" ").filter(Boolean);
+  const texto = normalizar(textos.filter(Boolean).join(" "));
+  return palabras.every((p) => texto.includes(p));
+};
+
+// Equipo: iniciales con borde blanco, sin encimarse (antes -space-x-1.5 tapaba las letras).
+function Equipo({ gente }) {
+  if (!gente.length) return <span className={VACIO}>—</span>;
   return (
-    <div role="group" aria-label="Qué proyectos ver" className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5" data-filtro-proyectos>
-      {[["activos", "Activos"], ["archivados", "Archivados"]].map(([v, t]) => (
-        <button key={v} type="button" aria-pressed={vista === v} onClick={() => alCambiar(v)}
-          className={`h-8 rounded-[10px] px-3 text-[13px] font-semibold transition-colors ${vista === v ? "bg-white text-[#1d4ed8] shadow-[0_1px_2px_rgba(15,23,42,.08)]" : "text-slate-500 hover:text-slate-900"}`}>{t}</button>
-      ))}
-    </div>
+    <span className="flex items-center gap-0.5">
+      {gente.slice(0, 4).map((g) => <Avatar key={g.id} persona={g} tam="size-6 ring-2 ring-white" />)}
+      {gente.length > 4 ? <span className="pl-1 text-[12px] text-slate-500">+{gente.length - 4}</span> : null}
+    </span>
+  );
+}
+
+function AvanceCelda({ a }) {
+  return (
+    <span className="flex shrink-0 items-center gap-2 whitespace-nowrap">
+      <span className="w-12"><Barra porcentaje={a.porcentaje} color="bg-green-600" alto="h-1.5" /></span>
+      <span>{a.hechas} de {a.total} · {a.porcentaje} %</span>
+    </span>
   );
 }
 
@@ -201,46 +259,62 @@ function ArchivarProyecto({ proyecto, alCerrar }) {
   );
 }
 
-function ProyectosArchivados({ selector }) {
-  const { restaurarProyecto } = useTareas();
+function ProyectosArchivados({ filtros, texto }) {
+  const { restaurarProyecto, persona } = useTareas();
   const { proyectos, cargando, error } = useProyectosArchivados(true);
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
-  const pagina = proyectos.slice((page - 1) * limit, page * limit);
+  const lista = proyectos.filter((p) => coincide(texto, p.nombre, persona(p.responsable)?.nombre));
+  const pagina = lista.slice((page - 1) * limit, page * limit);
+  // (16/12/2026, regla 7) Restaurar = reactivar: verde (acción «restaurar» del catálogo de acciones).
+  const restaurar = (p) => ({ accion: "restaurar", etiqueta: "Restaurar proyecto", onClick: () => restaurarProyecto(p) });
   return (
-    <div className="space-y-3" data-lista-proyectos-archivados data-estilo="adamia">
+    <div className="space-y-5" data-lista-proyectos-archivados data-estilo="adamia">
+      {filtros}
       <section className={TARJETA_TABLA} aria-label="Proyectos archivados" data-tabla-proyectos-archivados>
-        <BarraTabla page={page} limit={limit} total={proyectos.length} onPageChange={setPage} onLimitChange={setLimit} izquierda={selector} />
+        <BarraTabla page={page} limit={limit} total={lista.length} onPageChange={setPage} onLimitChange={setLimit} />
         {cargando ? <p className={SIN_DATOS}>Cargando…</p> : error ? <p className={SIN_DATOS} role="alert">No se pudieron cargar los proyectos archivados.</p>
-          : !proyectos.length ? <p className={SIN_DATOS}>No hay proyectos archivados.</p> : (
-            <div className={DESPLAZA_TABLA}>
-              <table className="w-full border-collapse">
-                <thead>
-                  <tr className={FILA_ENCABEZADO}>
-                    <th scope="col" className={TH_NOMBRE}>Proyecto</th>
-                    <th scope="col" className={TH}>Para qué es</th>
-                    <th scope="col" className={TH}>Tareas</th>
-                    <th scope="col" className={TH}>Termina</th>
-                    <th scope="col" className={TH_ACCIONES}><span className="sr-only">Acciones</span></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {pagina.map((p) => (
-                    <tr key={p.id} data-proyecto-archivado={p.id}>
-                      <td className={CELDA_NOMBRE}>
-                        <span className="inline-flex items-center gap-2"><span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: p.color }} aria-hidden="true" />{p.nombre}</span>
-                      </td>
-                      <td className="max-w-[320px] truncate" title={p.descripcion || undefined}>{p.descripcion || <span className={VACIO}>—</span>}</td>
-                      <td>{p.tareas ? `${p.hechas} de ${p.tareas} hechas` : <span className={VACIO}>Sin tareas</span>}</td>
-                      <td>{p.fin ? fechaCorta(p.fin) : <span className={VACIO}>Sin fecha</span>}</td>
-                      <td className={CELDA_ACCIONES}>
-                        <AccionesFila acciones={[{ accion: "reactivar", etiqueta: "Restaurar proyecto", Icono: ArchiveRestore, onClick: () => restaurarProyecto(p) }]} />
-                      </td>
+          : !lista.length ? <p className={SIN_DATOS}>{texto ? "Ningún proyecto archivado coincide con la búsqueda." : "No hay proyectos archivados."}</p> : (
+            <>
+              <div className={`${DESPLAZA_TABLA} max-md:hidden`}>
+                <table className="w-full border-collapse">
+                  <thead>
+                    <tr className={FILA_ENCABEZADO}>
+                      <th scope="col" className={TH_NOMBRE}>Proyecto</th>
+                      <th scope="col" className={TH}>Para qué es</th>
+                      <th scope="col" className={TH}>Responsable</th>
+                      <th scope="col" className={TH}>Avance</th>
+                      <th scope="col" className={TH}>Termina</th>
+                      <th scope="col" className={TH_ACCIONES}><span className="sr-only">Acciones</span></th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {pagina.map((p) => (
+                      <tr key={p.id} className={FILA} data-proyecto-archivado={p.id}>
+                        <td className={CELDA_NOMBRE}>
+                          <span className="inline-flex items-center gap-2"><span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: p.color }} aria-hidden="true" />{p.nombre}</span>
+                        </td>
+                        <td title={p.descripcion || undefined}>{p.descripcion ? <span className={RECORTE}>{p.descripcion}</span> : <span className={VACIO}>—</span>}</td>
+                        <td>{persona(p.responsable)?.nombre ?? <span className={VACIO}>Sin asignar</span>}</td>
+                        <td>{p.tareas ? <AvanceCelda a={{ hechas: p.hechas, total: p.tareas, porcentaje: Math.round((100 * p.hechas) / p.tareas) }} /> : <span className={VACIO}>Sin tareas</span>}</td>
+                        <td>{p.fin ? fechaCorta(p.fin) : <span className={VACIO}>—</span>}</td>
+                        <td className={CELDA_ACCIONES}><AccionesFila acciones={[restaurar(p)]} /></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <ul className="divide-y divide-slate-100 md:hidden" aria-label="Proyectos archivados">
+                {pagina.map((p) => (
+                  <li key={p.id} className="space-y-2 px-4 py-3.5" data-proyecto-archivado-movil={p.id}>
+                    <p className="m-0 flex items-center gap-2 text-[15px] font-semibold text-slate-900"><span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: p.color }} aria-hidden="true" />{p.nombre}</p>
+                    <p className="m-0 truncate text-[13px] text-slate-600">{p.descripcion || "Sin descripción"}</p>
+                    <p className="m-0 text-[13px] text-slate-700">{p.tareas ? `${p.hechas} de ${p.tareas} hechas` : "Sin tareas"}{p.fin ? ` · Terminaba ${fechaCorta(p.fin)}` : ""}</p>
+                    <BotonTexto accion="restaurar" variante="exito" onClick={() => restaurarProyecto(p)} className="w-full">Restaurar proyecto</BotonTexto>
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
       </section>
     </div>

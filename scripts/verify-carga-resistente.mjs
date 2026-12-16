@@ -2,7 +2,7 @@
 // app NO se cae ni pierde lo capturado cuando un archivo de código llega cortado o ya no existe (versión nueva publicada
 // con la página abierta). Backend SIMULADO con datos de demostración (nada sale a internet), a 1440 y 390 px.
 //   (a) El chunk de ExcelJS llega cortado a 130 KB: Checklists abre, se consulta (Cumplimiento) y se edita (editor de
-//       checklist); «Exportar a Excel» muestra el error EN SU LUGAR, el botón vuelve a servir y, con el archivo completo,
+//       checklist); «Exportar personas» (antes «Exportar a Excel») muestra el error EN SU LUGAR, el botón vuelve a servir y, con el archivo completo,
 //       exporta. Lo mismo en «Registro de entradas y salidas» (otro módulo con Excel).
 //   (b) Formulario a medio llenar + falla el código de la pantalla a la que se navega: NO recarga (se cuentan las
 //       recargas), dice «Lo que capturaste sigue aquí», sin internet «Reintentar» no recarga, «Reintentar» con red vuelve a
@@ -120,7 +120,7 @@ async function escenarioA(browser, srv, ancho) {
   assert.equal(chunks.servidas.length, 0, "abrir Checklists ya no descarga ExcelJS");
   await page.getByRole("combobox", { name: "Periodo" }).selectOption("30"); // consultar
   await page.getByRole("cell", { name: /Persona Dos Demo/ }).first().waitFor();
-  const boton = page.getByRole("button", { name: "Exportar a Excel" });
+  const boton = page.getByRole("button", { name: "Exportar personas" });
   const t0 = Date.now();
   await boton.click();
   const aviso = page.getByRole("alert").filter({ hasText: "No se pudo preparar el Excel. Revisa tu conexión y vuelve a intentarlo." });
@@ -129,8 +129,8 @@ async function escenarioA(browser, srv, ancho) {
   assert.ok(espera >= 5500, `hubo reintentos con espera creciente antes del aviso (${espera} ms)`);
   assert.equal(chunks.servidas.filter((s) => s.nombre === EXCELJS && s.metodo === "GET").length, 4, "1 intento + 3 reintentos del mismo archivo");
   assert.equal(chunks.servidas.filter((s) => s.nombre === EXCELJS && s.metodo === "HEAD").length, 1, "una sonda HEAD para clasificar");
-  await page.getByRole("button", { name: "Exportar a Excel" }).waitFor(); // vuelve a servir
-  assert.equal(await page.getByRole("button", { name: "Exportar a Excel" }).isEnabled(), true);
+  await page.getByRole("button", { name: "Exportar personas" }).waitFor(); // vuelve a servir
+  assert.equal(await page.getByRole("button", { name: "Exportar personas" }).isEnabled(), true);
   assert.equal(await errorDeCarga(page).count(), 0, "el módulo no se cayó");
   await captura(page, `a-excel-cortado-${ancho}`);
   await sinDesborde(page, "Cumplimiento con el aviso");
@@ -144,10 +144,10 @@ async function escenarioA(browser, srv, ancho) {
   await page.goto(`${srv.base}/panel/checklists/cumplimiento`, { waitUntil: "domcontentloaded" });
   await page.getByRole("cell", { name: /Persona Uno Demo/ }).first().waitFor({ timeout: 30000 });
   chunks.reglas.set(EXCELJS, "cortar");
-  await page.getByRole("button", { name: "Exportar a Excel" }).click();
+  await page.getByRole("button", { name: "Exportar personas" }).click();
   await page.getByRole("alert").filter({ hasText: "No se pudo preparar el Excel" }).waitFor({ timeout: 20000 });
   chunks.reglas.delete(EXCELJS);
-  const [descarga] = await Promise.all([page.waitForEvent("download", { timeout: 20000 }), page.getByRole("button", { name: "Exportar a Excel" }).click()]);
+  const [descarga] = await Promise.all([page.waitForEvent("download", { timeout: 20000 }), page.getByRole("button", { name: "Exportar personas" }).click()]);
   assert.match(descarga.suggestedFilename(), /^Cumplimiento checklists .*\.xlsx$/);
   await page.getByRole("alert").filter({ hasText: "No se pudo preparar el Excel" }).waitFor({ state: "detached" });
   resultado.escenarios.push(`a · Checklists ${ancho}: abre, consulta y edita con ExcelJS cortado; aviso en ${espera} ms tras 4 intentos; reintento exporta ${descarga.suggestedFilename()}`);
@@ -180,8 +180,9 @@ async function escenarioB(browser, srv, ancho) {
   await page.getByLabel("Pregunta 1", { exact: true }).fill("¿Se contó el efectivo?");
   await page.getByLabel("A quién 1").selectOption({ label: "Encargado de turno" });
   const cargasAntes = cargas();
-  // Navegar a «Revisar» (su código llega cortado).
-  await page.locator("[data-por-revisar]").click();
+  // Navegar a «Revisar» (su código llega cortado). (16/12/2026) El indicador «N por revisar» ya no está sobre el editor
+  // (pasó a la fila de filtros de la lista, decisiones definitivas): se navega como lo hace el «Revisar» del menú lateral.
+  await page.evaluate(() => window.next.router.push("/panel/checklists/revisar"));
   await errorDeCarga(page).waitFor({ timeout: 30000 });
   await page.getByText("Lo que capturaste sigue aquí.", { exact: false }).waitFor();
   await dormir(3000);
