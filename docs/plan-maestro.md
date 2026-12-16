@@ -1,0 +1,157 @@
+# Plan maestro de ADAMIA — DOCUMENTO PERMANENTE
+
+> Toda sesión nueva (otra cuenta, otro agente, otra persona) empieza aquí y en `docs/00-estado.md`.
+> Se actualiza al cerrar cada proyecto, al documentar un bloqueo y cuando el dueño cambia el orden.
+> Origen: corte general y orden aprobado por el dueño el 16/12/2026.
+
+## Reglas permanentes de trabajo (dictadas por el dueño, 16/12/2026)
+
+1. **Un solo proyecto activo a la vez**, salvo incidentes críticos.
+2. No se comienza otro proyecto sin **cerrar** el anterior o **documentar un bloqueo externo** en este archivo.
+3. `docs/00-estado.md` siempre al día.
+4. Se registran avances, pendientes, errores y decisiones (`docs/decisiones.md`, `docs/preguntas.md`,
+   `docs/incidentes/`).
+5. **No mezclar** cambios de módulos independientes en una misma publicación.
+6. **Mockup antes** de cualquier cambio visual importante.
+7. **Validar en DEV antes de producción**. Producción solo con autorización expresa del dueño.
+8. Cada entrega dice **qué debe comprobar el dueño personalmente** para aprobarla.
+9. Ningún pendiente se borra de este plan aunque cambie la sesión o la cuenta de Claude: se cierra con evidencia
+   o se mueve con su motivo.
+10. Toda vista que se toque en cualquier proyecto se deja homologada con `docs/sistema-diseno.md` §10.
+
+Definición de **cerrado**: construido, probado (pruebas automáticas + verificación visual), validado en DEV, publicado
+en producción con autorización, comprobado en producción, documentado, y con la lista de comprobación del dueño entregada.
+
+## Orden de ejecución aprobado
+
+| # | Proyecto | Estado | Siguiente paso exacto |
+|---|---|---|---|
+| 1 | Piloto de homologación (Tareas, Proyectos, Checklists) | ✅ **Publicado y verificado** 16/12/2026 (f9d47abb) — falta el visto bueno del dueño en producción | Dueño: comprobación personal (abajo) |
+| 2 | Cupones y facturación | ⏭️ **Siguiente** — no iniciado | Presentar al dueño el estado actual y la acción necesaria **antes** de cualquier operación financiera |
+| 3 | Infraestructura y estabilidad | En espera | — |
+| 4 | Optimización de pruebas | En espera | — |
+| 5 | Talento — Reclutamiento (replanteo centrado en la vacante) | En espera de requerimientos del dueño | El dueño entrega los requerimientos al llegar aquí |
+| 6 | Evaluación de desempeño — modo sencillo y decisiones pendientes | En espera | — |
+| 7 | Cumplimiento STPS 2027 | **Pendiente formal** — en espera de documentos del dueño | El dueño entrega auditoría independiente, matriz de cumplimiento y plan |
+| 8 | Homologación integral (todas las vistas) | En espera (y continua: regla 10) | — |
+
+## 1. Piloto de homologación — PUBLICADO (falta visto bueno del dueño)
+
+- **Hecho:** 7 vistas (Proyectos, Checklists, Revisar, Detalle de revisión, Cumplimiento, Tablero de Tareas, celular).
+  Las 7 decisiones definitivas quedaron como estándar en `docs/sistema-diseno.md` §10 y en piezas compartidas.
+- **Publicado:** DEV PR #473 (run 49881138228) · producción PR #474, deploy run 49885205893 (16/12/2026).
+- **Pruebas:** `verify-piloto-homologacion` 12/12 a 1440 y 390 sobre el código exacto de producción; integridad de
+  estáticos en producción OK. Detalle en `docs/homologacion-inventario.md`.
+- **Comprobación personal del dueño** (con su usuario en adamia.com.mx):
+  1. Tareas › Proyectos: «Nuevo proyecto» arriba a la derecha; filtro Activos/Archivados con caja; Archivar azul y
+     Restaurar verde.
+  2. Checklists: «Nuevo checklist» en el encabezado; «N checklists por revisar» en la fila de filtros.
+  3. Revisar checklists: tabla; nada se abre solo; abrir uno, volver con «←» y con Atrás → misma búsqueda, filtros,
+     página y fila.
+  4. Detalle de revisión: «Aprobar» en verde; el comentario se conserva al recargar.
+  5. Cumplimiento: filtros en una fila con caja; «Exportar personas» descarga el mismo Excel de antes.
+  6. Tablero de Tareas: «Nueva tarea» arriba; letra de las tarjetas (12–13 px) — **confirmar si la escala gusta**.
+  7. Lo mismo en el celular: sin desplazamiento lateral y botones cómodos al dedo.
+- **Abierto:** confirmación de la escala de letra de las tarjetas del tablero.
+
+## 2. Cupones y facturación — SIGUIENTE
+
+Pedido del dueño: resolver por completo el incidente del cupón CPAI, las facturas anuladas de Stripe y los mensajes de
+error. **Antes de cualquier operación financiera, presentar estado actual y acción necesaria.**
+
+- Contrato afectado: CTR-20261216-GV564R (contratación 93, empresa 84, cupón 2 «CPAI», 1 mes gratis, «Solo nuevas»).
+- Ya hecho (16/12/2026): el dueño ejecutó en una transacción el INSERT en `cupones_aplicaciones` y la nota de bitácora.
+- Por confirmar: que hizo `COMMIT`; anulación o reembolso de la factura de $30.97 en Stripe (lo hace el dueño).
+- Defectos conocidos:
+  - Administración › Precios › Cupón llama `validarParaEmpresa(cupon, {esNueva:false})` y rechaza siempre los cupones
+    «Solo nuevas» (`para` NULL se normaliza a «nuevas»).
+  - El error se muestra en un aviso que desaparece.
+  - ADAMIA no procesa `invoice.voided` de Stripe: Mi suscripción puede seguir mostrando la factura como pendiente.
+- Decisión pendiente del dueño — qué es «empresa nueva» al aplicar desde Administración:
+  a) no ha pagado su primera factura (recomendada) · b) contrató hace N días · c) el Super Admin aplica cualquier
+  cupón, con registro.
+
+## 3. Infraestructura y estabilidad
+
+Alcance: retención de versiones anteriores · monitoreo y alertas · limpieza segura de Docker · validación automática de
+migraciones · pendientes de seguridad · coordinación con Luis.
+
+- Ya en producción: despliegue seguro con integridad de estáticos (INC-013), arreglo de ChunkLoadError, candado y
+  espacio en el despliegue del backend (INC-DESPLIEGUE-001), retención de versiones y rotación de logs (Luis), colas
+  de producción separadas sin cancelación.
+- Pendiente:
+  - **I7:** Luis confirma la retención en el servidor.
+  - **I8:** monitoreo y alertas, sin construir.
+  - `docker image prune -af` y `docker builder prune -af` de DEV limpian **todo** el servidor compartido con
+    producción (`ci-dev.yml:834-835`, backend `ci-cd-backend-dev.yml:149-150`): acotarlos con Luis.
+  - Validar al desplegar que no falten migraciones ni columnas (causa de INC-REC-004).
+  - Números de referencia en los errores 5xx (propuesta no aprobada).
+  - P-005: validaciones de seguridad del backend.
+- Dependencia externa: **Luis** (servidor; el agente no tiene acceso a producción).
+
+## 4. Optimización de pruebas
+
+Pedido completo del dueño (sesión de diciembre): diagnóstico de cómo se ejecutan las pruebas y cuánto tarda cada grupo;
+estrategia por etapas (durante el desarrollo: lo afectado; al cerrar un cambio: módulo y dependientes; antes de
+producción: todo); paralelo, caché y sin ejecuciones redundantes; **sin eliminar pruebas, sin bajar cobertura, sin
+flexibilizar validaciones**; causa raíz de las pruebas inestables; dejarlo como regla en CLAUDE.md. Primero el
+diagnóstico con ahorro estimado y riesgos; esperar aprobación antes de implementar.
+
+- Hecho: corregidas las inestables de recursos, domiciliación y cobranza.
+- Hallazgo: el job **Validate** de `ci-dev.yml` (las 46 verificaciones visuales) solo corre con `workflow_dispatch`
+  manual: hoy no frena los envíos a DEV. Automatizarlo sin perder cobertura.
+- Conocido: `tests/passkeysSesiones.test.cjs` del backend se cuelga si hay una MariaDB local encendida durante la suite
+  sin base de datos.
+
+## 5. Talento — Reclutamiento
+
+Replanteo completo de la experiencia operativa, centrado en cada vacante. **Esperar los requerimientos del dueño.**
+Ya en producción (16/12/2026): postulación pública con campos opcionales (INC-REC-004), mensaje claro del código SMS
+(INC-REC-005), aviso de nueva postulación al correo del dueño de la cuenta (INC-REC-006), botón «Escribir por WhatsApp».
+Por confirmar: por qué una postulación web de prueba apareció como «Llegó por WhatsApp» (revisar su Seguimiento).
+
+## 6. Evaluación de desempeño
+
+- En producción: galería de 8 plantillas (también en la pantalla principal), plantilla copiada con su contenido,
+  aviso de cambios sin guardar de ADAMIA, pestaña «Pesos y escala».
+- Modo sencillo: mockup hecho; faltan las 7 decisiones del dueño (plazo «En 1 mes», periodo «año en curso»,
+  recordatorios 7/3/0, «Elegir su jefe» ventana o enlace, guardar el preset en las copias, conservar «Prefiero el
+  formulario completo», pares del mismo nivel o de la misma área).
+- Decisiones de negocio ❓ (backend `docs/evaluaciones-desempeno.md`, `docs/desempeno-talento.md`): cerrar con lo
+  disponible (`closeWithAvailable`), ponderación de objetivos, definición del bono e ISR, visibilidad del 9-box.
+- Externas: texto del aviso de privacidad (abogado); aprobación de Meta de la plantilla `adamia_reconocimiento_recibido`.
+- Migración 20261222 (`desempeno_objetivos_calibracion`) «pendiente de conciliación» en producción.
+
+## 7. Cumplimiento STPS 2027 — PENDIENTE FORMAL
+
+- Fuente oficial indicada por el dueño: https://dof.gob.mx/nota_detalle_popup.php?codigo=5807804
+- El dueño entregará: auditoría independiente, matriz de cumplimiento y plan de desarrollo.
+- Relacionado: P-004 (reforma LFT 48→40 h sin verificar contra el DOF); backend `docs/jornadas-legales.md`,
+  `reporte-horas-ley.md`, `calculos-lft.md`, `expediente-ley.md`; rama de marketing
+  `claude/amazing-gauss-jxy087` («Registro digital obligatorio 2027»).
+- Nada se construye hasta tener esos documentos.
+
+## 8. Homologación integral
+
+- Avance: 7 de 267 rutas (≈3 %) del inventario del dueño (`ADAMIA_Inventario.xlsx`: 5 piloto, 5 listas, 154 recorrido,
+  23 empleado, 74 otros, 6 referencia).
+- Candado de diseño: 56 casos señalados (27 `boton-color-propio`, 22 `filtro-propio`, 7 `intencion-color`) + 260
+  casos antiguos. Detalle en `docs/homologacion-inventario.md`.
+- Método: módulo por módulo, empezando por el lote «2 Listas»; inventario permanente al día (fase 4).
+
+## Otros pendientes conservados (sin proyecto asignado todavía)
+
+- Ramas sin fusionar, decidir si siguen o se archivan:
+  - Frontend: `ChatGPT`, `claude-diego` (móvil y tiendas, 21/11), `claude/amazing-gauss-jxy087`,
+    `claude/banners-animados`, `claude/correo-oficial`, `claude/fix-scroll-whatsapp`, `claude/gestor-rs-facebook`,
+    `codex/inicio-operativo`.
+  - Backend: `devluis`, `feat/ia-code`, `hotfix/employee-token-context`.
+- Jornadas laborales R1–R5 (propuesta del 13/11/2026, sin APROBADO): verificar con el dueño si sigue vigente
+  (se relaciona con STPS 2027).
+- P-001 a P-005 en `docs/preguntas.md`.
+
+## Bitácora de este plan
+
+| Fecha | Cambio |
+|---|---|
+| 16/12/2026 | Creado con el corte general y el orden aprobado. Proyecto 1 cerrado y publicado. Siguiente: proyecto 2. |
