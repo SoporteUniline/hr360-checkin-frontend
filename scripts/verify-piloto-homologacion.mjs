@@ -258,6 +258,8 @@ async function revisar(browser, srv, ancho) {
   assert.equal(q.get("hasta"), HOY);
   assert.equal(q.get("desde"), dia(-30), "periodo por omisión: 30 días, como antes");
   await filtrosConCaja(page, 4);
+  // Al abrir, ningún filtro se marca como «aplicado» (azul): «Últimos 30 días» es el valor inicial, no un filtro.
+  assert.equal(await page.locator("[data-filtros-revisar] [data-activo]").filter({ visible: true }).count(), 0, "sin filtros marcados al abrir");
   await paginacionEncima(page, movil ? "[data-revisar-movil]" : "[data-tabla-revisar] table");
   await sinDesborde(page, `Revisar ${ancho}`);
   if (movil) await tactil(page, "Revisar");

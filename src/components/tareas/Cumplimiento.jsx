@@ -85,7 +85,7 @@ export default function Cumplimiento({ porRevisar = 0 }) {
         </button>
       </ResumenFranja>
       <FilaFiltros etiqueta="Filtros de cumplimiento" data-filtros-cumplimiento>
-        <FiltroLista etiqueta="Periodo" valor={periodo} alCambiar={(v) => { setPeriodo(v); setPagina(1); }} opciones={PERIODOS.map(([value, label]) => ({ value, label }))} />
+        <FiltroLista etiqueta="Periodo" inicial="14" valor={periodo} alCambiar={(v) => { setPeriodo(v); setPagina(1); }} opciones={PERIODOS.map(([value, label]) => ({ value, label }))} />
         <FiltroCatalogo id="cumplimiento-filtro-checklist" etiqueta="Checklist" todos="Todos los checklists" buscar="Buscar checklist…" valor={checklist}
           alCambiar={(v) => { setChecklist(v); setPagina(1); }} opciones={checklists.map((c) => ({ value: String(c.id), label: c.nombre }))} />
         <FiltroCatalogo id="cumplimiento-filtro-sucursal" etiqueta="Sucursal" todos="Todas las sucursales" buscar="Buscar sucursal…" valor={sucursal}

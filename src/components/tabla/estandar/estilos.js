@@ -32,7 +32,7 @@ export const BUSCADOR_ICONO = "pointer-events-none absolute left-3 top-1/2 h-4 w
 export const BUSCADOR_CAMPO = "h-11 rounded-xl pl-9 md:h-9";
 export const BOTON_FILTRO = "rounded-xl border-gray-200 font-semibold text-gray-700";
 // Lista nativa (opciones cortas y fijas) con la misma caja que SELECT_FILTRO; 16 px en celular para que iOS no acerque.
-export const SELECT_FILTRO_NATIVO = "h-11 min-w-[170px] max-w-full cursor-pointer rounded-xl border border-gray-200 bg-white px-3 text-[16px] font-semibold text-gray-700 focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/20 md:h-9 md:text-[13px]";
+export const SELECT_FILTRO_NATIVO = "h-11 min-w-[170px] max-w-full cursor-pointer rounded-xl border border-gray-200 bg-white px-3 text-[16px] font-semibold text-gray-700 focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/20 md:h-9 md:text-sm";
 // Control con caja para ListaConBuscador usada como filtro (el «Tipo de permiso» de Permisos).
 export const CONTROL_FILTRO = "h-11 min-w-[190px] max-w-[260px] rounded-xl border border-gray-200 bg-white px-3 text-sm font-semibold text-gray-700 md:h-9";
 export const SELECT_FILTRO = "h-11 md:h-9 w-auto min-w-[170px] whitespace-nowrap rounded-xl border-gray-200 font-semibold text-gray-700 [&>span]:flex [&>span]:items-center [&>span]:gap-1.5";

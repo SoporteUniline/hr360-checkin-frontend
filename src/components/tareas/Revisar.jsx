@@ -97,7 +97,7 @@ export default function Revisar() {
           alCambiar={(checklist) => cambiar({ checklist })} opciones={opcionesChecklist(envios)} className="md:min-w-[170px]" data-filtro="checklist" />
         <FiltroCatalogo id="revisar-filtro-sucursal" etiqueta="Sucursal" todos="Todas las sucursales" buscar="Buscar sucursal…" valor={estado.sucursal}
           alCambiar={(sucursal) => cambiar({ sucursal })} opciones={sucursales.map((x) => ({ value: x, label: x }))} className="md:min-w-[170px]" data-filtro="sucursal" />
-        <FiltroLista etiqueta="Periodo" valor={estado.periodo} alCambiar={(periodo) => cambiar({ periodo })} opciones={PERIODOS_REVISAR} data-filtro="periodo" />
+        <FiltroLista etiqueta="Periodo" inicial={ESTADO_INICIAL.periodo} valor={estado.periodo} alCambiar={(periodo) => cambiar({ periodo })} opciones={PERIODOS_REVISAR} data-filtro="periodo" />
         <FiltroLista etiqueta="Puntualidad" valor={estado.puntualidad} alCambiar={(p) => cambiar({ puntualidad: p })} opciones={PUNTUALIDAD} data-filtro="puntualidad" />
         <BotonLimpiar alLimpiar={() => setEstado({ ...ESTADO_INICIAL, por: estado.por })} deshabilitado={!hayFiltros(estado)} />
       </FilaFiltros>

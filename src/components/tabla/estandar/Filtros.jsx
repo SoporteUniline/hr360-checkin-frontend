@@ -38,11 +38,17 @@ export function Buscador({ valor, alCambiar, placeholder = "Buscar…", etiqueta
   );
 }
 
-/** Lista nativa corta y fija (7 opciones o menos, o una lista ya acotada). opciones: [{ value, label }]; la primera suele ser «Todos…». */
-export function FiltroLista({ valor, alCambiar, opciones = [], etiqueta, className = "", ...resto }) {
-  const activo = valor !== "" && valor != null && valor !== opciones[0]?.value;
+/**
+ * Lista nativa corta y fija (7 opciones o menos, o una lista ya acotada). opciones: [{ value, label }]; la primera suele ser «Todos…».
+ * inicial: el valor con el que abre la pantalla (p. ej. «Últimos 30 días»); solo se marca en azul si se cambió. Sin filtro
+ * («Todos…», valor vacío) el texto va en gris, igual que el texto por omisión de FiltroCatalogo y de «Tipo de permiso».
+ */
+export function FiltroLista({ valor, alCambiar, opciones = [], etiqueta, inicial = opciones[0]?.value ?? "", className = "", ...resto }) {
+  const activo = valor != null && String(valor) !== String(inicial);
+  const sinFiltro = valor === "" || valor == null;
   return (
-    <select aria-label={etiqueta} value={valor} onChange={(e) => alCambiar(e.target.value)} className={cn(SELECT_FILTRO_NATIVO, ANCHO_MOVIL, activo && ACTIVO, className)} data-filtro-caja {...resto}>
+    <select aria-label={etiqueta} value={valor} onChange={(e) => alCambiar(e.target.value)}
+      className={cn(SELECT_FILTRO_NATIVO, ANCHO_MOVIL, sinFiltro && !activo && "text-slate-400", activo && ACTIVO, className)} data-filtro-caja data-activo={activo ? "" : undefined} {...resto}>
       {opciones.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
     </select>
   );
