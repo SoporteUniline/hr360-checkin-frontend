@@ -9,6 +9,7 @@
 //   Ventana (hasta 6 campos, una sola idea): VentanaChica + CampoFormulario.
 // Las clases y los tokens del estándar viven en ./estandar.js.
 export { default as EncabezadoPagina } from "./EncabezadoPagina";
+export { ProveedorRanuraAlta, AltaEncabezado } from "./RanuraAlta";
 export { default as EncabezadoFormulario } from "./EncabezadoFormulario";
 export { default as TarjetaAdamia, EncabezadoSeccion, CajaBlanca } from "./TarjetaAdamia";
 export { default as PaginaFormulario } from "./PaginaFormulario";

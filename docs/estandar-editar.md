@@ -64,3 +64,10 @@ Una sola regla para todas, desde las piezas base (`src/components/ui/dialog.jsx`
 - Se conservan las mismas funciones, validaciones, avisos de cambios sin guardar, saltos a la pestaña con errores, ventanas de alta de catálogo y atajos de teclado.
 - Las llamadas a la API, las reglas de negocio y los datos no cambian.
 - Las pruebas usan `revisarDiseno(page, movil, donde, raiz, { estandar: true })` (`scripts/lib/reglasDiseno.mjs`). Esa opción revisa 13 px (12 px lo marcado `data-chico`), campos y botones de 36 px, íconos de 32 px y grises no más claros que `slate-500`.
+
+## Decisiones definitivas 16/12/2026 (detalle en `docs/sistema-diseno.md` §10)
+- **Campos solo con línea inferior** (como Nuevo empleado): `claseControl(error, extra, "linea")` con
+  `data-variante="linea"`; textos largos con `CLASE_TEXTO_LARGO_LINEA`. También en las ventanas chicas (p. ej. «Nuevo
+  proyecto»).
+- Botones de la ventana con `BotonTexto` (36 px; 44 en celular): Cancelar secundario y la acción principal azul.
+- Aprobar/reactivar/restaurar en verde y eliminar/rechazar en rojo, siempre con el componente oficial.

@@ -7,6 +7,15 @@
 //   primario-propio    --primary: en un .module.css                        → el color sale de globals.css.
 //   fondo-decorativo   bg-<color>-50/100/200 (rosa, verde, morado…) en los archivos YA MIGRADOS (lista MIGRADOS y
 //                      todo src/components/formulario)                     → el color solo dice estado.
+//   (16/12/2026, «Decisiones definitivas», docs/sistema-diseno.md §10)
+//   boton-color-propio     un <button> propio pintado de verde o rojo (bg-green/emerald/red/rose-500…700)
+//                          → el color por intención sale de BotonTexto (variante «exito» / «peligro…»).
+//   intencion-color        <BotonTexto accion="aprobar|reactivar|restaurar"> sin variante="exito" (regla 7: verde),
+//                          o accion="eliminar|rechazar" con variante primario/exito/azul (regla 7: rojo).
+//   alta-fuera-encabezado  un «Nuevo…»/BotonAlta/accion="crear" dentro de <BarraTabla …> o de <FilaFiltros>…</FilaFiltros>
+//                          → el alta va arriba a la derecha del encabezado (regla 5: EncabezadoPagina `alta` / AltaEncabezado).
+//   filtro-propio          buscador (type="search") sin la caja estándar BUSCADOR_CAMPO, o <select>/<input> propio dentro
+//                          de <FilaFiltros> sin SELECT_FILTRO_NATIVO → usa tabla/estandar/Filtros.jsx (regla 3).
 //
 // ¿Y lo que ya existía? Está en scripts/candado-diseno.excepciones.json: cuántas veces aparece cada regla en cada
 // archivo HOY. El candado es un TRINQUETE: si un archivo tiene MÁS de lo anotado (o aparece un archivo nuevo), falla;
@@ -132,6 +141,56 @@ export function etiquetasBoton(texto) {
   return etiquetas;
 }
 
+/** Las etiquetas de apertura de un componente o elemento (<BotonTexto …>, <button …>), completas como etiquetasBoton. */
+export function etiquetas(texto, nombre) {
+  const salida = [];
+  const abre = `<${nombre}`;
+  let i = texto.indexOf(abre);
+  while (i !== -1) {
+    if (/[\s>/]/.test(texto[i + abre.length] ?? "")) {
+      let llaves = 0;
+      let comilla = null;
+      let j = i + abre.length;
+      for (; j < texto.length; j++) {
+        const c = texto[j];
+        if (comilla) { if (c === comilla && texto[j - 1] !== "\\") comilla = null; continue; }
+        if (llaves === 0 && (c === '"' || c === "'")) comilla = c;
+        else if (c === "{") llaves++;
+        else if (c === "}") llaves--;
+        else if (c === ">" && llaves === 0) break;
+      }
+      salida.push(texto.slice(i, j + 1));
+    }
+    i = texto.indexOf(abre, i + abre.length);
+  }
+  return salida;
+}
+
+/** Bloques <FilaFiltros …>…</FilaFiltros> completos. */
+const bloquesFiltros = (texto) => texto.match(/<FilaFiltros[\s>][\s\S]*?<\/FilaFiltros>/g) ?? [];
+const VERDE_ROJO = /(^|[\s"'`{])bg-(green|emerald|red|rose)-(500|600|700)\b/;
+const ES_ALTA = /\bNuev[oa]s?\b|<BotonAlta\b|accion=["']crear["']/;
+/** Las piezas que DEFINEN el color por intención y los filtros: no se cuentan a sí mismas. */
+const PIEZAS_ESTANDAR = ["src/components/tabla/estandar/", "src/components/ui/"];
+
+/** Cuenta las cuatro reglas del 16/12/2026 en un archivo .jsx/.js. */
+export function reglasIntencion(texto, ruta) {
+  if (!/\.(jsx?|mjs)$/.test(ruta) || PIEZAS_ESTANDAR.some((p) => ruta.startsWith(p))) return {};
+  const botonesTexto = etiquetas(texto, "BotonTexto");
+  const verdeSin = botonesTexto.filter((e) => /accion=["'](aprobar|reactivar|restaurar)["']/.test(e) && !/variante=["']exito["']/.test(e)).length;
+  const rojoCon = botonesTexto.filter((e) => /accion=["'](eliminar|rechazar)["']/.test(e) && /variante=["'](primario|exito|azul)["']/.test(e)).length;
+  const filtros = bloquesFiltros(texto);
+  const altaEnBarra = etiquetas(texto, "BarraTabla").filter((e) => ES_ALTA.test(e)).length + filtros.filter((b) => ES_ALTA.test(b)).length;
+  const buscadorSinCaja = [...etiquetas(texto, "Input"), ...etiquetas(texto, "input")].filter((e) => /type=["']search["']/.test(e) && !/BUSCADOR_CAMPO/.test(e)).length;
+  const controlPropio = filtros.reduce((n, b) => n + [...etiquetas(b, "select"), ...etiquetas(b, "input")].filter((e) => !/SELECT_FILTRO_NATIVO|type=["'](checkbox|radio)["']/.test(e)).length, 0);
+  return {
+    "boton-color-propio": etiquetas(texto, "button").filter((e) => VERDE_ROJO.test(e)).length,
+    "intencion-color": verdeSin + rojoCon,
+    "alta-fuera-encabezado": altaEnBarra,
+    "filtro-propio": buscadorSinCaja + controlPropio,
+  };
+}
+
 /** ¿Este <Button …> pinta un fondo de otro color o usa la variante quitada? */
 export function botonNoAzul(etiqueta) {
   if (/variant=["']reactivate["']/.test(etiqueta)) return true;
@@ -147,6 +206,7 @@ export function contarReglas(texto, ruta) {
     "boton-no-azul": /\.(jsx?|mjs)$/.test(ruta) ? etiquetasBoton(texto).filter(botonNoAzul).length : 0,
     "primario-propio": ruta.endsWith(".module.css") ? contar(texto, /--primary\s*:/g) : 0,
     "fondo-decorativo": esMigrado(ruta) ? contar(texto, new RegExp(`\\bbg-(${COLORES_DECORATIVOS})-(50|100|200)\\b`, "g")) : 0,
+    ...reglasIntencion(texto, ruta),
   };
   return Object.fromEntries(Object.entries(r).filter(([, n]) => n > 0));
 }

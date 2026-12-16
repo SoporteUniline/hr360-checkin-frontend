@@ -4,17 +4,17 @@
 // una con su entrada en el menú lateral) y se activan juntos por empresa. Mismo marco que Nómina.
 import { useEffect, useState } from "react";
 import useSWR from "swr";
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ClipboardCheck, ListChecks } from "lucide-react";
 import axios from "@/lib/axios";
-import { EncabezadoPagina } from "@/components/formulario";
+import { EncabezadoPagina, ProveedorRanuraAlta } from "@/components/formulario";
 import { SelectorEmpresa, useEmpresaNomina } from "@/components/nomina/comun";
 import { TareasProvider, errorDe, useTareas } from "./store";
 import Tablero from "./Tablero";
 import Proyectos from "./Proyectos";
 import Checklists from "./Checklists";
 import Revisar from "./Revisar";
+import DetalleRevision from "./DetalleRevision";
 import Cumplimiento from "./Cumplimiento";
 import DialogTarea from "./DialogTarea";
 import ModuloInactivo from "@/components/modulos/ModuloInactivo";
@@ -42,6 +42,8 @@ export const MODULOS = {
 const VISTA_VIEJA = Object.fromEntries(Object.values(MODULOS).flatMap((m) => m.pestanas.map((p) => [p.clave, p.href])));
 const pestanaActual = (modulo, pathname) => [...modulo.pestanas].reverse().find((p) => pathname === p.href || pathname?.startsWith(`${p.href}/`)) ?? modulo.pestanas[0];
 const get = (url) => axios.get(url).then((r) => r.data);
+// (16/12/2026, decisiones definitivas, regla 1) Cada envío por revisar tiene su página: /panel/checklists/revisar/<id>.
+const idDetalleRevision = (pathname) => /^\/panel\/checklists\/revisar\/(\d+)\/?$/.exec(pathname ?? "")?.[1] ?? null;
 
 function Estado({ titulo, texto, children }) {
   return (
@@ -77,23 +79,18 @@ function Contenido({ clave }) {
         alActivar={async () => { setActivando(true); await activarModulo(); await refrescarModulos(); setActivando(false); }} />
     );
   }
+  const idDetalle = idDetalleRevision(pathname);
+  // (01/12/2026, pedido del dueño: «no quiero tabs cuando tienen vista») Sin barra de pestañas: cada vista es su página y
+  // se llega desde el menú lateral. (16/12/2026) Lo que la pestaña «Revisar» contaba va como indicador en la fila de
+  // filtros de Checklists y Cumplimiento (IndicadorPorRevisar), sin franja propia.
   return (
     <>
-      {/* (01/12/2026, pedido del dueño: «no quiero tabs cuando tienen vista») Sin barra de pestañas: cada vista es su
-          página y se llega desde el menú lateral (grupos TAREAS y CHECKLISTS). Lo que la pestaña «Revisar» contaba se
-          avisa aquí con su enlace. */}
-      {clave === "checklists" && nPorRevisar && vista.clave !== "revisar" ? (
-        <Link href="/panel/checklists/revisar" data-por-revisar
-          className="inline-flex items-center gap-1.5 self-start text-[13px] font-semibold text-[#2563eb] hover:underline">
-          <span className="rounded-full bg-slate-100 px-1.5 text-[11.5px] font-bold text-slate-600">{nPorRevisar}</span>
-          {nPorRevisar === 1 ? "checklist por revisar" : "checklists por revisar"}
-        </Link>
-      ) : null}
       {vista.clave === "tablero" ? <Tablero alAbrir={setTarea} alNueva={() => setTarea({ nueva: true })} /> : null}
       {vista.clave === "proyectos" ? <Proyectos alAbrirTarea={setTarea} /> : null}
-      {vista.clave === "checklists" ? <Checklists /> : null}
-      {vista.clave === "revisar" ? <Revisar alCambiar={() => porRevisar.mutate()} /> : null}
-      {vista.clave === "cumplimiento" ? <Cumplimiento /> : null}
+      {vista.clave === "checklists" ? <Checklists porRevisar={nPorRevisar} /> : null}
+      {vista.clave === "revisar" && !idDetalle ? <Revisar /> : null}
+      {vista.clave === "revisar" && idDetalle ? <DetalleRevision key={idDetalle} idEnvio={idDetalle} alCambiar={() => porRevisar.mutate()} /> : null}
+      {vista.clave === "cumplimiento" ? <Cumplimiento porRevisar={nPorRevisar} /> : null}
       {tarea ? <DialogTarea key={tarea.id ?? "nueva"} tarea={tarea} alCerrar={() => setTarea(null)} /> : null}
     </>
   );
@@ -111,12 +108,17 @@ function Marco({ clave }) {
   if (vieja && vieja !== pathname) return <p role="status" className="p-6 text-[13px] text-slate-500">Cargando…</p>;
   return (
     // data-borrador-empresa: lo escrito aquí solo se recupera en la misma empresa (components/cambios/RegistroCapturas).
-    <div className="space-y-5" data-borrador-empresa={empresa.idEmpresa ?? undefined}>
-      <EncabezadoPagina titulo={vista.titulo ?? config.titulo} descripcion={vista.subtitulo} acciones={<SelectorEmpresa {...empresa} />} />
-      {empresa.idEmpresa ? (
-        <TareasProvider key={empresa.idEmpresa} modo="panel" idEmpresa={empresa.idEmpresa}><Contenido clave={clave} /></TareasProvider>
-      ) : <p role="status" className="text-[13px] text-slate-500">Cargando…</p>}
-    </div>
+    // (16/12/2026, decisiones definitivas, regla 5) El alta de cada vista («Nueva tarea», «Nuevo proyecto», «Nuevo
+    // checklist») va en la esquina superior derecha de ESTE encabezado: la vista la manda con AltaEncabezado a la ranura
+    // que deja EncabezadoPagina (ProveedorRanuraAlta). El detalle de un envío dibuja su propio encabezado (EncabezadoFicha).
+    <ProveedorRanuraAlta>
+      <div className="space-y-5" data-borrador-empresa={empresa.idEmpresa ?? undefined} data-modulo-tareas={vista.clave}>
+        {idDetalleRevision(pathname) ? null : <EncabezadoPagina titulo={vista.titulo ?? config.titulo} descripcion={vista.subtitulo} acciones={<SelectorEmpresa {...empresa} />} />}
+        {empresa.idEmpresa ? (
+          <TareasProvider key={empresa.idEmpresa} modo="panel" idEmpresa={empresa.idEmpresa}><Contenido clave={clave} /></TareasProvider>
+        ) : <p role="status" className="text-[13px] text-slate-500">Cargando…</p>}
+      </div>
+    </ProveedorRanuraAlta>
   );
 }
 

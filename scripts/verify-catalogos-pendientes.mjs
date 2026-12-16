@@ -245,7 +245,7 @@ try {
   await page.locator("[data-filtro-proyectos]").getByRole("button", { name: "Archivados" }).click();
   await filaArchivado(page, "Inventario 2025").waitFor();
   await filaArchivado(page, "Apertura sucursal Norte").waitFor();
-  assert.match(await filaArchivado(page, "Inventario 2025").innerText(), /4 de 4 hechas/);
+  assert.match(await filaArchivado(page, "Inventario 2025").innerText(), /4 de 4 · 100 %/);
   await captura(page, "proyectos-archivados-1440");
   await filaArchivado(page, "Inventario 2025").getByRole("button", { name: "Restaurar proyecto" }).click();
   await filaArchivado(page, "Inventario 2025").waitFor({ state: "detached" });
@@ -332,22 +332,27 @@ try {
   const tel = await ctxTel.newPage();
   tel.on("pageerror", (e) => errores.push(e.message));
   await tel.goto(base + "/panel/tareas/proyectos", { waitUntil: "domcontentloaded" });
-  await filaProyecto(tel, "Apertura sucursal Norte").waitFor({ timeout: 30000 });
+  // (16/12/2026, piloto de homologación) En celular la lista es de tarjetas: «Ver proyecto» y «Editar» con texto y
+  // «Archivar» dentro del menú «⋯» (docs/sistema-diseno.md §10).
+  const tarjetaProyecto = (pg, nombre) => pg.locator("li[data-proyecto-movil]", { hasText: nombre });
+  const tarjetaArchivado = (pg, nombre) => pg.locator("li[data-proyecto-archivado-movil]", { hasText: nombre });
+  await tarjetaProyecto(tel, "Apertura sucursal Norte").waitFor({ timeout: 30000 });
   assert.ok(await sinDesborde(tel), "proyectos 390: sin desborde horizontal");
   await captura(tel, "proyectos-lista-390");
-  await filaProyecto(tel, "Apertura sucursal Norte").getByRole("button", { name: "Editar proyecto" }).click();
+  await tarjetaProyecto(tel, "Apertura sucursal Norte").getByRole("button", { name: "Editar" }).click();
   await ventana(tel).getByText("Editar proyecto").first().waitFor();
   assert.ok(await sinDesborde(tel), "proyectos 390: ventana sin desborde");
   await dormir(300);
   await captura(tel, "proyectos-editar-390");
   await tel.keyboard.press("Escape");
-  await filaProyecto(tel, "Apertura sucursal Norte").getByRole("button", { name: "Archivar proyecto" }).click();
+  await tarjetaProyecto(tel, "Apertura sucursal Norte").getByRole("button", { name: "Más acciones" }).click();
+  await tel.getByRole("menuitem", { name: /Archivar/ }).click();
   await tel.locator("[data-archivar-proyecto-aviso]").waitFor();
   await dormir(300);
   await captura(tel, "proyectos-archivar-390");
   await tel.keyboard.press("Escape");
   await tel.locator("[data-filtro-proyectos]").getByRole("button", { name: "Archivados" }).click();
-  await filaArchivado(tel, "Inventario 2025").waitFor();
+  await tarjetaArchivado(tel, "Inventario 2025").waitFor();
   assert.ok(await sinDesborde(tel), "archivados 390: sin desborde horizontal");
   await captura(tel, "proyectos-archivados-390");
 

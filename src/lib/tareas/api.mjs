@@ -89,10 +89,22 @@ export function textoFrecuencia(c) {
   return FRECUENCIA_TEXTO[c.frecuencia] ?? "Diario";
 }
 
-// Texto de a quién le toca, para las tarjetas.
-export function textoAsignacion(c, { puestos = [], personas = [] } = {}) {
+// (16/12/2026, homologación del piloto) Frecuencia corta para una celda de tabla: «Diario», «Lun, mié y vie».
+const DIAS_CORTOS = ["", "lun", "mar", "mié", "jue", "vie", "sáb", "dom"];
+export function textoFrecuenciaCorta(c) {
+  if (c.frecuencia === "semanal") {
+    const d = (c.diasSemana ?? []).map((n) => DIAS_CORTOS[n]).filter(Boolean);
+    if (!d.length) return "Semanal";
+    const t = d.length > 1 ? `${d.slice(0, -1).join(", ")} y ${d.at(-1)}` : d[0];
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  }
+  return FRECUENCIA_TEXTO[c.frecuencia] ?? "Diario";
+}
+
+// Texto de a quién le toca, para las tarjetas. `corto`: sin «Puesto:» (celda de tabla: «Cajera · todas las sucursales»).
+export function textoAsignacion(c, { puestos = [], personas = [], corto = false } = {}) {
   const partes = (c.asignaciones ?? []).map((a) => {
-    if (a.tipo === "puesto") return `Puesto: ${puestos.find((p) => Number(p.id) === Number(a.valor))?.nombre ?? "—"}`;
+    if (a.tipo === "puesto") return `${corto ? "" : "Puesto: "}${puestos.find((p) => Number(p.id) === Number(a.valor))?.nombre ?? "—"}`;
     if (a.tipo === "empleado") return personas.find((p) => Number(p.id) === Number(a.valor))?.nombre ?? "—";
     return `Depto.: ${a.valor}`;
   });

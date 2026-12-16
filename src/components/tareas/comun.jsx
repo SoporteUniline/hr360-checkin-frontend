@@ -2,6 +2,8 @@
 
 // Piezas comunes del módulo Tareas.
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import axios from "@/lib/axios";
 
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
@@ -75,3 +77,17 @@ export const campo = `${campoBase} w-full`;
 export const etiqueta = "block text-[13px] text-slate-500";
 export const botonPrimario = "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-[#2563eb] px-3.5 text-[13px] font-semibold text-white hover:bg-blue-700 disabled:opacity-50";
 export const botonSecundario = "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50";
+
+// «N checklists por revisar»: indicador al final de la fila de filtros de Checklists y Cumplimiento (antes una franja
+// propia entre el encabezado y el contenido). Mismo conteo de siempre (envíos por revisar de los últimos 30 días).
+export function IndicadorPorRevisar({ n }) {
+  if (!n) return null;
+  return (
+    <Link href="/panel/checklists/revisar" data-por-revisar
+      className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap text-[13px] font-semibold text-[#2563eb] hover:underline md:min-h-9">
+      <span className="grid h-5 min-w-5 place-items-center rounded-full bg-amber-100 px-1.5 text-[12px] font-bold text-amber-800">{n}</span>
+      {n === 1 ? "checklist por revisar" : "checklists por revisar"}
+      <ChevronRight className="size-4" aria-hidden="true" />
+    </Link>
+  );
+}

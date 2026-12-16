@@ -25,6 +25,10 @@ use; el contrato ya no. Ver la sección 9.
 > Regla de oro: los colores, alturas, letras y radios viven en **un solo lugar** (`src/app/globals.css`). Si el dueño
 > pide «botones más grandes» o «otro azul», se cambia ahí y cambia en todo el sistema.
 
+> **Decisiones definitivas del 16/12/2026** (alta arriba a la derecha, filtros con caja, campos en línea, táctil ≥ 44 en
+> celular, color por intención, revisar = tabla + detalle con ruta propia, archivar azul): **sección 10**. Mandan sobre lo
+> que diga cualquier otra sección o mockup.
+
 ## 0. Estilo ADAMIA (28/11/2026, aprobado por el dueño, UNIVERSAL)
 
 El dueño aprobó el **«estilo ADAMIA»**, tomado de la página principal, para **todo el panel** (mockups
@@ -282,7 +286,7 @@ por el **color**, no por el tamaño. El azul relleno es el único llamativo de l
 - Deshabilitado: gris sólido (`#E5E7EB` con texto `#6B7280`); di cerca **por qué** no se puede.
 - **No** le pongas `bg-…` de otro color en `className` (el candado lo rechaza). Si falta una intención, se agrega como
   variante en `button.jsx`.
-- La variante verde `reactivate` se quitó (no tenía usos). «Reactivar» es una acción principal: azul.
+- La variante verde `reactivate` se quitó (no tenía usos). ~~«Reactivar» es una acción principal: azul.~~ **(16/12/2026, regla 7 de la sección 10) Aprobar, reactivar y restaurar son VERDES** con el componente oficial (`BotonTexto variante="exito"`), nunca con un `bg-green` propio.
 - Los botones de las vistas de detalle (`BotonAccion` en `src/components/detalle`) usan las mismas variantes.
 
 ## 3. Piezas compartidas (`src/components/formulario`)
@@ -530,6 +534,7 @@ pública: `components/landing`, `app/home`, `app/(public)`, `app/(landing)`) apa
 | `boton-no-azul` | `<Button>` con `bg-<otro color>` en `className` (también el azul escrito a mano) o `variant="reactivate"` |
 | `primario-propio` | `--primary:` dentro de un `.module.css` |
 | `fondo-decorativo` | `bg-<color>-50/100/200` en los archivos de `MIGRADOS` y en `src/components/formulario` |
+| `boton-color-propio`, `intencion-color`, `alta-fuera-encabezado`, `filtro-propio` | (16/12/2026) ver la sección 10 |
 
 Lo que ya existía está en `scripts/candado-diseno.excepciones.json` (por regla y archivo). Es un **trinquete**: un
 archivo no puede tener más casos que los anotados; cuando migres uno, corre `node scripts/candado-diseno.mjs
@@ -620,3 +625,43 @@ pestañas de pasos (mockup v3); el dueño pidió «todo en una sola hoja hacia a
   «(no está en el catálogo)» y se conserva (al editar no se manda si no se toca).
 - La lógica no cambió: mismas validaciones, cálculos, llamadas, aviso de salida y parámetros (`?duplicar`, `?empleado`,
   `?empresa`, `?sueldo`, `?periodicidad`); al editar solo se manda lo que cambió (INC-CONTRATO-EDITAR-001).
+
+## 10. Decisiones definitivas 16/12/2026 (aprobadas por el dueño; mandan sobre lo anterior)
+
+El dueño aprobó el piloto de homologación (Tareas y Checklists: Proyectos, Checklists, Revisar, Detalle de revisión,
+Cumplimiento, Tareas y celular) y fijó **siete reglas permanentes** para todo el panel. Si un mockup dice otra cosa,
+manda esta lista. Viven en las piezas compartidas (abajo) para que cada módulo las herede al usarlas.
+
+| # | Regla | Pieza que la cumple |
+|---|---|---|
+| 1 | **Revisar / aprobar registros = tabla + página de detalle con ruta propia.** Al regresar se conservan filtros, búsqueda, página y posición (la fila abierta queda marcada, a la vista y con el foco). **Nada se abre solo**: el usuario elige. | Patrón de `src/components/tareas/Revisar.jsx` + `DetalleRevision.jsx` (estado en la dirección con `router.replace`, fila y regreso en `sessionStorage`; lógica pura en `src/lib/tareas/revisarLista.mjs`). |
+| 2 | **Archivar es azul** (es reversible). | `ACCIONES.archivar` (tono azul) en `tabla/estandar/Acciones.jsx`; con texto, `<BotonTexto accion="archivar" variante="azul">`. |
+| 3 | **Filtros y buscadores CON CAJA, exactamente como Permisos** (no en línea), en una fila `role="search"` debajo del encabezado. | `src/components/tabla/estandar/Filtros.jsx`: `FilaFiltros`, `Buscador`, `FiltroLista` (nativa, ≤ 7 opciones), `FiltroCatalogo` (`ListaConBuscador` con `CONTROL_FILTRO`), `FiltroSegmentado`, `BotonLimpiar`, `FinFiltros`. Estilos en `estilos.js` (`BUSCADOR_CAMPO`, `SELECT_FILTRO_NATIVO`, `CONTROL_FILTRO`). En celular cada filtro ocupa su renglón. |
+| 4 | **Campos de formulario solo con línea inferior**, como Nuevo empleado. | `claseControl(error, extra, "linea")` + `data-variante="linea"`; texto largo con `CLASE_TEXTO_LARGO_LINEA`. |
+| 5 | **El botón de alta va arriba a la derecha del encabezado** (a la altura del título), nunca en la barra de la tabla ni en los filtros. | `EncabezadoPagina` prop `alta`; desde una vista hija, `<AltaEncabezado>` dentro de `<ProveedorRanuraAlta>` (`formulario/RanuraAlta.jsx`). Botón: `<BotonAlta corto="Nuevo">Nuevo proyecto</BotonAlta>` (azul con «+»; en celular el texto corto). |
+| 6 | **Táctil ≥ 44 px en celular** (bajo `md`). | En las piezas: `BOTON_ICONO` y `BOTON_TEXTO` (`h-11` → `md:h-8` / `md:h-9`), `BarraTabla` (tamaños y flechas; los números de página se ocultan en celular), filtros (`h-11 md:h-9`), «⋯» de `EncabezadoFicha`, leyenda de `ResumenFranja` (la barra de colores es atajo de ratón y en celular no se toca). |
+| 7 | **Color por intención:** aprobar, reactivar y restaurar **VERDE**; eliminar y rechazar **ROJO**; generales y creación **AZUL**. Siempre con el componente oficial, nunca con un verde/rojo propio. | En la fila: catálogo `ACCIONES` (tono). En el encabezado: `<BotonTexto accion="aprobar" variante="exito">` (verde relleno), `variante="peligroRelleno"` (rojo relleno) o `"peligro"` (contorno rojo), `"primario"` / `<BotonAlta>` (azul). `AvisoFicha tono="exito"` para lo que salió bien. |
+
+**Esto reemplaza** la nota de la sección 2 «“Reactivar” es una acción principal: azul»: desde hoy reactivar es **verde**
+con `BotonTexto variante="exito"` (la variante `reactivate` de `<Button>` sigue quitada y el candado la sigue rechazando).
+
+### Candado: reglas nuevas (16/12/2026)
+`scripts/candado-diseno.mjs` suma cuatro reglas (pruebas en `scripts/test-candado-diseno.mjs`). Lo que ya existía ese día
+quedó anotado en `scripts/candado-diseno.excepciones.json` (trinquete: solo baja; nota `_nota_16_12_2026`):
+
+| Regla | Qué busca | Casos viejos anotados |
+|---|---|---|
+| `boton-color-propio` | `<button>` propio con `bg-green/emerald/red/rose-500…700` (fuera de `tabla/estandar` y `ui`) | 27 en 21 archivos (incluye el selector Sí/No de «respuesta correcta» del editor de checklists: es una selección, no una acción) |
+| `intencion-color` | `<BotonTexto accion="aprobar|reactivar|restaurar">` sin `variante="exito"`, o `accion="eliminar|rechazar"` en azul/verde | 7 (Permisos detalle, Préstamos, Comunicados › Seguimiento, Nómina › autorizar, Inducción, Activos › Recibo, Evaluaciones): **por migrar** |
+| `alta-fuera-encabezado` | «Nuevo…», `BotonAlta` o `accion="crear"` dentro de `<BarraTabla …>` o de `<FilaFiltros>` | 0 |
+| `filtro-propio` | `type="search"` sin `BUSCADOR_CAMPO`, o `<select>`/`<input>` propio dentro de `<FilaFiltros>` | 22 en 22 archivos |
+
+### Pruebas
+- `node --test scripts/test-revisar-lista.mjs` — estado de la lista de Revisar (dirección ↔ filtros, periodo, paginar,
+  regreso seguro solo a `/panel/checklists/revisar`, fecha de envío en la zona de la empresa).
+- `scripts/verify-piloto-homologacion.mjs` (Playwright, 1440 y 390, backend simulado; en CI): alta en el encabezado,
+  filtros con caja, paginación encima, sin desborde, táctil ≥ 44, colores por intención, Revisar → detalle → volver (con
+  «←» y con Atrás) conserva búsqueda/filtros/página/fila, nada se abre solo, Reintentar, comentario conservado y el mismo
+  `POST /checador/tareas/envios/<id>/revisar` de siempre.
+
+Estado de cada vista: `docs/homologacion-inventario.md`.

@@ -3,9 +3,10 @@
 // Ventana de una tarea: ver su avance, palomear pasos, comentar, aprobar o regresar si está en revisión, y crear o
 // editar (título, proyecto, responsable, fecha, prioridad, pasos, pide foto).
 import { useState } from "react";
-import { Archive, Camera, Check, History, MessageSquare, Pencil, Plus, Trash2, Undo2 } from "lucide-react";
+import { Archive, Camera, History, MessageSquare, Pencil, Plus, Trash2, Undo2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { COLUMNAS, PRIORIDADES, avancePasos } from "@/lib/tareas/reglas.mjs";
+import { BotonTexto } from "@/components/tabla/estandar/Acciones";
 import { useTareas } from "./store";
 import { Avatar, Barra, ChipPrioridad, FotoSegura, botonPrimario, botonSecundario, campo, campoBase, etiqueta, fechaRelativa } from "./comun";
 
@@ -141,7 +142,8 @@ function Detalle({ tarea, alEditar }) {
       {tarea.estado === "revision" ? (
         <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-3">
           <button type="button" className={botonSecundario} onClick={() => moverTarea(tarea, "en_proceso")}><Undo2 className="size-4" /> Regresar para corregir</button>
-          <button type="button" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-green-600 px-4 text-sm font-semibold text-white hover:bg-green-700" onClick={() => moverTarea(tarea, "hecho")}><Check className="size-4" /> Aprobar y terminar</button>
+          {/* (16/12/2026, regla 7) Aprobar en verde con el componente oficial, no con un verde propio. */}
+          <BotonTexto accion="aprobar" variante="exito" onClick={() => moverTarea(tarea, "hecho")}>Aprobar y terminar</BotonTexto>
         </div>
       ) : (
         <label className="flex items-center justify-end gap-2 border-t border-slate-100 pt-3 text-sm font-semibold text-slate-700">Mover a
