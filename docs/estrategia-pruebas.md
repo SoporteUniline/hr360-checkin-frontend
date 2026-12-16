@@ -9,7 +9,7 @@ en verde. Regla: **sin eliminar pruebas, sin bajar cobertura, sin flexibilizar v
 |---|---|---|
 | Durante el desarrollo | Solo lo afectado | `node scripts/pruebas-afectadas.mjs` (frontend) lista y con `--correr` corre las pruebas y verificaciones que alcanzan los archivos cambiados (grafo real de imports → pantallas → rutas que abre cada verificación). Un cambio global (dependencias, configuración, layout raíz, estilos globales, el CI) pide todo. |
 | Al cerrar un cambio | El módulo y sus dependientes | Lo mismo, revisando la lista; si toca algo compartido (p. ej. `Ficha.jsx`) la lista crece sola. Backend: las pruebas del módulo y las de BD que use. |
-| Envío a dev | Todo, en paralelo, sin frenar DEV | Frontend: `Validate · lógica` + `Validate · navegador 1/4…4/4`. Backend: `Validate · rápidas` + `Validate · base de datos`. La publicación a DEV no los espera. |
+| Envío a dev | Todo, en paralelo, sin frenar DEV | Frontend: `Validate · lógica` + `Validate · navegador 1/6…6/6`. Backend: `Validate · rápidas` + `Validate · base de datos`. La publicación a DEV no los espera. |
 | Producción | Exige todo en verde | `deploy-prod.yml` de cada repo arranca con «Pruebas completas en DEV» (`scripts/ci/exigir-validacion-dev.sh`): busca la ejecución de DEV con **el mismo árbol de archivos** y exige todos sus jobs `Validate · …` en verde. Si siguen corriendo, espera hasta 40 min. Si fallaron o no existen, la publicación se detiene sin tocar producción. |
 
 Rollback no tiene puerta (es la salida de emergencia).
@@ -22,9 +22,6 @@ publicación a producción solo corría lint. Clasificación: brecha QA / desvia
 
 ## Tiempos
 
-- Verificaciones en navegador, local y en serie (16/12/2026): ~29 min sin contar la página de inicio (no medida aparte).
-  Repartidas en 4 grupos por tiempo medido (~7 min cada uno, más instalación y compilación por grupo).
-- Tiempos reales de CI: ver la sección «Medición en CI» (se llena con la primera ejecución).
 - Rebalancear: cambiar el `if: matrix.grupo == N` de los pasos en `ci-dev.yml` con los tiempos por paso de GitHub.
 
 ## Costo
@@ -42,4 +39,21 @@ publicación a producción solo corría lint. Clasificación: brecha QA / desvia
 
 ## Medición en CI
 
-_Pendiente de la primera ejecución con este cambio._
+Primera ejecución completa (16/12/2026, frontend run 49923450261, backend run 49923350102):
+
+| Grupo | Tiempo |
+|---|---|
+| Frontend · las 45 verificaciones en navegador sumadas | 29.4 min (la página de inicio sola: 4.6 min) |
+| Frontend · instalación + compilación por grupo | 3–4 min |
+| Frontend · 4 grupos (primer reparto, con tiempos locales) | 9.0 / 9.7 / 12.7 / 13.3 min |
+| Frontend · `Validate · lógica` | < 1 min |
+| Backend · rápidas / base de datos | ver run |
+
+Con los tiempos reales se pasó a **6 grupos de ~4.9 min de verificación** (≈ 9–10 min por grupo con la compilación;
+estimado, se confirma en la siguiente ejecución). Antes, en serie: ~33 min solo de navegador.
+
+Lo que encontró la primera ejecución (ocultos desde el 08/12 porque no corrían):
+- Backend: **INC-COBRO-001** (colación en cobro domiciliado, 5 pruebas; defecto real) y `relojDiaBd` desactualizada
+  frente al motivo «Comida que no checó» del 15/12 (prueba vieja, no defecto).
+- Frontend: 3 pantallas hijas de Cotizaciones (herramienta del Super Admin) sin su exclusión en la cobertura de ayuda.
+Se corrigieron sin quitar ni flexibilizar pruebas.

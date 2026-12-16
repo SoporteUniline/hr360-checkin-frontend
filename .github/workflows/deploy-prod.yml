@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   # (17/12/2026, proyecto 4 — opción 1 aprobada por el dueño) Puerta: esta versión debe haber pasado las pruebas
-  # completas en DEV (jobs «Validate · lógica» y «Validate · navegador 1-4/4» de ci-dev.yml). Si no, nada se publica.
+  # completas en DEV (jobs «Validate · lógica» y «Validate · navegador 1-6/6» de ci-dev.yml). Si no, nada se publica.
   puerta:
     name: Pruebas completas en DEV
     runs-on: ubuntu-latest
@@ -33,7 +33,7 @@ jobs:
       - name: Exigir pruebas completas en verde para esta versión
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash scripts/ci/exigir-validacion-dev.sh ci-dev.yml 5
+        run: bash scripts/ci/exigir-validacion-dev.sh ci-dev.yml 7
 
   validate:
     name: Validate
