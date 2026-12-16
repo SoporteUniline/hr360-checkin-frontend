@@ -635,6 +635,8 @@ function EstadoFactura({ estado }) {
     "Pagada Externa": "bg-blue-100 text-blue-800",
     Vencida: "bg-red-100 text-red-800",
     Cancelada: "bg-zinc-200 text-zinc-700",
+    Compensada: "bg-blue-100 text-blue-800",
+    Reembolsada: "bg-zinc-200 text-zinc-700",
   };
 
   return (

@@ -27,7 +27,7 @@ en producción con autorización, comprobado en producción, documentado, y con 
 | # | Proyecto | Estado | Siguiente paso exacto |
 |---|---|---|---|
 | 1 | Piloto de homologación (Tareas, Proyectos, Checklists) | ✅ **Publicado y verificado** 16/12/2026 (f9d47abb) — falta el visto bueno del dueño en producción | Dueño: comprobación personal (abajo) |
-| 2 | Cupones y facturación | ⏭️ **Siguiente** — no iniciado | Presentar al dueño el estado actual y la acción necesaria **antes** de cualquier operación financiera |
+| 2 | Cupones y facturación | 🔨 **Activo** — desarrollo terminado, en camino a DEV | Dueño: correr la migración 20261217 en DEV y validar (lista en §2). CPAI: esperando consultas y estado de Stripe del dueño |
 | 3 | Infraestructura y estabilidad | En espera | — |
 | 4 | Optimización de pruebas | En espera | — |
 | 5 | Talento — Reclutamiento (replanteo centrado en la vacante) | En espera de requerimientos del dueño | El dueño entrega los requerimientos al llegar aquí |
@@ -54,7 +54,7 @@ en producción con autorización, comprobado en producción, documentado, y con 
   7. Lo mismo en el celular: sin desplazamiento lateral y botones cómodos al dedo.
 - **Abierto:** confirmación de la escala de letra de las tarjetas del tablero.
 
-## 2. Cupones y facturación — SIGUIENTE
+## 2. Cupones y facturación — ACTIVO
 
 Pedido del dueño: resolver por completo el incidente del cupón CPAI, las facturas anuladas de Stripe y los mensajes de
 error. **Antes de cualquier operación financiera, presentar estado actual y acción necesaria.**
@@ -67,9 +67,25 @@ error. **Antes de cualquier operación financiera, presentar estado actual y acc
     «Solo nuevas» (`para` NULL se normaliza a «nuevas»).
   - El error se muestra en un aviso que desaparece.
   - ADAMIA no procesa `invoice.voided` de Stripe: Mi suscripción puede seguir mostrando la factura como pendiente.
-- Decisión pendiente del dueño — qué es «empresa nueva» al aplicar desde Administración:
-  a) no ha pagado su primera factura (recomendada) · b) contrató hace N días · c) el Super Admin aplica cualquier
-  cupón, con registro.
+- ~~Decisión pendiente «empresa nueva»~~ → resuelta por el dueño (16/12/2026): nueva = sin pago efectivo y sin haber
+  usado antes un beneficio para nuevas; el Super Admin puede aplicar por excepción con motivo, confirmación y registro.
+
+### Avance 16–17/12/2026 (mockups aprobados por el dueño: «Apruebo mockups»)
+- Backend (`claude-diego`): migración `20261217_cupones_excepcion_y_sincronizacion_stripe.sql`; regla automática
+  (pagos efectivos, facturas cubiertas al 100 %, reembolsos, pagos parciales); vista previa del impacto; excepción con
+  motivo (10–300) y bitácora; historial; Stripe: anuladas → «Cancelada» (nunca deuda), incobrables, reembolsos,
+  eventos duplicados o desordenados, reactivación al quedar sin deuda; conciliación diaria **solo informe** (aplicar
+  requiere `CONCILIACION_STRIPE_APLICAR=true`, con autorización). Detalle: `docs/cupones-y-stripe.md` e
+  `INC-CUPON-001` del backend.
+- Frontend: pestaña **Cupones** en la ficha de empresa (aplicar, impacto, excepción, historial, cómo cuentan las
+  facturas); Precio especial ya no aplica cupones; estados «Compensada» y «Reembolsada» en Facturación,
+  Facturas de la empresa y Mi suscripción.
+- Pruebas: backend 12 con BD + 6 sin BD nuevas (mutaciones detectadas), línea rápida 1984 sin fallas; frontend
+  `test-cupones-empresa` y `verify-cupones-empresa` (1440 y 390) en CI.
+- Pendiente aparte (preexistente, otro módulo): en 390 px el botón «Ver facturas» del encabezado de la ficha de
+  empresa se sale de la tarjeta. Va al proyecto 8.
+- Caso CPAI: **sin movimientos financieros ni cambios en producción** hasta recibir del dueño las consultas y el
+  estado en Stripe.
 
 ## 3. Infraestructura y estabilidad
 
@@ -155,3 +171,4 @@ Por confirmar: por qué una postulación web de prueba apareció como «Llegó p
 | Fecha | Cambio |
 |---|---|
 | 16/12/2026 | Creado con el corte general y el orden aprobado. Proyecto 1 cerrado y publicado. Siguiente: proyecto 2. |
+| 17/12/2026 | Proyecto 2 activo: mockups aprobados, desarrollo y pruebas terminados; PR a DEV. CPAI en espera de datos del dueño. |
