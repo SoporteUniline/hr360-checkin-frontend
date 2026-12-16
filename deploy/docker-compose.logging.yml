@@ -1,0 +1,14 @@
+# Aplicar junto con el Compose existente al recrear cada servicio de forma gradual.
+services:
+  mysql: &logging
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "3"
+  backend-prod: *logging
+  frontend-prod: *logging
+  frontend-dev: *logging
+  backend-dev: *logging
+  nginx: *logging
+  phpmyadmin: *logging

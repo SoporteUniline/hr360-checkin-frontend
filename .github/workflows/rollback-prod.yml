@@ -46,6 +46,7 @@ jobs:
             echo "   SHA objetivo  : ${{ inputs.target_sha }}"
             echo "   Motivo        : ${{ inputs.reason }}"
             echo "   Solicitado por: ${{ github.actor }}"
+            grep -Fxq '# ADAMIA_SHARED_ROLLBACK_V1' "$HOME/adamia/rollback-prod.sh" || { echo "Rollback sin bloqueo; detener." >&2; exit 1; }
             bash ~/adamia/rollback-prod.sh ${{ inputs.target_sha }}
             echo "✅ Rollback completado"
 
