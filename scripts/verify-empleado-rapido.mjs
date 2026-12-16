@@ -6,7 +6,10 @@
 //      calentamiento de la GPU): antes bloqueaba el hilo principal 3.5 + 1.1 + 2.2 s al abrir la app, y con red lenta
 //      a los 55–65 s, cuando el modelo de 6.4 MB terminaba de bajar;
 //   2) cambiar de vista con la barra de abajo tarda más de 300 ms desde el toque; el primer toque, recién abierta la app
-//      (Next aún no precarga esa pantalla y la pide al tocar), hasta 800 ms. Antes: 4.4–5.8 s el primer toque;
+//      (Next aún no precarga esa pantalla y la pide al tocar), hasta 800 ms. Antes: 4.4–5.8 s el primer toque.
+//      (16/12/2026) Se mide DENTRO de la página (timeStamp del touchstart → cuadro con la vista nueva). Antes se medía
+//      en Node (Date.now alrededor de tap + waitForFunction): sumaba 40–180 ms de Playwright/CDP que crecen con la carga
+//      del equipo (hasta 282/300 y 429/800 con la CPU ocupada) y daba falsos rojos; la cifra de Playwright se sigue mostrando;
 //   3) hay tareas largas de más de 200 ms mientras se navega;
 //   4) el reloj checador deja de preparar el reconocimiento al abrirse (los archivos ya descargados se usan ahí).
 // Ninguna petición sale a internet.
@@ -17,6 +20,7 @@ import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { createRequire } from "node:module";
 import fs from "node:fs";
+import os from "node:os";
 
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require(process.env.PLAYWRIGHT_MODULE_PATH || "playwright");
@@ -49,6 +53,8 @@ const hoy = new Date().toLocaleDateString("en-CA", { timeZone: "America/Mexico_C
 const fallas = [];
 const revisar = (nombre, fn) => { try { fn(); console.log(`✓ ${nombre}`); } catch (e) { fallas.push(`${nombre}: ${e.message.split("\n")[0]}`); console.log(`✗ ${nombre}\n   ${e.message.split("\n").slice(0, 3).join("\n   ")}`); } };
 
+// Carga del equipo (promedio 1/5/15 min): si una medida falla, dice si el contenedor estaba saturado.
+const cargaInicio = os.loadavg();
 const browser = await chromium.launch();
 try {
   for (let i = 0; ; i++) {
@@ -67,6 +73,17 @@ try {
         .observe({ type: "longtask", buffered: true });
     } catch {}
     addEventListener("touchstart", (e) => { window.__toque = e.timeStamp; }, { capture: true, passive: true });
+    // (16/12/2026) Medida DENTRO de la página: del toque (timeStamp del touchstart) al cuadro que ya muestra la vista
+    // nueva (ruta y aria-current puestos → el siguiente requestAnimationFrame, justo antes de pintar). Es lo que vive
+    // la persona; no incluye el viaje de ida y vuelta de Playwright/CDP ni el sondeo de waitForFunction.
+    window.__espera = null; window.__vista = 0;
+    const listo = () => {
+      const h = window.__espera;
+      if (!h || window.__vista || location.pathname !== h || !document.querySelector(`nav a[href="${h}"][aria-current="page"]`)) return;
+      window.__espera = null;
+      requestAnimationFrame(() => { window.__vista = performance.now(); });
+    };
+    new MutationObserver(listo).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-current", "href"] });
   });
   const page = await ctx.newPage();
   if (CPU > 1) await (await ctx.newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: CPU });
@@ -108,13 +125,15 @@ try {
     for (const nombre of destinos) {
       const link = nav.getByRole("link", { name: new RegExp(`^${nombre}`) }).first();
       const href = await link.getAttribute("href");
+      await page.evaluate((h) => { window.__toque = 0; window.__vista = 0; window.__espera = h; }, href);
       const t0 = Date.now();
       await link.tap();
-      await page.waitForFunction((h) => location.pathname === h && document.querySelector(`nav a[href="${h}"][aria-current="page"]`), href, { timeout: 30000, polling: 16 });
-      const ms = Date.now() - t0;
+      await page.waitForFunction(() => window.__vista > 0 && window.__toque > 0, null, { timeout: 30000, polling: 16 });
+      const externo = Date.now() - t0;
+      const ms = Math.round(await page.evaluate(() => window.__vista - window.__toque));
       const limite = medidas.length ? LIMITE_VISTA_MS : LIMITE_PRIMER_TOQUE_MS;
-      medidas.push({ nombre, ms });
-      revisar(`toque en «${nombre}»${limite === LIMITE_PRIMER_TOQUE_MS ? " (primero, recién abierta)" : ""} → cambia la vista en ≤ ${limite} ms (${ms} ms)`, () => assert.ok(ms <= limite));
+      medidas.push({ nombre, ms, externo });
+      revisar(`toque en «${nombre}»${limite === LIMITE_PRIMER_TOQUE_MS ? " (primero, recién abierta)" : ""} → cambia la vista en ≤ ${limite} ms (${ms} ms en la página; ${externo} ms visto desde Playwright)`, () => assert.ok(ms <= limite));
       await dormir(1200);
     }
   }
@@ -143,13 +162,14 @@ try {
   revisar("al abrir el reloj checador el reconocimiento facial queda listo", () => assert.ok(listo));
   if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/reloj-empleado.png` });
   revisar(`sin errores de página (${errores.length}${errores.length ? `: ${errores[0]}` : ""})`, () => assert.deepEqual(errores, []));
-  if (CAPTURAS) fs.writeFileSync(`${CAPTURAS}/medidas.json`, JSON.stringify({ cpu: CPU, medidas, panel, fallas }, null, 1));
+  if (CAPTURAS) fs.writeFileSync(`${CAPTURAS}/medidas.json`, JSON.stringify({ cpu: CPU, carga_equipo: { inicio: cargaInicio, fin: os.loadavg(), nucleos: os.cpus().length }, medidas, panel, fallas }, null, 1));
 } finally {
   await browser.close();
   try { process.kill(-next.pid); } catch { next.kill(); }
 }
 if (fallas.length) {
   console.error(`\n${fallas.length} verificación(es) fallaron:\n- ${fallas.join("\n- ")}`);
+  console.error(`Carga del equipo (1/5/15 min, ${os.cpus().length} núcleos): al empezar ${cargaInicio.map((x) => x.toFixed(2)).join(" ")} · al terminar ${os.loadavg().map((x) => x.toFixed(2)).join(" ")}`);
   process.exit(1);
 }
 console.log("\nModo empleado en celular: OK");
