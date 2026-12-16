@@ -89,6 +89,25 @@ const template = normalizeTemplate({
   scale: [{ label: "Bajo" }],
 });
 assert.equal(template.scale[0].value, 1);
+// (16/12/2026) Forma real del backend (presentTemplate): el contenido viene dentro de `definition`.
+// «Usar esta plantilla» abría el editor solo con el nombre porque se leía categories/scale arriba.
+const delServidor = normalizeTemplate({
+  id: 9,
+  name: "Desempeño general",
+  versionId: 30,
+  currentVersion: 2,
+  definition: {
+    name: "Desempeño general",
+    scale: [{ value: 1, label: "No lo hace" }, { value: 2, label: "A veces" }],
+    bands: [{ min: 1, max: 5, label: "Bien" }],
+    categories: [{ id: 1, name: "Calidad", weight: 100, questions: [{ id: 1, text: "Entrega sin errores", type: "scale" }] }],
+  },
+});
+assert.equal(delServidor.categories.length, 1);
+assert.equal(delServidor.categories[0].questions.length, 1);
+assert.equal(delServidor.scale.length, 2);
+assert.equal(delServidor.bands.length, 1);
+assert.equal(delServidor.version, 2);
 assert.equal(
   normalizeCampaign(
     {

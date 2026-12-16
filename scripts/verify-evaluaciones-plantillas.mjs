@@ -55,13 +55,21 @@ const tuyas = [
 function detalle(key, id = 8) {
   const b = biblioteca.find((p) => p.key === key) || biblioteca[0];
   let n = 0;
+  // (16/12/2026) Misma forma que el backend real (templateModel.presentTemplate): encabezado arriba y el contenido
+  // dentro de `definition`. El simulado anterior lo daba arriba y ocultó que el editor abría solo con el nombre.
   return {
-    id, versionId: 100 + id, version: 1, revision: 1, name: b.name, description: b.description, areaId: null, positionId: null, archived: false,
+    id, versionId: 100 + id, currentVersion: 1, revision: 1, name: b.name, description: b.description, areaId: null, positionId: null, archivedAt: null,
+    definition: definicion(b, () => ++n),
+  };
+}
+function definicion(b, siguiente) {
+  return {
+    name: b.name, description: b.description,
     scale: b.scale,
     bands: [{ min: 1, max: 2.99, label: "Requiere seguimiento", color: "red" }, { min: 3, max: 3.99, label: "En progreso", color: "amber" }, { min: 4, max: 5, label: "Buen desempeño", color: "green" }],
     categories: b.categories.map((c, i) => ({
       id: i + 1, competencyKey: c.key, name: c.name, weight: c.weight, questionWeights: "equal",
-      questions: c.questions.map((q) => ({ id: ++n, text: q.text, type: q.type, required: q.type !== "text", scored: q.scored, options: [], yesScore: 5, noScore: 1 })),
+      questions: c.questions.map((q) => ({ id: siguiente(), text: q.text, type: q.type, required: q.type !== "text", scored: q.scored, options: [], yesScore: 5, noScore: 1 })),
     })),
   };
 }
@@ -142,6 +150,14 @@ try {
 
     // 1) La galería: 8 tarjetas del backend, en orden (la destacada primero), con sus datos.
     await ir();
+    // (16/12/2026) Como en Encuestas: la pantalla principal de Evaluación de desempeño trae la misma galería.
+    await page.goto(`${base}/panel/evaluaciones/campanas`, { waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { level: 1, name: "Evaluación de desempeño", exact: true }).waitFor({ timeout: 30000 });
+    await page.locator("[data-ev-galeria] [data-ev-plantilla-base]").nth(biblioteca.length - 1).waitFor({ timeout: 30000 });
+    assert.ok(await page.getByRole("heading", { level: 2, name: "Tus evaluaciones", exact: true }).isVisible(), `${ancho}: «Tus evaluaciones» debajo de la galería`);
+    await revisar("principal", "h1, [data-ev-galeria]");
+    console.log(`PASS ${ancho}: la galería también sale en la pantalla principal`);
+    await ir();
     const tarjetas = page.locator("[data-ev-plantilla-base]");
     assert.equal(await tarjetas.count(), biblioteca.length);
     const claves = await tarjetas.evaluateAll((els) => els.map((el) => el.getAttribute("data-ev-plantilla-base")));
@@ -213,7 +229,37 @@ try {
     await page.waitForURL("**/panel/evaluaciones/plantillas/8", { timeout: 30000 });
     assert.ok(llamadas.slice(antes).some((l) => l.metodo === "POST" && l.e === "/template-library/competencias/copy"), "llamó la copia");
     await page.getByRole("heading", { level: 1, name: "Por competencias" }).waitFor({ timeout: 30000 });
+    // El editor trae el contenido de la plantilla, no solo el nombre.
+    const comp = biblioteca.find((p) => p.key === "competencias");
+    await page.getByRole("textbox", { name: "Nombre de categoría 1" }).waitFor({ timeout: 30000 });
+    assert.equal(await page.getByRole("textbox", { name: "Nombre de categoría 1" }).inputValue(), comp.categories[0].name);
+    assert.ok(await page.getByText("Versión 1", { exact: true }).first().isVisible(), "muestra la versión");
+    assert.equal(await page.getByRole("textbox", { name: /^Nombre de categoría \d+$/ }).count(), comp.categories.length, "todas las categorías");
     await captura(page, `evaluaciones-plantilla-copiada-${ancho}`, false);
+    // «Pesos y escala» (en producción tronaba con «reading 'map'» al leer las bandas): escala y semáforo con datos.
+    await page.getByRole("button", { name: "Pesos y escala" }).or(page.getByRole("tab", { name: "Pesos y escala" })).first().click();
+    await page.getByRole("textbox", { name: "Semáforo 1" }).waitFor({ timeout: 15000 });
+    assert.equal(await page.getByRole("textbox", { name: /^Semáforo \d+$/ }).count(), 3, "semáforo con sus 3 niveles");
+    assert.equal(await page.getByRole("textbox", { name: /^Nombre nivel \d+$/ }).count(), comp.scale.length, "escala completa");
+    await page.getByRole("button", { name: "Contenido" }).or(page.getByRole("tab", { name: "Contenido" })).first().click();
+    await page.getByRole("textbox", { name: "Nombre de categoría 1" }).waitFor({ timeout: 15000 });
+    // Salir con cambios sin guardar: pregunta la ventana de ADAMIA, nunca la del navegador.
+    const nativos = [];
+    const alNativo = (d) => { nativos.push(d.message()); d.dismiss().catch(() => {}); };
+    page.on("dialog", alNativo);
+    await page.getByRole("textbox", { name: "Nombre de categoría 1" }).fill("Comunicación efectiva");
+    const regresar = page.locator('main a[href$="/panel/evaluaciones/plantillas"]').first();
+    await regresar.click();
+    const aviso = page.locator("[data-dialogo-cambios]");
+    await aviso.waitFor({ state: "visible", timeout: 10000 });
+    await aviso.getByRole("button", { name: "Seguir editando" }).click();
+    await aviso.waitFor({ state: "hidden", timeout: 10000 });
+    assert.equal(await page.getByRole("textbox", { name: "Nombre de categoría 1" }).inputValue(), "Comunicación efectiva", "conserva lo capturado");
+    await regresar.click();
+    await aviso.getByRole("button", { name: "Salir sin guardar" }).click();
+    await page.waitForURL(/\/panel\/evaluaciones\/plantillas$/, { timeout: 30000 });
+    page.off("dialog", alNativo);
+    assert.deepEqual(nativos, [], "sin ventanas del navegador");
     if (!celular) {
       // «Usar esta plantilla» de la tarjeta destacada.
       await ir();

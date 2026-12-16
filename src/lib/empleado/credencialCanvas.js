@@ -2,6 +2,8 @@
 // Diseño aprobado (maqueta Credencial.dc.html): base de 324 px de ancho, escalada a los dpi de cada salida.
 import { modulosQr } from "@/lib/qrImagen.mjs";
 import { BASE_ALTO, COLORES_CREDENCIAL as C, TARJETA, pixelesTarjeta } from "./credencial.mjs";
+// (16/12/2026, INC descargas cortadas) Código pesado con reintentos y mensaje claro si no llega (lib/cargaSegura.mjs).
+import { cargarCodigo } from "../cargaSegura.mjs";
 
 const W = TARJETA.baseAncho;
 const H = BASE_ALTO;
@@ -362,7 +364,7 @@ export async function descargarPng(canvas, nombre, dpi) {
 
 /** PDF de 2 páginas a tamaño tarjeta exacto (página 1 frente, página 2 vuelta), a sangre: sin márgenes. */
 export async function crearPdf({ frente, vuelta }) {
-  const { jsPDF } = await import("jspdf");
+  const { jsPDF } = await cargarCodigo(() => import("jspdf"), { que: "el PDF" });
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: [TARJETA.anchoMm, TARJETA.altoMm], compress: true });
   doc.setProperties({ title: "Credencial", creator: "ADAMIA" });
   doc.addImage(frente.toDataURL("image/png"), "PNG", 0, 0, TARJETA.anchoMm, TARJETA.altoMm, undefined, "FAST");

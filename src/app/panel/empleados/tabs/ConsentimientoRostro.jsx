@@ -13,6 +13,8 @@ import { estadoConsentimiento } from "@/lib/legal/consentimientoRostro.mjs";
 import { dibujarConsentimientoRostro } from "@/lib/legal/consentimientoRostroPdf.mjs";
 import { prepararMarcaAdamia } from "@/lib/pdfAdamiaTheme";
 import { nombreArchivoPdf } from "@/lib/nombreArchivo.mjs";
+// (16/12/2026, INC descargas cortadas) Código pesado con reintentos y mensaje claro si no llega (lib/cargaSegura.mjs).
+import { cargarCodigo } from "@/lib/cargaSegura.mjs";
 
 const TIPO = "CONSENTIMIENTO_BIOMETRICO";
 // (29/11/2026, estilo ADAMIA) Colores de estado del sistema de diseño: verde firmado, ámbar esperando, blanco pendiente.
@@ -25,7 +27,7 @@ const ESTILO = {
 // Formato homologado ADAMIA (logotipo, encabezado y pie con «Página X de Y»):
 // src/lib/legal/consentimientoRostroPdf.mjs.
 async function generarPdf({ nombre, empresa }) {
-  const { jsPDF } = await import("jspdf");
+  const { jsPDF } = await cargarCodigo(() => import("jspdf"), { que: "el PDF" });
   const doc = new jsPDF({ unit: "mm", format: "letter" });
   const { font, logo } = await prepararMarcaAdamia(doc);
   dibujarConsentimientoRostro(doc, { nombre, empresa, font, logo });

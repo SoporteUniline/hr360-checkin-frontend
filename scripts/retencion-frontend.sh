@@ -54,14 +54,18 @@ while IFS= read -r -d '' marker; do
   if (( count <= 5 )) || [[ "$candidate" == "$active" || "$candidate" == "$checkout" || "$candidate" == "$rollback"* && -n "$rollback" ]]; then
     echo "Conservar: $name"
   else
-    if find "$dir" -mindepth 1 -maxdepth 1 ! -name frontend-image.tar.gz ! -name .deploy-success ! -name .deploy-pending -print -quit | grep -q .; then
+    if find "$dir" -mindepth 1 -maxdepth 1 ! -name frontend-image.tar.gz ! -name .deploy-success ! -name .deploy-pending ! -name .verificada -print -quit | grep -q .; then
       echo "Contenido inesperado; conservar: $name"
       continue
+    fi
+    if [[ -e "$dir/.verificada" || -L "$dir/.verificada" ]]; then
+      [[ -f "$dir/.verificada" && ! -L "$dir/.verificada" ]] || { echo "Marca invalida; conservar: $name"; continue; }
     fi
     command -v fuser >/dev/null || { echo "Falta fuser; no se elimina $name" >&2; continue; }
     files=("$dir" "$dir/.deploy-success")
     [[ ! -e "$dir/frontend-image.tar.gz" ]] || files+=("$dir/frontend-image.tar.gz")
     [[ ! -e "$dir/.deploy-pending" ]] || files+=("$dir/.deploy-pending")
+    [[ ! -e "$dir/.verificada" ]] || files+=("$dir/.verificada")
     set +e
     output=$(fuser "${files[@]}" 2>&1); result=$?
     set -e

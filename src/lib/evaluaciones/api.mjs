@@ -4,12 +4,17 @@ export const sid = (value) => (value == null ? null : String(value));
 export function apiPath(baseURL = "") {
   return /\/api\/?$/.test(baseURL) ? PREFIX.slice(4) : PREFIX;
 }
+// (16/12/2026, corrección) GET /templates/:id y la copia de una plantilla base regresan el contenido dentro de
+// `definition` (escala, bandas, categorías y preguntas); antes se leía solo arriba y el editor abría con el nombre y vacío.
 export function normalizeTemplate(t) {
+  const d = t.definition || {};
   return {
     ...t,
     id: sid(t.id),
-    categories: t.categories || [],
-    scale: (t.scale || []).map((s, i) => ({ ...s, value: i + 1 })),
+    categories: t.categories || d.categories || [],
+    bands: t.bands || d.bands || [],
+    version: t.version ?? t.currentVersion,
+    scale: (t.scale || d.scale || []).map((s, i) => ({ ...s, value: i + 1 })),
     areaId: sid(t.areaId),
     positionId: sid(t.positionId),
   };

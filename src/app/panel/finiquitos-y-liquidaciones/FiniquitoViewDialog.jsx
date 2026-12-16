@@ -20,7 +20,7 @@ import {
   renglonesPdfFiniquito,
   tipoTerminacion,
 } from "@/lib/calculos/calculosLft.mjs";
-import { jsPDF } from "jspdf";
+import { cargarCodigo } from "@/lib/cargaSegura.mjs";
 import dayjs from "dayjs";
 import { useAuth } from "@/context/AuthContext";
 import useSWR from "swr";
@@ -43,6 +43,10 @@ import {
   Loader2,
   Printer,
 } from "lucide-react";
+
+// (16/12/2026, INC descargas cortadas) jsPDF se descarga al pedir el PDF, no al abrir la pantalla; si no llega, ErrorCarga
+// con «No se pudo preparar el PDF…» (lo muestra la acción o, si no lo atrapa, components/carga/AvisoCargaFallida).
+const cargarJsPDF = () => cargarCodigo(() => import("jspdf"), { que: "el PDF" }).then((m) => m.jsPDF);
 
 // Keep newly created links while this page is open, even when the status endpoint
 // omits the URL. Match the request ID to avoid reusing a replaced or expired link.
@@ -169,6 +173,7 @@ export default function FiniquitoViewDialog({
   const buildPdfFormatoNuevo = async () => {
     if (!det) return;
 
+    const jsPDF = await cargarJsPDF();
     const doc = new jsPDF({
       orientation: "p",
       unit: "mm",

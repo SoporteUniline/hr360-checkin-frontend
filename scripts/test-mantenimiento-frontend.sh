@@ -34,8 +34,9 @@ bash "$script_dir/mantenimiento-frontend.sh" dev
 echo 'aislamiento de desarrollo: OK'
 
 for i in 1 2 3 4 5 6 7; do
-  sha=$(printf '%040d' "$i"); dir="$HOME/adamia/releases/frontend-dev-$sha"; mkdir -p "$dir"; touch "$dir/frontend-image.tar.gz" "$dir/.deploy-success"; touch -d "$(($i+1)) days ago" "$dir/.deploy-success"
+  sha=$(printf '%040d' "$i"); dir="$HOME/adamia/releases/frontend-dev-$sha"; mkdir -p "$dir"; touch "$dir/frontend-image.tar.gz" "$dir/.deploy-success" "$dir/.verificada"; touch -d "$(($i+1)) days ago" "$dir/.deploy-success"
 done
+rollback=$(printf '%040d' 7); printf '%s\n' "$rollback" > "$HOME/adamia/.last-dev-commit"
 sha=$(printf '%040d' 9); dir="$HOME/adamia/releases/frontend-dev-$sha"; mkdir -p "$dir"; touch "$dir/frontend-image.tar.gz"
 bash "$script_dir/retencion-frontend.sh" dev "$sha" --simular
 [[ ! -e "$dir/.deploy-success" ]] || { echo 'fallo: simulacion creo una marca'; exit 1; }
@@ -43,10 +44,13 @@ bash "$script_dir/retencion-frontend.sh" dev "$sha" --simular
 bash "$script_dir/retencion-frontend.sh" dev "$sha" --mantener
 [[ ! -e "$dir/.deploy-success" ]] || { echo 'fallo: mantenimiento marco exito sin health check'; exit 1; }
 count=$(find "$HOME/adamia/releases" -name .deploy-success | wc -l)
-[[ "$count" == 5 ]] || { echo "fallo: exitos conservados: $count"; exit 1; }
+[[ "$count" == 6 ]] || { echo "fallo: exitos conservados: $count"; exit 1; }
+[[ ! -e "$HOME/adamia/releases/frontend-dev-$(printf '%040d' 6)" ]] || { echo 'fallo: release elegible con marca conservada'; exit 1; }
+[[ -f "$HOME/adamia/releases/frontend-dev-$rollback/.verificada" ]] || { echo 'fallo: rollback con marca eliminado'; exit 1; }
+[[ -f "$HOME/adamia/releases/frontend-dev-$(printf '%040d' 1)/.verificada" ]] || { echo 'fallo: release reciente con marca eliminada'; exit 1; }
 bash "$script_dir/retencion-frontend.sh" dev "$sha"
 count=$(find "$HOME/adamia/releases" -name .deploy-success | wc -l)
-[[ "$count" == 5 ]] || { echo "fallo: exitos conservados: $count"; exit 1; }
+[[ "$count" == 6 ]] || { echo "fallo: exitos conservados: $count"; exit 1; }
 echo 'cinco exitos conservados: OK'
 
 sha=$(printf '%040d' 3); dir="$HOME/adamia/releases/frontend-prod-$sha"; mkdir "$dir"; touch "$dir/.deploy-pending" "$dir/frontend-image.tar.gz"; touch -d '3 days ago' "$dir/.deploy-pending"

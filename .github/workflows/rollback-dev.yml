@@ -13,6 +13,12 @@ on:
         default: "Bug encontrado en producción"
         type: string
 
+# (16/12/2026, INC-013) Mismo grupo que la publicación de dev: un rollback no corre a la vez que un despliegue de dev
+# ni lo cancela. El candado del servidor (~/adamia/.candado-despliegue) evita además que choque con el otro entorno.
+concurrency:
+  group: frontend-dev-publicacion
+  cancel-in-progress: false
+
 jobs:
   rollback:
     name: Rollback a ${{ inputs.target_sha }}
@@ -39,8 +45,15 @@ jobs:
           host: ${{ secrets.LIGHTSAIL_HOST }}
           username: ${{ secrets.LIGHTSAIL_USER }}
           key: ${{ secrets.LIGHTSAIL_SSH_KEY }}
+          # Incluye hasta 20 min de espera por el candado del servidor.
+          command_timeout: 30m
           script: |
             set -e
+            command -v flock >/dev/null || { echo "::error::Falta flock (util-linux) en el servidor"; exit 1; }
+            exec 9>>"$HOME/adamia/.candado-despliegue"
+            echo "⏳ Esperando el candado de despliegue (máx. 20 min)…"
+            flock -w 1200 9 || { echo "::error::Otro despliegue o rollback sigue operando Docker tras 20 min. No se revirtió nada."; exit 1; }
+            echo "🔒 Candado tomado"
             echo "⏪ Iniciando rollback..."
             echo "   SHA objetivo : ${{ inputs.target_sha }}"
             echo "   Motivo       : ${{ inputs.reason }}"
@@ -63,6 +76,17 @@ jobs:
             exit 1
           fi
           echo "✅ Rollback exitoso — App responde (HTTP $STATUS)"
+
+      # (16/12/2026, INC-013) Tras revertir, comprobar que la versión restaurada entrega sus estáticos completos (sin
+      # manifiesto: rutas tomadas del HTML y del runtime webpack; compara Content-Length contra bytes recibidos).
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Integridad de estáticos post-rollback
+        run: |
+          node scripts/verificar-estaticos.mjs https://dev.adamia.com.mx --sin-manifiesto --paginas /,/login --concurrencia 6
 
       - name: Resumen del rollback
         if: success()

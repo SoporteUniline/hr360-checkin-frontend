@@ -23,6 +23,9 @@ COPY package*.json ./
 RUN npm ci
 COPY . .
 RUN npm run build
+# (16/12/2026, INC-013) Manifiesto de .next/static (ruta, bytes, SHA-256): el health check lo compara contra lo que
+# entrega el servidor. Se guarda fuera de static para que no se publique.
+RUN node scripts/manifiesto-estaticos.mjs .next/static --salida .next/manifiesto-estaticos.json
 
 # Etapa 2: imagen final con standalone output
 FROM node:20-alpine AS runner
@@ -32,6 +35,7 @@ ENV NODE_ENV=production
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
+COPY --from=builder /app/.next/manifiesto-estaticos.json ./.next/manifiesto-estaticos.json
 
 EXPOSE 3000
 CMD ["node", "server.js"]

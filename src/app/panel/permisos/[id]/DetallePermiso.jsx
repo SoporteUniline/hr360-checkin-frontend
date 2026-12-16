@@ -41,6 +41,7 @@ import PermisoDeleteDialog from "../PermisoDeleteDialog";
 import { construirPdfPermiso, imprimirPDF, useMarcaPermiso } from "../pdfPermiso";
 import IconoTipo from "../IconoTipo";
 import LineaDiaPermiso from "./LineaDiaPermiso";
+import { mensajeDeAccion } from "@/lib/cargaSegura.mjs"; // (16/12/2026, INC descargas cortadas)
 dayjs.extend(utc);
 dayjs.extend(timezone);
 
@@ -101,7 +102,7 @@ export default function DetallePermiso({ id }) {
       else doc.save(nombreArchivo);
     } catch (e) {
       console.error(e);
-      enqueueSnackbar("No se pudo preparar el PDF.", { variant: "error" });
+      enqueueSnackbar(mensajeDeAccion(e, "No se pudo preparar el PDF."), { variant: "error" });
     } finally {
       setPdf(null);
     }

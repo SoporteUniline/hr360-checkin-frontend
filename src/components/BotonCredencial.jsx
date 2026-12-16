@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { datosCredencial, DPI_DESCARGA } from "@/lib/empleado/credencial.mjs";
 import { nombreArchivoPdf } from "@/lib/nombreArchivo.mjs";
+// (16/12/2026, INC descargas cortadas) Código pesado con reintentos y mensaje claro si no llega (lib/cargaSegura.mjs).
+import { cargarCodigo, mensajeDeAccion } from "@/lib/cargaSegura.mjs";
 
 const DPI_VISTA = 300;
 
@@ -33,7 +35,7 @@ export default function BotonCredencial({ empleado, empresa, foto, hayCambios = 
     setVista(null);
     (async () => {
       try {
-        const { cargarFoto, generarLados } = await import("@/lib/empleado/credencialCanvas");
+        const { cargarFoto, generarLados } = await cargarCodigo(() => import("@/lib/empleado/credencialCanvas"), { que: "la credencial" });
         const img = await cargarFoto(foto);
         const lados = await generarLados(datos, { dpi: DPI_VISTA, foto: img });
         if (vigente) setVista({ frente: lados.frente.toDataURL("image/png"), vuelta: lados.vuelta.toDataURL("image/png") });
@@ -50,7 +52,7 @@ export default function BotonCredencial({ empleado, empresa, foto, hayCambios = 
   const descargar = async (tipo) => {
     setOcupado(tipo);
     try {
-      const { cargarFoto, generarLados, crearPdf, descargarPng } = await import("@/lib/empleado/credencialCanvas");
+      const { cargarFoto, generarLados, crearPdf, descargarPng } = await cargarCodigo(() => import("@/lib/empleado/credencialCanvas"), { que: "la credencial" });
       const img = await cargarFoto(foto);
       if (tipo === "pdf") {
         // A sangre (sin esquinas transparentes): la impresora de tarjetas o el corte dan la esquina redonda.
@@ -63,7 +65,7 @@ export default function BotonCredencial({ empleado, empresa, foto, hayCambios = 
       }
     } catch (e) {
       console.error("Credencial:", e);
-      enqueueSnackbar("No se pudo generar la credencial. Intenta de nuevo.", { variant: "error" });
+      enqueueSnackbar(mensajeDeAccion(e, "No se pudo generar la credencial. Intenta de nuevo."), { variant: "error" });
     } finally {
       setOcupado("");
     }

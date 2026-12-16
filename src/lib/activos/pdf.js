@@ -1,9 +1,11 @@
 // Descarga del resguardo en PDF. El dibujo vive en ./pdfResguardo.mjs (puro, con pruebas).
 import { dibujarResguardo, nombreArchivoResguardo } from "./pdfResguardo.mjs";
+// (16/12/2026, INC descargas cortadas) Código pesado con reintentos y mensaje claro si no llega (lib/cargaSegura.mjs).
+import { cargarCodigo } from "../cargaSegura.mjs";
 
 export async function downloadReceipt(delivery, company) {
-  const { jsPDF } = await import("jspdf");
-  const { default: autoTable } = await import("jspdf-autotable");
+  const { jsPDF } = await cargarCodigo(() => import("jspdf"), { que: "el PDF" });
+  const { default: autoTable } = await cargarCodigo(() => import("jspdf-autotable"), { que: "el PDF" });
   const { prepararMarcaAdamia } = await import("@/lib/pdfAdamiaTheme");
   const doc = new jsPDF({ unit: "mm", format: "letter" });
   const { font, logo } = await prepararMarcaAdamia(doc);

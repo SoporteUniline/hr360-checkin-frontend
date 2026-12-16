@@ -18,7 +18,7 @@ import {
 import { aguinaldosApi } from "@/lib/aguinaldosApi";
 import dayjs from "dayjs";
 import { NOTA_BRUTO, formulaAguinaldo } from "@/lib/calculos/calculosLft.mjs";
-import { jsPDF } from "jspdf";
+import { cargarCodigo } from "@/lib/cargaSegura.mjs";
 import { useAuth } from "@/context/AuthContext";
 import useSWR from "swr";
 import { fetcherWithToken, swr_config } from "@/lib/fetcher";
@@ -32,6 +32,10 @@ import {
 } from "@/lib/pdfAdamiaTheme";
 import { nombreArchivoPdf } from "@/lib/nombreArchivo.mjs";
 import { ArrowLeft, Download } from "lucide-react";
+
+// (16/12/2026, INC descargas cortadas) jsPDF se descarga al pedir el PDF, no al abrir la pantalla; si no llega, ErrorCarga
+// con «No se pudo preparar el PDF…» (lo muestra la acción o, si no lo atrapa, components/carga/AvisoCargaFallida).
+const cargarJsPDF = () => cargarCodigo(() => import("jspdf"), { que: "el PDF" }).then((m) => m.jsPDF);
 
 export default function AguinaldoViewDialog({
   open,
@@ -125,6 +129,7 @@ export default function AguinaldoViewDialog({
   const generarPDFFormatoNuevo = async () => {
     if (!detalle) return;
 
+    const jsPDF = await cargarJsPDF();
     const doc = new jsPDF("p", "mm", "a4");
     const FONT = await applyAdamiaFont(doc);
     const marcaAdamia = await loadAdamiaMarca();
@@ -362,6 +367,7 @@ export default function AguinaldoViewDialog({
   const generarPDFIndividualFormatoNuevo = async (ag) => {
     if (!ag || !detalle) return;
 
+    const jsPDF = await cargarJsPDF();
     const doc = new jsPDF("p", "mm", "a4");
     const FONT = await applyAdamiaFont(doc);
     const marcaAdamia = await loadAdamiaMarca();
@@ -643,9 +649,10 @@ export default function AguinaldoViewDialog({
     );
   };
 
-  const generarPDF = () => {
+  const generarPDF = async () => {
     if (!detalle) return;
 
+    const jsPDF = await cargarJsPDF();
     const doc = new jsPDF({
       orientation: "portrait",
       unit: "mm",
@@ -814,9 +821,10 @@ export default function AguinaldoViewDialog({
   // Función para generar PDF individual de un empleado
   // - Relación: genera un PDF solo con la información del empleado específico
   // - Importante: cada empleado recibe solo su información, no la de otros
-  const generarPDFIndividual = (ag) => {
+  const generarPDFIndividual = async (ag) => {
     if (!ag || !detalle) return;
 
+    const jsPDF = await cargarJsPDF();
     const doc = new jsPDF({
       orientation: "portrait",
       unit: "mm",

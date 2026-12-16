@@ -51,6 +51,8 @@ import {
 } from "@/components/tabla/estandar/estilos";
 import { cn } from "@/lib/utils";
 import RelojDiaDialog from "@/app/panel/registro-asistencia/RelojDiaDialog";
+// (16/12/2026, INC descargas cortadas) Código pesado con reintentos y mensaje claro si no llega (lib/cargaSegura.mjs).
+import { cargarCodigo, mensajeDeAccion } from "@/lib/cargaSegura.mjs";
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -670,7 +672,7 @@ export default function CentroIncidenciasPage() {
     if (!fuente.length) return;
 
     try {
-      const ExcelJS = (await import("exceljs")).default;
+      const ExcelJS = (await cargarCodigo(() => import("exceljs"), { que: "el Excel" })).default;
       const { saveAs } = await import("file-saver");
       const wb = new ExcelJS.Workbook();
       const ws = wb.addWorksheet("Centro de incidencias");
@@ -715,7 +717,7 @@ export default function CentroIncidenciasPage() {
       );
     } catch (e) {
       console.error(e);
-      enqueueSnackbar("No se pudo exportar el archivo.", { variant: "error" });
+      enqueueSnackbar(mensajeDeAccion(e, "No se pudo exportar el archivo."), { variant: "error" });
     }
   };
 
