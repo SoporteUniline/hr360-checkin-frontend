@@ -7,3 +7,4 @@
 - 2026-11-18 · desarrollador · modo diagnóstico del reloj checador (medición por fases, guardado en dispositivo y log [diag-reloj]); 17 pruebas en verde, build OK · docs/DIAGNOSTICO_RELOJ.md
 - 2026-12-15 · desarrollador · «Propuesta ADAMIA» en Cotizaciones (selector libre/propuesta, presentación PDF + .pptx en el navegador, vista previa del servidor); unidad 886/886, verify propuesta/correos-reuniones/super-admin/precios OK, build OK · docs/propuesta-adamia.md
 - 2026-12-17 · desarrollador · OT-001a Reclutamiento F0: conteo único por vacante, descartar con diálogo en Selección, Regla 1 (filtros en la dirección, «←» al origen, fila marcada); RED→GREEN en navegador 1440/390 · INC-RECLUTAMIENTO-F0-001
+- 2026-12-17 · desarrollador · OT-002 botón «Agendar entrevista» en WhatsApp › Entrevistas (selector de candidato compartido con «Agendar aquí»); verify agenda 1440/390 en verde con compilación de CI y agregado a ci-dev.yml · docs/ordenes/OT-002-agendar-entrevista.md

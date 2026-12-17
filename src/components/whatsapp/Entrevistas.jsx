@@ -4,7 +4,7 @@
 // una cita → POST /citas/:id/reagendar; con 409 regresa a su lugar. Se refresca cada 30 s con la pestaña visible.
 import { useMemo, useState } from "react";
 import useSWR, { useSWRConfig } from "swr";
-import { CalendarDays, ChevronLeft, ChevronRight, List, Loader2, RefreshCw, Rows3 } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, List, Loader2, Plus, RefreshCw, Rows3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { mensajeErrorApi } from "@/lib/whatsapp/reglas.mjs";
@@ -17,6 +17,7 @@ import { CLASE_ENTRADA } from "./controles";
 import { TarjetaCita } from "./citas";
 import CalendarioAgenda, { Leyenda, MiniMes, useAncho } from "./CalendarioAgenda";
 import DialogoAgendarAqui from "./DialogoAgendarAqui";
+import DialogoAgendarNueva from "./DialogoAgendarNueva";
 
 function Lista({ grupos, hoy, onCambio }) {
   if (!grupos.length) return null;
@@ -96,6 +97,7 @@ export default function Entrevistas({ idEmpresa, ahora }) {
   const [estado, setEstado] = useState("");
   const [abiertaId, setAbiertaId] = useState(null);
   const [libre, setLibre] = useState(null); // horario libre para «Agendar aquí»
+  const [nueva, setNueva] = useState(false); // «Agendar entrevista» (botón)
   const [mover, setMover] = useState(null); // { cita, horario } por confirmar
   const [movida, setMovida] = useState(null); // vista optimista mientras se guarda
   const [guardandoMover, setGuardandoMover] = useState(false);
@@ -183,6 +185,9 @@ export default function Entrevistas({ idEmpresa, ahora }) {
               ))}
             </div>
           ) : null}
+          <Button type="button" onClick={() => setNueva(true)} className="min-h-11 max-sm:basis-full md:min-h-9" startIcon={<Plus className="size-4" />} data-agendar-entrevista-nueva>
+            Agendar entrevista
+          </Button>
         </div>
         {filtros}
         <p className="text-[12.5px] text-gray-600" data-resumen-semana>
@@ -253,6 +258,12 @@ export default function Entrevistas({ idEmpresa, ahora }) {
           </div>
         </DialogContent>
       </Dialog>
+      <DialogoAgendarNueva abierto={nueva} onCerrar={() => setNueva(false)} idEmpresa={idEmpresa} vacantes={vacantes?.vacantes ?? []}
+        idVacanteInicial={idVacante} hoy={hoy} onListo={async (r) => {
+          setNueva(false);
+          setAnuncio(r?.cita ? `Entrevista agendada para el ${fechaHoraCorta(r.cita.inicio)}.` : "Entrevista agendada.");
+          await alCambiar();
+        }} />
       <DialogoAgendarAqui horario={libre} onCerrar={() => setLibre(null)} idEmpresa={idEmpresa} vacante={vacante} onListo={async (r) => {
         setLibre(null);
         setAnuncio(r?.cita ? `Entrevista agendada para el ${fechaHoraCorta(r.cita.inicio)}.` : "Entrevista agendada.");
