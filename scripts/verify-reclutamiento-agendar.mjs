@@ -13,6 +13,7 @@ import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { createRequire } from "node:module";
 import { OPCIONALES } from "../src/lib/modulos/catalogo.mjs";
+import { listaSimulada } from "./simular-candidatos.mjs";
 import { sumarDias } from "../src/lib/whatsapp/agenda.mjs";
 
 const REPO = process.cwd();
@@ -78,6 +79,8 @@ async function mocks(ctx, S) {
     if (p === "/users/verify/token") return json({ message: "Token válido", user: rh, modulos: sesion() });
     if (p === "/checador/modulos/activos") return json({ ok: true, ...sesion() });
     if (p === "/reclutamiento/panel/resumen") return json(resumen());
+    // F1 · OT-003: la lista de Candidatos viene paginada del servidor.
+    if (p === "/reclutamiento/panel/postulaciones" && req.method() === "GET") return json(listaSimulada({ postulaciones: [web, porWa], etapas: S.etapas, vacantes: [vacante] }, url));
     const conEtapa = (c) => (S.etapas[c.id] ? { ...c, etapa: S.etapas[c.id] } : c);
     let m;
     if ((m = p.match(/^\/reclutamiento\/panel\/postulaciones\/(41|42)\/etapa$/)) && req.method() === "PUT") {
@@ -129,7 +132,7 @@ try {
     await pg.getByRole("heading", { name: "Tus vacantes" }).waitFor({ timeout: 30000 });
     await pg.getByRole("button", { name: "Nueva vacante" }).first().waitFor();
     await pg.goto(base + "/panel/reclutamiento/candidatos", { waitUntil: "domcontentloaded" });
-    await pg.getByRole("heading", { name: "Tu comunidad de candidatos" }).waitFor({ timeout: 30000 });
+    await pg.getByRole("heading", { name: "Candidatos", exact: true }).waitFor({ timeout: 30000 });
     await pg.getByText("Mario Soto").locator("visible=true").first().waitFor();
     assert.equal(await nuevaVacante(), 0, `${ancho}: Candidatos sin «Nueva vacante»`);
     assert.ok(await sinDesborde(pg), `${ancho}: lista sin desborde`);

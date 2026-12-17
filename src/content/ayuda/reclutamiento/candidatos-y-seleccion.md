@@ -1,18 +1,18 @@
 ---
 titulo: Candidatos y proceso de selección
-resumen: Revisa el expediente de cada candidato de la página o de WhatsApp, deja notas, muévelo por etapas en el tablero de selección y descártalo con motivo.
+resumen: Revisa a tus candidatos de la página o de WhatsApp en tabla o en tablero, muévelos por etapas uno por uno o varios a la vez, deja notas y descártalos con motivo.
 modulo: reclutamiento
 audiencia: [rh, dueno]
-pantallas: [/panel/reclutamiento/candidatos, /panel/reclutamiento/seleccion]
-palabras: [candidatos, expediente, etapas, selección, tablero, nuevo, en revisión, entrevista, oferta, descartar, notas, sugerencia del agente, descargar candidatos]
+pantallas: [/panel/reclutamiento/candidatos, /panel/reclutamiento/vacantes]
+palabras: [candidatos, expediente, etapas, selección, tablero, kanban, mover varios, contrataciones, nuevo, en revisión, entrevista, oferta, descartar, notas, sugerencia del agente, descargar candidatos]
 orden: 40
-actualizado: 2026-12-02
-fuentes: [src/components/reclutamiento/CandidatesView.jsx, src/components/reclutamiento/CandidatePanel.jsx, src/components/reclutamiento/SelectionBoard.jsx, src/components/reclutamiento/ProcesoWhatsapp.jsx, src/components/reclutamiento/RecruitmentModule.jsx, src/lib/reclutamiento/model.js, src/lib/reclutamiento/adaptador.mjs]
+actualizado: 2026-12-17
+fuentes: [src/components/reclutamiento/CandidatesView.jsx, src/components/reclutamiento/CandidatePanel.jsx, src/components/reclutamiento/KanbanCandidatos.jsx, src/components/reclutamiento/TablaCandidatos.jsx, src/components/reclutamiento/MoverVarios.jsx, src/components/reclutamiento/ProcesoWhatsapp.jsx, src/components/reclutamiento/RecruitmentModule.jsx, src/lib/reclutamiento/model.js, src/lib/reclutamiento/adaptador.mjs]
 ---
 
 ## Para qué sirve
 
-Todas las personas que se postulan por la página de la vacante o que aceptan el aviso de privacidad por WhatsApp llegan a **Candidatos**. Ahí revisas su expediente y en **Selección** las mueves por etapas hasta contratarlas o descartarlas.
+Todas las personas que se postulan por la página de la vacante o que aceptan el aviso de privacidad por WhatsApp llegan a **Candidatos**. Ahí revisas su expediente y las mueves por etapas hasta contratarlas o descartarlas, en **Tabla** o en **Kanban** (lo que antes era Selección).
 
 ## Quién la usa
 
@@ -20,7 +20,7 @@ RH y el dueño. Todo tu equipo ve los mismos candidatos, notas e historial.
 
 ## Antes de empezar
 
-Entra a **Talento › Reclutamiento › Candidatos** o **› Selección**.
+Entra a **Talento › Reclutamiento › Candidatos** (todas tus vacantes) o abre una vacante: su primera pestaña es **Candidatos** (solo los de esa vacante, con sus lugares libres).
 
 Las etapas son:
 
@@ -35,9 +35,11 @@ Las etapas son:
 
 ## Cómo buscar candidatos
 
-En **Candidatos** filtra por periodo (todas las fechas, últimos 7, 30 o 90 días), por etapa, por vacante, ordena (más recientes, más antiguos o nombre A–Z) y busca por nombre, correo o vacante. Con **Descargar** bajas la lista en un archivo CSV.
+Arriba ves cuántos candidatos hay en cada etapa; toca una etapa para ver solo esa. Abajo filtra por etapa, origen (página de empleo o WhatsApp), vacante y periodo (últimos 7, 30 o 90 días); ordena por más recientes, más antiguos, última actividad, nombre o etapa, y busca por nombre, correo o teléfono. Elige ver 25, 50 o 100 por página. Con **Exportar página** bajas en CSV lo que estás viendo.
 
-La columna de origen te dice si llegó por **Página de empleo**, por **WhatsApp** o por ambos.
+Debajo de cada nombre ves su origen: **Página de empleo**, **WhatsApp** o ambos. El botón de cada fila cambia según la etapa: **Abrir**, **Contratar** (en Oferta) o **Ver ingreso** (contratados).
+
+Los filtros quedan en la dirección: si abres a alguien y regresas, o compartes el enlace, se ven igual. Las direcciones de antes siguen funcionando: **Selección** abre la vista Kanban y **Contrataciones** abre Candidatos con Oferta y Contratados.
 
 ![Lista de candidatos con filtros y etapas](/ayuda/capturas/reclutamiento/candidatos.webp "Candidatos")
 
@@ -58,7 +60,15 @@ En **Seguimiento**, escribe en **Agregar una nota** (por ejemplo, «Buen manejo 
 ## Cómo cambiar la etapa
 
 - En el expediente, usa **Etapa del proceso**.
-- En **Selección**, arrastra la tarjeta a otra columna (en celular, elige la etapa en el selector de la tarjeta). Filtra por vacante o busca por nombre.
+- En **Kanban**, arrastra la tarjeta a otra columna. A **Descartado** te pide el motivo; a **Contratado** abre **Contratar**. En celular no se arrastra: elige la **Etapa a mostrar** y usa **Mover a…** en cada tarjeta. El tablero muestra hasta 100; si hay más, filtra o usa la tabla.
+
+### Cómo mover o descartar varios a la vez
+
+1. En la tabla, marca la casilla de cada candidato (o la del encabezado para toda la página, hasta 100).
+2. Presiona **Mover a…** y elige la etapa, o **Descartar** y escribe un motivo para todos (opcional).
+3. Te decimos cuántos se movieron y cuáles se omitieron y por qué: ya estaban en esa etapa, ya fueron contratados o llegaron por WhatsApp y aún no tienen proceso.
+
+Cada uno queda con su historial. Para contratar se va uno por uno, porque **Contratar** crea su ficha de empleado.
 
 El cambio se ve al instante. Cambiar de etapa no le manda correos al candidato.
 
@@ -86,7 +96,7 @@ Se ven en solo lectura: «Aún no acepta el aviso de privacidad; su conversació
 
 ### ¿Puedo mover a alguien a «Contratado» desde el tablero?
 
-No. Contratado solo se alcanza con **Contratar**, porque crea su ficha de empleado. En el tablero aparece **Preparar contratación…**.
+No. Contratado solo se alcanza con **Contratar**, porque crea su ficha de empleado. En el tablero, soltarla en Contratado (o elegir **Contratar…**) abre **Contratar**.
 
 ### ¿El candidato ve mis notas?
 
@@ -102,9 +112,13 @@ Verás «No se pudo cambiar la etapa.» y la tarjeta regresa a su lugar. Intenta
 
 Su etapa ya no se puede cambiar.
 
-### …no veo a un candidato de WhatsApp en Selección
+### …un candidato de WhatsApp no se puede mover
 
-El tablero muestra las postulaciones con proceso. Si aún no acepta el aviso, sigue en la bandeja de WhatsApp.
+Si aún no acepta el aviso de privacidad no tiene proceso: aparece con su etapa, pero solo se abre. Cuando acepta (o presionas **Iniciar proceso**) ya se mueve como cualquier otro.
+
+### …moví varios y algunos no cambiaron
+
+Verás cuáles se omitieron y por qué. Los demás sí se movieron.
 
 ## Relacionado
 

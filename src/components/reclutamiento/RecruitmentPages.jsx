@@ -8,7 +8,7 @@ import { VACANCY_STATUSES } from "@/lib/reclutamiento/model";
 import { textoVolver, volverSeguro } from "@/lib/reclutamiento/regreso.mjs";
 import { useRecruitment } from "./RecruitmentContext";
 import { EmptyState } from "./RecruitmentUI";
-import { RECRUITMENT_BASE as base, vacancyHref } from "./navigation";
+import { RECRUITMENT_BASE as base, vacancyHref, vacancyTab } from "./navigation";
 import VacanciesView from "./VacanciesView";
 import { InterruptorBolsa } from "@/components/whatsapp/EnlacesVacantes";
 import VacancyDetail from "./VacancyDetail";
@@ -51,9 +51,15 @@ export function VacancyRecord({ vacancyId }) {
   const { data, empresa, action, openCandidate, saveVacancy, createVacancy } = useRecruitment();
   const router = useRouter();
   const params = useSearchParams();
-  const tab = ["vacancy", "form", "candidates", "publication", "whatsapp"].includes(params.get("seccion"))
-    ? params.get("seccion")
-    : "vacancy";
+  const seccion = params.get("seccion");
+  const tab = vacancyTab(seccion);
+  // ?seccion=vacancy|form|whatsapp de antes → ?seccion=configuracion, conservando el resto de la dirección.
+  useEffect(() => {
+    if (!["vacancy", "form", "whatsapp"].includes(seccion)) return;
+    const p = new URLSearchParams(params.toString());
+    p.set("seccion", "configuracion");
+    router.replace(`${base}/vacantes/${encodeURIComponent(vacancyId)}?${p}`, { scroll: false });
+  }, [seccion, params, router, vacancyId]);
   const vacancy = data.vacancies.find((item) => item.id === vacancyId);
   if (!vacancy) return <MissingRecord href={`${base}/vacantes`} label="Volver a vacantes" />;
   return (
@@ -70,10 +76,11 @@ export function VacancyRecord({ vacancyId }) {
     />
   );
 }
-export function CandidatesPage({ hiring = false }) {
-  // Filtros en la dirección (CandidatesView): ?etapa=, ?dias=, ?vacante= de los enlaces del Dashboard siguen igual.
-  const { data, openCandidate } = useRecruitment();
-  return <CandidatesView data={data} hiring={hiring} onOpen={openCandidate} />;
+export function CandidatesPage() {
+  // Filtros en la dirección (CandidatesView): ?etapa=, ?dias=, ?vacante= de los enlaces del Resumen siguen igual;
+  // ?vista=kanban (antes «Selección») y ?etapa=offer,hired (antes «Contrataciones»).
+  const { openCandidate } = useRecruitment();
+  return <CandidatesView onOpen={openCandidate} />;
 }
 export function CandidateRecord({ candidateId }) {
   const { data } = useRecruitment();

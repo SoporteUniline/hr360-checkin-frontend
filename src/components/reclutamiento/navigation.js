@@ -2,9 +2,7 @@ import {
   LayoutDashboard,
   BriefcaseBusiness,
   Users,
-  Columns3,
   CalendarDays,
-  UserCheck,
   Layers,
 } from "lucide-react";
 
@@ -15,8 +13,9 @@ const CON_CONSULTA = [ENTREVISTAS_REAL];
 export const RECRUITMENT_NAV = [
   {
     key: "dashboard",
-    label: "Dashboard",
-    title: "Dashboard de reclutamiento",
+    // (F1 · OT-003) «Dashboard» → «Resumen».
+    label: "Resumen",
+    title: "Resumen de reclutamiento",
     description: "Lo que está pasando y lo que sigue para encontrar a tu próximo equipo.",
     href: RECRUITMENT_BASE,
     icon: LayoutDashboard,
@@ -33,20 +32,14 @@ export const RECRUITMENT_NAV = [
   {
     key: "candidates",
     label: "Candidatos",
-    title: "Tu comunidad de candidatos",
-    description: "Encuentra cualquier perfil y consulta su expediente completo.",
+    title: "Candidatos",
+    description: "Todas tus vacantes: en tabla o tablero, con filtros por etapa y origen.",
     href: `${RECRUITMENT_BASE}/candidatos`,
     icon: Users,
     matchPrefix: true,
   },
-  {
-    key: "selection",
-    label: "Selección",
-    title: "Proceso de selección",
-    description: "Visualiza en qué etapa está cada persona y define el siguiente paso.",
-    href: `${RECRUITMENT_BASE}/seleccion`,
-    icon: Columns3,
-  },
+  // (F1 · OT-003) «Selección» y «Contrataciones» viven en Candidatos (vista Kanban y ?etapa=offer,hired); sus
+  // direcciones de antes redirigen (app/panel/reclutamiento/seleccion y /contrataciones).
   {
     key: "interviews",
     label: "Entrevistas",
@@ -55,14 +48,6 @@ export const RECRUITMENT_NAV = [
     // La agenda real (citas de WhatsApp), no la maqueta de /panel/reclutamiento/entrevistas.
     href: ENTREVISTAS_REAL,
     icon: CalendarDays,
-  },
-  {
-    key: "hiring",
-    label: "Contrataciones",
-    title: "Próximas incorporaciones",
-    description: "De la oferta aceptada al primer día: prepara cada ingreso.",
-    href: `${RECRUITMENT_BASE}/contrataciones`,
-    icon: UserCheck,
   },
   {
     key: "catalogs",
@@ -87,10 +72,16 @@ export const isRecruitmentNavActive = (path, item, consulta = "") => {
   if (path === base && CON_CONSULTA.includes(actual)) return false;
   return path === base || (!!item.matchPrefix && path.startsWith(`${base}/`));
 };
-export const vacancyHref = (id, tab = "vacancy") =>
-  `${RECRUITMENT_BASE}/vacantes/${encodeURIComponent(id)}${
-    tab === "vacancy" ? "" : `?seccion=${encodeURIComponent(tab)}`
-  }`;
+// (F1 · OT-003) Pestañas de la vacante: Candidatos (abre primero) · Publicación · Configuración (Vacante, Formulario y
+// WhatsApp juntos). Las secciones de antes llevan a su lugar nuevo (?seccion=form → Configuración).
+export const VACANCY_TABS = ["candidates", "publication", "configuracion"];
+const SECCION_ANTERIOR = { vacancy: "configuracion", form: "configuracion", whatsapp: "configuracion" };
+export const vacancyTab = (seccion) =>
+  VACANCY_TABS.includes(seccion) ? seccion : SECCION_ANTERIOR[seccion] || "candidates";
+export const vacancyHref = (id, tab = "candidates") => {
+  const pestana = vacancyTab(tab);
+  return `${RECRUITMENT_BASE}/vacantes/${encodeURIComponent(id)}${pestana === "candidates" ? "" : `?seccion=${encodeURIComponent(pestana)}`}`;
+};
 export const candidateHref = (id, tab = "profile") =>
   `${RECRUITMENT_BASE}/candidatos/${encodeURIComponent(id)}${
     tab === "profile" ? "" : `?seccion=${encodeURIComponent(tab)}`

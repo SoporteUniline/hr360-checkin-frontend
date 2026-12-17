@@ -7,6 +7,7 @@ import useSWR, { mutate as mutarClave } from "swr";
 import * as api from "@/lib/reclutamiento/api";
 import { obtener, rutaPostulacion, rutaResumen } from "@/lib/reclutamiento/api";
 import { aCuerpoEtapa, aDatos, aDetalle, erroresDeCampos, mensajeError } from "@/lib/reclutamiento/adaptador.mjs";
+import { RUTA_CANDIDATOS, aListaCandidatos, rutaCandidatos } from "@/lib/reclutamiento/candidatos.mjs";
 
 const OPCIONES = { revalidateOnFocus: true, keepPreviousData: true, dedupingInterval: 4000, shouldRetryOnError: false };
 
@@ -15,6 +16,16 @@ export default function useReclutamiento(empresa) {
   const datos = useMemo(() => (data ? aDatos(data) : null), [data]);
   return { data: datos, error, isLoading, isValidating, reload: mutate };
 }
+
+// (F1 · OT-003) Candidatos paginados en el servidor (filtros de regreso.mjs). Cada escritura del módulo (cambiar etapa,
+// mover varios, contratar, notas…) llama a revalidarListasCandidatos() después de guardar.
+export function useCandidatos(empresa, filtros, opciones) {
+  const { data, error, isLoading, isValidating, mutate } = useSWR(rutaCandidatos(empresa, filtros, opciones), obtener, OPCIONES);
+  const lista = useMemo(() => (data ? aListaCandidatos(data) : null), [data]);
+  return { lista, error, isLoading, isValidating, reload: mutate };
+}
+export const revalidarListasCandidatos = () =>
+  mutarClave((clave) => typeof clave === "string" && clave.startsWith(`${RUTA_CANDIDATOS}?`));
 
 // Expediente de una postulación (respuestas, notas, historial y, si llegó por WhatsApp, su entrevista y conversación).
 export function usePostulacion(id, base) {

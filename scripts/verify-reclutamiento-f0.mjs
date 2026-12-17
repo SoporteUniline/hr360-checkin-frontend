@@ -1,10 +1,11 @@
 // Verificación en navegador de F0 · OT-001a (17/12/2026, aprobada por el dueño: D-003 «Aprobar modelo y F0»):
-// 1) Conteo único: lista de vacantes, encabezado de la vacante, pestaña y «Candidatos recibidos» dan el mismo número
+// 1) Conteo único: lista de vacantes, pestaña y franja de Candidatos de la vacante dan el mismo número
 //    (antes la lista sumaba dos veces a los de WhatsApp con proceso).
-// 2) Selección: arrastrar o elegir «Descartado» abre el diálogo con motivo; cancelar no guarda nada; confirmar manda el
-//    motivo (PUT etapa «descartado»).
-// 3) Regla 1: filtros, orden y página en la dirección; al abrir un candidato y volver con «←» se regresa al origen
-//    (Candidatos, Selección o la vacante) con los mismos filtros y la fila marcada.
+// 2) Selección (desde F1 · OT-003: vista Kanban de Candidatos; /seleccion redirige): arrastrar o elegir «Descartado» abre
+//    el diálogo con motivo; cancelar no guarda nada; confirmar manda el motivo (PUT etapa «descartado»).
+// 3) Regla 1: filtros, orden y etapa en la dirección; al abrir un candidato y volver con «←» se regresa al origen
+//    (Candidatos, el tablero o la vacante) con los mismos filtros y la fila marcada.
+// F1: la lista la da el servidor (GET /reclutamiento/panel/postulaciones, simulado en simular-candidatos.mjs).
 // 1440 y 390 px. Backend simulado (nada sale a internet; no se envían mensajes).
 // Uso: NEXT_PUBLIC_RUTA_BACKEND=https://api.prueba.invalid/api npx next build
 //      CAPTURAS=/ruta PLAYWRIGHT_MODULE_PATH=… node scripts/verify-reclutamiento-f0.mjs
@@ -14,6 +15,7 @@ import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { createRequire } from "node:module";
 import { OPCIONALES } from "../src/lib/modulos/catalogo.mjs";
+import { listaSimulada } from "./simular-candidatos.mjs";
 
 const REPO = process.cwd();
 const OUT = process.env.CAPTURAS || null;
@@ -82,6 +84,7 @@ async function mocks(ctx, S) {
     if (p === "/users/verify/token") return json({ message: "Token válido", user: rh, modulos: sesion() });
     if (p === "/checador/modulos/activos") return json({ ok: true, ...sesion() });
     if (p === "/reclutamiento/panel/resumen") return json(resumen(S));
+    if (p === "/reclutamiento/panel/postulaciones" && req.method() === "GET") return json(listaSimulada({ postulaciones, sinProceso, etapas: S.etapas, vacantes: [vacante] }, url));
     let m;
     if ((m = p.match(/^\/reclutamiento\/panel\/postulaciones\/(\d+)\/etapa$/)) && req.method() === "PUT") {
       S.etapas[m[1]] = cuerpo.etapa;
@@ -126,27 +129,27 @@ try {
     assert.equal(await pg.getByRole("button", { name: new RegExp(`^${TOTAL + 2} candidatos`) }).count(), 0, `${ancho}: sin doble conteo`);
     assert.ok(await sinDesborde(pg), `${ancho}: vacantes sin desborde`);
     await captura(pg, `f0-vacantes-${ancho}`);
+    // F1: la vacante abre en Candidatos; la franja (servidor) da el mismo número que la lista y la pestaña.
     await pg.goto(base + `${R}/vacantes/5`, { waitUntil: "domcontentloaded" });
-    const recibidos = pg.locator("dt, span, p").filter({ hasText: /^Candidatos recibidos$/ }).first();
-    await recibidos.waitFor({ timeout: 30000 });
-    const campo = await recibidos.evaluate((el) => el.parentElement.innerText);
-    assert.match(campo, new RegExp(`\\b${TOTAL}\\b`), `${ancho}: «Candidatos recibidos» = ${TOTAL} (${campo})`);
+    const franja = pg.locator("[data-resumen-franja]").first();
+    await franja.getByText(String(TOTAL), { exact: true }).first().waitFor({ timeout: 30000 });
     const pestana = visible(pg.getByRole("tab", { name: /Candidatos/ }));
     assert.match(await pestana.innerText(), new RegExp(`(^|\\D)${TOTAL}(\\D|$)`), `${ancho}: pestaña Candidatos = ${TOTAL}`);
     await captura(pg, `f0-vacante-${ancho}`);
 
     // 3a) Candidatos: orden y página 2 en la dirección → abrir → «← Candidatos» → mismo estado y fila marcada.
     await pg.goto(base + `${R}/candidatos`, { waitUntil: "domcontentloaded" });
-    await pg.getByRole("heading", { name: "Tu comunidad de candidatos" }).waitFor({ timeout: 30000 });
+    await pg.getByRole("heading", { name: "Candidatos", exact: true }).waitFor({ timeout: 30000 });
     await visible(pg.getByText("Nora Peña")).waitFor();
-    await visible(pg.getByRole("combobox", { name: "Orden de candidatos" })).click();
+    await visible(pg.getByRole("combobox", { name: "Orden" })).click();
     await pg.getByRole("option", { name: "Nombre A–Z" }).click();
     await pg.waitForURL(/orden=name/);
-    await visible(pg.getByRole("button", { name: "Siguiente" })).click();
-    await pg.waitForURL(/pagina=2/);
+    // (F1: páginas de 25; con 15 personas no hay página 2) Etapa «Entrevista» desde la franja: Karla, Luis, Mónica y Nora.
+    await visible(pg.locator("[data-resumen-franja]").getByRole("button", { name: /Entrevista/ })).click();
+    await pg.waitForURL(/etapa=interview/);
+    await pg.locator('[data-candidato="101"]').first().waitFor({ state: "detached" });
     const listaAntes = ruta(pg);
-    // Página 2 en orden A–Z: Nora Peña (14) y Óscar Pineda (15).
-    await visible(pg.getByRole("button", { name: /Nora Peña/ })).click();
+    await visible(pg.getByRole("button", { name: /^Nora Peña/ })).click();
     await pg.waitForURL(/\/candidatos\/113\?/);
     assert.equal(new URL(pg.url()).searchParams.get("volver"), listaAntes, `${ancho}: la ficha sabe a dónde volver`);
     const exp = pg.getByRole("region", { name: "Expediente del candidato" });
@@ -160,27 +163,31 @@ try {
     if (ancho === 1440) assert.equal(await marcada.getAttribute("data-ultimo"), "", "fila marcada");
     assert.match(await marcada.getAttribute("class"), /bg-blue-50/, `${ancho}: fila marcada al volver`);
     assert.ok(await enPantalla(marcada), `${ancho}: la fila queda a la vista`);
-    assert.match(await visible(pg.getByRole("combobox", { name: "Orden de candidatos" })).innerText(), /Nombre A–Z/, `${ancho}: orden conservado`);
+    assert.match(await visible(pg.getByRole("combobox", { name: "Orden" })).innerText(), /Nombre A–Z/, `${ancho}: orden conservado`);
+    assert.match(await visible(pg.getByRole("combobox", { name: "Etapa" })).innerText(), /Entrevista/, `${ancho}: etapa conservada`);
     await captura(pg, `f0-candidatos-volver-${ancho}`);
     // Recargar conserva todo (está en la dirección).
     await pg.reload({ waitUntil: "domcontentloaded" });
-    await visible(pg.getByRole("button", { name: /Nora Peña/ })).waitFor({ timeout: 30000 });
+    await visible(pg.getByRole("button", { name: /^Nora Peña/ })).waitFor({ timeout: 30000 });
     assert.equal(ruta(pg), listaAntes, `${ancho}: recargar conserva filtros y página`);
 
     // 3b) Pestaña Candidatos de la vacante → ficha → «← Vacante».
     await pg.goto(base + `${R}/vacantes/5?seccion=candidates`, { waitUntil: "domcontentloaded" });
-    await visible(pg.getByRole("button", { name: /Karla Nieto/ })).click({ timeout: 30000 });
+    await visible(pg.getByRole("button", { name: /^Karla Nieto/ })).click({ timeout: 30000 });
     await pg.waitForURL(/\/candidatos\/110\?/);
     await exp.getByRole("link", { name: /Vacante/ }).first().click({ timeout: 30000 });
     await pg.waitForURL((u) => u.pathname === `${R}/vacantes/5` && u.searchParams.get("seccion") === "candidates");
+    await visible(pg.getByRole("tab", { name: /Candidatos/ })).waitFor();
+    assert.equal(await visible(pg.getByRole("tab", { name: /Candidatos/ })).getAttribute("aria-selected"), "true", `${ancho}: vuelve a la pestaña Candidatos`);
 
     // 2) Selección: descartar pide confirmación. 3c) volver a Selección con la búsqueda.
     await pg.goto(base + `${R}/seleccion`, { waitUntil: "domcontentloaded" });
-    const buscar = visible(pg.getByRole("searchbox", { name: "Buscar en selección" }).or(pg.getByRole("textbox", { name: "Buscar en selección" })));
+    await pg.waitForURL(/\/candidatos\?vista=kanban/);
+    const buscar = visible(pg.getByRole("searchbox", { name: "Buscar candidato" }).or(pg.getByRole("textbox", { name: "Buscar candidato" })));
     await buscar.waitFor({ timeout: 30000 });
     await buscar.fill("Elena");
     await pg.waitForURL(/q=Elena/);
-    const selector = visible(pg.getByRole("combobox", { name: "Etapa de Elena Paz" }));
+    const selector = visible(pg.getByRole("combobox", { name: "Mover a Elena Paz" }));
     await selector.selectOption("rejected");
     const dlg = pg.getByRole("dialog", { name: "¿Descartar a Elena Paz?" });
     await dlg.waitFor();
@@ -189,7 +196,8 @@ try {
     await dlg.getByRole("button", { name: "Cancelar" }).click();
     await dlg.waitFor({ state: "detached" });
     assert.equal(etapasPut(S).length, 0, `${ancho}: cancelar no guarda`);
-    assert.equal(await selector.inputValue(), "new", `${ancho}: la tarjeta se queda en su etapa`);
+    assert.equal(await selector.inputValue(), "", `${ancho}: la tarjeta se queda en su etapa`);
+    if (ancho === 1440) assert.equal(await pg.locator('[data-columna="new"] [data-tarjeta="104"]').count(), 1, "sigue en Nuevos");
     await selector.selectOption("rejected");
     await dlg.waitFor();
     await dlg.getByRole("textbox").fill("No tiene disponibilidad de horario");
@@ -201,12 +209,16 @@ try {
     assert.deepEqual(puts[0], { metodo: "PUT", ruta: "/reclutamiento/panel/postulaciones/104/etapa", cuerpo: { etapa: "descartado", motivo: "No tiene disponibilidad de horario" } });
 
     if (ancho === 1440) {
-      // Arrastrar a «Descartados» también pide confirmación (antes descartaba sin preguntar).
-      await buscar.fill("");
+      // Arrastrar a «Descartados» también pide confirmación (antes descartaba sin preguntar). F1: con 7 etapas el tablero
+      // se desplaza de lado; filtrando dos etapas (?etapa=new,rejected) solo quedan esas columnas, juntas.
+      await pg.goto(base + `${R}/candidatos?vista=kanban&etapa=new,rejected`, { waitUntil: "domcontentloaded" });
+      // Elena ya está en Descartados (lo de arriba se guardó y la lista se volvió a pedir).
+      await pg.locator('[data-columna="rejected"] [data-tarjeta="104"]').waitFor({ timeout: 30000 });
+      assert.equal(await pg.locator("[data-columna]").count(), 2, "solo las columnas filtradas");
       const tarjeta = visible(pg.locator('[data-tarjeta="105"]'));
       const destino = pg.getByRole("region", { name: "Etapa Descartados" });
       await tarjeta.scrollIntoViewIfNeeded();
-      const asa = tarjeta.getByRole("button", { name: "Mover a Fernando Gil" });
+      const asa = tarjeta.getByRole("button", { name: "Arrastrar a Fernando Gil" });
       const a = await asa.boundingBox();
       await destino.scrollIntoViewIfNeeded();
       const b = await destino.boundingBox();
@@ -224,13 +236,16 @@ try {
       await pg.waitForURL(/q=Elena/);
     }
 
+    // En celular el tablero muestra una etapa a la vez (F1): Elena ya está en Descartados.
+    if (ancho === 390) await pg.getByRole("combobox", { name: "Etapa a mostrar" }).selectOption("rejected");
     const conBusqueda = ruta(pg);
     await visible(pg.getByRole("button", { name: "Abrir Elena Paz" })).click();
     await pg.waitForURL(/\/candidatos\/104/);
-    await exp.getByRole("link", { name: /Selección/ }).first().click({ timeout: 30000 });
+    await exp.getByRole("link", { name: /Candidatos/ }).first().click({ timeout: 30000 });
     await pg.waitForURL((u) => `${u.pathname}${u.search}` === conBusqueda);
-    assert.equal(await buscar.inputValue(), "Elena", `${ancho}: búsqueda conservada en Selección`);
-    assert.ok(await sinDesborde(pg), `${ancho}: selección sin desborde`);
+    assert.match(conBusqueda, /vista=kanban/, `${ancho}: regresa al tablero`);
+    assert.equal(await buscar.inputValue(), "Elena", `${ancho}: búsqueda conservada en el tablero`);
+    assert.ok(await sinDesborde(pg), `${ancho}: tablero sin desborde`);
     await captura(pg, `f0-seleccion-volver-${ancho}`);
 
     // Una dirección de regreso ajena se ignora (sin redirecciones abiertas).
@@ -242,7 +257,7 @@ try {
   }
   assert.deepEqual(errores, [], "sin errores de página");
   exito = true;
-  console.log("✓ F0 · OT-001a: conteo único, descartar con diálogo en Selección y regreso con filtros (1440 y 390)");
+  console.log("✓ F0 · OT-001a (con F1): conteo único, descartar con diálogo en el tablero y regreso con filtros (1440 y 390)");
 } finally {
   await browser.close();
   next.kill();

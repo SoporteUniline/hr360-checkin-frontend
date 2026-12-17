@@ -24,6 +24,7 @@ import {
   mensajeError,
 } from "@/lib/reclutamiento/adaptador.mjs";
 import { STAGES } from "@/lib/reclutamiento/model";
+import { revalidarListasCandidatos } from "@/hooks/useReclutamiento";
 import { ConfirmDialog, EmptyState } from "./RecruitmentUI";
 import VacancyWizard from "./VacancyWizard";
 import { RecruitmentContext } from "./RecruitmentContext";
@@ -78,8 +79,9 @@ export default function RecruitmentModule({ children }) {
       : `${ruta}${search}`;
     router.push(conVolver(candidateHref(candidateId, tab), origen));
   };
-  // Después de escribir: el resumen se vuelve a pedir; el expediente toma la respuesta del servidor.
-  const refresh = useCallback(() => reload(), [reload]);
+  // Después de escribir: el resumen y las listas de Candidatos (F1, paginadas en el servidor) se vuelven a pedir; el
+  // expediente toma la respuesta del servidor.
+  const refresh = useCallback(() => Promise.all([reload(), revalidarListasCandidatos()]), [reload]);
   const keepDetail = (postulacion) => {
     if (postulacion?.id)
       mutarClave(api.rutaPostulacion(postulacion.id), { postulacion }, { revalidate: false });
@@ -177,6 +179,8 @@ export default function RecruitmentModule({ children }) {
           revalidate: true,
         }
       );
+      // Después de guardar (no con el cambio optimista): si no, la lista podría pedirse antes de que el servidor cambie.
+      await revalidarListasCandidatos();
       return true;
     } catch (cause) {
       failure(cause, "No se pudo cambiar la etapa.");
