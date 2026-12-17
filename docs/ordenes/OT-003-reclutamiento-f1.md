@@ -6,7 +6,9 @@
 - **Estado:** aprobada por el dueño («Aprobar OT-003», 17/12/2026). **Construida** y **en DEV** el 17/12/2026 (pedido del dueño «Subir OT-003 a
   DEV»): backend PR #312 → CI/CD — Backend Dev run 50145899385 en verde (rápidas, BD, deploy, Health Check); frontend
   PR #494 → CI/CD — Dev run 50146575932 en verde (el grupo navegador 3/6 falló una vez por tiempo en
-  `verify-empleado-adamia`, ajena a F1, pasa 2/2 en local; reintento en verde). Producción solo con autorización. Evidencia:
+  `verify-empleado-adamia`, ajena a F1, pasa 2/2 en local; reintento en verde). **Publicada en producción** el 17/12/2026 con autorización del dueño: backend PR #313 → Deploy
+  Backend run 50151227361; frontend PR #495 → Deploy run 50151710214 (pruebas completas, deploy y Health Check en
+  verde; main igual a dev en ambos). Evidencia:
   - F1a backend (`claude-diego`): `tests/candidatosPanelBd.test.cjs` RED (ruta inexistente) → GREEN 12/12; 2,000
     postulaciones ≈15 ms por página; EXPLAIN: proceso por `eq_ref`; postulaciones con el mismo acceso que `/resumen`
     (índices de producción ❓ sin comprobar desde aquí; no se propuso migración). Grupo rápido 1774/0 fallos; suite con
