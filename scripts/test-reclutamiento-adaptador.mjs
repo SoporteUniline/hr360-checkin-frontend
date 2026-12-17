@@ -71,6 +71,12 @@ test("pantallas → servidor: vacante y contratación", () => {
   assert.deepEqual(aCuerpoVacante({ ...v, modalityId: "", branchId: "", closesOn: "" }).cierra_el, null);
   assert.deepEqual(aCuerpoContratacion({ startDate: "2026-12-10", branchId: "10", firstName: " Ana ", lastName: "García", secondLastName: "", email: "", phone: "", checklist: ["data"] }),
     { fecha_ingreso: "2026-12-10", id_sucursal: 10, nombre: "Ana", apellido_paterno: "García", apellido_materno: "", correo: "", telefono: "", checklist: ["data"] });
+  // Recontratación (D-006): solo viaja si RH eligió una opción válida.
+  const base = { startDate: "2026-12-10", branchId: "10", firstName: "Ana", lastName: "García", checklist: [] };
+  assert.equal(aCuerpoContratacion({ ...base, recontratacion: "reactivar" }).recontratacion, "reactivar");
+  assert.equal(aCuerpoContratacion({ ...base, recontratacion: "nuevo" }).recontratacion, "nuevo");
+  assert.equal("recontratacion" in aCuerpoContratacion({ ...base, recontratacion: "otra" }), false);
+  assert.equal("recontratacion" in aCuerpoContratacion({ ...base, recontratacion: "" }), false);
   assert.deepEqual(dividirNombre("Ana María García López"), { firstName: "Ana María", lastName: "García", secondLastName: "López" });
   assert.deepEqual(dividirNombre("Luis"), { firstName: "Luis", lastName: "", secondLastName: "" });
   assert.equal(VISTA_A_ETAPA.rejected, "descartado");

@@ -37,7 +37,17 @@ RH y el dueño.
 Al terminar verás **Contratación completada** con uno de estos mensajes:
 
 - «Se creó su ficha de empleado.»: la persona ya aparece en Empleados, con el puesto de la vacante y la sucursal elegida.
-- «Se enlazó con su ficha de empleado existente.»: ya había un empleado de tu empresa con ese correo o ese teléfono; ADAMIA lo enlaza y no cambia su ficha.
+- «Se enlazó con su ficha de empleado existente.»: ya había un empleado **activo** de tu empresa con ese correo o ese teléfono; ADAMIA lo enlaza y no cambia su ficha.
+- «Se reactivó su ficha de empleado.»: la persona ya trabajó en tu empresa y elegiste reactivar su ficha (ver abajo).
+
+En la ficha del candidato, la contratación queda como «Se creó su ficha de empleado.» o «Se usó su ficha de empleado existente.»; el detalle (enlazada, reactivada o ficha nueva) queda en el historial de **Seguimiento**.
+
+## Si la persona ya trabajó en tu empresa (está de baja)
+
+Si su correo o su teléfono coinciden con un empleado **de baja**, al presionar **Completar contratación** aparece el aviso **Esta persona ya trabajó en la empresa** con su número de empleado, último puesto, sucursal y fecha de baja. Nada se une sin que elijas:
+
+- **Reactivar su ficha** (botón verde **Reactivar y contratar**): conserva su historial (asistencias, nóminas, documentos). Se actualizan fecha de ingreso, sucursal y puesto, vuelve a estar activo, se da de alta en los checadores y vuelve a contar para la facturación.
+- **Crear una ficha nueva** (botón azul **Crear ficha y contratar**): empieza limpia y la ficha anterior se queda de baja con su historial. El correo no puede repetirse en la empresa: cámbialo o déjalo vacío; si no, verás «Ya lo usa su ficha anterior.».
 
 ## Qué pasa después de contratar
 
