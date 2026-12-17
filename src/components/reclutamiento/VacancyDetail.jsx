@@ -44,6 +44,7 @@ import { EnlaceVacanteEnLinea } from "@/components/whatsapp/EnlaceWhatsappVacant
 import EditorEntrevista from "@/components/whatsapp/EditorEntrevista";
 import AgendaVacante from "@/components/whatsapp/AgendaVacante";
 import EditorRequisitos from "@/components/whatsapp/EditorRequisitos";
+import { candidatosDeVacante } from "@/lib/reclutamiento/conteo.mjs";
 
 const BOTON = "h-9 rounded-xl text-[13px]";
 
@@ -59,10 +60,11 @@ export default function VacancyDetail({
   onCreate,
 }) {
   const [dialog, setDialog] = useState(null);
-  const candidates = data.candidates.filter((item) => item.vacancyId === vacancy.id);
+  // Conteo único (lista, ficha y franja usan la misma función).
+  const conteo = candidatosDeVacante(data, vacancy.id);
+  const candidates = conteo.postulaciones;
   // Sin proceso (solo lectura) + los de WhatsApp que ya son postulaciones (mismo proceso que la página).
-  const waReadOnly = (data.whatsappCandidates || []).filter((item) => item.vacancyId === vacancy.id);
-  const whatsapp = [...candidates.filter((item) => item.origin === "whatsapp"), ...waReadOnly];
+  const whatsapp = conteo.todos.filter((item) => item.origin === "whatsapp");
   const status = vacancyStatus(vacancy);
   const live = status === "open";
   const branch = data.branches.find((item) => item.id === vacancy.branchId);
@@ -121,7 +123,7 @@ export default function VacancyDetail({
           { etiqueta: "Cierre", valor: formatDate(vacancy.closesOn) },
           {
             etiqueta: "Candidatos",
-            valor: candidates.length + waReadOnly.length,
+            valor: conteo.total,
             destacado: true,
             onClick: () => setTab("candidates"),
           },
@@ -139,7 +141,7 @@ export default function VacancyDetail({
         pestanas={[
           { id: "vacancy", texto: "Vacante" },
           { id: "form", texto: "Formulario", n: vacancy.questions.length },
-          { id: "candidates", texto: "Candidatos", n: candidates.length + waReadOnly.length },
+          { id: "candidates", texto: "Candidatos", n: conteo.total },
           { id: "whatsapp", texto: "WhatsApp" },
           { id: "publication", texto: "Publicación" },
         ]}
@@ -161,10 +163,10 @@ export default function VacancyDetail({
             }
           >
             <Campos columnas={4}>
-              <Campo etiqueta="Candidatos recibidos" valor={candidates.length} />
+              <Campo etiqueta="Candidatos recibidos" valor={conteo.total} />
               <Campo
                 etiqueta="Pendientes de revisar"
-                valor={candidates.filter((candidate) => candidate.stage === "new").length}
+                valor={conteo.porRevisar}
               />
               <Campo etiqueta="Llegaron por WhatsApp" valor={whatsapp.length} />
               <Campo

@@ -49,6 +49,11 @@ Incluye: registrar su uso y alinearla al proceso; no se retira hasta comprobar q
 Empresa siempre desde la sesión; registros ajenos → 404; historial de cada cambio; sin tocar producción ni datos reales; sin enviar mensajes a candidatos; pruebas antes de DEV; producción solo con autorización.
 
 ## Estado
-- OT-001a: ⏳ esperando OK del dueño.
+- OT-001a: ✅ TERMINADA (17/12/2026, OK del dueño «Ejecutar OT-001a»). Evidencia: `verify-reclutamiento-f0.mjs` RED con
+  el código anterior y GREEN con el nuevo (1440 y 390); unidad conteo 3/3 y regreso 7/7; `verify-reclutamiento-agendar`
+  y `verify-reclutamiento-escribir-whatsapp` siguen en verde. Incidente: `docs/incidentes/INC-RECLUTAMIENTO-F0-001.md`.
+  Nota: el conteo «por revisar» ahora incluye a los de WhatsApp sin proceso en etapa Nuevo (antes solo postulaciones).
+  Hallazgo fuera de alcance (no tocado): el diálogo de Reclutamiento (`Modal` de RecruitmentUI) muestra el título pegado
+  al borde y la «×» abajo; queda para revisión visual con mockup.
 - OT-001b, OT-001d: después de OT-001a.
 - OT-001c: espera decisión.
