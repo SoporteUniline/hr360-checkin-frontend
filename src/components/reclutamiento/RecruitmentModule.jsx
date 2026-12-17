@@ -24,6 +24,7 @@ import {
   mensajeError,
 } from "@/lib/reclutamiento/adaptador.mjs";
 import { STAGES } from "@/lib/reclutamiento/model";
+import { aCuerpo as aCuerpoCuestionario } from "@/lib/reclutamiento/cuestionario.mjs";
 import { revalidarListasCandidatos } from "@/hooks/useReclutamiento";
 import { ConfirmDialog, EmptyState } from "./RecruitmentUI";
 import VacancyWizard from "./VacancyWizard";
@@ -94,7 +95,24 @@ export default function RecruitmentModule({ children }) {
       const saved = value.id
         ? await api.actualizarVacante(value.id, body)
         : await api.crearVacante(empresa, body);
+      // (OT-004) Las preguntas del asistente de alta van al Cuestionario, ya con la vacante creada. Si fallan, la vacante
+      // queda guardada (no se repite el alta) y se avisa para terminarlas en Configuración › Cuestionario.
+      let avisoCuestionario = "";
+      if (value.cuestionario) {
+        try {
+          await api.guardarCuestionario(saved.id, value.cuestionario.map(aCuerpoCuestionario));
+          mutarClave(api.rutaCuestionario(saved.id));
+        } catch (cause) {
+          avisoCuestionario = mensajeError(cause, "No se guardaron las preguntas.");
+        }
+      }
       await refresh();
+      if (avisoCuestionario) {
+        setWizard(null);
+        openVacancy(String(saved.id), "configuracion");
+        enqueueSnackbar(`La vacante se guardó, pero las preguntas no: ${avisoCuestionario} Revísalas en Configuración › Cuestionario.`, { variant: "error", autoHideDuration: 8000 });
+        return { ok: true };
+      }
       if (navigate) {
         setWizard(null);
         openVacancy(String(saved.id), publish ? "publication" : "vacancy");

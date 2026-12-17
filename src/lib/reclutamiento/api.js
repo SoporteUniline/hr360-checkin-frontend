@@ -16,6 +16,13 @@ export const crearVacante = (empresa, cuerpo) => axios.post(conEmpresa(`${RUTA_P
 export const actualizarVacante = (id, cuerpo) => axios.put(vacante(id), cuerpo).then((r) => r.data.vacante);
 export const cambiarEstadoVacante = (id, accion) => axios.post(`${vacante(id)}/estado`, { accion }).then((r) => r.data.vacante);
 export const duplicarVacante = (id) => axios.post(`${vacante(id)}/duplicar`).then((r) => r.data.vacante);
+// (OT-004 · F2) Cuestionario único de la vacante y escalas guardadas de la empresa.
+export const rutaCuestionario = (id) => (/^\d+$/.test(String(id ?? "")) ? `${vacante(id)}/cuestionario` : null);
+export const guardarCuestionario = (id, preguntas) => axios.put(`${vacante(id)}/cuestionario`, { preguntas }).then((r) => r.data);
+export const juntarPreguntas = (id, ids, separar = false) =>
+  axios.post(`${vacante(id)}/cuestionario/juntar`, { ids, ...(separar ? { separar: true } : {}) }).then((r) => r.data);
+export const rutaEscalas = (empresa) => (empresa ? conEmpresa(`${RUTA_PANEL}/escalas`, empresa) : null);
+export const crearEscala = (empresa, cuerpo) => axios.post(conEmpresa(`${RUTA_PANEL}/escalas`, empresa), cuerpo).then((r) => r.data.escala);
 export const crearModalidad = (empresa, cuerpo) => axios.post(conEmpresa(`${RUTA_PANEL}/modalidades`, empresa), cuerpo).then((r) => r.data.modalidad);
 // (03/12/2026) Renombrar y eliminar modalidades propias. Eliminar: 409 { vacantes } si una vacante vigente la usa.
 const modalidad = (id) => `${RUTA_PANEL}/modalidades/${encodeURIComponent(id)}`;

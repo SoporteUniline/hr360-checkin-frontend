@@ -1,13 +1,13 @@
 ---
 titulo: Cómo crear una vacante
-resumen: En tres pasos captura los datos del puesto, arma el formulario de postulación con tus propias preguntas y decide los avisos antes de publicar.
+resumen: En tres pasos captura los datos del puesto, arma su cuestionario (página, WhatsApp y entrevista) y decide los avisos antes de publicar.
 modulo: reclutamiento
 audiencia: [rh, dueno]
 pantallas: [/panel/reclutamiento/vacantes, /panel/reclutamiento/catalogos]
-palabras: [crear vacante, nueva vacante, puesto, sueldo, modalidad, sucursal, formulario de postulación, preguntas, borrador, catálogos, avisos]
+palabras: [crear vacante, nueva vacante, puesto, sueldo, modalidad, sucursal, formulario de postulación, cuestionario, preguntas, escala, borrador, catálogos, avisos]
 orden: 10
-actualizado: 2026-12-03
-fuentes: [src/components/reclutamiento/VacancyWizard.jsx, src/components/reclutamiento/QuestionBuilder.jsx, src/components/reclutamiento/VacanciesView.jsx, src/components/reclutamiento/CatalogDialog.jsx, src/components/reclutamiento/ModalidadDialogs.jsx, src/lib/reclutamiento/model.js]
+actualizado: 2026-12-17
+fuentes: [src/components/reclutamiento/VacancyWizard.jsx, src/components/reclutamiento/cuestionario/ListaCuestionario.jsx, src/components/reclutamiento/cuestionario/EditorPregunta.jsx, src/components/reclutamiento/VacanciesView.jsx, src/components/reclutamiento/CatalogDialog.jsx, src/components/reclutamiento/ModalidadDialogs.jsx, src/lib/reclutamiento/model.js]
 ---
 
 ## Para qué sirve
@@ -28,7 +28,7 @@ RH y el dueño.
 El asistente tiene tres pasos:
 
 1. **Datos del puesto**: nombre, modalidad, sucursal, jornada, lugares, fecha de cierre, sueldo y descripción.
-2. **Formulario**: las preguntas que contesta el candidato al postularse.
+2. **Cuestionario**: las preguntas de la vacante y dónde se hace cada una (página, WhatsApp o entrevista).
 3. **Publicación**: revisa la vista previa, decide los avisos y presiona **Publicar vacante** (o **Guardar borrador**).
 
 Cada paso, en detalle:
@@ -48,18 +48,17 @@ Cada paso, en detalle:
 
 > **Consejo:** Lo que escribas en **Acerca del puesto**, el sueldo, la dirección y la jornada es lo que el agente de WhatsApp usa para contestar dudas. Mientras más claro, mejor contesta.
 
-### Paso 2 · Formulario
+### Paso 2 · Cuestionario
 
-En **Tu formulario, a tu manera** armas lo que se pide al postularse por la página:
+Una sola lista de preguntas para la página de la vacante, la bolsa de trabajo, el asistente de WhatsApp y la entrevista:
 
-- Siempre se piden **Nombre completo**, **Correo electrónico**, **Teléfono** y **Currículum** («Los datos de contacto se conservan»).
-- Viene una pregunta sugerida sobre experiencia que puedes editar o quitar.
-- Con **Nueva pregunta** agregas las tuyas. Tipos: Respuesta corta, Respuesta larga, Una opción, Varias opciones, Número y Fecha.
-- Marca cada pregunta como **Obligatoria** u **Opcional**.
-- Las de opciones necesitan al menos dos opciones diferentes (una por línea).
-- Ordénalas arrastrando o con los botones de subir y bajar.
+- Siempre se piden **Nombre completo**, **Correo electrónico**, **Teléfono** y **Currículum**; no hace falta agregarlos.
+- Con **Agregar pregunta** escribes la pregunta y eliges el **Tipo de respuesta**: Texto corto, Texto largo, Sí / No, Una opción, Varias opciones, Número, Fecha o Archivo (solo por WhatsApp).
+- En **Se pregunta en** marca **Página**, **WhatsApp** y/o **Entrevista**. Si va por WhatsApp puedes escribir **Cómo la dice el asistente**.
+- En **Uso** elige **Dato** (solo informa), **Filtro** (descarta o alerta según la respuesta) o **Se califica** (con la escala que tú elijas).
+- Ordénalas con **Subir** y **Bajar**.
 
-Puedes tener hasta 30 preguntas.
+Límites: 30 preguntas en la página (contando las 4 fijas), 20 por WhatsApp y 8 filtros. Detalle en [Cuestionario de la vacante](/ayuda/reclutamiento/entrevista-y-requisitos).
 
 ### Paso 3 · Publicación
 
@@ -79,11 +78,11 @@ Sí. Con **Guardar borrador** basta el nombre del puesto. Para publicar, todo lo
 
 ### ¿Puedo cambiar las preguntas después de publicar?
 
-Sí. Las nuevas postulaciones usarán la nueva versión del formulario; las anteriores conservan sus respuestas con el texto de la pregunta de ese momento.
+Sí, en **Configuración › Cuestionario** de la vacante. Si cambias el texto, el tipo, las opciones, la regla o la escala de una pregunta se crea una versión nueva; lo que ya respondieron conserva la versión de ese momento.
 
-### ¿Las preguntas del formulario son las mismas que hace el agente de WhatsApp?
+### ¿Las preguntas de la página son las mismas que hace el agente de WhatsApp?
 
-No. El agente usa su propia entrevista por vacante. Ver [Entrevista y requisitos del agente](/ayuda/reclutamiento/entrevista-y-requisitos).
+Sí: ahora es una sola lista. Cada pregunta dice si va en la página, en WhatsApp o en la entrevista. Ver [Cuestionario de la vacante](/ayuda/reclutamiento/entrevista-y-requisitos).
 
 ## Qué pasa si…
 

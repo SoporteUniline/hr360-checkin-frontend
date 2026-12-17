@@ -3,10 +3,10 @@
 // Detalle de una vacante con el estándar de fichas ADAMIA (docs/estandar-fichas.md, 01/12/2026):
 // EncabezadoFicha («← Vacantes», estado, Editar y «⋯») → FranjaDatos → PestanasFicha (?seccion=…) → SeccionFicha.
 // Mismas acciones, diálogos y componentes de WhatsApp de antes. (F1 · OT-003, mockup aprobado) Tres pestañas:
-// Candidatos (abre primero; tabla y Kanban del servidor) · Publicación · Configuración (Vacante, Formulario y WhatsApp).
+// Candidatos (abre primero; tabla y Kanban del servidor) · Publicación · Configuración (Vacante, Cuestionario y WhatsApp).
 import { useState } from "react";
 import Link from "next/link";
-import { CalendarDays, ClipboardCheck, ExternalLink, ListChecks, MessageCircle, Plus } from "lucide-react";
+import { CalendarDays, ClipboardCheck, ExternalLink, MessageCircle, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BotonTexto } from "@/components/tabla/estandar/Acciones";
 import {
@@ -20,15 +20,12 @@ import {
   CELDA_ACCIONES,
   CELDA_NOMBRE,
   DESPLAZA_TABLA,
-  FILA,
   FILA_CLIC,
   FILA_ENCABEZADO,
-  SECUNDARIO,
   TARJETA_TABLA,
   TH,
   TH_ACCIONES,
   TH_NOMBRE,
-  etiqueta,
 } from "@/components/tabla/estandar/estilos";
 import { AccionesFila } from "@/components/tabla/estandar/Acciones";
 import { VACANCY_STATUSES, vacancyStatus, formatDate, money, textOf } from "@/lib/reclutamiento/model";
@@ -40,10 +37,10 @@ import PublicationPanel, { previewPath } from "./PublicationPanel";
 import { RECRUITMENT_BASE } from "./navigation";
 // WhatsApp de la vacante: se reutilizan los componentes reales de la bandeja (enlace, entrevista y agenda).
 import { EnlaceVacanteEnLinea } from "@/components/whatsapp/EnlaceWhatsappVacante";
-import EditorEntrevista from "@/components/whatsapp/EditorEntrevista";
 import AgendaVacante from "@/components/whatsapp/AgendaVacante";
 import EditorRequisitos from "@/components/whatsapp/EditorRequisitos";
 import { candidatosDeVacante } from "@/lib/reclutamiento/conteo.mjs";
+import CuestionarioVacante from "./cuestionario/CuestionarioVacante";
 
 const BOTON = "h-9 rounded-xl text-[13px]";
 
@@ -156,41 +153,10 @@ export default function VacancyDetail({
             )}
           </SeccionFicha>
           <SeccionFicha
-            titulo="Formulario de postulación"
-            subtitulo={`Versión ${vacancy.formVersion} · ${vacancy.questions.length} preguntas. La edición permite agregar preguntas y cambiar su orden. Las respuestas recibidas conservan su versión original.`}
-            onEditar={() => onAction("form", vacancy)}
-            textoEditar="Editar formulario"
+            titulo="Cuestionario"
+            subtitulo="Reemplaza al formulario de postulación y a las preguntas de la entrevista: cada pregunta dice si va en la página, en WhatsApp o en la entrevista. Las respuestas recibidas conservan su versión."
           >
-            <div className={TARJETA_TABLA}>
-              <div className={DESPLAZA_TABLA}>
-                <table className="w-full border-collapse">
-                  <thead>
-                    <tr className={FILA_ENCABEZADO}>
-                      <th scope="col" className={`${TH} w-12`}>#</th>
-                      <th scope="col" className={TH}>Pregunta</th>
-                      <th scope="col" className={TH}>Respuesta</th>
-                      <th scope="col" className={TH}>Opciones</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {vacancy.questions.map((question, index) => (
-                      <tr key={question.id} className={FILA}>
-                        <td className="text-slate-400">{index + 1}</td>
-                        <td className="!whitespace-normal font-semibold text-slate-800">{question.label}</td>
-                        <td>
-                          <span className={etiqueta(question.required ? "info" : "neutro")}>
-                            {question.required ? "Obligatoria" : "Opcional"}
-                          </span>
-                        </td>
-                        <td className="!whitespace-normal">
-                          {question.options ? question.options.join(" / ") : <span className={SECUNDARIO}>—</span>}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            <CuestionarioVacante idVacante={vacancy.id} empresa={empresa} vacantes={data.vacancies} />
           </SeccionFicha>
         </div>
       )}
@@ -205,12 +171,12 @@ export default function VacancyDetail({
           />
         </div>
       )}
-      {/* Configuración (continúa): WhatsApp de la vacante, después de Vacante y Formulario. */}
+      {/* Configuración (continúa): WhatsApp de la vacante, después de Vacante y Cuestionario. */}
       {tab === "configuracion" && (
         <div className="space-y-5" data-configuracion-whatsapp="">
           <SeccionFicha
             titulo="Enlace de WhatsApp"
-            subtitulo="Quien escribe con este enlace llega a tu bandeja de WhatsApp; el asistente le hace las preguntas de la entrevista y agenda según la agenda de la vacante."
+            subtitulo="Quien escribe con este enlace llega a tu bandeja de WhatsApp; el asistente le hace las preguntas del Cuestionario marcadas para WhatsApp y agenda según la agenda de la vacante."
           >
             {live ? (
               <EnlaceVacanteEnLinea
@@ -219,10 +185,6 @@ export default function VacancyDetail({
                 slug={vacancy.slug}
                 acciones={
                   <>
-                    <Button type="button" variant="outline" className={BOTON} onClick={() => setDialog("interview")}>
-                      <ListChecks className="h-4 w-4" aria-hidden="true" />
-                      Preguntas de la entrevista
-                    </Button>
                     <Button type="button" variant="outline" className={BOTON} onClick={() => setDialog("agenda")}>
                       <CalendarDays className="h-4 w-4" aria-hidden="true" />
                       Agenda
@@ -281,12 +243,6 @@ export default function VacancyDetail({
               <p className="m-0 text-[13px] text-slate-500">Aún no llegan candidatos por WhatsApp a esta vacante.</p>
             )}
           </SeccionFicha>
-          <EditorEntrevista
-            abierto={dialog === "interview"}
-            onCambiar={(open) => !open && setDialog(null)}
-            idVacante={vacancy.id}
-            titulo={vacancy.title}
-          />
           <EditorRequisitos
             abierto={dialog === "requisitos"}
             onCambiar={(open) => !open && setDialog(null)}
