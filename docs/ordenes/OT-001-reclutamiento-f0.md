@@ -48,9 +48,14 @@ Orden de trabajo (aprobada 17/12/2026):
 - Pruebas: unitarias del servicio (baja sin elección → 409; reactivar; nuevo con correo repetido → 400; idempotencia) y navegador 1440/390.
 El puesto del catálogo en la vacante necesita una columna nueva: se hace en F1 con la vacante nueva.
 
-## OT-001d · Ruta heredada de estatus
-Estado actual: `PUT /api/estatusPostulaciones/:id` cambia el estatus y envía correo sin tocar el proceso nuevo. El panel actual no la usa (búsqueda en el frontend: 0 llamadas). No comprobado si otra aplicación la usa.
-Incluye: registrar su uso y alinearla al proceso; no se retira hasta comprobar que nadie la llama.
+## OT-001d · Ruta heredada de estatus (aprobada «Aprobar OT-001d»)
+Corrección de la ruta: la que cambia el estatus y manda correo es `PUT /api/postulaciones/:id/estatus/:id_estatus`
+(`/api/estatusPostulaciones/:id` edita el catálogo y solo la usa el administrador de ADAMIA). El panel actual no la usa
+(0 llamadas); en GitHub no se encontró otra aplicación. ❓ Uso en producción no comprobado (registros del servidor).
+Defecto comprobado: sin historial; con proceso nuevo el panel la ignoraba; «Aceptado/Contratado» dejaba a la persona como
+Contratada sin ficha de empleado.
+Hecho: pasa por `cambiarEtapa` (Rechazado → Descartado, Citado → Entrevista, Pendiente → Nuevo, con evento); correo como
+antes; «Aceptado/Contratado» → 409 `USA_CONTRATAR`; cada uso queda en el log. No se retira hasta comprobar que nadie la llama.
 
 ## Reglas que no se rompen
 Empresa siempre desde la sesión; registros ajenos → 404; historial de cada cambio; sin tocar producción ni datos reales; sin enviar mensajes a candidatos; pruebas antes de DEV; producción solo con autorización.
@@ -62,7 +67,10 @@ Empresa siempre desde la sesión; registros ajenos → 404; historial de cada ca
   Nota: el conteo «por revisar» ahora incluye a los de WhatsApp sin proceso en etapa Nuevo (antes solo postulaciones).
   Hallazgo fuera de alcance (no tocado): el diálogo de Reclutamiento (`Modal` de RecruitmentUI) muestra el título pegado
   al borde y la «×» abajo; queda para revisión visual con mockup.
-- OT-001b, OT-001d: después de OT-001a.
+- OT-001d: ✅ CONSTRUIDA (17/12/2026), pendiente de subir a DEV. Backend: `postulacionController.updateEstatusPostulacion`
+  + `tests/estatusLegadoBd.test.cjs` (RED 4/4 → GREEN 4/4); `reclutamientoSeguridad` carga las tablas del proceso (11/11);
+  suites afectadas 72/72. Incidente `docs/incidentes/INC-RECLUTAMIENTO-002-ruta-anterior-estatus.md` (backend). Sin
+  cambios en el frontend ni en la base de datos.
 - OT-001c: ✅ CONSTRUIDA (17/12/2026), pendiente de subir a DEV. Backend (`claude-diego`): `contratacion.js` +
   `tests/recontratacionBd.test.cjs` (RED 4/4 con el código anterior, GREEN 4/4; suites afectadas 64/64); incidente
   `docs/incidentes/INC-RECLUTAMIENTO-001-recontratar-baja.md` (backend). Frontend: `AvisoExEmpleado.jsx` + `HiringForm`;
