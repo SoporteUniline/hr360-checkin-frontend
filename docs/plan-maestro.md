@@ -33,7 +33,7 @@ en producción con autorización, comprobado en producción, documentado, y con 
 | 5 | Talento — Reclutamiento (replanteo centrado en la vacante) | En espera de requerimientos del dueño | El dueño entrega los requerimientos al llegar aquí |
 | 6 | Evaluación de desempeño — modo sencillo y decisiones pendientes | En espera | — |
 | 7 | Cumplimiento STPS 2027 | **Pendiente formal** — en espera de documentos del dueño | El dueño entrega auditoría independiente, matriz de cumplimiento y plan |
-| 8 | Homologación integral (todas las vistas) | 🔎 **Activo** 17/12/2026 por indicación del dueño (5, 6 y 7 esperan insumos del dueño) | Fase 1 «botón de crear arriba a la derecha + listas en tabla»: en DEV, espera revisión del dueño |
+| 8 | Homologación integral (todas las vistas) | 🔎 **Activo** 17/12/2026 por indicación del dueño (5, 6 y 7 esperan insumos del dueño) | Fase 1 «botón de crear arriba a la derecha + listas en tabla»: publicada en producción 17/12/2026 |
 
 ## 1. Piloto de homologación — CERRADO (aprobado por el dueño 17/12/2026)
 
@@ -212,3 +212,4 @@ Por confirmar: por qué una postulación web de prueba apareció como «Llegó p
 | 17/12/2026 | Dueño aprueba el piloto en producción y pide arrancar la homologación (proyecto 8). 5, 6 y 7 quedan en espera de sus insumos. |
 | 17/12/2026 | Dueño acota el proyecto 8 a dos problemas (listas sin tabla y botón de crear fuera de arriba a la derecha) y aprueba el mockup del botón de crear. En desarrollo. |
 | 17/12/2026 | Fase 1 del proyecto 8 publicada en DEV (PR #482; CI 49979131686: 7 Validate, build, deploy y Health Check en verde). Espera revisión del dueño. |
+| 17/12/2026 | Dueño autoriza producción. Fase 1 publicada (PR #483; Deploy run 49981757530: «Pruebas completas en DEV», build, deploy y Health Check en verde; main = dev). |
