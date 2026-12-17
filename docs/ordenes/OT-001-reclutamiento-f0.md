@@ -31,7 +31,9 @@ Listo cuando:
 - Filtrar, paginar, abrir un candidato y regresar deja los mismos filtros, página y fila visible.
 Verificación: prueba unitaria del conteo, verificación Playwright del tablero y del regreso, 390 px sin desbordes.
 
-## OT-001b · Agente por id
+## OT-001b · Agente por id — ✅ cerrada (D-005)
+Revisión 17/12/2026: falso positivo. `contextoAgente.js:54` carga las preguntas una vez por mensaje y el prompt, `herramientas.js:121` y `[[FILTRO: n]]` usan esa misma lista; el historial que ve el modelo es solo texto (`lumo/bloques.js:187`) y `wa_respuestas` guarda `id_pregunta`. El paso a identificadores estables se hace en F2 (banco único).
+
 Estado actual: `lumo/severidadFiltro.js:55` toma `preguntas[a.numero - 1]`; si el orden cambia entre turnos, una respuesta vieja puede guardarse en otra pregunta.
 Incluye: el agente recibe y reporta un identificador estable por pregunta; se conserva el número solo para mostrar; respuestas sin id válido se ignoran y quedan registradas.
 Listo cuando: reordenar preguntas a mitad de una entrevista simulada no cruza respuestas (prueba con conversación grabada, sin enviar mensajes reales).
