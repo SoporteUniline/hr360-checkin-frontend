@@ -206,6 +206,9 @@ jobs:
       - name: Playwright y compilación con backend simulado
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
+          # La compilación roza el tope de memoria por defecto (~2 GB) y falló por falta de memoria en 3 de 6 grupos
+          # (run 49983912694). El ejecutor tiene ~7 GB: 4 GB deja margen sin cambiar qué se compila ni qué se prueba.
+          NODE_OPTIONS: --max-old-space-size=4096
         run: |
           set -euo pipefail
           npm install --no-save --no-package-lock playwright@1.63.0
