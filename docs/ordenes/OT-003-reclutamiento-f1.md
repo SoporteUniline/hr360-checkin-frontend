@@ -3,7 +3,17 @@
 - **Origen:** plan aprobado D-005 (F1). Mockup aprobado por el dueño el 17/12/2026 («Aprobar mockup F1»):
   pestañas de la vacante Candidatos · Publicación · Configuración; Candidatos en tabla y Kanban con indicadores;
   paginación en el servidor; mover y descartar varios con validación; Selección y Contrataciones dentro de Candidatos.
-- **Estado:** 💡 por aprobar (orden de trabajo).
+- **Estado:** aprobada por el dueño («Aprobar OT-003», 17/12/2026). **Construida** el 17/12/2026; pendiente subir a DEV
+  (backend primero). Evidencia:
+  - F1a backend (`claude-diego`): `tests/candidatosPanelBd.test.cjs` RED (ruta inexistente) → GREEN 12/12; 2,000
+    postulaciones ≈15 ms por página; EXPLAIN: proceso por `eq_ref`; postulaciones con el mismo acceso que `/resumen`
+    (índices de producción ❓ sin comprobar desde aquí; no se propuso migración). Grupo rápido 1774/0 fallos; suite con
+    BD 817/0 fallos; ESLint limpio.
+  - F1b/F1c frontend: `verify-reclutamiento-f1.mjs` (nuevo, en CI) en verde 1440/390; `verify-reclutamiento-f0`,
+    `-agendar` (adaptada: título «Candidatos» y lista del servidor), `-escribir-whatsapp`, `-recontratar`,
+    `verify-whatsapp` (agenda) y `verify-catalogos-faltantes` en verde; unidad reclutamiento + ayuda 46/46; compilación OK.
+  - Observación (no es parte de F1): a 390 px la tira común de pestañas (`PestanasFicha`) deja «Configuración» a medio
+    ver y se desliza de lado, igual que en las demás fichas.
 
 ## Lo que hay hoy (comprobado en código)
 - La vacante tiene 5 pestañas (`VacancyDetail.jsx`: vacancy, form, candidates, whatsapp, publication).

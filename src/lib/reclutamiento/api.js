@@ -28,6 +28,9 @@ export const guardarPreparacion = (id, cuerpo) => axios.put(`${postulacion(id)}/
 export const agregarNota = (id, texto) => axios.post(`${postulacion(id)}/notas`, { texto }).then((r) => r.data.postulacion);
 // (R1, 17/12/2026) CV servido por el panel con la sesión (la URL de S3 nunca llega al navegador).
 export const obtenerCv = (id) => axios.get(`${postulacion(id)}/cv`, { adapter: "xhr", responseType: "blob", timeout: 0 }).then((r) => r.data);
+// (F1 · OT-003) Mover varias de etapa: { movidos, omitidos: [{ id, razon, mensaje }] }.
+export const moverVarias = (ids, etapa, motivo) =>
+  axios.post(`${RUTA_PANEL}/postulaciones/etapa-varias`, { ids, etapa, ...(motivo ? { motivo } : {}) }).then((r) => r.data);
 export const contratar = (id, cuerpo) => axios.post(`${postulacion(id)}/contratar`, cuerpo).then((r) => r.data);
 
 // Candidato de WhatsApp: meter al proceso una entrevista que aceptó el aviso y avisarle por WhatsApp.

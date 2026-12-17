@@ -17,3 +17,4 @@
 - 2026-12-17 · desarrollador · OT-001c publicada en producción con autorización del dueño (backend run 50132370467, frontend run 50133838803, en verde); OT-001d en DEV (PR #309 falló en correosEnvios por prueba con el comportamiento anterior → corregida en PR #310)
 - 2026-12-17 · desarrollador · OT-001d publicada en producción con autorización del dueño (PR #311, Deploy Backend run 50135831459 en verde); F0 completa
 - 2026-12-17 · arquitecto · mockup F1 «La vacante como centro» aprobado por el dueño; orden de trabajo OT-003 (F1a backend, F1b vacante y Candidatos, F1c menú y redirecciones) por aprobar
+- 2026-12-17 · desarrollador · OT-003 F1 construida: backend lista paginada + mover varios (RED→GREEN 12/12, 2,000 filas ≈15 ms, suite BD 817/0), frontend vacante con pestañas, Candidatos tabla/Kanban del servidor, mover/descartar varios, menú «Resumen» y redirecciones; verify-reclutamiento-f1 1440/390 en CI y verificaciones de reclutamiento en verde

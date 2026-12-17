@@ -3,10 +3,10 @@ titulo: Cómo contratar a un candidato
 resumen: Desde la etapa Oferta prepara su ingreso (fecha, sucursal y lista), completa la contratación y ADAMIA crea su ficha de empleado e inicia su inducción.
 modulo: reclutamiento
 audiencia: [rh, dueno]
-pantallas: [/panel/reclutamiento/contrataciones]
+pantallas: [/panel/reclutamiento/candidatos]
 palabras: [contratar, contratación, oferta, fecha de ingreso, sucursal de alta, ficha de empleado, inducción, nuevos ingresos, lugares, incorporaciones]
 orden: 50
-actualizado: 2026-12-02
+actualizado: 2026-12-17
 fuentes: [src/components/reclutamiento/HiringForm.jsx, src/components/reclutamiento/CandidatePanel.jsx, src/components/reclutamiento/CandidatesView.jsx, src/components/reclutamiento/RecruitmentModule.jsx, src/components/whatsapp/ProcesoChat.jsx]
 ---
 
@@ -22,7 +22,7 @@ RH y el dueño.
 
 - El candidato debe estar en la etapa **Oferta**. Si no, la pestaña dice «Primero confirma que la persona está en Oferta.».
 - Necesitas al menos una sucursal dada de alta.
-- En **Talento › Reclutamiento › Contrataciones** ves a quienes están en Oferta o ya contratados: de la oferta al primer día.
+- En **Talento › Reclutamiento › Candidatos**, filtra por las etapas **Oferta** y **Contratado** para ver de la oferta al primer día (la dirección de antes, Contrataciones, abre esa vista). En la fila, **Contratar** abre el formulario y **Ver ingreso** su preparación.
 
 ## Cómo contratar paso a paso
 
