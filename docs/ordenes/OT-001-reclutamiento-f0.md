@@ -67,7 +67,8 @@ Empresa siempre desde la sesión; registros ajenos → 404; historial de cada ca
   Nota: el conteo «por revisar» ahora incluye a los de WhatsApp sin proceso en etapa Nuevo (antes solo postulaciones).
   Hallazgo fuera de alcance (no tocado): el diálogo de Reclutamiento (`Modal` de RecruitmentUI) muestra el título pegado
   al borde y la «×» abajo; queda para revisión visual con mockup.
-- OT-001d: ✅ CONSTRUIDA y unida a DEV (PR #309; el primer CI falló en `correosEnvios`, corregida en PR #310). Producción autorizada. Backend: `postulacionController.updateEstatusPostulacion`
+- OT-001d: ✅ EN PRODUCCIÓN (17/12/2026, autorizada por el dueño; PR #309 + #310 → #311, Deploy Backend run 50135831459). El primer CI de DEV falló en `correosEnvios` (prueba con el comportamiento anterior), corregida en PR #310.
+- **F0 completa.** Siguiente: F1 (vacante como centro) con mockup y aprobación. Backend: `postulacionController.updateEstatusPostulacion`
   + `tests/estatusLegadoBd.test.cjs` (RED 4/4 → GREEN 4/4); `reclutamientoSeguridad` carga las tablas del proceso (11/11);
   suites afectadas 72/72. Incidente `docs/incidentes/INC-RECLUTAMIENTO-002-ruta-anterior-estatus.md` (backend). Sin
   cambios en el frontend ni en la base de datos.

@@ -15,3 +15,4 @@
 - 2026-12-17 · desarrollador · OT-001c recontratar a persona de baja: 409 EX_EMPLEADO + reactivar/ficha nueva (backend, RED 4/4 → GREEN 4/4, 64/64 afectadas) y aviso en Contratar (verify 1440/390 en CI) · INC-RECLUTAMIENTO-001 (backend)
 - 2026-12-17 · desarrollador · OT-001d ruta anterior de estatus alineada con el proceso (historial; «Aceptado/Contratado» → 409 usa Contratar; uso en log); RED 4/4 → GREEN 4/4, afectadas 72/72 · INC-RECLUTAMIENTO-002 (backend)
 - 2026-12-17 · desarrollador · OT-001c publicada en producción con autorización del dueño (backend run 50132370467, frontend run 50133838803, en verde); OT-001d en DEV (PR #309 falló en correosEnvios por prueba con el comportamiento anterior → corregida en PR #310)
+- 2026-12-17 · desarrollador · OT-001d publicada en producción con autorización del dueño (PR #311, Deploy Backend run 50135831459 en verde); F0 completa
