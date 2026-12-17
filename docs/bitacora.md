@@ -20,3 +20,4 @@
 - 2026-12-17 · desarrollador · OT-003 F1 construida: backend lista paginada + mover varios (RED→GREEN 12/12, 2,000 filas ≈15 ms, suite BD 817/0), frontend vacante con pestañas, Candidatos tabla/Kanban del servidor, mover/descartar varios, menú «Resumen» y redirecciones; verify-reclutamiento-f1 1440/390 en CI y verificaciones de reclutamiento en verde
 - 2026-12-17 · desarrollador · OT-003 en DEV: backend PR #312 (run 50145899385) y frontend PR #494 (run 50146575932) en verde; un tiempo agotado en verify-empleado-adamia (ajena) pasó al reintentar
 - 2026-12-17 · desarrollador · OT-003 publicada en producción con autorización del dueño (backend PR #313 run 50151227361, frontend PR #495 run 50151710214, en verde)
+- 2026-12-17 · arquitecto · mockup F2 «Cuestionario único» aprobado (D-007: escala configurable, RH corrige al agente); orden OT-004 (dos subidas) por aprobar
