@@ -2,7 +2,28 @@
 
 - **Origen:** plan aprobado D-005 (F2). Mockup aprobado por el dueño el 17/12/2026 («Aprobado»), con su decisión
   D-007 (escala 100% configurable; RH tiene la última palabra sobre el agente).
-- **Estado:** 💡 por aprobar (orden de trabajo).
+- **Estado:** aprobada por el dueño el 17/12/2026 («Si»). **Subida 1 construida** (17/12/2026), pendiente de subir a DEV
+  cuando el dueño lo pida; la migración `20271216_reclutamiento_cuestionario.sql` la corre el dueño. Subida 2 después.
+
+## Avance de la subida 1 (17/12/2026)
+- **F2a backend** (rama `claude-diego`, commit e4f6d16): tablas `rec_escalas`, `rec_cuestionario_preguntas`,
+  `rec_cuestionario_versiones`; reglas puras (`cuestionarioReglas.js`), datos (`cuestionario.js`), escalas
+  (`escalas.js`); rutas GET/PUT cuestionario, POST juntar, GET/POST/PUT escalas; escritura doble a
+  `rec_vacantes.preguntas` y `wa_vacante_preguntas`; el PUT de la vacante y el del agente rechazan cambiar preguntas
+  de una vacante que ya usa el Cuestionario (409 `USA_CUESTIONARIO`); duplicar vacante copia el cuestionario.
+  🧭 Criterio: el relleno se hace la primera vez que se abre o guarda el cuestionario de cada vacante (con la vacante
+  bloqueada), no con un relleno masivo en SQL — porque así no hay ventana en que la vacante quede a medias.
+  Pruebas: `cuestionarioBd` RED→GREEN 10/10 (MySQL), `cuestionarioReglas` 7/7; suite BD 828/0; grupo rápido 1824/0.
+- **F2b pantalla** (rama `claude/quirky-goldberg-6bfj23`): «Cuestionario» en Vacante › Configuración, en el asistente
+  de alta (paso «Cuestionario», se guarda después de la vacante) y en WhatsApp › Enlaces («Cuestionario de X»);
+  editor con dónde se pregunta, uso, regla del filtro, texto para WhatsApp, qué buscar y escala (números, estrellas,
+  caritas, puntos o etiquetas; 2–10 niveles con nombre; vista previa; guardar como escala de la empresa); «Juntar en
+  una» / «Dejar separadas»; «Copiar de otra vacante»; sugerencias de la IA. Se retiró `QuestionBuilder.jsx`.
+  Pruebas: `test-reclutamiento-cuestionario` 7/7 y adaptador RED→GREEN (ya no envía `preguntas`), en CI;
+  `verify-reclutamiento-f2.mjs` 1440/390 en verde y en CI; `verify-reclutamiento-f1` ahora espera «Cuestionario».
+- Verificaciones fuera de CI que siguen usando la pantalla anterior («Preguntas de la entrevista»):
+  `verify-reclutamiento-real.mjs`, `verify-whatsapp-lumo*.mjs` y las secciones de preguntas de `verify-whatsapp.mjs`
+  completo. ❓ PENDIENTE: actualizarlas o retirarlas (no corren en CI).
 
 ## Objetivo
 Una sola lista de preguntas por vacante para la página, la bolsa, el asistente de WhatsApp y la entrevista; cada

@@ -143,7 +143,7 @@ try {
     // ?seccion=form (dirección de antes) → Configuración con Vacante, Formulario y WhatsApp juntos.
     await pg.goto(base + `${R}/vacantes/5?seccion=form`, { waitUntil: "domcontentloaded" });
     await pg.waitForURL(/seccion=configuracion/, { timeout: 30000 });
-    for (const titulo of ["Acerca del puesto", "Formulario de postulación", "Enlace de WhatsApp"]) {
+    for (const titulo of ["Acerca del puesto", "Cuestionario", "Enlace de WhatsApp"]) {
       await visible(pg.getByRole("heading", { name: titulo })).waitFor({ timeout: 15000 });
     }
     assert.ok(await sinDesborde(pg), `${ancho}: configuración sin desborde`);

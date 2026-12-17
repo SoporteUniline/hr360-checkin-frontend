@@ -69,6 +69,8 @@ test("pantallas → servidor: vacante y contratación", () => {
   const cuerpo = aCuerpoVacante({ ...v, showSalary: false }, true);
   assert.deepEqual([cuerpo.titulo, cuerpo.id_modalidad, cuerpo.id_sucursal, cuerpo.puestos, cuerpo.sueldo_desde, cuerpo.publicar], ["Repartidor", 1, 10, 2, null, true]);
   assert.deepEqual(aCuerpoVacante({ ...v, modalityId: "", branchId: "", closesOn: "" }).cierra_el, null);
+  // (OT-004) Las preguntas viven en el Cuestionario: la vacante ya no las manda (el servidor conserva las suyas).
+  assert.equal("preguntas" in cuerpo, false);
   assert.deepEqual(aCuerpoContratacion({ startDate: "2026-12-10", branchId: "10", firstName: " Ana ", lastName: "García", secondLastName: "", email: "", phone: "", checklist: ["data"] }),
     { fecha_ingreso: "2026-12-10", id_sucursal: 10, nombre: "Ana", apellido_paterno: "García", apellido_materno: "", correo: "", telefono: "", checklist: ["data"] });
   // Recontratación (D-006): solo viaja si RH eligió una opción válida.

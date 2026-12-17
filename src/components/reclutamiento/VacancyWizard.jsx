@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import useSWR from "swr";
 import {
   ArrowLeft,
   ArrowRight,
@@ -16,22 +17,38 @@ import {
   clone,
   newVacancy,
   vacancyErrors,
-  questionErrors,
   localDate,
 } from "@/lib/reclutamiento/model";
 import { Field, Modal } from "./RecruitmentUI";
 import RichTextEditor, { RichDescription } from "./RichTextEditor";
-import QuestionBuilder from "./QuestionBuilder";
+// (OT-004) El paso de preguntas usa el Cuestionario único (el mismo de la ficha); se guarda después de la vacante.
+import ListaCuestionario from "./cuestionario/ListaCuestionario";
+import * as api from "@/lib/reclutamiento/api";
+import { errorCuestionario } from "@/lib/reclutamiento/cuestionario.mjs";
 import s from "./reclutamiento.module.css";
 
 export default function VacancyWizard({ vacancy, data, onSave, onClose, initialStep = 0 }) {
-  const initial = useRef(clone(vacancy || newVacancy(data.modalities[0]?.id || "")));
+  const initial = useRef(null);
+  if (!initial.current) {
+    const base = clone(vacancy || newVacancy(data.modalities[0]?.id || ""));
+    initial.current = vacancy?.id ? base : { ...base, cuestionario: [] };
+  }
   const [draft, setDraft] = useState(initial.current);
   const [step, setStep] = useState(initialStep);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState("");
   const [discard, setDiscard] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Cuestionario: vacía si es nueva; la de la vacante si ya existe (la primera vez el servidor junta las de antes).
+  const { data: cuestionario, error: errorCarga } = useSWR(vacancy?.id ? api.rutaCuestionario(vacancy.id) : null, api.obtener, { revalidateOnFocus: false });
+  useEffect(() => {
+    if (!cuestionario || initial.current.cuestionario) return;
+    initial.current = { ...initial.current, cuestionario: cuestionario.preguntas ?? [] };
+    setDraft((current) => ({ ...current, cuestionario: current.cuestionario ?? cuestionario.preguntas ?? [] }));
+  }, [cuestionario]);
+  const preguntas = draft.cuestionario ?? (vacancy?.id ? null : []);
+  const questionErrors = () =>
+    preguntas ? errorCuestionario(preguntas) : errorCarga ? "No se pudo cargar el cuestionario; ciérralo y vuelve a intentarlo." : "Espera a que cargue el cuestionario.";
   const patch = (value) => {
     setDraft((current) => ({ ...current, ...value }));
     setErrors((current) =>
@@ -66,7 +83,7 @@ export default function VacancyWizard({ vacancy, data, onSave, onClose, initialS
       }
     }
     if (target > 1) {
-      const message = questionErrors(draft.questions);
+      const message = questionErrors();
       if (message) {
         setStep(1);
         setFormError(message);
@@ -89,7 +106,7 @@ export default function VacancyWizard({ vacancy, data, onSave, onClose, initialS
         setFormError("Revisa los campos señalados antes de publicar.");
         return;
       }
-      const message = questionErrors(draft.questions);
+      const message = questionErrors();
       if (message) {
         setStep(1);
         setFormError(message);
@@ -99,25 +116,20 @@ export default function VacancyWizard({ vacancy, data, onSave, onClose, initialS
     // Incluso al guardar, una vacante ya publicada debe seguir siendo válida.
     if (!publish && initial.current.status === "open") {
       const next = validate();
-      const message = questionErrors(draft.questions);
+      const message = questionErrors();
       if (Object.keys(next).length || message) {
         setStep(message ? 1 : 0);
         setFormError(message || "Completa los datos de la vacante publicada.");
         return;
       }
     }
-    const questions = draft.questions.map((question) => ({
-      ...question,
-      label: question.label.trim(),
-      ...(question.options
-        ? { options: question.options.map((option) => option.trim()).filter(Boolean) }
-        : {}),
-    }));
-    // El servidor valida de nuevo, sube la versión del formulario si cambian las preguntas y fija el estado.
+    // El servidor valida de nuevo y fija el estado. Las preguntas van al Cuestionario (saveVacancy lo guarda después;
+    // solo si cambió).
+    const cambioCuestionario = JSON.stringify(preguntas) !== JSON.stringify(initial.current.cuestionario);
     const result = {
       ...draft,
       title: draft.title.trim(),
-      questions,
+      cuestionario: cambioCuestionario ? preguntas : undefined,
       openings: Number(draft.openings) || 1,
     };
     setSaving(true);
@@ -168,7 +180,7 @@ export default function VacancyWizard({ vacancy, data, onSave, onClose, initialS
       onClose={close}
       beforeBody={
         <nav className={s.steps} aria-label="Pasos para crear vacante">
-          {["Datos del puesto", "Formulario", "Publicación"].map((label, index) => (
+          {["Datos del puesto", "Cuestionario", "Publicación"].map((label, index) => (
             <button
               key={label}
               type="button"
@@ -370,10 +382,11 @@ export default function VacancyWizard({ vacancy, data, onSave, onClose, initialS
           </>
         )}
         {step === 1 && (
-          <QuestionBuilder
-            questions={draft.questions}
-            onChange={(questions) => patch({ questions })}
-          />
+          preguntas ? (
+            <ListaCuestionario preguntas={preguntas} onGuardar={async (lista) => { patch({ cuestionario: lista }); return ""; }} />
+          ) : (
+            <p className={s.muted}>{errorCarga ? "No se pudo cargar el cuestionario." : "Cargando cuestionario…"}</p>
+          )
         )}
         {step === 2 && (
           <>
@@ -400,8 +413,8 @@ export default function VacancyWizard({ vacancy, data, onSave, onClose, initialS
               <div className={s.panelBody}>
                 <RichDescription value={draft.description} />
                 <p className={s.small}>
-                  {draft.questions.length} preguntas ·{" "}
-                  {draft.questions.filter((question) => question.required).length} obligatorias
+                  {(preguntas ?? []).length} preguntas · {(preguntas ?? []).filter((p) => p.en_pagina).length} en la página ·{" "}
+                  {(preguntas ?? []).filter((p) => p.obligatoria).length} obligatorias
                 </p>
               </div>
             </div>

@@ -4,7 +4,7 @@
 // En teléfono el diálogo se pega abajo como hoja; en escritorio es un diálogo centrado.
 // Interruptor «Publicar mis vacantes en la bolsa de trabajo de ADAMIA» y «Copiar enlace de la vacante»
 // (página con formulario). Ambos funcionan aunque WhatsApp esté apagado; los enlaces de WhatsApp muestran entonces su aviso.
-// R3: cada vacante tiene «Agenda» (dónde, cuándo, cupo, horario, bloqueos y reglas propias) junto a «Entrevista».
+// R3: cada vacante tiene «Agenda» (dónde, cuándo, cupo, horario, bloqueos y reglas propias) junto a «Cuestionario» (OT-004).
 // Lumo fase B1 (25/11/2026): «Sucursales» (cuáles aplican a la vacante; el agente propone las más cercanas).
 import { useEffect, useMemo, useRef, useState } from "react";
 import useSWR from "swr";
@@ -15,7 +15,8 @@ import { mensajeErrorApi } from "@/lib/whatsapp/reglas.mjs";
 import { contarPreguntas, textoConteoPreguntas } from "@/lib/whatsapp/entrevista.mjs";
 import { guardarBolsa, obtener, rutaBolsa, rutaPreguntas, rutaVacantes } from "./api";
 import { EnlaceVacanteEnLinea } from "./EnlaceWhatsappVacante";
-import EditorEntrevista from "./EditorEntrevista";
+// (OT-004) «Cuestionario» reemplaza al editor «Entrevista»: una sola lista para la página, WhatsApp y la entrevista.
+import DialogoCuestionario from "@/components/reclutamiento/cuestionario/DialogoCuestionario";
 import AgendaVacante from "./AgendaVacante";
 import EditorRequisitos from "./EditorRequisitos";
 import SucursalesVacante from "./SucursalesVacante";
@@ -136,9 +137,9 @@ export default function EnlacesVacantes({ abierto, onCambiar, idEmpresa, whatsap
                     subtitulo={<ConteoPreguntas idVacante={v.id_vacante} />}
                     acciones={(
                       <>
-                        <Button type="button" size="sm" variant="outline" onClick={() => setEditando(v)} aria-label={`Entrevista de ${v.titulo}`}
+                        <Button type="button" size="sm" variant="outline" onClick={() => setEditando(v)} aria-label={`Cuestionario de ${v.titulo}`}
                           className="min-h-11 md:min-h-9" startIcon={<ListChecks className="size-4 text-violet-600" />}>
-                          Entrevista
+                          Cuestionario
                         </Button>
                         <Button type="button" size="sm" variant="outline" onClick={() => setRequisitos(v)} aria-label={`Requisitos de ${v.titulo}`}
                           className="min-h-11 md:min-h-9" startIcon={<ClipboardCheck className="size-4 text-emerald-700" />}>
@@ -167,7 +168,8 @@ export default function EnlacesVacantes({ abierto, onCambiar, idEmpresa, whatsap
       <AgendaVacante abierto={!!agendando} onCambiar={(v) => { if (!v) setAgendando(null); }} idVacante={agendando?.id_vacante} titulo={agendando?.titulo} idEmpresa={idEmpresa} />
       <EditorRequisitos abierto={!!requisitos} onCambiar={(v) => { if (!v) setRequisitos(null); }} idVacante={requisitos?.id_vacante} titulo={requisitos?.titulo} />
       <SucursalesVacante abierto={!!sucursales} onCambiar={(v) => { if (!v) setSucursales(null); }} idVacante={sucursales?.id_vacante} titulo={sucursales?.titulo} />
-      <EditorEntrevista abierto={!!editando} onCambiar={(v) => { if (!v) setEditando(null); }} idVacante={editando?.id_vacante} titulo={editando?.titulo} />
+      <DialogoCuestionario abierto={!!editando} onCambiar={(v) => { if (!v) setEditando(null); }} idVacante={editando?.id_vacante} titulo={editando?.titulo}
+        empresa={idEmpresa} vacantes={vacantes.map((v) => ({ id: v.id_vacante, title: v.titulo }))} />
     </Dialog>
   );
 }

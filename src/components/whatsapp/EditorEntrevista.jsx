@@ -22,7 +22,8 @@ import SugerenciasIA from "./SugerenciasIA";
 
 const enfocar = (selector) => requestAnimationFrame(() => document.querySelector(selector)?.focus());
 
-function ChipsEfecto({ titulo, efecto, pregunta, onCambiar, error, tono }) {
+// (OT-004) También los usa el editor del Cuestionario para la regla de un filtro.
+export function ChipsEfecto({ titulo, efecto, pregunta, onCambiar, error, tono }) {
   const marcado = tono === "rojo" ? "has-[:checked]:border-red-300 has-[:checked]:bg-red-50 has-[:checked]:text-red-800" : "has-[:checked]:border-amber-300 has-[:checked]:bg-amber-50 has-[:checked]:text-amber-900";
   const opciones = pregunta.opciones.filter((o) => o.texto.trim());
   return (
@@ -46,7 +47,7 @@ function ChipsEfecto({ titulo, efecto, pregunta, onCambiar, error, tono }) {
   );
 }
 
-function RangoEfecto({ titulo, ayuda, rango, onCambiar, error }) {
+export function RangoEfecto({ titulo, ayuda, rango, onCambiar, error }) {
   const entrada = `${CLASE_ENTRADA.replace("w-full ", "")} h-11 w-24 md:h-9`;
   return (
     <fieldset className="grid gap-1.5">

@@ -128,32 +128,6 @@ export function vacancyErrors(vacancy, modalities) {
     errors.email = "Escribe un correo válido para los avisos.";
   return errors;
 }
-export function questionErrors(questions) {
-  if (questions.length > 30) return "Puedes agregar hasta 30 preguntas.";
-  if (questions.some((question) => !question.label.trim()))
-    return "Escribe el título de todas las preguntas.";
-  if (
-    questions.some(
-      (question) =>
-        ["select", "multiselect"].includes(question.type) &&
-        (question.options || []).filter((option) => option.trim()).length < 2
-    )
-  )
-    return "Las preguntas de opciones necesitan al menos dos opciones.";
-  if (
-    questions.some(
-      (question) =>
-        ["select", "multiselect"].includes(question.type) &&
-        new Set(
-          (question.options || [])
-            .filter((option) => option.trim())
-            .map((option) => normalize(option.trim()))
-        ).size !== (question.options || []).filter((option) => option.trim()).length
-    )
-  )
-    return "Evita opciones repetidas en una misma pregunta.";
-  return "";
-}
 export const formatDateTime = (value) =>
   new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: "short" }).format(
     new Date(value)

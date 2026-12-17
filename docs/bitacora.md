@@ -21,3 +21,4 @@
 - 2026-12-17 · desarrollador · OT-003 en DEV: backend PR #312 (run 50145899385) y frontend PR #494 (run 50146575932) en verde; un tiempo agotado en verify-empleado-adamia (ajena) pasó al reintentar
 - 2026-12-17 · desarrollador · OT-003 publicada en producción con autorización del dueño (backend PR #313 run 50151227361, frontend PR #495 run 50151710214, en verde)
 - 2026-12-17 · arquitecto · mockup F2 «Cuestionario único» aprobado (D-007: escala configurable, RH corrige al agente); orden OT-004 (dos subidas) por aprobar
+- 2026-12-17 · desarrollador · OT-004 subida 1 construida: backend cuestionario único (tablas, versiones, escalas, juntar, escritura doble; BD RED→GREEN 10/10, suite 828/0) y pantalla «Cuestionario» en vacante, alta y Enlaces de WhatsApp; verify-reclutamiento-f2 1440/390 en verde y en CI · docs/ordenes/OT-004-reclutamiento-f2.md

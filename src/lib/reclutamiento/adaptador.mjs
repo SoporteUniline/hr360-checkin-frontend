@@ -291,7 +291,7 @@ export function aCuerpoVacante(v, publicar = false) {
     sueldo_hasta: v.showSalary ? numeroONulo(v.salaryTo) : null,
     cierra_el: v.closesOn || null,
     descripcion: Array.isArray(v.description) ? v.description : [],
-    preguntas: Array.isArray(v.questions) ? v.questions : [],
+    // (OT-004) Sin «preguntas»: viven en el Cuestionario (PUT …/cuestionario); el servidor conserva las de la vacante.
     avisos: { email: texto(v.notifications?.email).trim(), toTeam: v.notifications?.toTeam !== false, toCandidate: v.notifications?.toCandidate !== false },
     publicar,
   };
