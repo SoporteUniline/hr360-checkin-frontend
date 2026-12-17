@@ -33,4 +33,4 @@ No incluye: candidatos sin WhatsApp (página o bolsa) → F3 agenda universal.
   ❓ PENDIENTE: revisar si cambió el menú o la prueba quedó vieja.
 
 ## Estado
-✅ En DEV: PR #490 unido a dev; CI/CD — Dev run 50119270797 todo en verde. Falta revisión del dueño; producción solo con su autorización.
+✅ En DEV: PR #490 unido a dev; CI/CD — Dev run 50119270797 todo en verde. ✅ En producción (PR #491, Deploy run 50123612896 en verde, autorizado por el dueño 17/12/2026).
