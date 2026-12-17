@@ -2384,6 +2384,39 @@ async function agendaCalendario(browser, errores) {
   await re.getByRole("button", { name: "Cancelar" }).click();
   await re.waitFor({ state: "detached" });
   await page.keyboard.press("Escape");
+  await dlgCita.waitFor({ state: "detached" });
+
+  // (17/12/2026, mockup aprobado por el dueño) Botón «Agendar entrevista»: paso 1 vacante (la del filtro) y candidato,
+  // paso 2 horario libre (mismo selector) → el mismo POST /citas que «Agendar aquí».
+  const postsAntes = cuenta((x) => x.ruta === "/citas" && x.metodo === "POST");
+  await page.locator("[data-agendar-entrevista-nueva]").click();
+  const nueva = page.getByRole("dialog", { name: "Agendar entrevista" });
+  await nueva.waitFor();
+  assert.equal(await nueva.getByLabel("Vacante", { exact: true }).inputValue(), "55", "toma la vacante del filtro");
+  await nueva.locator("[data-candidatos]").waitFor();
+  await nueva.getByRole("button", { name: "Siguiente" }).click();
+  await nueva.getByRole("alert").filter({ hasText: "Elige al candidato." }).waitFor();
+  await nueva.getByRole("radio", { name: /Ana Ruiz/ }).check();
+  if (OUT) await page.screenshot({ path: OUT + "/agenda-09-agendar-nueva-paso1.png" });
+  await nueva.getByRole("button", { name: "Siguiente" }).click();
+  await nueva.locator("[data-calendario-horarios]").waitFor();
+  assert.match(await nueva.innerText(), /Ana Ruiz · Operador de montacargas/);
+  await nueva.locator(`[data-dia-horarios="${sumarDias(hoy, 2)}"]`).getByText("10:00 a.m.").click();
+  if (OUT) await page.screenshot({ path: OUT + "/agenda-10-agendar-nueva-paso2.png" });
+  await nueva.getByRole("button", { name: "Agendar", exact: true }).click();
+  await nueva.waitFor({ state: "detached" });
+  assert.equal(cuenta((x) => x.ruta === "/citas" && x.metodo === "POST"), postsAntes + 1, "una sola cita");
+  assert.deepEqual(pedidos.filter((x) => x.ruta === "/citas" && x.metodo === "POST").at(-1).cuerpo, { id_conversacion: 1, id_vacante: 55, inicio: `${sumarDias(hoy, 2)} 10:00` });
+  // Sin vacante en el filtro: el paso 1 pide elegirla; cancelar no guarda nada.
+  await page.getByLabel("Vacante", { exact: true }).selectOption("");
+  await page.locator("[data-agendar-entrevista-nueva]").click();
+  await nueva.waitFor();
+  assert.equal(await nueva.getByLabel("Vacante", { exact: true }).inputValue(), "");
+  await nueva.getByRole("button", { name: "Siguiente" }).click();
+  await nueva.getByRole("alert").filter({ hasText: "Elige la vacante." }).waitFor();
+  await nueva.getByRole("button", { name: "Cancelar" }).click();
+  await nueva.waitFor({ state: "detached" });
+  assert.equal(cuenta((x) => x.ruta === "/citas" && x.metodo === "POST"), postsAntes + 1, "cancelar no guarda");
   await page.close();
 
   // Teléfono: tira de días, lista del día con horarios libres para tocar y «Agendar aquí» a pantalla completa.
@@ -2416,6 +2449,19 @@ async function agendaCalendario(browser, errores) {
   if (OUT) await tel.screenshot({ path: OUT + "/agenda-08-movil-agendar-aqui.png" });
   await aquiT.getByRole("button", { name: "Cancelar" }).tap();
   await aquiT.waitFor({ state: "detached" });
+  // Botón «Agendar entrevista» en teléfono: visible, ≥44 px y diálogo a pantalla completa.
+  const botonNueva = tel.locator("[data-agendar-entrevista-nueva]");
+  assert.ok(await tamano(botonNueva) >= 44, "botón «Agendar entrevista» ≥44 px");
+  await botonNueva.tap();
+  const nuevaT = tel.getByRole("dialog", { name: "Agendar entrevista" });
+  await nuevaT.locator("[data-candidatos]").waitFor();
+  await dormir(300);
+  const cajaN = await nuevaT.boundingBox();
+  assert.ok(cajaN.x === 0 && cajaN.width === 390, `agendar entrevista a pantalla completa: ${JSON.stringify(cajaN)}`);
+  assert.ok(await sinScrollHorizontal(tel), "sin scroll horizontal con el diálogo");
+  if (OUT) await tel.screenshot({ path: OUT + "/agenda-11-movil-agendar-nueva.png" });
+  await nuevaT.getByRole("button", { name: "Cancelar" }).tap();
+  await nuevaT.waitFor({ state: "detached" });
   await movil.close();
   await ctx.close();
 }

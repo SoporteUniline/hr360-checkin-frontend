@@ -303,6 +303,18 @@ jobs:
           mkdir -p capturas-reclutamiento-f0
           CAPTURAS=capturas-reclutamiento-f0 node scripts/verify-reclutamiento-f0.mjs
 
+      # (17/12/2026) OT-002: agenda de entrevistas de WhatsApp (semana, día, agendar aquí, mover, 409) y el botón
+      # «Agendar entrevista» (vacante → candidato → horario → un solo POST /citas). 1440 y 390 px. Solo esta sección
+      # de verify-whatsapp.mjs: el resto del script no corre en CI.
+      - name: WhatsApp — agenda de entrevistas y «Agendar entrevista» (Playwright)
+        if: matrix.grupo == 1
+        env:
+          NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
+        run: |
+          set -euo pipefail
+          mkdir -p capturas-whatsapp-agenda
+          SOLO_AGENDA=1 CAPTURAS=capturas-whatsapp-agenda node scripts/verify-whatsapp.mjs
+
       # (28/11/2026) Permisos en estilo ADAMIA con el backend simulado (1920, 1366 y 390): tarjetas que filtran, buscador,
       # tabla con estado en etiqueta, aprobar y rechazar desde la lista y el detalle, alta con UNA persona (lista con
       # buscador) que lleva al detalle, errores con foco y ?empleado=. Reusa la compilación anterior.
