@@ -2,7 +2,8 @@
 
 // Detalle de una vacante con el estándar de fichas ADAMIA (docs/estandar-fichas.md, 01/12/2026):
 // EncabezadoFicha («← Vacantes», estado, Editar y «⋯») → FranjaDatos → PestanasFicha (?seccion=…) → SeccionFicha.
-// Mismas acciones, diálogos y componentes de WhatsApp de antes.
+// Mismas acciones, diálogos y componentes de WhatsApp de antes. (F1 · OT-003, mockup aprobado) Tres pestañas:
+// Candidatos (abre primero; tabla y Kanban del servidor) · Publicación · Configuración (Vacante, Formulario y WhatsApp).
 import { useState } from "react";
 import Link from "next/link";
 import { CalendarDays, ClipboardCheck, ExternalLink, ListChecks, MessageCircle, Plus } from "lucide-react";
@@ -10,8 +11,6 @@ import { Button } from "@/components/ui/button";
 import { BotonTexto } from "@/components/tabla/estandar/Acciones";
 import {
   AvisoFicha,
-  Campo,
-  Campos,
   EncabezadoFicha,
   FranjaDatos,
   PestanasFicha,
@@ -62,7 +61,6 @@ export default function VacancyDetail({
   const [dialog, setDialog] = useState(null);
   // Conteo único (lista, ficha y franja usan la misma función).
   const conteo = candidatosDeVacante(data, vacancy.id);
-  const candidates = conteo.postulaciones;
   // Sin proceso (solo lectura) + los de WhatsApp que ya son postulaciones (mismo proceso que la página).
   const whatsapp = conteo.todos.filter((item) => item.origin === "whatsapp");
   const status = vacancyStatus(vacancy);
@@ -139,15 +137,18 @@ export default function VacancyDetail({
         valor={tab}
         onElegir={setTab}
         pestanas={[
-          { id: "vacancy", texto: "Vacante" },
-          { id: "form", texto: "Formulario", n: vacancy.questions.length },
           { id: "candidates", texto: "Candidatos", n: conteo.total },
-          { id: "whatsapp", texto: "WhatsApp" },
           { id: "publication", texto: "Publicación" },
+          { id: "configuracion", texto: "Configuración" },
         ]}
       />
-      {tab === "vacancy" && (
-        <div className="space-y-5" role="tabpanel">
+      {tab === "candidates" && (
+        <div role="tabpanel">
+          <CandidatesView vacancy={vacancy} onOpen={onCandidate} />
+        </div>
+      )}
+      {tab === "configuracion" && (
+        <div className="space-y-5" role="tabpanel" data-configuracion-vacante="">
           <SeccionFicha primera titulo="Acerca del puesto" onEditar={() => onAction("edit", vacancy)}>
             <RichDescription value={vacancy.description} />
             {!textOf(vacancy.description) && (
@@ -155,32 +156,6 @@ export default function VacancyDetail({
             )}
           </SeccionFicha>
           <SeccionFicha
-            titulo="Tu proceso de selección"
-            acciones={
-              <Button variant="outline" className={BOTON} onClick={() => setTab("candidates")}>
-                Revisar candidatos
-              </Button>
-            }
-          >
-            <Campos columnas={4}>
-              <Campo etiqueta="Candidatos recibidos" valor={conteo.total} />
-              <Campo
-                etiqueta="Pendientes de revisar"
-                valor={conteo.porRevisar}
-              />
-              <Campo etiqueta="Llegaron por WhatsApp" valor={whatsapp.length} />
-              <Campo
-                etiqueta="Contrataciones"
-                valor={candidates.filter((candidate) => candidate.stage === "hired").length}
-              />
-            </Campos>
-          </SeccionFicha>
-        </div>
-      )}
-      {tab === "form" && (
-        <div role="tabpanel">
-          <SeccionFicha
-            primera
             titulo="Formulario de postulación"
             subtitulo={`Versión ${vacancy.formVersion} · ${vacancy.questions.length} preguntas. La edición permite agregar preguntas y cambiar su orden. Las respuestas recibidas conservan su versión original.`}
             onEditar={() => onAction("form", vacancy)}
@@ -219,11 +194,6 @@ export default function VacancyDetail({
           </SeccionFicha>
         </div>
       )}
-      {tab === "candidates" && (
-        <div role="tabpanel">
-          <CandidatesView data={data} vacancyId={vacancy.id} onOpen={onCandidate} />
-        </div>
-      )}
       {tab === "publication" && (
         <div role="tabpanel">
           <PublicationPanel
@@ -235,10 +205,10 @@ export default function VacancyDetail({
           />
         </div>
       )}
-      {tab === "whatsapp" && (
-        <div className="space-y-5" role="tabpanel">
+      {/* Configuración (continúa): WhatsApp de la vacante, después de Vacante y Formulario. */}
+      {tab === "configuracion" && (
+        <div className="space-y-5" data-configuracion-whatsapp="">
           <SeccionFicha
-            primera
             titulo="Enlace de WhatsApp"
             subtitulo="Quien escribe con este enlace llega a tu bandeja de WhatsApp; el asistente le hace las preguntas de la entrevista y agenda según la agenda de la vacante."
           >

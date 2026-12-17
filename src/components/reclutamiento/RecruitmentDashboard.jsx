@@ -104,7 +104,9 @@ export default function RecruitmentDashboard() {
       label: "Contrataciones",
       value: recentHires.length,
       detail: `Completadas en los últimos ${period} días`,
-      href: withVacancy(`${base}/contrataciones?etapa=hired&dias=${period}`),
+      // (F1) Contrataciones vive en Candidatos. El periodo de la lista es por fecha de postulación, no de contratación:
+      // se abren todas las contratadas, la más reciente primero.
+      href: withVacancy(`${base}/candidatos?etapa=hired&orden=activity`),
     },
   ];
   const tasks = [
@@ -115,7 +117,7 @@ export default function RecruitmentDashboard() {
       text: "Revisa las postulaciones nuevas.",
     },
     {
-      href: withVacancy(`${base}/contrataciones?etapa=offer`),
+      href: withVacancy(`${base}/candidatos?etapa=offer`),
       icon: UserCheck,
       title: `${offers.length} ofertas en preparación`,
       text: "Define el ingreso y los requisitos.",
@@ -170,8 +172,8 @@ export default function RecruitmentDashboard() {
           titulo="Tu proceso, de un vistazo"
           subtitulo={`Distribución actual de ${candidates.length} candidatos · todas las fechas`}
           acciones={
-            <Link href={withVacancy(`${base}/seleccion`)} className={ENLACE}>
-              Ver selección
+            <Link href={withVacancy(`${base}/candidatos?vista=kanban`)} className={ENLACE}>
+              Ver tablero
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           }
