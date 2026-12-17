@@ -32,6 +32,7 @@ export const COLOR_ETAPA = {
   new: "#2563eb",
   review: "#8b5cf6",
   interview: "#f59e0b",
+  documents: "#0d9488",
   offer: "#0ea5e9",
   hired: "#16a34a",
   rejected: "#94a3b8",

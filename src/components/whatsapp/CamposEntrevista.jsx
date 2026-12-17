@@ -15,7 +15,8 @@ const TARJETA_FICHA = "bg-white px-5 py-4"; // igual que PanelCandidato (sin imp
 
 const PUNTO = { verde: "bg-emerald-100 text-emerald-800", ambar: "bg-amber-100 text-amber-900", rojo: "bg-red-100 text-red-700", gris: "bg-gray-200 text-gray-600" };
 
-async function bajar(archivo) {
+// También la usa la ficha de Reclutamiento (archivos que mandó por WhatsApp).
+export async function bajar(archivo) {
   const ruta = rutaArchivoCampo(archivo?.url);
   if (!ruta) return;
   const blob = await descargarAdjunto(`${ruta}?descargar=1`);

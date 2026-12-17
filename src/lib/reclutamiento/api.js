@@ -26,6 +26,8 @@ export const cambiarEtapa = (id, cuerpo) =>
   axios.put(`${postulacion(id)}/etapa`, typeof cuerpo === "string" ? { etapa: cuerpo } : cuerpo).then((r) => r.data.postulacion);
 export const guardarPreparacion = (id, cuerpo) => axios.put(`${postulacion(id)}/preparacion`, cuerpo).then((r) => r.data.postulacion);
 export const agregarNota = (id, texto) => axios.post(`${postulacion(id)}/notas`, { texto }).then((r) => r.data.postulacion);
+// (R1, 17/12/2026) CV servido por el panel con la sesión (la URL de S3 nunca llega al navegador).
+export const obtenerCv = (id) => axios.get(`${postulacion(id)}/cv`, { adapter: "xhr", responseType: "blob", timeout: 0 }).then((r) => r.data);
 export const contratar = (id, cuerpo) => axios.post(`${postulacion(id)}/contratar`, cuerpo).then((r) => r.data);
 
 // Candidato de WhatsApp: meter al proceso una entrevista que aceptó el aviso y avisarle por WhatsApp.

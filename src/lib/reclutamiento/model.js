@@ -10,6 +10,7 @@ export const STAGES = [
   { id: "new", label: "Nuevos", singular: "Nuevo", tone: "blue" },
   { id: "review", label: "En revisión", singular: "En revisión", tone: "violet" },
   { id: "interview", label: "Entrevista", singular: "Entrevista", tone: "amber" },
+  { id: "documents", label: "Documentos", singular: "Documentos", tone: "violet" },
   { id: "offer", label: "Oferta", singular: "Oferta", tone: "blue" },
   { id: "hired", label: "Contratados", singular: "Contratado", tone: "green" },
   { id: "rejected", label: "Descartados", singular: "Descartado", tone: "neutral" },
