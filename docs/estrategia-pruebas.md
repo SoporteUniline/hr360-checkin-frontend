@@ -47,10 +47,15 @@ Primera ejecución completa (16/12/2026, frontend run 49923450261, backend run 4
 | Frontend · instalación + compilación por grupo | 3–4 min |
 | Frontend · 4 grupos (primer reparto, con tiempos locales) | 9.0 / 9.7 / 12.7 / 13.3 min |
 | Frontend · `Validate · lógica` | < 1 min |
-| Backend · rápidas / base de datos | ver run |
+| Backend · rápidas / base de datos | 1.2 / 3.7 min (en paralelo) |
 
-Con los tiempos reales se pasó a **6 grupos de ~4.9 min de verificación** (≈ 9–10 min por grupo con la compilación;
-estimado, se confirma en la siguiente ejecución). Antes, en serie: ~33 min solo de navegador.
+Con los tiempos reales se pasó a **6 grupos**. Segunda ejecución (frontend run 49926315056, backend run 49926268043),
+todo en verde: grupos de 8.1 a 10.0 min → **validación completa del frontend en ~10 min** (antes, en serie: ~33 min solo
+de navegador, y en la práctica no corría). Backend completo en ~3.7 min.
+
+Puerta comprobada en sus tres caminos (17/12/2026): versión en verde → «Se puede publicar»; versión con un job en rojo
+(run 49923450261) → «NO pasó»; versión sin pruebas (main actual) → «No encontré pruebas». **Consecuencia:** la próxima
+publicación a producción debe salir de dev (main = dev) con sus pruebas en verde.
 
 Lo que encontró la primera ejecución (ocultos desde el 08/12 porque no corrían):
 - Backend: **INC-COBRO-001** (colación en cobro domiciliado, 5 pruebas; defecto real) y `relojDiaBd` desactualizada

@@ -238,6 +238,7 @@ try {
   const sec = page.locator("[data-motivos]");
   await sec.locator('[data-motivo="Visita al médico"]').waitFor({ timeout: 10000 });
   assert.equal(await sec.locator('[data-motivo="Otro"]').count(), 1);
+  await sec.getByRole("button", { name: "Nuevo motivo" }).click(); // (17/12/2026) el alta abre el formulario
   await sec.getByLabel("Nuevo motivo", { exact: true }).fill("Boda");
   await sec.getByRole("button", { name: "Agregar" }).click();
   await esperar(() => pet.motivos.length === 1, "POST motivo");

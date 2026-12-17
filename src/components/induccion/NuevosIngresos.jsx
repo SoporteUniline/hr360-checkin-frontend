@@ -9,13 +9,11 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import useSWR from "swr";
-import { Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { EncabezadoPagina } from "@/components/formulario";
 import { AvisoFicha } from "@/components/ficha/estandar/Ficha";
 import ResumenFranja from "@/components/tabla/estandar/ResumenFranja";
 import BarraTabla from "@/components/tabla/estandar/BarraTabla";
-import { AccionesFila } from "@/components/tabla/estandar/Acciones";
+import { AccionesFila, BotonAlta } from "@/components/tabla/estandar/Acciones";
 import {
   CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA, FILA_ENCABEZADO, SIN_DATOS, TARJETA_TABLA, TH, TH_ACCIONES, TH_NOMBRE, VACIO,
 } from "@/components/tabla/estandar/estilos";
@@ -103,14 +101,8 @@ export default function NuevosIngresos() {
       <EncabezadoPagina
         titulo="Nuevos ingresos"
         descripcion="Cada persona contratada llena sus datos, sube documentos y firma desde su celular. Tú solo revisas."
-        acciones={(
-          <>
-            <SelectorEmpresa {...empresa} />
-            <Button onClick={() => setInvitar(true)} disabled={!empresa.idEmpresa || sinPlantilla} className="min-h-11 rounded-xl lg:min-h-9">
-              <Plus aria-hidden="true" />Invitar a un nuevo ingreso
-            </Button>
-          </>
-        )}
+        acciones={<SelectorEmpresa {...empresa} />}
+        alta={<BotonAlta corto="Invitar" onClick={() => setInvitar(true)} disabled={!empresa.idEmpresa || sinPlantilla}>Invitar a un nuevo ingreso</BotonAlta>}
       />
 
       {sinPlantilla ? (

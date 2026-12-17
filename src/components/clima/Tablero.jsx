@@ -7,7 +7,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import useSWR from "swr";
-import { Download, Info, Plus } from "lucide-react";
+import { Download, Info } from "lucide-react";
 import axios from "@/lib/axios";
 import { descargar } from "@/components/nomina/comun";
 import {
@@ -613,9 +613,6 @@ export default function Tablero({ idEmpresa, extra = null }) {
           <Boton onClick={bajar} disabled={!r.disponibles || bajando}>
             <Download className="size-[18px]" aria-hidden="true" /> {bajando ? "Preparando…" : "Descargar informe PDF"}
           </Boton>
-          <Link href="/panel/clima/encuestas" className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-brand px-3.5 text-[13px] font-semibold text-white">
-            <Plus className="size-4" aria-hidden="true" /> Nueva encuesta
-          </Link>
         </div>
       </header>
 

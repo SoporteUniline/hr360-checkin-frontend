@@ -10,9 +10,8 @@ import EstadoCivilTable from "./EstadoCivilTable";
 import EstadoCivilFormDialog from "./EstadoCivilFormDialog";
 import EstadoCivilDeleteDialog from "./EstadoCivilDeleteDialog";
 import AccesosRapidos from "@/components/AccesosRapidos";
-import { Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { EncabezadoPagina } from "@/components/formulario";
+import { BotonAlta } from "@/components/tabla/estandar/Acciones";
 
 export default function EstadoCivil() {
   const searchParams = useSearchParams();
@@ -44,10 +43,10 @@ export default function EstadoCivil() {
       <EncabezadoPagina
         titulo="Estado civil"
         descripcion="Catálogo de estados civiles por unidad de negocio"
-        acciones={(
-          <Button className="rounded-xl" data-accion="nuevo" onClick={() => { setEditCiv(null); setOpenFormModal(true); }}>
-            <Plus aria-hidden="true" /> Nuevo estado civil
-          </Button>
+        alta={(
+          <BotonAlta corto="Nuevo" data-accion="nuevo" onClick={() => { setEditCiv(null); setOpenFormModal(true); }}>
+            Nuevo estado civil
+          </BotonAlta>
         )}
       />
 

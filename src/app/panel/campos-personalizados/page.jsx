@@ -5,7 +5,7 @@
 // filtros sin tarjeta (buscador, empresa y total) → tabla del estándar (TARJETA_TABLA, TH, FILA, etiqueta()) con «Editar»
 // y «Eliminar» en la columna fija de acciones (AccionesFila). La ventana de crear/editar y la de eliminar no cambian.
 import { useState } from "react";
-import { ArrowUpRight, Building2, Hash, ListChecks, Loader2, Plus, Search, TextCursorInput } from "lucide-react";
+import { ArrowUpRight, Building2, Hash, ListChecks, Loader2, Search, TextCursorInput } from "lucide-react";
 import { useSnackbar } from "notistack";
 import { useAuth } from "@/context/AuthContext";
 import useCamposPersonalizados from "@/hooks/useCamposPersonalizados";
@@ -20,7 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { AccionesFila, BotonTexto } from "@/components/tabla/estandar/Acciones";
+import { AccionesFila, BotonAlta, BotonTexto } from "@/components/tabla/estandar/Acciones";
 import {
   BUSCADOR, BUSCADOR_CAMPO, BUSCADOR_ICONO, CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA, FILA_ENCABEZADO, FILA_FILTROS, SECUNDARIO, SIN_DATOS,
   TARJETA_TABLA, TH, TH_ACCIONES, TH_NOMBRE, etiqueta,
@@ -84,11 +84,11 @@ export default function CamposPersonalizadosPage() {
   }
 
   const filtered = campos.filter(c => c.nombre.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
-  const addButton = <BotonTexto variante="primario" Icono={Plus} onClick={() => openForm()} disabled={!empresa || isLoading || !!error}>Nuevo campo</BotonTexto>;
+  const addButton = <BotonAlta corto="Nuevo" onClick={() => openForm()} disabled={!empresa || isLoading || !!error}>Nuevo campo</BotonAlta>;
 
   return (
     <main className="space-y-5 text-[13px] text-slate-700" data-vista="campos-personalizados">
-      <EncabezadoPagina titulo="Campos personalizados" subtitulo="Adapta la información de tus empleados a la operación de tu empresa." acciones={addButton} />
+      <EncabezadoPagina titulo="Campos personalizados" subtitulo="Adapta la información de tus empleados a la operación de tu empresa." alta={addButton} />
       <div className={`${FILA_FILTROS} justify-between`}>
         <div className="flex flex-wrap items-center gap-2.5">
           <div className={BUSCADOR}><Search className={BUSCADOR_ICONO} aria-hidden="true" /><Input aria-label="Buscar campos" value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar campos..." className={`h-9 border-slate-200 text-[13px] shadow-none ${BUSCADOR_CAMPO}`} /></div>

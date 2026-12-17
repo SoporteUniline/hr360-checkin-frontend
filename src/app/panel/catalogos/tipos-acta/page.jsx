@@ -9,13 +9,13 @@
 // Es del módulo base Empleados (actas): siempre se ve, como Actas administrativas.
 import { useEffect, useMemo, useState } from "react";
 import useSWR from "swr";
-import { FileWarning, Inbox, Plus, RotateCcw, Search } from "lucide-react";
+import { FileWarning, Inbox, RotateCcw, Search } from "lucide-react";
 import axios from "@/lib/axios";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Combobox } from "@/components/Combobox";
 import { EncabezadoPagina } from "@/components/formulario";
-import { BotonTexto, AccionesFila } from "@/components/tabla/estandar/Acciones";
+import { BotonTexto, AccionesFila, BotonAlta } from "@/components/tabla/estandar/Acciones";
 import BarraTabla from "@/components/tabla/estandar/BarraTabla";
 import { useEmpresaNomina } from "@/components/nomina/comun";
 import { useAuth } from "@/context/AuthContext";
@@ -134,10 +134,12 @@ export default function TiposActa() {
         acciones={(
           <>
             <BotonTexto Icono={FileWarning} href={ACTAS} data-accion="ir-actas">Actas administrativas</BotonTexto>
-            <Button className="rounded-xl" data-accion="nuevo" onClick={nuevo} disabled={!idEmpresa}>
-              <Plus aria-hidden="true" /> Nuevo tipo de acta
-            </Button>
           </>
+        )}
+        alta={(
+          <BotonAlta corto="Nuevo" data-accion="nuevo" onClick={nuevo} disabled={!idEmpresa}>
+            Nuevo tipo de acta
+          </BotonAlta>
         )}
       />
 

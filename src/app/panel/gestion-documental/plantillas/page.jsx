@@ -51,7 +51,7 @@ import { EncabezadoPagina } from "@/components/formulario";
 import ResumenFranja from "@/components/tabla/estandar/ResumenFranja";
 import BarraTabla from "@/components/tabla/estandar/BarraTabla";
 import { Pestanas } from "@/components/tabla/estandar/Segmentado";
-import { AccionesFila, BotonTexto } from "@/components/tabla/estandar/Acciones";
+import { AccionesFila, BotonTexto, BotonAlta } from "@/components/tabla/estandar/Acciones";
 import {
   BOTON_LIMPIAR, BUSCADOR, BUSCADOR_CAMPO, BUSCADOR_ICONO, CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA, FILA_ENCABEZADO,
   FILA_FILTROS, SECUNDARIO, SELECT_FILTRO, SIN_DATOS, TARJETA_TABLA, TH, TH_ACCIONES, TH_NOMBRE, VACIO, etiqueta,
@@ -163,7 +163,7 @@ export default function PlantillasPage() {
       <EncabezadoPagina
         titulo="Plantillas de documentos"
         descripcion="Crea y gestiona las plantillas con variables dinámicas"
-        acciones={<BotonTexto accion="nueva" Icono={Plus} variante="primario" onClick={nuevaPlantilla} data-accion="nueva-plantilla">Nueva plantilla</BotonTexto>}
+        alta={<BotonAlta corto="Nueva" onClick={nuevaPlantilla} data-accion="nueva-plantilla">Nueva plantilla</BotonAlta>}
       />
 
       <div className="max-w-full overflow-x-auto [scrollbar-width:none]">

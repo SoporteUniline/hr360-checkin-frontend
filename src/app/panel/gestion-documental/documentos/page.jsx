@@ -56,7 +56,7 @@ import {
 import { EncabezadoPagina } from "@/components/formulario";
 import ResumenFranja from "@/components/tabla/estandar/ResumenFranja";
 import BarraTabla from "@/components/tabla/estandar/BarraTabla";
-import { AccionesFila, BotonTexto } from "@/components/tabla/estandar/Acciones";
+import { AccionesFila, BotonTexto, BotonAlta } from "@/components/tabla/estandar/Acciones";
 import {
   BOTON_LIMPIAR, BUSCADOR, BUSCADOR_CAMPO, BUSCADOR_ICONO, CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA, FILA_ENCABEZADO,
   FILA_FILTROS, SECUNDARIO, SELECT_FILTRO, SIN_DATOS, TARJETA_TABLA, TH, TH_ACCIONES, TH_NOMBRE, etiqueta,
@@ -359,7 +359,7 @@ function DocumentosContent({ empresa }) {
       <EncabezadoPagina
         titulo="Documentos generados"
         descripcion="Historial de todos los documentos emitidos"
-        acciones={<BotonTexto accion="generar" Icono={Plus} variante="primario" onClick={() => router.push("/panel/gestion-documental/generar")} data-accion="generar">Generar documento</BotonTexto>}
+        alta={<BotonAlta corto="Generar" onClick={() => router.push("/panel/gestion-documental/generar")} data-accion="generar">Generar documento</BotonAlta>}
       />
 
       {/* ── Franja de indicadores: total del servidor; cada estatus (los de esta página, como las tarjetas de antes) filtra ── */}

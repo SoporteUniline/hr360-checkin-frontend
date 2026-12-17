@@ -8,13 +8,14 @@ import React, { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Plus, RotateCcw, Search } from "lucide-react";
+import { RotateCcw, Search } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import SucursalesTable from "./SucursalesTable";
 import SucursalFormDialog from "./SucursalFormDialog";
 import SucursalDeleteDialog from "./SucursalDeleteDialog";
 import AccesosRapidos from "@/components/AccesosRapidos";
 import { EncabezadoPagina } from "@/components/formulario";
+import { BotonAlta } from "@/components/tabla/estandar/Acciones";
 import {
   BOTON_LIMPIAR, BUSCADOR, BUSCADOR_CAMPO, BUSCADOR_ICONO, FILA_FILTROS,
 } from "@/components/tabla/estandar/estilos";
@@ -43,17 +44,17 @@ export default function Sucursales() {
       <EncabezadoPagina
         titulo="Unidades de negocio"
         descripcion="Catálogo de unidades de negocio por empresa."
-        acciones={(
-          <Button
-            className="rounded-xl"
+        alta={(
+          <BotonAlta
+            corto="Nueva"
             data-accion="nuevo"
             onClick={() => {
               setEditSuc(null);
               setOpenFormModal(true);
             }}
           >
-            <Plus aria-hidden="true" /> Nueva unidad de negocio
-          </Button>
+            Nueva unidad de negocio
+          </BotonAlta>
         )}
       />
 

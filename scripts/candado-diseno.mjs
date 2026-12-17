@@ -14,6 +14,9 @@
 //                          o accion="eliminar|rechazar" con variante primario/exito/azul (regla 7: rojo).
 //   alta-fuera-encabezado  un «Nuevo…»/BotonAlta/accion="crear" dentro de <BarraTabla …> o de <FilaFiltros>…</FilaFiltros>
 //                          → el alta va arriba a la derecha del encabezado (regla 5: EncabezadoPagina `alta` / AltaEncabezado).
+//   (17/12/2026, homologación fase 1, mockup aprobado por el dueño)
+//   alta-en-acciones       el botón de crear (<BotonAlta>, accion="crear" o un botón con «+» / Icono={Plus}) dentro de
+//                          `acciones` de <EncabezadoPagina>: ahí baja debajo del título en celular → va en `alta`.
 //   filtro-propio          buscador (type="search") sin la caja estándar BUSCADOR_CAMPO, o <select>/<input> propio dentro
 //                          de <FilaFiltros> sin SELECT_FILTRO_NATIVO → usa tabla/estandar/Filtros.jsx (regla 3).
 //
@@ -173,7 +176,27 @@ const ES_ALTA = /\bNuev[oa]s?\b|<BotonAlta\b|accion=["']crear["']/;
 /** Las piezas que DEFINEN el color por intención y los filtros: no se cuentan a sí mismas. */
 const PIEZAS_ESTANDAR = ["src/components/tabla/estandar/", "src/components/ui/"];
 
-/** Cuenta las cuatro reglas del 16/12/2026 en un archivo .jsx/.js. */
+/** El valor de la prop `acciones={…}` de una etiqueta de apertura (o "" si no la tiene). */
+export function propAcciones(etiqueta) {
+  const i = etiqueta.search(/\bacciones=\{/);
+  if (i < 0) return "";
+  let llaves = 0;
+  for (let j = etiqueta.indexOf("{", i); j < etiqueta.length; j++) {
+    if (etiqueta[j] === "{") llaves++;
+    else if (etiqueta[j] === "}" && --llaves === 0) return etiqueta.slice(i, j + 1);
+  }
+  return etiqueta.slice(i);
+}
+/** `acciones={botones}` → también el `const botones = …;` del archivo (el alta puede venir en una variable). */
+function conVariable(texto, valor) {
+  const id = valor.match(/^acciones=\{\s*([A-Za-z_$][\w$]*)\s*\}$/)?.[1];
+  if (!id) return valor;
+  const def = texto.match(new RegExp(`\\bconst\\s+${id}\\s*=([\\s\\S]*?);\\s*\\n`));
+  return def ? `${valor} ${def[1]}` : valor;
+}
+const ALTA_EN_ACCIONES = /<BotonAlta\b|accion=["']crear["']|Icono=\{Plus\}|<Plus\b/g;
+
+/** Cuenta las reglas de intención (16/12/2026) y la del alta en acciones (17/12/2026) en un archivo .jsx/.js. */
 export function reglasIntencion(texto, ruta) {
   if (!/\.(jsx?|mjs)$/.test(ruta) || PIEZAS_ESTANDAR.some((p) => ruta.startsWith(p))) return {};
   const botonesTexto = etiquetas(texto, "BotonTexto");
@@ -187,6 +210,7 @@ export function reglasIntencion(texto, ruta) {
     "boton-color-propio": etiquetas(texto, "button").filter((e) => VERDE_ROJO.test(e)).length,
     "intencion-color": verdeSin + rojoCon,
     "alta-fuera-encabezado": altaEnBarra,
+    "alta-en-acciones": etiquetas(texto, "EncabezadoPagina").reduce((n, e) => n + contar(conVariable(texto, propAcciones(e)), ALTA_EN_ACCIONES), 0),
     "filtro-propio": buscadorSinCaja + controlPropio,
   };
 }

@@ -18,14 +18,14 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import useSWR from "swr";
-import { Inbox, Pin, Plus, Search } from "lucide-react";
+import { Inbox, Pin, Search } from "lucide-react";
 import axios from "@/lib/axios";
 import { EncabezadoPagina } from "@/components/formulario";
 import { SelectorEmpresa } from "@/components/nomina/comun";
 import { Ventana } from "@/components/avisos/Ventana";
 import ResumenFranja from "@/components/tabla/estandar/ResumenFranja";
 import BarraTabla from "@/components/tabla/estandar/BarraTabla";
-import { AccionesFila, BotonTexto } from "@/components/tabla/estandar/Acciones";
+import { AccionesFila, BotonAlta } from "@/components/tabla/estandar/Acciones";
 import { AvisoFicha } from "@/components/ficha/estandar/Ficha";
 import {
   BUSCADOR, BUSCADOR_ICONO, CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA_CLIC, FILA_ENCABEZADO, FILA_FILTROS, SECUNDARIO,
@@ -214,12 +214,8 @@ export default function PanelComunicados() {
       <EncabezadoPagina
         titulo="Comunicados"
         descripcion="Publica una vez y llega por la app, correo, notificación y aviso en el panel."
-        acciones={(
-          <>
-            <SelectorEmpresa {...empresa} />
-            {editar ? <BotonTexto accion="nuevo" Icono={Plus} variante="primario" href={RUTA_NUEVO} data-accion="nuevo">Nuevo comunicado</BotonTexto> : null}
-          </>
-        )}
+        acciones={<SelectorEmpresa {...empresa} />}
+        alta={editar ? <BotonAlta corto="Nuevo" href={RUTA_NUEVO} data-accion="nuevo">Nuevo comunicado</BotonAlta> : null}
       />
 
       <ResumenFranja cifra={valor(resumen.publicados_mes)} etiqueta={<>Publicados<br />este mes</>} segmentos={segmentos} cargando={isLoading && !data} />

@@ -1,10 +1,10 @@
 "use client";
 
 import AdministrativeTable from "@/components/AdministrativeMinutesTable";
-import { Button } from "@/components/ui/button";
 import { useAdministrativeMinutes } from "@/hooks/useAdministrativeMinutes";
-import { PlusIcon, AlertTriangle } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { EncabezadoPagina } from "@/components/formulario";
+import { BotonAlta } from "@/components/tabla/estandar/Acciones";
 import ResumenFranja from "@/components/tabla/estandar/ResumenFranja";
 import BarraTabla from "@/components/tabla/estandar/BarraTabla";
 import React, { useEffect, useState } from "react";
@@ -136,10 +136,10 @@ const ActasAdministrativasPage = () => {
         <EncabezadoPagina
           titulo="Actas administrativas"
           descripcion="Registro y seguimiento de actas por empleado"
-          acciones={
-            <Button onClick={() => router.push(rutaNuevaActa())} className="rounded-xl" data-accion="nueva-acta">
-              <PlusIcon aria-hidden="true" /> Nueva acta
-            </Button>
+          alta={
+            <BotonAlta corto="Nueva" onClick={() => router.push(rutaNuevaActa())} data-accion="nueva-acta">
+              Nueva acta
+            </BotonAlta>
           }
         />
 
