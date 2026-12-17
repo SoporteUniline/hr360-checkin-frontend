@@ -1,0 +1,59 @@
+# OT-001 · Reclutamiento F0 · correcciones y cimientos · 2026-12-17
+Pedido original del dueño: «Aprobar modelo y F0» (D-003).
+
+## Objetivo
+Corregir lo que hoy falla en Reclutamiento sin cambiar pantallas grandes, para que las fases siguientes partan de una base correcta.
+
+F0 se divide en órdenes pequeñas, cada una verificable por separado:
+
+| Orden | Qué | Dónde | Riesgo |
+|---|---|---|---|
+| OT-001a | Conteo único de candidatos, descartar con diálogo en el tablero, regresar con filtros y posición | Frontend | Bajo |
+| OT-001b | El agente guarda respuestas por id de pregunta, no por número | Backend (agente) | Medio |
+| OT-001c | Contratar: persona de baja, candidato con cuenta de bolsa, puesto duplicado | Backend | Alto (requiere decisión) |
+| OT-001d | Ruta heredada de estatus alineada con el proceso | Backend | Medio |
+
+## OT-001a · Frontend
+Estado actual (código):
+- `VacanciesView.jsx:115-121` suma dos veces a los de WhatsApp que ya son postulaciones; `VacancyDetail.jsx:62-65` y «Candidatos recibidos» (`:164`) cuentan distinto.
+- `SelectionBoard.jsx:138-147` mueve a Descartado sin pedir motivo; la ficha sí lo pide con `DialogoDescartar` (`ProcesoWhatsapp.jsx:110`).
+- Filtros y página viven en estado de React; al volver de la ficha se pierden; «← Candidatos» siempre va a la lista general.
+
+Incluye:
+- Una sola función de conteo por vacante, usada en lista, ficha de vacante, franja y tablero.
+- Descartar desde el tablero (arrastre o selector) abre `DialogoDescartar`; cancelar deja la tarjeta donde estaba.
+- Búsqueda, filtros, orden y página en la URL; al regresar se recupera la fila y el desplazamiento. «←» regresa al origen real.
+No incluye: cambiar la regla del motivo (sigue opcional), rediseño de pantallas, cambios de backend o BD.
+
+Listo cuando:
+- Dada una vacante con postulaciones web, postulaciones por WhatsApp y conversaciones sin proceso, lista, ficha y franja muestran el mismo número.
+- Arrastrar a Descartado muestra el diálogo; cancelar no cambia nada; confirmar guarda motivo en el historial.
+- Filtrar, paginar, abrir un candidato y regresar deja los mismos filtros, página y fila visible.
+Verificación: prueba unitaria del conteo, verificación Playwright del tablero y del regreso, 390 px sin desbordes.
+
+## OT-001b · Agente por id
+Estado actual: `lumo/severidadFiltro.js:55` toma `preguntas[a.numero - 1]`; si el orden cambia entre turnos, una respuesta vieja puede guardarse en otra pregunta.
+Incluye: el agente recibe y reporta un identificador estable por pregunta; se conserva el número solo para mostrar; respuestas sin id válido se ignoran y quedan registradas.
+Listo cuando: reordenar preguntas a mitad de una entrevista simulada no cruza respuestas (prueba con conversación grabada, sin enviar mensajes reales).
+
+## OT-001c · Contratar (requiere decisión del dueño)
+Estado actual (código): reutiliza a un empleado de baja encontrado por correo o teléfono; un candidato con cuenta de bolsa recibe error al usar su correo; el puesto se crea con el título de la vacante.
+❓ PENDIENTE: qué hacer cuando la persona ya fue empleado y está de baja (reactivar, crear nuevo o preguntar a RH).
+El puesto del catálogo en la vacante necesita una columna nueva: se hace en F1 con la vacante nueva.
+
+## OT-001d · Ruta heredada de estatus
+Estado actual: `PUT /api/estatusPostulaciones/:id` cambia el estatus y envía correo sin tocar el proceso nuevo. El panel actual no la usa (búsqueda en el frontend: 0 llamadas). No comprobado si otra aplicación la usa.
+Incluye: registrar su uso y alinearla al proceso; no se retira hasta comprobar que nadie la llama.
+
+## Reglas que no se rompen
+Empresa siempre desde la sesión; registros ajenos → 404; historial de cada cambio; sin tocar producción ni datos reales; sin enviar mensajes a candidatos; pruebas antes de DEV; producción solo con autorización.
+
+## Estado
+- OT-001a: ✅ TERMINADA (17/12/2026, OK del dueño «Ejecutar OT-001a»). Evidencia: `verify-reclutamiento-f0.mjs` RED con
+  el código anterior y GREEN con el nuevo (1440 y 390); unidad conteo 3/3 y regreso 7/7; `verify-reclutamiento-agendar`
+  y `verify-reclutamiento-escribir-whatsapp` siguen en verde. Incidente: `docs/incidentes/INC-RECLUTAMIENTO-F0-001.md`.
+  Nota: el conteo «por revisar» ahora incluye a los de WhatsApp sin proceso en etapa Nuevo (antes solo postulaciones).
+  Hallazgo fuera de alcance (no tocado): el diálogo de Reclutamiento (`Modal` de RecruitmentUI) muestra el título pegado
+  al borde y la «×» abajo; queda para revisión visual con mockup.
+- OT-001b, OT-001d: después de OT-001a.
+- OT-001c: espera decisión.

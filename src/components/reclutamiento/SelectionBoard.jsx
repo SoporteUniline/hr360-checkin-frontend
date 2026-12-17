@@ -3,8 +3,8 @@
 // Proceso de selección (tablero por etapas). Estándar ADAMIA (docs/homologacion.md, 01/12/2026): fila de filtros sin
 // tarjeta y tablero con columnas planas (gris claro) y tarjetas de 13 px; mismo arrastre, selector de etapa y vista
 // de celular de antes.
-import { useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   DndContext,
   PointerSensor,
@@ -19,6 +19,8 @@ import { FILA_FILTROS, SECUNDARIO } from "@/components/tabla/estandar/estilos";
 import { STAGES, matches, formatDate } from "@/lib/reclutamiento/model";
 import { Badge, Buscador, EmptyState, FilterTabs, FiltroSelect, Person } from "./RecruitmentUI";
 import { useRecruitment } from "./RecruitmentContext";
+import { DialogoDescartar } from "./ProcesoWhatsapp";
+import { recordarFila, useRegresoLista } from "./useRegresoLista";
 
 const TARJETA = "flex flex-col gap-2.5 rounded-xl border border-slate-200 bg-white p-3 text-[13px] shadow-sm";
 const SELECTOR =
@@ -62,7 +64,12 @@ function DraggableCandidate(props) {
     disabled: props.candidate.stage === "hired",
   });
   return (
-    <article ref={setNodeRef} className={`${TARJETA} ${isDragging ? "opacity-40" : ""}`} data-dragging={isDragging}>
+    <article
+      ref={setNodeRef}
+      className={`${TARJETA} ${isDragging ? "opacity-40" : ""} ${props.marcada === String(props.candidate.id) ? "!border-blue-300 !bg-blue-50/60" : ""}`}
+      data-dragging={isDragging}
+      data-tarjeta={props.candidate.id}
+    >
       <CandidateCard
         {...props}
         handle={
@@ -82,7 +89,7 @@ function DraggableCandidate(props) {
     </article>
   );
 }
-function StageColumn({ stage, candidates, data, onOpen, onMove }) {
+function StageColumn({ stage, candidates, data, onOpen, onMove, marcada }) {
   const { setNodeRef, isOver } = useDroppable({ id: stage.id });
   return (
     <section
@@ -105,6 +112,7 @@ function StageColumn({ stage, candidates, data, onOpen, onMove }) {
             vacancy={data.vacancies.find((item) => item.id === candidate.vacancyId)}
             onOpen={onOpen}
             onMove={onMove}
+            marcada={marcada}
           />
         ))
       ) : (
@@ -119,10 +127,27 @@ function StageColumn({ stage, candidates, data, onOpen, onMove }) {
 }
 export default function SelectionBoard() {
   const { data, openCandidate, changeStage, success } = useRecruitment();
+  const router = useRouter();
+  const pathname = usePathname();
   const params = useSearchParams();
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(() => (params.get("q") || "").slice(0, 80));
   const [vacancyId, setVacancyId] = useState(params.get("vacante") || "all");
   const [mobileStage, setMobileStage] = useState("all");
+  // Regla 1: búsqueda y vacante en la dirección, para volver del expediente igual.
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    if (query) p.set("q", query);
+    else p.delete("q");
+    if (vacancyId !== "all") p.set("vacante", vacancyId);
+    else p.delete("vacante");
+    const q = p.toString();
+    if (q !== window.location.search.slice(1)) router.replace(q ? `${pathname}?${q}` : pathname, { scroll: false });
+  }, [query, vacancyId, pathname, router]);
+  const marcada = useRegresoLista(data.candidates.length > 0, "data-tarjeta");
+  const abrir = (id, tab) => {
+    recordarFila(id);
+    openCandidate(id, tab);
+  };
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
   const candidates = data.candidates.filter(
     (candidate) =>
@@ -135,11 +160,22 @@ export default function SelectionBoard() {
       )
   );
   // Los candidatos de WhatsApp siguen su proceso en la bandeja; aquí solo las postulaciones de la página.
+  const [descartar, setDescartar] = useState(null);
+  const confirmarDescarte = async (motivo) => {
+    const ok = await changeStage(descartar.id, "rejected", { motivo });
+    if (ok) success(`${descartar.name}: Descartado.`);
+    return ok;
+  };
   const move = async (id, stage) => {
     const candidate = data.candidates.find((item) => item.id === id);
     if (!candidate || candidate.stage === stage || candidate.stage === "hired") return;
     if (stage === "hired") {
-      openCandidate(id, "hiring");
+      abrir(id, "hiring");
+      return;
+    }
+    // Descartar pide confirmación y motivo (opcional), igual que en la ficha; cancelar deja la tarjeta donde estaba.
+    if (stage === "rejected") {
+      setDescartar(candidate);
       return;
     }
     const label = STAGES.find((item) => item.id === stage)?.singular;
@@ -148,7 +184,7 @@ export default function SelectionBoard() {
   const cardProps = (candidate) => ({
     candidate,
     vacancy: data.vacancies.find((item) => item.id === candidate.vacancyId),
-    onOpen: openCandidate,
+    onOpen: abrir,
     onMove: move,
   });
   // Si el filtro de la URL apunta a una vacante que no existe, el select muestra «Todas las vacantes».
@@ -204,7 +240,8 @@ export default function SelectionBoard() {
                   stage={stage}
                   candidates={candidates.filter((candidate) => candidate.stage === stage.id)}
                   data={data}
-                  onOpen={openCandidate}
+                  onOpen={abrir}
+                  marcada={marcada}
                   onMove={move}
                 />
               ))}
@@ -226,7 +263,11 @@ export default function SelectionBoard() {
             {candidates
               .filter((candidate) => mobileStage === "all" || candidate.stage === mobileStage)
               .map((candidate) => (
-                <article key={candidate.id} className={TARJETA}>
+                <article
+                  key={candidate.id}
+                  data-tarjeta={candidate.id}
+                  className={`${TARJETA} ${marcada === String(candidate.id) ? "!border-blue-300 !bg-blue-50/60" : ""}`}
+                >
                   <Badge stage={candidate.stage} />
                   <CandidateCard {...cardProps(candidate)} />
                 </article>
@@ -237,6 +278,14 @@ export default function SelectionBoard() {
           </div>
         </>
       )}
+      {descartar ? (
+        <DialogoDescartar
+          name={descartar.name}
+          whatsapp={descartar.origin === "whatsapp"}
+          onClose={() => setDescartar(null)}
+          onConfirm={confirmarDescarte}
+        />
+      ) : null}
     </div>
   );
 }

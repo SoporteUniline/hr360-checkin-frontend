@@ -33,6 +33,7 @@ import {
   downloadCsv,
 } from "@/lib/reclutamiento/model";
 import { Badge, Buscador, COLOR_ESTADO_VACANTE, EmptyState, FiltroSelect } from "./RecruitmentUI";
+import { candidatosDeVacante } from "@/lib/reclutamiento/conteo.mjs";
 
 const PLURAL = {
   open: "Publicadas",
@@ -108,18 +109,15 @@ export default function VacanciesView({ data, filters, setFilters, onAction, onO
         branchName(vacancy) || "",
         modalityName(vacancy),
         vacancy.unlimited ? "Sin límite" : vacancy.openings,
-        data.candidates.filter((candidate) => candidate.vacancyId === vacancy.id).length,
+        candidatosDeVacante(data, vacancy.id).total,
         vacancy.closesOn,
       ])
     );
   const info = (vacancy) => {
-    const candidates = data.candidates.filter((candidate) => candidate.vacancyId === vacancy.id);
-    const viaWhatsapp =
-      (data.whatsappCandidates || []).filter((candidate) => candidate.vacancyId === vacancy.id).length +
-      candidates.filter((candidate) => candidate.origin === "whatsapp").length;
+    const conteo = candidatosDeVacante(data, vacancy.id);
     return {
-      total: candidates.length + viaWhatsapp,
-      nuevos: candidates.filter((candidate) => candidate.stage === "new").length,
+      total: conteo.total,
+      nuevos: conteo.porRevisar,
       lugares: vacancy.unlimited
         ? "Sin límite de lugares"
         : `${vacancy.remaining} de ${vacancy.openings} ${
