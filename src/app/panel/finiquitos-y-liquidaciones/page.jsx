@@ -8,7 +8,6 @@ import React, {
   useState,
 } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,7 +22,7 @@ import useFiniquitosData from "@/hooks/useFiniquitosData";
 import useEmpleadosActivosFiniquito from "@/hooks/useEmpleadosActivosFiniquito";
 import { finiquitosApi } from "@/lib/finiquitosApi";
 import styles from "./finiquitos-theme.module.css";
-import { Plus, AlertTriangle } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import FiniquitoViewDialog from "./FiniquitoViewDialog";
 import FiniquitoPreparation from "./FiniquitoPreparation";
 import dayjs from "dayjs";
@@ -33,7 +32,7 @@ import ActiveFilterChips from "@/components/tabla/ActiveFilterChips";
 import useUnidadesNegocio from "@/hooks/useUnidadesNegocio";
 import { EncabezadoPagina } from "@/components/formulario";
 import BarraTabla from "@/components/tabla/estandar/BarraTabla";
-import { AccionesFila } from "@/components/tabla/estandar/Acciones";
+import { AccionesFila, BotonAlta } from "@/components/tabla/estandar/Acciones";
 import {
   CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA_CLIC, FILA_ENCABEZADO, SIN_DATOS, TARJETA_TABLA, TH, TH_ACCIONES,
   TH_NOMBRE, VACIO, etiqueta,
@@ -730,18 +729,18 @@ export default function PageFiniquitosLiquidaciones() {
         <EncabezadoPagina
           titulo="Finiquitos y liquidaciones"
           descripcion="Calcula, guarda y consulta finiquitos y liquidaciones."
-          acciones={(
-            <Button
+          alta={(
+            <BotonAlta
+              corto="Nuevo"
               onClick={() => {
                 resetFormulario();
                 setAlertMsg("");
                 setTab("calculadora");
               }}
-              className="rounded-xl"
               data-accion="nuevo-finiquito"
             >
-              <Plus aria-hidden="true" /> Nuevo finiquito
-            </Button>
+              Nuevo finiquito
+            </BotonAlta>
           )}
         />
       )}

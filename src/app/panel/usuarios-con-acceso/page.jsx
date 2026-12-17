@@ -33,7 +33,7 @@ import {
 } from "@/components/ui/select";
 import { EncabezadoPagina } from "@/components/formulario";
 import BarraTabla from "@/components/tabla/estandar/BarraTabla";
-import { AccionesFila } from "@/components/tabla/estandar/Acciones";
+import { AccionesFila, BotonAlta } from "@/components/tabla/estandar/Acciones";
 import {
   BOTON_LIMPIAR, BUSCADOR, BUSCADOR_CAMPO, BUSCADOR_ICONO, CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA, FILA_ENCABEZADO,
   FILA_FILTROS, SECUNDARIO, SIN_DATOS, TARJETA_TABLA, TH, TH_ACCIONES, TH_NOMBRE, etiqueta,
@@ -55,7 +55,6 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   Mail,
   Pencil,
-  Plus,
   RotateCcw,
   Save,
   Search,
@@ -327,10 +326,10 @@ export default function UserAccessPage() {
       <EncabezadoPagina
         titulo="Usuarios con acceso"
         descripcion="Administra usuarios que pueden acceder al sistema."
-        acciones={(
-          <Button onClick={abrirCrear} className="rounded-xl" data-accion="nuevo-acceso">
-            <Plus aria-hidden="true" /> Nuevo acceso
-          </Button>
+        alta={(
+          <BotonAlta corto="Nuevo" onClick={abrirCrear} data-accion="nuevo-acceso">
+            Nuevo acceso
+          </BotonAlta>
         )}
       />
 

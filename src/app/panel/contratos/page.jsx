@@ -7,6 +7,7 @@ import Link from "next/link";
 import dayjs from "dayjs";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
+import { BotonAlta } from "@/components/tabla/estandar/Acciones";
 import { Input } from "@/components/ui/input";
 import {
   BarChart3,
@@ -384,14 +385,12 @@ export default function ContratosPage() {
             {!demoCompartida && <Button asChild variant="outline" className="rounded-xl font-semibold">
               <Link href="/panel/contratos/revisar-sueldos">Revisar sueldos</Link>
             </Button>}
-            <Button
-              className="rounded-xl bg-brand font-semibold text-white shadow-sm hover:opacity-95"
-              onClick={() => demoCompartida ? setDialogoDemo({}) : router.push("/panel/contratos/nuevo")}
-            >
-              <Plus className="w-4 h-4 mr-2" />
-              Nuevo contrato
-            </Button>
           </>
+        }
+        alta={
+          <BotonAlta corto="Nuevo" onClick={() => demoCompartida ? setDialogoDemo({}) : router.push("/panel/contratos/nuevo")}>
+            Nuevo contrato
+          </BotonAlta>
         }
       />
 

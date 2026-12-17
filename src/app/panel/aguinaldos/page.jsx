@@ -11,7 +11,6 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -37,7 +36,6 @@ import {
   AlertTriangle,
   Calculator,
   Download,
-  Plus,
   Save,
   Search,
 } from "lucide-react";
@@ -65,7 +63,7 @@ import { Combobox } from "@/components/Combobox";
 import useUnidadesNegocio from "@/hooks/useUnidadesNegocio";
 import BarraTabla from "@/components/tabla/estandar/BarraTabla";
 import { Pestanas } from "@/components/tabla/estandar/Segmentado";
-import { AccionesFila, BotonTexto } from "@/components/tabla/estandar/Acciones";
+import { AccionesFila, BotonTexto, BotonAlta } from "@/components/tabla/estandar/Acciones";
 import {
   BUSCADOR, BUSCADOR_ICONO, CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA, FILA_CLIC, FILA_ENCABEZADO, FILA_FILTROS,
   SIN_DATOS, TARJETA_TABLA, TH, TH_ACCIONES, TH_NOMBRE, VACIO, etiqueta,
@@ -1715,20 +1713,20 @@ export default function PageAguinaldos() {
               onElegir={setTab}
               etiqueta="Vistas de aguinaldos"
             />
-            {tab === "tabla" ? (
-              <Button
-                onClick={() => {
-                  resetFormulario();
-                  setTab("calculadora");
-                }}
-                className="rounded-xl"
-                data-accion="nuevo-calculo"
-              >
-                <Plus aria-hidden="true" /> Nuevo cálculo
-              </Button>
-            ) : null}
           </>
         )}
+        alta={tab === "tabla" ? (
+          <BotonAlta
+            corto="Nuevo"
+            onClick={() => {
+              resetFormulario();
+              setTab("calculadora");
+            }}
+            data-accion="nuevo-calculo"
+          >
+            Nuevo cálculo
+          </BotonAlta>
+        ) : null}
       />
 
       <Tabs value={tab} onValueChange={setTab}>

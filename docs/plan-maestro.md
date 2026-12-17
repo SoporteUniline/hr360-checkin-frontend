@@ -33,7 +33,7 @@ en producción con autorización, comprobado en producción, documentado, y con 
 | 5 | Talento — Reclutamiento (replanteo centrado en la vacante) | En espera de requerimientos del dueño | El dueño entrega los requerimientos al llegar aquí |
 | 6 | Evaluación de desempeño — modo sencillo y decisiones pendientes | En espera | — |
 | 7 | Cumplimiento STPS 2027 | **Pendiente formal** — en espera de documentos del dueño | El dueño entrega auditoría independiente, matriz de cumplimiento y plan |
-| 8 | Homologación integral (todas las vistas) | 🔎 **Activo** 17/12/2026 por indicación del dueño (5, 6 y 7 esperan insumos del dueño) | Dueño: elegir el primer módulo |
+| 8 | Homologación integral (todas las vistas) | 🔎 **Activo** 17/12/2026 por indicación del dueño (5, 6 y 7 esperan insumos del dueño) | Fase 1 «botón de crear arriba a la derecha + listas en tabla»: mockup aprobado, en desarrollo |
 
 ## 1. Piloto de homologación — CERRADO (aprobado por el dueño 17/12/2026)
 
@@ -165,6 +165,20 @@ Por confirmar: por qué una postulación web de prueba apareció como «Llegó p
 - Candado de diseño: 56 casos señalados (27 `boton-color-propio`, 22 `filtro-propio`, 7 `intencion-color`) + 260
   casos antiguos. Detalle en `docs/homologacion-inventario.md`.
 - Método: módulo por módulo, empezando por el lote «2 Listas»; inventario permanente al día (fase 4).
+- **Alcance aclarado por el dueño (17/12/2026):** «los problemas eran las vistas que no están en tabla y las que no tienen
+  el botón crear a la derecha, no las demás». Asistencias se deja como está (el dueño la considera correcta).
+- **Fase 1 (mockup aprobado 17/12/2026, «Aprobar botón crear»):** inventario de 66 pantallas del panel (navegador +
+  código). En computadora casi todas cumplen; en celular ~30 listas bajaban el botón de crear debajo del título
+  (`acciones` de EncabezadoPagina). Cambio: el alta pasa a `alta`/`BotonAlta` (arriba a la derecha también en celular)
+  en todas las listas; casos puntuales: Integraciones («Crear llave» estaba a media página), Clima (sin alta en el
+  encabezado), Tipos de registro › Motivos (no era tabla y su «Agregar» estaba al final). Candado nuevo para que no
+  regrese.
+- ❓ PENDIENTE del dueño: Reglas de aviso no tiene botón de crear (solo «Duplicar» por renglón); confirmar si debe tenerlo.
+- Construido (17/12/2026): 30 listas con el alta en `alta`/`BotonAlta` (incluye Campos personalizados, que el primer
+  inventario no vio porque el botón venía en una variable), Integraciones, Clima (Resultados y Encuestas) y Motivos en
+  tabla real con «Nuevo motivo» arriba a la derecha. Candado nuevo `alta-en-acciones` (contra el código anterior detecta
+  29 casos; punto de partida: 5 herramientas del Super Admin). Revisión en navegador a 390: todas las listas con el
+  botón arriba a la derecha.
 
 ## Otros pendientes conservados (sin proyecto asignado todavía)
 
@@ -176,6 +190,11 @@ Por confirmar: por qué una postulación web de prueba apareció como «Llegó p
 - Jornadas laborales R1–R5 (propuesta del 13/11/2026, sin APROBADO): verificar con el dueño si sigue vigente
   (se relaciona con STPS 2027).
 - P-001 a P-005 en `docs/preguntas.md`.
+- (17/12/2026, brecha de QA hallada en el proyecto 8) **69 de 116 verificaciones en navegador (`scripts/verify-*.mjs`) no
+  corren en el CI** y por eso el selector de afectadas tampoco las propone (su catálogo es `ci-dev.yml`). Dos de ellas ya
+  fallaban antes de este cambio (comprobado sobre la versión anterior): `verify-ficha-empleado` («estado civil no muestra
+  sin-seleccion») y `verify-permiso-acta-pagina` (acomodo de la barra de «acta editar» a 390). `verify-reclutamiento-real`
+  necesita una base de prueba real. Proponer al dueño sumarlas al CI (proyecto 4) sin quitar ni aflojar ninguna.
 
 ## Bitácora de este plan
 
@@ -191,3 +210,4 @@ Por confirmar: por qué una postulación web de prueba apareció como «Llegó p
 | 17/12/2026 | Dueño autoriza producción. Publicado back y front; la puerta «Pruebas completas en DEV» pasó en ambas publicaciones reales; main = dev. INC-COBRO-001 corregido en producción; falta confirmar con SELECT si afectó a clientes. |
 | 17/12/2026 | Dueño: «sigue mañana, que lo haga Luis». Pausa; Luis corre los SELECT el 18/12. |
 | 17/12/2026 | Dueño aprueba el piloto en producción y pide arrancar la homologación (proyecto 8). 5, 6 y 7 quedan en espera de sus insumos. |
+| 17/12/2026 | Dueño acota el proyecto 8 a dos problemas (listas sin tabla y botón de crear fuera de arriba a la derecha) y aprueba el mockup del botón de crear. En desarrollo. |

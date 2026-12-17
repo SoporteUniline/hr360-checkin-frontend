@@ -10,9 +10,8 @@ import PositionFormDialog from "./PositionFormDialog";
 import PositionDeleteDialog from "./PositionDeleteDialog";
 import PositionsTable from "./PositionsTable";
 import AccesosRapidos from "@/components/AccesosRapidos";
-import { Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { EncabezadoPagina } from "@/components/formulario";
+import { BotonAlta } from "@/components/tabla/estandar/Acciones";
 
 export default function Positions() {
   const [positions, setPositions] = useState([]);
@@ -40,10 +39,10 @@ export default function Positions() {
       <EncabezadoPagina
         titulo="Puestos"
         descripcion="Catálogo de puestos por unidad de negocio"
-        acciones={(
-          <Button className="rounded-xl" data-accion="nuevo" onClick={() => { setEditPosition(null); setOpenFormModal(true); }}>
-            <Plus aria-hidden="true" /> Nuevo puesto
-          </Button>
+        alta={(
+          <BotonAlta corto="Nuevo" data-accion="nuevo" onClick={() => { setEditPosition(null); setOpenFormModal(true); }}>
+            Nuevo puesto
+          </BotonAlta>
         )}
       />
 

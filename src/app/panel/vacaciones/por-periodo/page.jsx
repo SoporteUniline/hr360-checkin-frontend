@@ -46,7 +46,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import BarraTabla from "@/components/tabla/estandar/BarraTabla";
 import ResumenFranja from "@/components/tabla/estandar/ResumenFranja";
-import { AccionesFila, BotonTexto } from "@/components/tabla/estandar/Acciones";
+import { AccionesFila, BotonAlta } from "@/components/tabla/estandar/Acciones";
 import {
   BOTON_FILTRO, BOTON_LIMPIAR, BUSCADOR, BUSCADOR_CAMPO, BUSCADOR_ICONO, CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA,
   FILA_CLIC, FILA_ENCABEZADO, FILA_FILTROS, SIN_DATOS, TARJETA_TABLA, TH, TH_ACCIONES, TH_NOMBRE, VACIO, etiqueta,
@@ -63,7 +63,6 @@ import styles from "../vacaciones-theme.module.css";
 import {
   AlertTriangle,
   CalendarDays,
-  Plus,
   RotateCcw,
   Save,
   Search,
@@ -538,7 +537,7 @@ export default function VacacionesPorPeriodoPage() {
         icono={CalendarDays}
         titulo="Vacaciones por periodo"
         subtitulo="Gestiona periodos de vacaciones por empleado."
-        acciones={<BotonTexto variante="primario" Icono={Plus} onClick={openCreate}>Nuevo</BotonTexto>}
+        alta={<BotonAlta onClick={openCreate}>Nuevo</BotonAlta>}
       />
 
       <ResumenFranja

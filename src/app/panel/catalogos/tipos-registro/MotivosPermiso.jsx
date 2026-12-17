@@ -9,7 +9,9 @@
 import { useState } from "react";
 import useSWR, { mutate as mutarGlobal } from "swr";
 import { useSnackbar } from "notistack";
-import { ChevronRight, EyeOff, Lock, Plus } from "lucide-react";
+import { ChevronRight, EyeOff, Lock } from "lucide-react";
+import { BotonTexto } from "@/components/tabla/estandar/Acciones";
+import { FILA_ENCABEZADO, TH } from "@/components/tabla/estandar/estilos";
 import axios from "@/lib/axios";
 import { fetcherWithToken, swr_config } from "@/lib/fetcher";
 import { GOCES, HORAS } from "@/lib/asistencia/tiposGoce.mjs";
@@ -20,7 +22,10 @@ import { ICONO_CAMBIA, ICONO_GOCE, ICONO_HORAS, iconoMotivo, textoLimpio } from 
 export const CLAVE_MOTIVOS = "/checador/motivos-permiso";
 const CAMPO = "h-9 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 text-[13.5px] text-slate-900 "
   + "focus:outline-none focus:ring-2 focus:ring-blue-500/30 disabled:bg-slate-50 max-sm:h-11 max-sm:text-base";
-const COLUMNAS = "sm:grid-cols-[minmax(0,1fr)_150px_290px_190px_40px]";
+const COLUMNAS = "sm:grid-cols-[minmax(0,1fr)_150px_290px_190px_auto]";
+// (17/12/2026, homologación: listas en tabla y el alta arriba a la derecha) En computadora los motivos son una tabla real
+// (<table>); en celular cada renglón se apila con su etiqueta. «Nuevo motivo» abre el formulario arriba de la tabla.
+const CELDA = "px-3 py-2.5 align-middle max-sm:block max-sm:p-0";
 const NUEVO = { nombre: "", goce: "sin", horas: "reponen", cambia: true };
 const OP_GOCE = GOCES.map(([v, t]) => ({ valor: v, texto: t, ...ICONO_GOCE[v] }));
 const OP_HORAS = HORAS.map(([v, t]) => ({ valor: v, texto: t, ...ICONO_HORAS[v] }));
@@ -46,6 +51,7 @@ export default function MotivosPermiso({ empresa = "", variasEmpresas = false })
   const clave = `${CLAVE_MOTIVOS}?todos=1${conEmpresa}`;
   const { data, error, isLoading, mutate } = useSWR(clave, fetcherWithToken, swr_config);
   const [nuevo, setNuevo] = useState(NUEVO);
+  const [agregando, setAgregando] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const todos = (Array.isArray(data?.motivos) ? data.motivos : []).map((m) => ({ ...normalizarMotivo(m), crudo: m }));
   const visibles = todos.filter((m) => !m.oculto);
@@ -74,80 +80,106 @@ export default function MotivosPermiso({ empresa = "", variasEmpresas = false })
     const nombre = nuevo.nombre.trim();
     if (!nombre || existe(nombre)) return;
     const cuerpo = { nombre, goce: nuevo.goce, horas: nuevo.horas, cambia_al_aplicar: nuevo.cambia ? 1 : 0, ...empresaCuerpo };
-    if (await pedir(() => axios.post(CLAVE_MOTIVOS, cuerpo), `Motivo «${nombre}» agregado.`)) setNuevo(NUEVO);
+    if (await pedir(() => axios.post(CLAVE_MOTIVOS, cuerpo), `Motivo «${nombre}» agregado.`)) { setNuevo(NUEVO); setAgregando(false); }
   };
   const ocultar = (m, oculto) => editar(m, m.global ? { oculto } : { activo: !oculto },
     oculto ? `Motivo «${m.nombre}» oculto: ya no se ofrece.` : `Motivo «${m.nombre}» visible otra vez.`);
 
   return (
     <section data-motivos className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
-      <h2 className="text-[15px] font-semibold text-slate-900">Motivos (por qué)</h2>
-      <p className="mt-0.5 text-[13px] text-slate-500">
-        «Qué pasó» dice el tipo; el motivo dice por qué y cuánto se paga. Una inasistencia con motivo queda justificada con el goce
-        del motivo; una entrada tarde o salida temprano con motivo deja el día con goce y las horas como diga el motivo.
-      </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-[15px] font-semibold text-slate-900">Motivos (por qué)</h2>
+          <p className="mt-0.5 text-[13px] text-slate-500">
+            «Qué pasó» dice el tipo; el motivo dice por qué y cuánto se paga. Una inasistencia con motivo queda justificada con el goce
+            del motivo; una entrada tarde o salida temprano con motivo deja el día con goce y las horas como diga el motivo.
+          </p>
+        </div>
+        <BotonTexto accion="crear" variante="primario" data-motivo-alta onClick={() => setAgregando(true)} disabled={agregando}>Nuevo motivo</BotonTexto>
+      </div>
       {error ? <p role="alert" className="mt-3 text-[13px] text-rose-700">No se pudieron cargar los motivos.</p> : null}
       {isLoading ? <p role="status" className="mt-3 text-[13px] text-slate-500">Cargando motivos…</p> : null}
 
-      <div className="mt-3 flex flex-col">
-        <div className={`hidden gap-3 border-b border-slate-200 pb-2 text-[12px] font-semibold uppercase tracking-wide text-slate-500 sm:grid ${COLUMNAS}`}>
-          <span>Motivo</span><span>Goce</span><span>Horas no trabajadas</span><span>Se cambia al aplicar</span><span className="sr-only">Ocultar</span>
-        </div>
-        {visibles.map((m) => (
-          <div key={m.id} data-motivo={m.nombre}
-            className={`grid grid-cols-1 items-center gap-2.5 border-b border-slate-100 py-2.5 last:border-b-0 ${COLUMNAS}`}>
-            <span className="flex min-w-0 flex-wrap items-center gap-1.5 text-[13.5px] font-medium text-slate-900">
-              <IconoMotivo nombre={m.nombre} otro={m.otro} />
-              <span className="break-words">{textoLimpio(m.nombre)}</span>
-              {m.global ? <Lock className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-label="Del sistema: el nombre no cambia" /> : null}
-              {m.personalizado ? <span data-personalizado className="rounded-full bg-blue-50 px-2 py-0.5 text-[12px] font-medium text-blue-700">Personalizado</span> : null}
-            </span>
-            <Campo etiqueta="Goce">
-              <SelectConIconos aria={`Goce de ${m.nombre}`} valor={m.goce ?? "sin"} disabled={guardando} opciones={OP_GOCE}
-                onCambio={(v) => editar(m, { goce: v }, `«${m.nombre}»: ${v === "con" ? "con" : "sin"} goce.`)} />
-            </Campo>
-            <Campo etiqueta="Horas no trabajadas">
-              <SelectConIconos aria={`Horas no trabajadas de ${m.nombre}`} valor={m.horas ?? "reponen"} disabled={guardando} opciones={OP_HORAS}
-                onCambio={(v) => editar(m, { horas: v }, `«${m.nombre}»: horas actualizadas.`)} />
-            </Campo>
-            <Campo etiqueta="Se cambia al aplicar">
-              <SelectConIconos aria={`Se cambia al aplicar ${m.nombre}`} valor={m.cambia ? "1" : "0"} disabled={guardando} opciones={OP_CAMBIA}
-                onCambio={(v) => editar(m, { cambia_al_aplicar: Number(v) }, `«${m.nombre}»: actualizado.`)} />
-            </Campo>
-            <span className="flex justify-end">
-              <button type="button" disabled={guardando} onClick={() => ocultar(m, true)} aria-label={`Ocultar ${m.nombre}`} title="Ocultar"
-                className="inline-flex h-9 w-9 items-center justify-center gap-1.5 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-800 max-sm:h-11 max-sm:w-full max-sm:text-[14px]">
-                <EyeOff className="h-4 w-4" aria-hidden /><span className="sm:hidden">Ocultar</span>
-              </button>
-            </span>
+      {agregando ? (
+        <div data-motivo-nuevo className={`mt-3 grid grid-cols-1 items-end gap-3 rounded-lg bg-slate-50 p-3 ${COLUMNAS}`}>
+          <label className="flex min-w-0 flex-col gap-1">
+            <span className="text-[12px] font-medium text-slate-500">Nuevo motivo de tu empresa</span>
+            <input aria-label="Nuevo motivo" placeholder="Ej. Boda, Mudanza…" value={nuevo.nombre} maxLength={120} autoFocus
+              onChange={(e) => setNuevo((n) => ({ ...n, nombre: e.target.value }))}
+              onKeyDown={(e) => { if (e.key === "Enter") agregar(); if (e.key === "Escape") { setAgregando(false); setNuevo(NUEVO); } }} className={CAMPO} />
+          </label>
+          <div className="flex min-w-0 flex-col gap-1">
+            <span className="text-[12px] font-medium text-slate-500" aria-hidden>Goce</span>
+            <SelectConIconos aria="Goce del nuevo motivo" valor={nuevo.goce} onCambio={(v) => setNuevo((n) => ({ ...n, goce: v }))} opciones={OP_GOCE} />
           </div>
-        ))}
-      </div>
+          <div className="flex min-w-0 flex-col gap-1">
+            <span className="text-[12px] font-medium text-slate-500" aria-hidden>Horas no trabajadas</span>
+            <SelectConIconos aria="Horas del nuevo motivo" valor={nuevo.horas} onCambio={(v) => setNuevo((n) => ({ ...n, horas: v }))} opciones={OP_HORAS} />
+          </div>
+          <div className="flex min-w-0 flex-col gap-1">
+            <span className="text-[12px] font-medium text-slate-500" aria-hidden>Se cambia al aplicar</span>
+            <SelectConIconos aria="Se cambia al aplicar el nuevo motivo" valor={nuevo.cambia ? "1" : "0"} onCambio={(v) => setNuevo((n) => ({ ...n, cambia: v === "1" }))} opciones={OP_CAMBIA} />
+          </div>
+          <div className="flex gap-2 max-sm:flex-col">
+            <BotonTexto Icono={false} onClick={() => { setAgregando(false); setNuevo(NUEVO); }}>Cancelar</BotonTexto>
+            <BotonTexto accion="crear" variante="primario" onClick={agregar} disabled={guardando || !nuevo.nombre.trim() || existe(nuevo.nombre)}>Agregar</BotonTexto>
+          </div>
+          {nuevo.nombre.trim() && existe(nuevo.nombre) ? <p className="text-[12px] text-amber-700 sm:col-span-full">Ese motivo ya existe.</p> : null}
+        </div>
+      ) : null}
 
-      <div data-motivo-nuevo className={`mt-3 grid grid-cols-1 items-end gap-3 rounded-lg bg-slate-50 p-3 ${COLUMNAS}`}>
-        <label className="flex min-w-0 flex-col gap-1">
-          <span className="text-[12px] font-medium text-slate-500">Nuevo motivo de tu empresa</span>
-          <input aria-label="Nuevo motivo" placeholder="Ej. Boda, Mudanza…" value={nuevo.nombre} maxLength={120}
-            onChange={(e) => setNuevo((n) => ({ ...n, nombre: e.target.value }))} onKeyDown={(e) => { if (e.key === "Enter") agregar(); }} className={CAMPO} />
-        </label>
-        <div className="flex min-w-0 flex-col gap-1">
-          <span className="text-[12px] font-medium text-slate-500" aria-hidden>Goce</span>
-          <SelectConIconos aria="Goce del nuevo motivo" valor={nuevo.goce} onCambio={(v) => setNuevo((n) => ({ ...n, goce: v }))} opciones={OP_GOCE} />
-        </div>
-        <div className="flex min-w-0 flex-col gap-1">
-          <span className="text-[12px] font-medium text-slate-500" aria-hidden>Horas no trabajadas</span>
-          <SelectConIconos aria="Horas del nuevo motivo" valor={nuevo.horas} onCambio={(v) => setNuevo((n) => ({ ...n, horas: v }))} opciones={OP_HORAS} />
-        </div>
-        <div className="flex min-w-0 flex-col gap-1">
-          <span className="text-[12px] font-medium text-slate-500" aria-hidden>Se cambia al aplicar</span>
-          <SelectConIconos aria="Se cambia al aplicar el nuevo motivo" valor={nuevo.cambia ? "1" : "0"} onCambio={(v) => setNuevo((n) => ({ ...n, cambia: v === "1" }))} opciones={OP_CAMBIA} />
-        </div>
-        <button type="button" onClick={agregar} disabled={guardando || !nuevo.nombre.trim() || existe(nuevo.nombre)} aria-label="Agregar"
-          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-blue-600 bg-blue-600 px-2 text-[13.5px] font-semibold text-white hover:bg-blue-700 disabled:opacity-50 max-sm:h-11">
-          <Plus className="h-4 w-4" aria-hidden /><span className="sm:sr-only">Agregar</span>
-        </button>
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full border-collapse text-left max-sm:block">
+          <thead className="max-sm:hidden">
+            <tr className={FILA_ENCABEZADO}>
+              <th scope="col" className={TH}>Motivo</th>
+              <th scope="col" className={`${TH} w-[150px]`}>Goce</th>
+              <th scope="col" className={`${TH} w-[290px]`}>Horas no trabajadas</th>
+              <th scope="col" className={`${TH} w-[190px]`}>Se cambia al aplicar</th>
+              <th scope="col" className={`${TH} w-[56px]`}><span className="sr-only">Ocultar</span></th>
+            </tr>
+          </thead>
+          <tbody className="max-sm:block">
+            {visibles.map((m) => (
+              <tr key={m.id} data-motivo={m.nombre}
+                className="border-b border-slate-100 last:border-b-0 max-sm:grid max-sm:grid-cols-1 max-sm:gap-2.5 max-sm:py-2.5">
+                <td className={CELDA}>
+                  <span className="flex min-w-0 flex-wrap items-center gap-1.5 text-[13.5px] font-medium text-slate-900">
+                    <IconoMotivo nombre={m.nombre} otro={m.otro} />
+                    <span className="break-words">{textoLimpio(m.nombre)}</span>
+                    {m.global ? <Lock className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-label="Del sistema: el nombre no cambia" /> : null}
+                    {m.personalizado ? <span data-personalizado className="rounded-full bg-blue-50 px-2 py-0.5 text-[12px] font-medium text-blue-700">Personalizado</span> : null}
+                  </span>
+                </td>
+                <td className={CELDA}>
+                  <Campo etiqueta="Goce">
+                    <SelectConIconos aria={`Goce de ${m.nombre}`} valor={m.goce ?? "sin"} disabled={guardando} opciones={OP_GOCE}
+                      onCambio={(v) => editar(m, { goce: v }, `«${m.nombre}»: ${v === "con" ? "con" : "sin"} goce.`)} />
+                  </Campo>
+                </td>
+                <td className={CELDA}>
+                  <Campo etiqueta="Horas no trabajadas">
+                    <SelectConIconos aria={`Horas no trabajadas de ${m.nombre}`} valor={m.horas ?? "reponen"} disabled={guardando} opciones={OP_HORAS}
+                      onCambio={(v) => editar(m, { horas: v }, `«${m.nombre}»: horas actualizadas.`)} />
+                  </Campo>
+                </td>
+                <td className={CELDA}>
+                  <Campo etiqueta="Se cambia al aplicar">
+                    <SelectConIconos aria={`Se cambia al aplicar ${m.nombre}`} valor={m.cambia ? "1" : "0"} disabled={guardando} opciones={OP_CAMBIA}
+                      onCambio={(v) => editar(m, { cambia_al_aplicar: Number(v) }, `«${m.nombre}»: actualizado.`)} />
+                  </Campo>
+                </td>
+                <td className={`${CELDA} text-right`}>
+                  <button type="button" disabled={guardando} onClick={() => ocultar(m, true)} aria-label={`Ocultar ${m.nombre}`} title="Ocultar"
+                    className="inline-flex h-9 w-9 items-center justify-center gap-1.5 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-800 max-sm:h-11 max-sm:w-full max-sm:text-[14px]">
+                    <EyeOff className="h-4 w-4" aria-hidden /><span className="sm:hidden">Ocultar</span>
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
-      {nuevo.nombre.trim() && existe(nuevo.nombre) ? <p className="mt-1 text-[12px] text-amber-700">Ese motivo ya existe.</p> : null}
 
       {ocultos.length ? (
         <details data-motivos-ocultos className="group mt-3">

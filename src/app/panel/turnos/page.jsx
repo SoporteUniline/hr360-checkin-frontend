@@ -10,7 +10,7 @@ import useSWR from "swr";
 import { useAuth } from "@/context/AuthContext";
 import { fetcherWithToken } from "@/lib/fetcher";
 import { useEffect, useState } from "react";
-import { Plus, UsersRound } from "lucide-react";
+import { UsersRound } from "lucide-react";
 import TurnoDialog from "./TurnoDialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,7 +23,7 @@ import {
 import AsignarEmpleadosDialog from "./AsignarEmpleadosDialog";
 import { EncabezadoPagina } from "@/components/formulario";
 import BarraTabla from "@/components/tabla/estandar/BarraTabla";
-import { AccionesFila } from "@/components/tabla/estandar/Acciones";
+import { AccionesFila, BotonAlta } from "@/components/tabla/estandar/Acciones";
 import {
   CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA, FILA_ENCABEZADO, FILA_FILTROS, SELECT_FILTRO, SIN_DATOS, TARJETA_TABLA, TH,
   TH_ACCIONES, TH_NOMBRE, VACIO, etiqueta,
@@ -140,10 +140,10 @@ export default function TurnosPage() {
       <EncabezadoPagina
         titulo="Turnos"
         descripcion="Catálogo y asignación de horarios laborales"
-        acciones={(
-          <Button type="button" disabled={!idEmpresa} className="rounded-xl" onClick={abrirNuevoTurno} data-accion="nuevo-turno">
-            <Plus aria-hidden="true" /> Nuevo turno
-          </Button>
+        alta={(
+          <BotonAlta corto="Nuevo" disabled={!idEmpresa} onClick={abrirNuevoTurno} data-accion="nuevo-turno">
+            Nuevo turno
+          </BotonAlta>
         )}
       />
 

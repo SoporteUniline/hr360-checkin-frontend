@@ -11,7 +11,8 @@ import { fechaCorta } from "@/lib/clima/modelo.mjs";
 import { BotonPanel as Boton, Cargando, ChipEstado, ChipIA, Tarjeta, errorDe, get, ruta } from "./ui";
 import { CrearConIa } from "./IaEncuesta";
 import { Lock, Users } from "lucide-react";
-import { AccionesFila } from "@/components/tabla/estandar/Acciones";
+import { AccionesFila, BotonAlta } from "@/components/tabla/estandar/Acciones";
+import { AltaEncabezado } from "@/components/formulario/RanuraAlta";
 import { CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA, FILA_ENCABEZADO, TH, TH_ACCIONES, TH_NOMBRE } from "@/components/tabla/estandar/estilos";
 
 // Homologación 01/12/2026: «Tus plantillas» y «Tus encuestas» (antes renglones con botones) son tablas estándar con
@@ -196,6 +197,10 @@ export default function Encuestas({ idEmpresa, inicio }) {
       <p className="text-[13px] text-slate-600">
         Empieza con una plantilla profesional (se puede editar todo) o pídele a Adamia AI que la arme contigo.
       </p>
+      {/* (17/12/2026, homologación) El alta del encabezado: una encuesta en blanco (lo mismo que la tarjeta «Empezar en blanco»). */}
+      <AltaEncabezado>
+        <BotonAlta corto="Nueva" disabled={ocupado} onClick={enBlanco}>Nueva encuesta</BotonAlta>
+      </AltaEncabezado>
       <CrearConIa idEmpresa={idEmpresa} />
 
       <section aria-label="Plantillas profesionales">

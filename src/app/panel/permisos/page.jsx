@@ -18,12 +18,13 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import dayjs from "dayjs";
 import useSWR from "swr";
-import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, FileSpreadsheet, List, Plus, RotateCcw, Search } from "lucide-react";
+import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, FileSpreadsheet, List, RotateCcw, Search } from "lucide-react";
 import { useSnackbar } from "notistack";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { EncabezadoPagina, ListaConBuscador } from "@/components/formulario";
+import { BotonAlta } from "@/components/tabla/estandar/Acciones";
 import RangoFechasModal from "@/components/filtros/RangoFechasModal";
 import ColumnasSelector, { cargarColumnasGuardadas } from "@/components/tabla/ColumnasSelector";
 import ResumenFranja from "@/components/tabla/estandar/ResumenFranja";
@@ -215,7 +216,7 @@ export default function PermisosPage() {
       <EncabezadoPagina
         titulo="Permisos"
         descripcion="Solicitudes de tu equipo: apruébalas, revisa sus días y quién falta."
-        acciones={<Button onClick={abrirNuevo} className="rounded-xl" data-accion="nuevo-permiso"><Plus aria-hidden="true" /> Nuevo permiso</Button>}
+        alta={<BotonAlta corto="Nuevo" onClick={abrirNuevo} data-accion="nuevo-permiso">Nuevo permiso</BotonAlta>}
       />
 
       <ResumenFranja

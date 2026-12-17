@@ -9,13 +9,13 @@
 // Es del módulo Gestión documental (src/lib/modulos/catalogo.mjs): sin el módulo no sale en el menú ni se entra.
 import { useEffect, useMemo, useState } from "react";
 import useSWR from "swr";
-import { FolderOpen, Inbox, Plus, RotateCcw, Search } from "lucide-react";
+import { FolderOpen, Inbox, RotateCcw, Search } from "lucide-react";
 import axios from "@/lib/axios";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Combobox } from "@/components/Combobox";
 import { EncabezadoPagina } from "@/components/formulario";
-import { BotonTexto, AccionesFila } from "@/components/tabla/estandar/Acciones";
+import { BotonTexto, AccionesFila, BotonAlta } from "@/components/tabla/estandar/Acciones";
 import BarraTabla from "@/components/tabla/estandar/BarraTabla";
 import { useEmpresaNomina } from "@/components/nomina/comun";
 import { useAuth } from "@/context/AuthContext";
@@ -122,10 +122,12 @@ export default function CategoriasDocumentos() {
         acciones={(
           <>
             <BotonTexto Icono={FolderOpen} href={BIBLIOTECA} data-accion="ir-biblioteca">Biblioteca documental</BotonTexto>
-            <Button className="rounded-xl" data-accion="nuevo" onClick={nueva} disabled={!idEmpresa}>
-              <Plus aria-hidden="true" /> Nueva categoría
-            </Button>
           </>
+        )}
+        alta={(
+          <BotonAlta corto="Nueva" data-accion="nuevo" onClick={nueva} disabled={!idEmpresa}>
+            Nueva categoría
+          </BotonAlta>
         )}
       />
 

@@ -14,14 +14,14 @@
 // `documentos` de GET /categorias/:empresa; si el servidor aún no lo manda, se muestra «—»). Eliminar lo dice también.
 import { useEffect, useMemo, useState } from "react";
 import useSWR from "swr";
-import { ArrowDown, ArrowUp, Inbox, Plus, Power, RotateCcw, Search, Sparkles, Users } from "lucide-react";
+import { ArrowDown, ArrowUp, Inbox, Power, RotateCcw, Search, Sparkles, Users } from "lucide-react";
 import { useSnackbar } from "notistack";
 import { categoriasApi } from "@/lib/expedienteApi";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Combobox } from "@/components/Combobox";
 import { EncabezadoPagina } from "@/components/formulario";
-import { BotonAccion, BotonTexto, AccionesFila } from "@/components/tabla/estandar/Acciones";
+import { BotonAccion, BotonTexto, AccionesFila, BotonAlta } from "@/components/tabla/estandar/Acciones";
 import BarraTabla from "@/components/tabla/estandar/BarraTabla";
 import { useEmpresaNomina } from "@/components/nomina/comun";
 import { useAuth } from "@/context/AuthContext";
@@ -188,10 +188,12 @@ export default function CategoriasExpediente() {
         acciones={(
           <>
             <BotonTexto Icono={Users} href={EMPLEADOS} data-accion="ir-empleados">Empleados</BotonTexto>
-            <Button className="rounded-xl" data-accion="nuevo" onClick={nueva} disabled={!idEmpresa}>
-              <Plus aria-hidden="true" /> Nueva categoría
-            </Button>
           </>
+        )}
+        alta={(
+          <BotonAlta corto="Nueva" data-accion="nuevo" onClick={nueva} disabled={!idEmpresa}>
+            Nueva categoría
+          </BotonAlta>
         )}
       />
 

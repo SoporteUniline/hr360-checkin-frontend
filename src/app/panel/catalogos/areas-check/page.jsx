@@ -27,7 +27,7 @@ import AccesosRapidos from "@/components/AccesosRapidos";
 import { Combobox } from "@/components/Combobox";
 import { EncabezadoPagina } from "@/components/formulario";
 import BarraTabla from "@/components/tabla/estandar/BarraTabla";
-import { AccionesFila } from "@/components/tabla/estandar/Acciones";
+import { AccionesFila, BotonAlta } from "@/components/tabla/estandar/Acciones";
 import {
   BOTON_LIMPIAR, BUSCADOR, BUSCADOR_CAMPO, BUSCADOR_ICONO, CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA, FILA_ENCABEZADO,
   FILA_FILTROS, SIN_DATOS, TARJETA_TABLA, TH, TH_ACCIONES, TH_NOMBRE, VACIO,
@@ -255,10 +255,10 @@ export default function AreasCheckPage() {
       <EncabezadoPagina
         titulo="Áreas de Check"
         descripcion="Administra áreas y radio permitido para registro."
-        acciones={(
-          <Button onClick={abrirModalNuevaArea} className="rounded-xl" data-accion="nueva-area">
-            <Plus aria-hidden="true" /> Nueva área
-          </Button>
+        alta={(
+          <BotonAlta corto="Nueva" onClick={abrirModalNuevaArea} data-accion="nueva-area">
+            Nueva área
+          </BotonAlta>
         )}
       />
 

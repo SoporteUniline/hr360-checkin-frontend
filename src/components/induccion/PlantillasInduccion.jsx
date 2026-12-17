@@ -15,7 +15,7 @@ import { Plus, Sparkles, Trash2 } from "lucide-react";
 import axios from "@/lib/axios";
 import { Button } from "@/components/ui/button";
 import { EncabezadoPagina } from "@/components/formulario";
-import { AccionesFila } from "@/components/tabla/estandar/Acciones";
+import { AccionesFila, BotonAlta } from "@/components/tabla/estandar/Acciones";
 import {
   CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA, FILA_ENCABEZADO, SIN_DATOS, TARJETA_TABLA, TH, TH_ACCIONES, TH_NOMBRE, VACIO, etiqueta,
 } from "@/components/tabla/estandar/estilos";
@@ -106,11 +106,9 @@ export default function PlantillasInduccion() {
             <Button type="button" variant="outline" disabled={!empresa.idEmpresa || creando} onClick={() => (hayGeneral ? setSugerida({ alcance: "puesto", alcance_valor: "" }) : copiarSugerida())} className="min-h-11 rounded-xl lg:min-h-9">
               <Sparkles aria-hidden="true" />Usar la sugerida de ADAMIA
             </Button>
-            <Button asChild className="min-h-11 rounded-xl lg:min-h-9">
-              <Link href={`${RUTA_PLANTILLAS}/nueva`}><Plus aria-hidden="true" />Plantilla en blanco</Link>
-            </Button>
           </>
         )}
+        alta={<BotonAlta corto="Nueva" href={`${RUTA_PLANTILLAS}/nueva`}>Plantilla en blanco</BotonAlta>}
       />
       {error ? <p role="alert" className="rounded-xl bg-red-50 p-3 text-[13px] text-red-800">{error}</p> : null}
       <AvisoError error={plantillas.error} porDefecto="No se pudieron cargar las plantillas." />
