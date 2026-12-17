@@ -138,7 +138,13 @@ poder agendar, subir documentos, ver su CV… haz un análisis completo del mód
 propones; debe ser un módulo perfecto de reclutamiento y selección y de personal». También: en Candidatos sobra
 «Nueva vacante» y se debe poder agendar desde la ficha del candidato, no solo desde el chat (prototipo guardado sin
 publicar en `git stash`: «prototipo agendar desde ficha candidato (sin aprobar)»).
-Estado: análisis del módulo en curso (solo lectura) → propuesta y mockups → aprobación por rebanadas.
+Análisis hecho (17/12/2026). Rebanadas propuestas: R1 ficha clara (pasos 1-4, agendar, ver CV y archivos de WhatsApp,
+origen correcto) · R2 documentos (lista por vacante, carga, pasan al expediente) · R3 entrevistas (también candidatos de
+la página, entrevistador usuario, evaluación) · R4 oferta y alta (sueldo/fecha/aceptación, CURP/RFC/NSS/contrato, puesto
+del catálogo, avisos por etapa) · R5 reportes (tiempo de contratación, embudo, origen, motivos de descarte).
+Decisión del dueño (17/12/2026, «Con paso Documentos»): pasos 1 Revisión · 2 Entrevista · 3 Documentos · 4 Oferta →
+Contratado (requiere la etapa nueva `documentos` en la BD). Mockup R1 enviado; prototipo en `git stash` («prototipo R1
+reclutamiento…»). Pendiente: aprobación del mockup R1.
 Ya en producción (16/12/2026): postulación pública con campos opcionales (INC-REC-004), mensaje claro del código SMS
 (INC-REC-005), aviso de nueva postulación al correo del dueño de la cuenta (INC-REC-006), botón «Escribir por WhatsApp».
 Por confirmar: por qué una postulación web de prueba apareció como «Llegó por WhatsApp» (revisar su Seguimiento).
