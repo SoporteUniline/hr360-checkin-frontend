@@ -40,7 +40,12 @@ Listo cuando: reordenar preguntas a mitad de una entrevista simulada no cruza re
 
 ## OT-001c · Contratar (requiere decisión del dueño)
 Estado actual (código): reutiliza a un empleado de baja encontrado por correo o teléfono; un candidato con cuenta de bolsa recibe error al usar su correo; el puesto se crea con el título de la vacante.
-❓ PENDIENTE: qué hacer cuando la persona ya fue empleado y está de baja (reactivar, crear nuevo o preguntar a RH). Se pregunta al dueño el 17/12/2026 tras D-005.
+Decidido (D-006): RH decide. Defecto comprobado en `contratacion.js` (backend): si encuentra una ficha por correo o teléfono la enlaza aunque esté de baja; la ficha queda de baja, sin alta en checadores ni facturación (`nuevo: false` salta `efectosAlta`).
+Orden de trabajo (💡 por aprobar, mockup enviado):
+- Backend: ficha encontrada de baja y sin `recontratacion` → 409 `EX_EMPLEADO` con #, nombre, último puesto, sucursal y fecha de baja (solo de esa empresa). `recontratacion: "reactivar"` → estado Activo, fecha de ingreso, sucursal y puesto nuevos, sin fecha de baja; mismos efectos que la reactivación de Asistencia (checadores, facturación) y evento en el historial. `"nuevo"` → ficha nueva; el correo no puede repetirse en la empresa (regla actual `validarCorreoCurpNssYRfc`).
+- Frontend: `HiringForm` muestra el aviso con las dos opciones; botón verde «Reactivar y contratar» o azul «Crear ficha y contratar».
+- Sin cambios de base de datos. Empleado ACTIVO encontrado: sigue como hoy (se enlaza) — ❓ PENDIENTE aparte.
+- Pruebas: unitarias del servicio (baja sin elección → 409; reactivar; nuevo con correo repetido → 400; idempotencia) y navegador 1440/390.
 El puesto del catálogo en la vacante necesita una columna nueva: se hace en F1 con la vacante nueva.
 
 ## OT-001d · Ruta heredada de estatus

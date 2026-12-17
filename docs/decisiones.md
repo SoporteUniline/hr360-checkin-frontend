@@ -10,6 +10,10 @@
 **Quién:** dueño (respuesta a P-001: A).
 **Pendiente:** owner/repo del backend para agregarlo a la sesión.
 
+### D-006 · reclutamiento · 2026-12-17
+**Decisión:** al contratar a alguien que ya fue empleado de la empresa y está de baja, **RH decide**: el sistema avisa con los datos de la ficha anterior y RH elige reactivarla o crear una nueva. Nada se une solo.
+**Quién:** dueño (respuesta a OT-001c).
+
 ### D-005 · reclutamiento · 2026-12-17
 **Decisión:** se aprueba el nuevo orden de fases (D9 de la propuesta): F0 correcciones → F1 vacante como centro → F2 cuestionario único → F3 entrevista universal → F4 IA sobre la entrevista → F5 proceso configurable → F6 agenda universal → F7 seguimiento → F8 persona → F9 documentos → F10 oferta y contratación → F11 reportes. Sustituye el orden de D-003.
 **Quién:** dueño («Aprobar nuevo orden»).
