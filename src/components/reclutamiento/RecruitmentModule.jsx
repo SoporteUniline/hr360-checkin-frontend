@@ -4,12 +4,13 @@
 // empresa (SWR, /api/reclutamiento/panel/resumen) y las acciones que escriben en el servidor.
 import { useCallback, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Plus, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useSnackbar } from "notistack";
 import { mutate as mutarClave } from "swr";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import { EncabezadoPagina } from "@/components/formulario";
+import { BotonAlta } from "@/components/tabla/estandar/Acciones";
 import { AvisoFicha } from "@/components/ficha/estandar/Ficha";
 import useReclutamiento from "@/hooks/useReclutamiento";
 import * as api from "@/lib/reclutamiento/api";
@@ -337,11 +338,10 @@ export default function RecruitmentModule({ children }) {
             ruta={[{ texto: "Reclutamiento y selección", href: RECRUITMENT_BASE }, { texto: section.label }]}
             titulo={section.title}
             descripcion={section.description}
-            acciones={
-              <Button className="rounded-xl" onClick={context.createVacancy}>
-                <Plus aria-hidden="true" />
+            alta={
+              <BotonAlta corto="Nueva" onClick={context.createVacancy}>
                 Nueva vacante
-              </Button>
+              </BotonAlta>
             }
           />
         )}

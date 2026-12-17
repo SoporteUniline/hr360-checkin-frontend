@@ -83,7 +83,7 @@ export default function EncabezadoPagina({
         </div>
         {texto ? <div className="text-cuerpo text-texto-apagado">{texto}</div> : null}
       </div>
-      {acciones ? <div className={cn("order-3 flex w-full flex-wrap items-center gap-2.5 lg:order-2 lg:w-auto lg:justify-end", !conAlta && "lg:order-3")}>{acciones}</div> : null}
+      {acciones ? <div className={cn("order-3 flex w-full flex-wrap items-center gap-2.5 lg:order-2 lg:w-auto lg:justify-end", conAlta ? "lg:mt-1 lg:self-start" : "lg:order-3")}>{acciones}</div> : null}
       {alta ? <div data-alta-encabezado className="order-2 flex shrink-0 items-center lg:order-3 lg:mt-1 lg:self-start">{alta}</div> : null}
       {!alta && registrarRanura ? <div ref={registrarRanura} data-ranura-alta className="order-2 flex shrink-0 items-center empty:hidden lg:order-3 lg:mt-1 lg:self-start" /> : null}
     </header>

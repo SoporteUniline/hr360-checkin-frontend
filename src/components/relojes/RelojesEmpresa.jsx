@@ -8,13 +8,13 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useSnackbar } from "notistack";
-import { BookOpen, KeyRound, Plus, Wrench } from "lucide-react";
+import { BookOpen, KeyRound, Wrench } from "lucide-react";
 import axios from "@/lib/axios";
 import { Switch } from "@/components/ui/switch";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { AccionesFila, BotonTexto } from "@/components/tabla/estandar/Acciones";
+import { AccionesFila, BotonTexto, BotonAlta } from "@/components/tabla/estandar/Acciones";
 import {
   CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA, FILA_ENCABEZADO, SECUNDARIO, TARJETA_TABLA, TH, TH_ACCIONES, TH_NOMBRE,
 } from "@/components/tabla/estandar/estilos";
@@ -244,9 +244,9 @@ export default function RelojesEmpresa() {
           <div className="flex flex-wrap items-center gap-2">
             <SelectorEmpresa {...empresa} />
             <BotonTexto Icono={BookOpen} href={GUIA_RELOJES} target="_blank">Ver la guía</BotonTexto>
-            <BotonTexto variante="primario" Icono={Plus} href={nuevo} disabled={!empresa.idEmpresa}>Agregar reloj</BotonTexto>
           </div>
-        )} />
+        )}
+        alta={<BotonAlta corto="Agregar" href={nuevo} disabled={!empresa.idEmpresa}>Agregar reloj</BotonAlta>} />
 
       {error ? <AvisoFicha tono="error">{errorDe(error, "No se pudieron cargar los relojes.")}</AvisoFicha> : null}
       {!error && conProblema ? (

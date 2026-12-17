@@ -73,6 +73,21 @@ test("alta fuera del encabezado: «Nuevo…» o BotonAlta en la barra de la tabl
   assert.deepEqual(contarReglas('<AltaEncabezado><BotonAlta>Nuevo proyecto</BotonAlta></AltaEncabezado><BarraTabla page={1} />', "src/x.jsx"), {});
 });
 
+test("alta en acciones (17/12/2026): el botón de crear va en `alta` del encabezado, no en `acciones`", () => {
+  assert.deepEqual(contarReglas('<EncabezadoPagina titulo="X" acciones={<BotonAlta onClick={f}>Nuevo turno</BotonAlta>} />', "src/x.jsx"), { "alta-en-acciones": 1 });
+  assert.deepEqual(contarReglas('<EncabezadoPagina titulo="X" acciones={<><Selector /><Button onClick={() => a({})}><Plus /> Nuevo</Button></>} />', "src/x.jsx"), { "alta-en-acciones": 1 });
+  assert.deepEqual(contarReglas('<EncabezadoPagina titulo="X" acciones={<BotonTexto variante="primario" Icono={Plus} href="/n">Nuevo cupón</BotonTexto>} />', "src/x.jsx"), { "alta-en-acciones": 1 });
+  // (17/12/2026) También si el botón viene en una variable (así se escapó Campos personalizados del primer inventario).
+  assert.deepEqual(contarReglas('const addButton = <BotonTexto variante="primario" Icono={Plus} onClick={f}>Nuevo campo</BotonTexto>;\n<EncabezadoPagina titulo="X" acciones={addButton} />', "src/x.jsx"), { "alta-en-acciones": 1 });
+  // Correcto: el alta en `alta`; en `acciones` solo lo demás (aunque lleve llaves anidadas).
+  assert.deepEqual(contarReglas('<EncabezadoPagina titulo="X" acciones={<Selector {...e} onChange={(v) => { s(v); }} />} alta={<BotonAlta corto="Nuevo">Nuevo turno</BotonAlta>} />', "src/x.jsx"), {});
+  // Las listas homologadas el 17/12/2026 no tienen el alta en acciones.
+  const conteos = contarSrc();
+  for (const ruta of ["src/app/panel/contratos/page.jsx", "src/app/panel/catalogos/departamentos/page.jsx", "src/app/panel/empleados/page.jsx", "src/components/integraciones/IntegracionesEmpresa.jsx", "src/app/panel/campos-personalizados/page.jsx"]) {
+    assert.equal(conteos[ruta]?.["alta-en-acciones"] ?? 0, 0, ruta);
+  }
+});
+
 test("filtro propio: buscador sin BUSCADOR_CAMPO o <select> propio dentro de <FilaFiltros>", () => {
   assert.deepEqual(contarReglas('<input type="search" className="h-8 border-b" />', "src/x.jsx"), { "filtro-propio": 1 });
   assert.deepEqual(contarReglas('<Input type="search" className={BUSCADOR_CAMPO} />', "src/x.jsx"), {});

@@ -276,6 +276,10 @@ try {
   await elegir(filaM("Escuela de los hijos").getByLabel("Se cambia al aplicar Escuela de los hijos"), "0");
   await esperar(() => pet.motivos.length === 5, "PUT se cambia");
   assert.deepEqual(pet.motivos[4], { metodo: "PUT", id: 7, cuerpo: { cambia_al_aplicar: 0 } });
+  // (17/12/2026) El formulario se abre con «Nuevo motivo» (arriba a la derecha de la sección) y se cierra al agregar.
+  assert.equal(await sec.locator("[data-motivo-nuevo]").count(), 0, "el formulario de alta empieza cerrado");
+  assert.equal(await sec.locator("table [data-motivo]").count() > 0, true, "los motivos son una tabla real");
+  await sec.getByRole("button", { name: "Nuevo motivo" }).click();
   const nuevo = sec.locator("[data-motivo-nuevo]");
   await nuevo.getByLabel("Nuevo motivo", { exact: true }).fill("Boda");
   await elegir(nuevo.getByLabel("Goce del nuevo motivo"), "con");
@@ -283,6 +287,7 @@ try {
   await esperar(() => pet.motivos.length === 6, "POST motivo");
   assert.deepEqual(pet.motivos[5], { metodo: "POST", cuerpo: { nombre: "Boda", goce: "con", horas: "reponen", cambia_al_aplicar: 1 } });
   await filaM("Boda").waitFor({ timeout: 10000 });
+  await sec.locator("[data-motivo-nuevo]").waitFor({ state: "detached", timeout: 10000 }); // se cierra al agregar
   await filaM("Junta escolar").getByRole("button", { name: "Ocultar Junta escolar" }).click();
   await esperar(() => pet.motivos.length === 7, "PUT ocultar propio");
   assert.deepEqual(pet.motivos[6], { metodo: "PUT", id: 20, cuerpo: { activo: false } });

@@ -8,14 +8,14 @@
 import { useEffect, useMemo, useState } from "react";
 import useSWR from "swr";
 import { useSnackbar } from "notistack";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import axios from "@/lib/axios";
 import { EncabezadoPagina } from "@/components/formulario";
 import {
   BOTON_FILTRO, BOTON_LIMPIAR, CELDA_NOMBRE, DESPLAZA_TABLA, FILA, FILA_CLIC, FILA_ENCABEZADO, FILA_FILTROS, SECUNDARIO, SIN_DATOS,
   TARJETA_TABLA, TH, TH_NOMBRE, VACIO, etiqueta,
 } from "@/components/tabla/estandar/estilos";
-import { BotonTexto } from "@/components/tabla/estandar/Acciones";
+import { BotonTexto, BotonAlta } from "@/components/tabla/estandar/Acciones";
 import { AvisoFicha, FranjaDatos, SeccionFicha } from "@/components/ficha/estandar/Ficha";
 import useUnidadesNegocio from "@/hooks/useUnidadesNegocio";
 import { Button } from "@/components/ui/button";
@@ -94,10 +94,10 @@ export default function TurnosExtraPage() {
       <EncabezadoPagina
         titulo="Turnos extra"
         descripcion="Arma quién viene a trabajar tiempo extra; se cuenta como horas extra y se ve en vivo con el reloj"
-        acciones={(
-          <Button className="rounded-xl" onClick={() => setDialogo({ modo: "nuevo" })} disabled={sinMigracion || !empresas.length}>
-            <Plus aria-hidden="true" /> Nuevo turno extra
-          </Button>
+        alta={(
+          <BotonAlta corto="Nuevo" onClick={() => setDialogo({ modo: "nuevo" })} disabled={sinMigracion || !empresas.length}>
+            Nuevo turno extra
+          </BotonAlta>
         )}
       />
 

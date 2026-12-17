@@ -1,5 +1,6 @@
 {
   "_nota": "Casos que YA existían el 28/11/2026, por regla y archivo (scripts/candado-diseno.mjs). Solo pueden bajar: al migrar un archivo, corre «node scripts/candado-diseno.mjs --actualizar». Nunca subas un número a mano.",
+  "_nota_alta_en_acciones": "(17/12/2026) Regla nueva: punto de partida = herramientas del Super Admin de ADAMIA (fuera del alcance de la homologación del panel del cliente). Solo puede bajar.",
   "boton-no-azul": {
     "src/app/dashboard/cuenta/BasicInfoForm.jsx": 1,
     "src/app/dashboard/cuenta/Contrasena.jsx": 1,
@@ -192,5 +193,12 @@
     "src/components/whatsapp/ListaConversaciones.jsx": 1,
     "src/components/whatsapp/plantillas/PanelPlantillas.jsx": 1
   },
-  "_nota_16_12_2026": "Las reglas boton-color-propio, intencion-color, alta-fuera-encabezado y filtro-propio empezaron el 16/12/2026 (decisiones definitivas del dueño, docs/sistema-diseno.md §10). Sus números son lo que YA existía ese día fuera del piloto; solo pueden bajar. Excepción a propósito: src/components/tareas/Checklists.jsx (boton-color-propio 1) es el selector Sí/No de «respuesta correcta» del editor: verde marca la opción ELEGIDA, no es un botón de acción."
+  "_nota_16_12_2026": "Las reglas boton-color-propio, intencion-color, alta-fuera-encabezado y filtro-propio empezaron el 16/12/2026 (decisiones definitivas del dueño, docs/sistema-diseno.md §10). Sus números son lo que YA existía ese día fuera del piloto; solo pueden bajar. Excepción a propósito: src/components/tareas/Checklists.jsx (boton-color-propio 1) es el selector Sí/No de «respuesta correcta» del editor: verde marca la opción ELEGIDA, no es un botón de acción.",
+  "alta-en-acciones": {
+    "src/app/dashboard/cupones/page.jsx": 1,
+    "src/app/dashboard/partners/page.jsx": 1,
+    "src/app/dashboard/prospectos/page.jsx": 1,
+    "src/app/panel/cotizaciones/page.jsx": 1,
+    "src/app/panel/mensajes-sistema/page.jsx": 1
+  }
 }

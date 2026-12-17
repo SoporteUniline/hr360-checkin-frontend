@@ -25,7 +25,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Users,
-  Plus,
   Building2,
   Search,
   RotateCcw,
@@ -47,6 +46,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
+import { BotonAlta } from "@/components/tabla/estandar/Acciones";
 import ResumenFranja from "@/components/tabla/estandar/ResumenFranja";
 import { Pestanas } from "@/components/tabla/estandar/Segmentado";
 import {
@@ -473,15 +473,12 @@ export default function RegistroEmpleados() {
                   {sincronizandoEmpleados ? "Sincronizando..." : "Sincronizar con reloj"}
                 </Button>
               )}
-              <Button
-                type="button"
-                onClick={() => abrirFormulario(null)}
-                className="rounded-xl font-semibold"
-              >
-                <Plus className="mr-1.5 h-4 w-4" />
-                Nuevo empleado
-              </Button>
             </div>
+          }
+          alta={
+            <BotonAlta corto="Nuevo" onClick={() => abrirFormulario(null)}>
+              Nuevo empleado
+            </BotonAlta>
           }
         />
 

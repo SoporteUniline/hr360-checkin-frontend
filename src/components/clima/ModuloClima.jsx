@@ -17,6 +17,8 @@
 import useSWR from "swr";
 import { HeartHandshake } from "lucide-react";
 import { EncabezadoPagina } from "@/components/formulario";
+import { ProveedorRanuraAlta } from "@/components/formulario/RanuraAlta";
+import { BotonAlta } from "@/components/tabla/estandar/Acciones";
 import { SelectorEmpresa, useEmpresaNomina } from "@/components/nomina/comun";
 import { Cargando, Vacio, errorDe, get, ruta } from "./ui";
 import Tablero from "./Tablero";
@@ -107,19 +109,25 @@ export default function ModuloClima({ segmentos = [] }) {
   const v = vistaDe(segmentos);
   const empresa = useEmpresaNomina();
   const pestana = PESTANAS.find((p) => p.clave === v.pestana);
+  // (17/12/2026, homologación del botón de crear) «Nueva encuesta» arriba a la derecha: en Resultados lleva a Encuestas;
+  // en Encuestas la pone la propia vista (AltaEncabezado, crea una en blanco). Editor, Lanzar, Analítica y NOM-035 no crean.
+  const alta = v.vista === "resultados" ? <BotonAlta corto="Nueva" href="/panel/clima/encuestas">Nueva encuesta</BotonAlta> : null;
   return (
-    <div
-      className="-m-5 flex min-w-0 flex-col gap-5 bg-white px-4 pb-8 pt-5 text-[13px] lg:px-10 lg:pt-7"
-      data-vista="clima"
-      data-estilo="estandar"
-    >
-      <EncabezadoPagina
-        icono={HeartHandshake}
-        titulo={pestana.titulo ?? pestana.texto}
-        descripcion={pestana.subtitulo}
-        acciones={<SelectorEmpresa {...empresa} />}
-      />
-      {empresa.idEmpresa ? <Contenido key={empresa.idEmpresa} v={v} idEmpresa={empresa.idEmpresa} /> : <Cargando />}
-    </div>
+    <ProveedorRanuraAlta>
+      <div
+        className="-m-5 flex min-w-0 flex-col gap-5 bg-white px-4 pb-8 pt-5 text-[13px] lg:px-10 lg:pt-7"
+        data-vista="clima"
+        data-estilo="estandar"
+      >
+        <EncabezadoPagina
+          icono={HeartHandshake}
+          titulo={pestana.titulo ?? pestana.texto}
+          descripcion={pestana.subtitulo}
+          acciones={<SelectorEmpresa {...empresa} />}
+          alta={alta}
+        />
+        {empresa.idEmpresa ? <Contenido key={empresa.idEmpresa} v={v} idEmpresa={empresa.idEmpresa} /> : <Cargando />}
+      </div>
+    </ProveedorRanuraAlta>
   );
 }

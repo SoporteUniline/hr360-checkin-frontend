@@ -10,7 +10,7 @@ import DepartamentosTable from "./DepartamentosTable";
 import DepartamentoFormDialog from "./DepartamentoFormDialog";
 import DepartamentoDeleteDialog from "./DepartamentoDeleteDialog";
 import AccesosRapidos from "@/components/AccesosRapidos";
-import { Plus } from "lucide-react";
+import { BotonAlta } from "@/components/tabla/estandar/Acciones";
 import { Button } from "@/components/ui/button";
 import { EncabezadoPagina } from "@/components/formulario";
 
@@ -44,10 +44,10 @@ export default function Departamentos() {
       <EncabezadoPagina
         titulo="Departamentos"
         descripcion="Catálogo de departamentos por unidad de negocio"
-        acciones={(
-          <Button className="rounded-xl" data-accion="nuevo" onClick={() => { setEditDep(null); setOpenFormModal(true); }}>
-            <Plus aria-hidden="true" /> Nuevo departamento
-          </Button>
+        alta={(
+          <BotonAlta corto="Nuevo" data-accion="nuevo" onClick={() => { setEditDep(null); setOpenFormModal(true); }}>
+            Nuevo departamento
+          </BotonAlta>
         )}
       />
 

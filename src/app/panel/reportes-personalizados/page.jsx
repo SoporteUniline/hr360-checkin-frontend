@@ -27,7 +27,7 @@ import {
 import { EncabezadoPagina } from "@/components/formulario";
 import { AvisoFicha, PestanasFicha } from "@/components/ficha/estandar/Ficha";
 import BarraTabla from "@/components/tabla/estandar/BarraTabla";
-import { AccionesFila } from "@/components/tabla/estandar/Acciones";
+import { AccionesFila, BotonAlta } from "@/components/tabla/estandar/Acciones";
 import {
   CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA_CLIC, FILA_ENCABEZADO, SIN_DATOS, TARJETA_TABLA, TH, TH_ACCIONES, TH_NOMBRE, VACIO,
 } from "@/components/tabla/estandar/estilos";
@@ -379,11 +379,10 @@ export default function ReportesPersonalizadosPage() {
       <EncabezadoPagina
         titulo="Reportes personalizados"
         descripcion="Crea y ejecuta reportes a la medida con tus propias columnas y filtros"
-        acciones={(
-          <Button onClick={abrirNuevo} className="rounded-xl" data-accion="nuevo-reporte">
-            <Plus aria-hidden="true" />
+        alta={(
+          <BotonAlta corto="Nuevo" onClick={abrirNuevo} data-accion="nuevo-reporte">
             Nuevo reporte
-          </Button>
+          </BotonAlta>
         )}
       />
 

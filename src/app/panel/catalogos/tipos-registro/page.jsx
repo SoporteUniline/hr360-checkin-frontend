@@ -8,7 +8,7 @@ import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Plus, RotateCcw, Search } from "lucide-react";
+import { RotateCcw, Search } from "lucide-react";
 import TiposRegistroTable from "./TiposRegistroTable";
 import TipoRegistroFormDialog from "./TipoRegistroFormDialog";
 import TipoRegistroDeleteDialog from "./TipoRegistroDeleteDialog";
@@ -19,6 +19,7 @@ import useDebounce from "@/hooks/useDebounce";
 import useUnidadesNegocio from "@/hooks/useUnidadesNegocio";
 import { Combobox } from "@/components/Combobox";
 import { EncabezadoPagina } from "@/components/formulario";
+import { BotonAlta } from "@/components/tabla/estandar/Acciones";
 import {
   BOTON_LIMPIAR, BUSCADOR, BUSCADOR_CAMPO, BUSCADOR_ICONO, FILA_FILTROS,
 } from "@/components/tabla/estandar/estilos";
@@ -66,17 +67,17 @@ export default function TiposRegistro() {
       <EncabezadoPagina
         titulo="Tipos de registro"
         descripcion="Dos campos: Qué pasó (el tipo) y Motivo (por qué). El goce y las horas se configuran en cada motivo; los días con 🔒 los fija la ley."
-        acciones={(
-          <Button
-            className="rounded-xl"
+        alta={(
+          <BotonAlta
+            corto="Nuevo"
             data-accion="nuevo"
             onClick={() => {
               setEditPerm(null);
               setOpenForm(true);
             }}
           >
-            <Plus aria-hidden="true" /> Nuevo tipo
-          </Button>
+            Nuevo tipo
+          </BotonAlta>
         )}
       />
 

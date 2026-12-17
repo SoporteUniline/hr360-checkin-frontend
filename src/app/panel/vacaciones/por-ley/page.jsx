@@ -37,7 +37,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import BarraTabla from "@/components/tabla/estandar/BarraTabla";
-import { AccionesFila, BotonTexto } from "@/components/tabla/estandar/Acciones";
+import { AccionesFila, BotonAlta } from "@/components/tabla/estandar/Acciones";
 import {
   CELDA_ACCIONES, CELDA_NOMBRE, DESPLAZA_TABLA, FILA, FILA_ENCABEZADO, FILA_FILTROS, SIN_DATOS, TARJETA_TABLA, TH,
   TH_ACCIONES, TH_NOMBRE,
@@ -48,7 +48,6 @@ import AccesosRapidos from "@/components/AccesosRapidos";
 import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
 import {
   BookOpen,
-  Plus,
   Save,
   AlertTriangle,
 } from "lucide-react";
@@ -248,7 +247,7 @@ export default function VacacionesPorLeyPage() {
         icono={BookOpen}
         titulo="Vacaciones por ley"
         subtitulo="Configura días y primas por año de antigüedad."
-        acciones={<BotonTexto variante="primario" Icono={Plus} onClick={openCreate}>Nuevo</BotonTexto>}
+        alta={<BotonAlta onClick={openCreate}>Nuevo</BotonAlta>}
       />
 
       <div className={FILA_FILTROS}>

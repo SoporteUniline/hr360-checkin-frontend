@@ -6,12 +6,13 @@
 // (01/12/2026, homologación: docs/homologacion.md) A todo el ancho, secciones planas (título 15 px, texto 13 px), «Crear
 // llave» y «Ver documentación» como BotonTexto (36 px), avisos en AvisoFicha y las llaves y la bitácora en tablas del
 // estándar (ListaLlaves.jsx). Las ventanas (nueva llave, llave creada, revocar) se quedan igual.
+// (17/12/2026, homologación del botón de crear) «Crear llave» va en el encabezado (`alta`), arriba a la derecha.
 import { useState } from "react";
 import useSWR from "swr";
 import { useSnackbar } from "notistack";
-import { BookOpen, Fingerprint, Plus } from "lucide-react";
+import { BookOpen, Fingerprint } from "lucide-react";
 import { AvisoFicha } from "@/components/ficha/estandar/Ficha";
-import { BotonTexto } from "@/components/tabla/estandar/Acciones";
+import { BotonAlta, BotonTexto } from "@/components/tabla/estandar/Acciones";
 import axios from "@/lib/axios";
 import EncabezadoPagina from "@/components/tabla/EncabezadoPagina";
 import { SelectorEmpresa, useEmpresaNomina } from "@/components/nomina/comun";
@@ -72,7 +73,8 @@ export default function IntegracionesEmpresa() {
   return (
     <div className="w-full space-y-5 p-1 text-[13px] text-slate-700" data-vista="integraciones">
       <EncabezadoPagina titulo="Integraciones" subtitulo="Llaves de API para conectar otros sistemas a tu empresa."
-        acciones={empresa.empresas.length > 1 ? <SelectorEmpresa {...empresa} /> : null} />
+        acciones={empresa.empresas.length > 1 ? <SelectorEmpresa {...empresa} /> : null}
+        alta={<BotonAlta corto="Crear" onClick={() => setNueva(true)} disabled={!empresa.idEmpresa || noConfigurada}>Crear llave</BotonAlta>} />
 
       {noConfigurada ? <AvisoFicha>Las llaves de API aún no están activadas en este servidor. Avísale a soporte de ADAMIA.</AvisoFicha> : null}
       {errorCarga ? <AvisoFicha tono="error">{errorDe(errorCarga, "No se pudieron cargar las llaves.")}</AvisoFicha> : null}
@@ -87,7 +89,6 @@ export default function IntegracionesEmpresa() {
         </div>
         <div className="flex shrink-0 flex-wrap gap-2">
           <BotonTexto Icono={BookOpen} href={RUTA_DOCS} target="_blank">Ver documentación</BotonTexto>
-          <BotonTexto variante="primario" Icono={Plus} onClick={() => setNueva(true)} disabled={!empresa.idEmpresa || noConfigurada}>Crear llave</BotonTexto>
         </div>
       </section>
 

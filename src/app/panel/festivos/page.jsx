@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/Combobox";
-import { Plus, RotateCcw } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import useUnidadesNegocio from "@/hooks/useUnidadesNegocio";
 import FestivosTable from "./FestivosTable";
@@ -11,6 +11,7 @@ import FestivoFormDialog from "./FestivoFormDialog";
 import FestivoDeleteDialog from "./FestivoDeleteDialog";
 import AccesosRapidos from "@/components/AccesosRapidos";
 import { EncabezadoPagina } from "@/components/formulario";
+import { BotonAlta } from "@/components/tabla/estandar/Acciones";
 import { BOTON_LIMPIAR, FILA_FILTROS } from "@/components/tabla/estandar/estilos";
 
 // Días festivos, ESTÁNDAR DE LISTAS ADAMIA (01/12/2026, docs/estandar-listas.md): EncabezadoPagina con «Nuevo festivo»,
@@ -45,17 +46,17 @@ export default function Festivos() {
       <EncabezadoPagina
         titulo="Días festivos"
         descripcion="Catálogo por empresa (crear, editar y eliminar)."
-        acciones={(
-          <Button
-            className="rounded-xl"
+        alta={(
+          <BotonAlta
+            corto="Nuevo"
             data-accion="nuevo"
             onClick={() => {
               setEditFestivo(null);
               setOpenFormModal(true);
             }}
           >
-            <Plus aria-hidden="true" /> Nuevo festivo
-          </Button>
+            Nuevo festivo
+          </BotonAlta>
         )}
       />
 
