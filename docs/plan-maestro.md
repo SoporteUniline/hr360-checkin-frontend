@@ -26,16 +26,16 @@ en producción con autorización, comprobado en producción, documentado, y con 
 
 | # | Proyecto | Estado | Siguiente paso exacto |
 |---|---|---|---|
-| 1 | Piloto de homologación (Tareas, Proyectos, Checklists) | ✅ **Publicado y verificado** 16/12/2026 (f9d47abb) — falta el visto bueno del dueño en producción | Dueño: comprobación personal (abajo) |
+| 1 | Piloto de homologación (Tareas, Proyectos, Checklists) | ✅ **Cerrado** — publicado 16/12/2026 y aprobado por el dueño en producción 17/12/2026 (incluida la letra de las tarjetas) | — |
 | 2 | Cupones y facturación | ✅ Publicado y aprobado por el dueño 17/12/2026 · ⛔ **Bloqueo externo:** caso CPAI espera consultas y estado de Stripe del dueño | Dueño: entregar datos de CPAI | CPAI: esperando consultas y estado de Stripe del dueño |
 | 3 | Infraestructura y estabilidad | ⏸️ **Movido al final** por el dueño (17/12/2026); propuesta A–D guardada abajo | Retomar después del proyecto 8 |
 | 4 | Optimización de pruebas | ✅ **Publicado en producción** 17/12/2026 (back #304 run 49931551556, front #481 run 49931960060; la puerta pasó en ambos) | Luis (18/12): 2 SELECT de solo lectura de INC-COBRO-001 |
 | 5 | Talento — Reclutamiento (replanteo centrado en la vacante) | En espera de requerimientos del dueño | El dueño entrega los requerimientos al llegar aquí |
 | 6 | Evaluación de desempeño — modo sencillo y decisiones pendientes | En espera | — |
 | 7 | Cumplimiento STPS 2027 | **Pendiente formal** — en espera de documentos del dueño | El dueño entrega auditoría independiente, matriz de cumplimiento y plan |
-| 8 | Homologación integral (todas las vistas) | En espera (y continua: regla 10) | — |
+| 8 | Homologación integral (todas las vistas) | 🔎 **Activo** 17/12/2026 por indicación del dueño (5, 6 y 7 esperan insumos del dueño) | Dueño: elegir el primer módulo |
 
-## 1. Piloto de homologación — PUBLICADO (falta visto bueno del dueño)
+## 1. Piloto de homologación — CERRADO (aprobado por el dueño 17/12/2026)
 
 - **Hecho:** 7 vistas (Proyectos, Checklists, Revisar, Detalle de revisión, Cumplimiento, Tablero de Tareas, celular).
   Las 7 decisiones definitivas quedaron como estándar en `docs/sistema-diseno.md` §10 y en piezas compartidas.
@@ -52,7 +52,7 @@ en producción con autorización, comprobado en producción, documentado, y con 
   5. Cumplimiento: filtros en una fila con caja; «Exportar personas» descarga el mismo Excel de antes.
   6. Tablero de Tareas: «Nueva tarea» arriba; letra de las tarjetas (12–13 px) — **confirmar si la escala gusta**.
   7. Lo mismo en el celular: sin desplazamiento lateral y botones cómodos al dedo.
-- **Abierto:** confirmación de la escala de letra de las tarjetas del tablero.
+- ~~Abierto: escala de letra de las tarjetas~~ → aprobada por el dueño el 17/12/2026 («lo del piloto ya, pa' arriba»).
 
 ## 2. Cupones y facturación — ACTIVO
 
@@ -190,3 +190,4 @@ Por confirmar: por qué una postulación web de prueba apareció como «Llegó p
 | 17/12/2026 | Primera ejecución completa en CI: halló INC-COBRO-001 (colación en cobro domiciliado, defecto real), una prueba vieja del reloj y 3 exclusiones de ayuda faltantes; corregidos sin quitar pruebas. 6 grupos; segunda ejecución toda en verde. |
 | 17/12/2026 | Dueño autoriza producción. Publicado back y front; la puerta «Pruebas completas en DEV» pasó en ambas publicaciones reales; main = dev. INC-COBRO-001 corregido en producción; falta confirmar con SELECT si afectó a clientes. |
 | 17/12/2026 | Dueño: «sigue mañana, que lo haga Luis». Pausa; Luis corre los SELECT el 18/12. |
+| 17/12/2026 | Dueño aprueba el piloto en producción y pide arrancar la homologación (proyecto 8). 5, 6 y 7 quedan en espera de sus insumos. |
