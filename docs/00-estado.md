@@ -10,4 +10,4 @@
   el 16/12/2026 (PR #474, deploy run 49885205893) y verificado; falta el visto bueno del dueño con su usuario.
 - **Proyecto activo:** 4 · Optimización de pruebas — **publicado en producción 17/12/2026**; espera visto bueno del dueño. (Proyecto 3 movido al final por el dueño.)
 - **Proyecto 2 (Cupones):** publicado en producción y aprobado por el dueño el 17/12/2026. Bloqueo externo: caso CPAI espera consultas y estado de Stripe del dueño.
-- **Siguiente paso exacto:** el dueño corre 2 SELECT de solo lectura (`INC-COBRO-001` del backend) y da visto bueno; después, proyecto 5 (Reclutamiento) con sus requerimientos. **Producción exige pruebas completas en verde.**
+- **Siguiente paso exacto (18/12/2026):** **Luis** corre los 2 SELECT de solo lectura de `INC-COBRO-001` (backend, sección «Qué falta comprobar en producción») y comparte el resultado; con eso se decide si hubo reintentos de cargo sin hacer. Después, proyecto 5 (Reclutamiento) con los requerimientos del dueño. **Producción exige pruebas completas en verde.**
