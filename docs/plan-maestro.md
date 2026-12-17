@@ -173,7 +173,11 @@ Por confirmar: por qué una postulación web de prueba apareció como «Llegó p
   en todas las listas; casos puntuales: Integraciones («Crear llave» estaba a media página), Clima (sin alta en el
   encabezado), Tipos de registro › Motivos (no era tabla y su «Agregar» estaba al final). Candado nuevo para que no
   regrese.
-- ❓ PENDIENTE del dueño: Reglas de aviso no tiene botón de crear (solo «Duplicar» por renglón); confirmar si debe tenerlo.
+- Reglas de aviso (dueño 17/12/2026: «Sí, agregar Nueva regla»): «Nueva regla» arriba a la derecha → empresa (si hay
+  varias) y tipo de aviso (sin «Felicitar», que es solo encendido/apagado) → el mismo formulario de Editar/Duplicar. Guarda
+  por la ruta que ya existía (POST /reglas-aviso/duplicar, tras verificar duplicado); el servidor la crea desactivada y
+  el formulario lo avisa. Prueba nueva en CI: `verify-reglas-aviso-nueva.mjs` (grupo 6).
+- Hallazgo previo del backend en reglas de aviso: anotado en el repositorio privado del backend (`docs/pendientes-seguridad.md`); se corrige aparte con OK del dueño.
 - Construido (17/12/2026): 30 listas con el alta en `alta`/`BotonAlta` (incluye Campos personalizados, que el primer
   inventario no vio porque el botón venía en una variable), Integraciones, Clima (Resultados y Encuestas) y Motivos en
   tabla real con «Nuevo motivo» arriba a la derecha. Candado nuevo `alta-en-acciones` (contra el código anterior detecta

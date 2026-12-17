@@ -332,6 +332,17 @@ jobs:
           mkdir -p capturas-relojes
           CAPTURAS=capturas-relojes node scripts/verify-relojes.mjs
 
+      # (17/12/2026, homologación fase 1) Reglas de aviso › «Nueva regla» (1440 y 390): alta arriba a la derecha, tipos sin
+      # «Felicitar», empleados de la empresa elegida, aviso «se crea desactivada», duplicado no crea y POST exacto.
+      - name: Reglas de aviso — nueva regla (Playwright)
+        if: matrix.grupo == 6
+        env:
+          NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
+        run: |
+          set -euo pipefail
+          mkdir -p capturas-reglas-aviso
+          CAPTURAS=capturas-reglas-aviso node scripts/verify-reglas-aviso-nueva.mjs
+
       # (16/01/2027) «Traer personas del reloj» con el backend simulado (1440 y 390): «Conecta el reloj primero», pedir la
       # lista y esperarla, Personas del reloj (Nuevas / Ya están / Revisar), crear con confirmación, Empleados › Por
       # completar con «Descargar Excel para completar» y sin la migración del servidor.
