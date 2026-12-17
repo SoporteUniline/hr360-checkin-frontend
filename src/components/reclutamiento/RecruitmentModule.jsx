@@ -4,6 +4,7 @@
 // empresa (SWR, /api/reclutamiento/panel/resumen) y las acciones que escriben en el servidor.
 import { useCallback, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { conVolver } from "@/lib/reclutamiento/regreso.mjs";
 import { Loader2 } from "lucide-react";
 import { useSnackbar } from "notistack";
 import { mutate as mutarClave } from "swr";
@@ -54,20 +55,8 @@ export default function RecruitmentModule({ children }) {
     modality: "all",
     page: 1,
   });
-  const [candidateFilters, setCandidateFilters] = useState({
-    search: "",
-    stage: "all",
-    vacancy: "all",
-    page: 1,
-    sort: "recent",
-  });
-  const [hiringFilters, setHiringFilters] = useState({
-    search: "",
-    stage: "all",
-    vacancy: "all",
-    page: 1,
-    sort: "recent",
-  });
+
+
   const section =
     RECRUITMENT_NAV.find((item) => isRecruitmentNavActive(pathname, item)) || RECRUITMENT_NAV[0];
   const success = useCallback(
@@ -80,7 +69,15 @@ export default function RecruitmentModule({ children }) {
     [enqueueSnackbar]
   );
   const openVacancy = (vacancyId, tab) => router.push(vacancyHref(vacancyId, tab));
-  const openCandidate = (candidateId, tab) => router.push(candidateHref(candidateId, tab));
+  // La ficha sabe a dónde volver (?volver=): la lista o vista desde donde se abrió, con sus filtros. Desde otra ficha
+  // (p. ej. «Iniciar proceso» de WhatsApp) se conserva el regreso original.
+  const openCandidate = (candidateId, tab) => {
+    const { pathname: ruta, search } = window.location;
+    const origen = /\/reclutamiento\/candidatos\/[^/]+/.test(ruta)
+      ? new URLSearchParams(search).get("volver")
+      : `${ruta}${search}`;
+    router.push(conVolver(candidateHref(candidateId, tab), origen));
+  };
   // Después de escribir: el resumen se vuelve a pedir; el expediente toma la respuesta del servidor.
   const refresh = useCallback(() => reload(), [reload]);
   const keepDetail = (postulacion) => {
@@ -326,10 +323,6 @@ export default function RecruitmentModule({ children }) {
     createVacancy: () => setWizard({ vacancy: null }),
     vacancyFilters,
     setVacancyFilters,
-    candidateFilters,
-    setCandidateFilters,
-    hiringFilters,
-    setHiringFilters,
   };
   // Detalle de una vacante o de un candidato: la ficha trae su propio encabezado (EncabezadoFicha con «← Vacantes»).
   const detalle = /\/reclutamiento\/(vacantes|candidatos)\/[^/]+/.test(pathname || "");

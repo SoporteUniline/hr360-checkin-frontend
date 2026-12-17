@@ -50,7 +50,7 @@ function Superficie({ embedded, title, description, onClose, children }) {
   );
 }
 
-function WhatsappCandidate({ candidate, vacancy, onClose, embedded }) {
+function WhatsappCandidate({ candidate, vacancy, onClose, embedded, volver }) {
   const { startWhatsapp, openCandidate } = useRecruitment();
   const [starting, setStarting] = useState(false);
   const entrevista = useEntrevistaCandidato(candidate.conversationId);
@@ -68,7 +68,7 @@ function WhatsappCandidate({ candidate, vacancy, onClose, embedded }) {
       onClose={onClose}
     >
       <EncabezadoFicha
-        volver={embedded ? { href: `${RECRUITMENT_BASE}/candidatos`, texto: "Candidatos" } : null}
+        volver={embedded ? volver : null}
         titulo={candidate.name}
         iniciales={iniciales(candidate.name)}
         subtitulo={`Candidato de WhatsApp · ${vacancy?.title || "Vacante"} · entrevista del asistente`}
@@ -127,7 +127,7 @@ function WhatsappCandidate({ candidate, vacancy, onClose, embedded }) {
             : "Aún no acepta el aviso de privacidad; su conversación sigue en la bandeja de WhatsApp."}
         </span>
         <Button variant="outline" className={BOTON} onClick={onClose}>
-          {embedded ? "Volver a candidatos" : "Cerrar"}
+          {embedded ? `Volver a ${volver.texto.toLowerCase()}` : "Cerrar"}
         </Button>
       </div>
     </Superficie>
@@ -141,6 +141,8 @@ export default function CandidatePanel({
   onClose,
   initialTab = "profile",
   embedded = false,
+  // «←» de la ficha: a donde se venía (lista, vacante, selección o contrataciones). Por omisión, Candidatos.
+  volver = { href: `${RECRUITMENT_BASE}/candidatos`, texto: "Candidatos" },
 }) {
   if (candidate.readOnly)
     return (
@@ -149,6 +151,7 @@ export default function CandidatePanel({
         vacancy={vacancy}
         onClose={onClose}
         embedded={embedded}
+        volver={volver}
       />
     );
   return (
@@ -159,11 +162,12 @@ export default function CandidatePanel({
       onClose={onClose}
       initialTab={initialTab}
       embedded={embedded}
+      volver={volver}
     />
   );
 }
 
-function WebCandidate({ candidate, vacancy, data, onClose, initialTab, embedded }) {
+function WebCandidate({ candidate, vacancy, data, onClose, initialTab, embedded, volver }) {
   const recruitment = useRecruitment();
   const { changeStage, addNote } = recruitment;
   const { detail, error: detailError, isLoading } = usePostulacion(candidate.id, candidate);
@@ -216,7 +220,7 @@ function WebCandidate({ candidate, vacancy, data, onClose, initialTab, embedded 
       onClose={close}
     >
       <EncabezadoFicha
-        volver={embedded ? { href: `${RECRUITMENT_BASE}/candidatos`, texto: "Candidatos" } : null}
+        volver={embedded ? volver : null}
         titulo={person.name}
         iniciales={iniciales(person.name)}
         subtitulo={`${wa && !wa.linkedToWeb ? "Llegó por WhatsApp el" : "Postulación del"} ${formatDate(person.submittedAt)} · ${vacancy?.title || "Vacante"} · ${person.source}`}
@@ -472,7 +476,7 @@ function WebCandidate({ candidate, vacancy, data, onClose, initialTab, embedded 
           <>
             <span className="text-[13px] text-slate-500">Los cambios los ve todo tu equipo.</span>
             <Button variant="outline" className={BOTON} onClick={close}>
-              {embedded ? "Volver a candidatos" : "Cerrar"}
+              {embedded ? `Volver a ${volver.texto.toLowerCase()}` : "Cerrar"}
             </Button>
           </>
         )}

@@ -3,7 +3,8 @@
 // Candidatos y Contrataciones (y la pestaña Candidatos del detalle de una vacante) con el estándar de listas ADAMIA
 // (docs/estandar-listas.md, 01/12/2026): ResumenFranja por etapa (filtra), fila de filtros, TARJETA_TABLA con
 // BarraTabla (Exportar, 10/50/100 y paginación arriba) y AccionesFila. En celular (<768 px) queda la lista de tarjetas.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { FileSpreadsheet, RotateCcw, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ResumenFranja from "@/components/tabla/estandar/ResumenFranja";
@@ -25,34 +26,43 @@ import {
   TH_NOMBRE,
 } from "@/components/tabla/estandar/estilos";
 import { STAGES, matches, formatDate, downloadCsv } from "@/lib/reclutamiento/model";
+import { consultaFiltros, leerFiltros } from "@/lib/reclutamiento/regreso.mjs";
 import { Badge, Buscador, COLOR_ETAPA, EmptyState, FiltroSelect, Person } from "./RecruitmentUI";
+import { recordarFila, useRegresoLista } from "./useRegresoLista";
 
-export default function CandidatesView({
-  data,
-  vacancyId,
-  onOpen,
-  hiring = false,
-  initialStage = "all",
-  filters: externalFilters,
-  onFiltersChange,
-}) {
-  const [localFilters, setLocalFilters] = useState({
-    search: "",
-    stage: initialStage,
-    vacancy: "all",
-    page: 1,
-    sort: "recent",
-    days: "all",
-  });
-  const [limit, setLimit] = useState(10);
-  const { search, stage, vacancy, page, sort, days = "all" } = externalFilters || localFilters;
-  const setFilters = onFiltersChange || setLocalFilters;
+export default function CandidatesView({ data, vacancyId, onOpen, hiring = false }) {
+  const tab = hiring ? "hiring" : "profile";
+  // Regla 1: búsqueda, filtros, orden, página y tamaño viven en la dirección (se conservan al volver, recargar o
+  // compartir el enlace). Los demás parámetros (p. ej. ?seccion= de la vacante) se respetan.
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const consultaActual = params.toString();
+  const [filters, setFilters] = useState(() => leerFiltros(params));
+  const escrita = useRef(consultaActual);
+  // Si la dirección cambia desde fuera (menú, Dashboard, Atrás), la lista la sigue.
+  useEffect(() => {
+    if (consultaActual === escrita.current) return;
+    escrita.current = consultaActual;
+    setFilters(leerFiltros(new URLSearchParams(consultaActual)));
+  }, [consultaActual]);
+  useEffect(() => {
+    const q = consultaFiltros(filters, escrita.current);
+    if (q === escrita.current) return;
+    escrita.current = q;
+    router.replace(q ? `${pathname}?${q}` : pathname, { scroll: false });
+  }, [filters, pathname, router]);
+  const { search, stage, vacancy, page, sort, days, limit } = filters;
   const setField = (key) => (value) => setFilters((current) => ({ ...current, [key]: value }));
-  const setSearch = setField("search"),
-    setStage = setField("stage"),
-    setVacancy = setField("vacancy"),
-    setPage = setField("page"),
-    setSort = setField("sort");
+  const setPage = setField("page");
+  const setLimit = (value) => setFilters((current) => ({ ...current, limit: value, page: 1 }));
+  // Cambiar un filtro regresa a la página 1 (en un solo cambio, para no perder ninguno).
+  const resetFilter = (key, value) => setFilters((current) => ({ ...current, [key]: value, page: 1 }));
+  const marcada = useRegresoLista(data.vacancies.length > 0 || data.candidates.length > 0);
+  const abrir = (id) => {
+    recordarFila(id);
+    onOpen(id, tab);
+  };
   const since = new Date();
   since.setDate(since.getDate() - Number(days) + 1);
   since.setHours(0, 0, 0, 0);
@@ -93,14 +103,9 @@ export default function CandidatesView({
   const currentPage = Math.min(page, Math.max(1, Math.ceil(filtered.length / limit)));
   const rows = filtered.slice((currentPage - 1) * limit, currentPage * limit);
   const stages = hiring ? STAGES.filter((item) => ["offer", "hired"].includes(item.id)) : STAGES;
-  const resetFilter = (setter, value) => {
-    setter(value);
-    setPage(1);
-  };
   const filtrando = Boolean(search) || stage !== "all" || vacancy !== "all";
   const limpiar = () =>
     setFilters((current) => ({ ...current, search: "", stage: "all", vacancy: "all", days: "all", sort: "recent", page: 1 }));
-  const tab = hiring ? "hiring" : "profile";
   const exportRows = () =>
     downloadCsv(
       hiring ? "contrataciones.csv" : "candidatos.csv",
@@ -122,7 +127,7 @@ export default function CandidatesView({
     n: all.filter((candidate) => candidate.stage === item.id).length,
     color: COLOR_ETAPA[item.id],
     activo: stage === item.id,
-    onClick: () => resetFilter(setStage, stage === item.id ? "all" : item.id),
+    onClick: () => resetFilter("stage", stage === item.id ? "all" : item.id),
   }));
   const origen = (candidate) =>
     candidate.origin === "whatsapp"
@@ -143,7 +148,7 @@ export default function CandidatesView({
       >
         <button
           type="button"
-          onClick={() => resetFilter(setStage, "all")}
+          onClick={() => resetFilter("stage", "all")}
           aria-pressed={stage === "all"}
           className={`inline-flex items-center gap-1.5 rounded-md px-1 text-xs font-semibold transition-colors ${
             stage === "all" ? "text-brand shadow-[0_1.5px_0_0_#2563eb]" : "text-gray-600 hover:text-gray-900"
@@ -161,7 +166,7 @@ export default function CandidatesView({
       <div role="search" aria-label={hiring ? "Filtros de contrataciones" : "Filtros de candidatos"} className={FILA_FILTROS}>
         <Buscador
           value={search}
-          onChange={(value) => resetFilter(setSearch, value)}
+          onChange={(value) => resetFilter("search", value)}
           label="Buscar en todos los candidatos"
           placeholder="Buscar nombre, correo o vacante…"
         />
@@ -169,7 +174,7 @@ export default function CandidatesView({
           label="Periodo de candidatos"
           value={days}
           activo={days !== "all"}
-          onChange={(value) => setFilters((current) => ({ ...current, days: value, page: 1 }))}
+          onChange={(value) => resetFilter("days", value)}
           opciones={[
             { id: "all", texto: "Todas las fechas" },
             { id: "7", texto: "Últimos 7 días" },
@@ -182,7 +187,7 @@ export default function CandidatesView({
             label="Filtrar por vacante"
             value={vacancy}
             activo={vacancy !== "all"}
-            onChange={(value) => resetFilter(setVacancy, value)}
+            onChange={(value) => resetFilter("vacancy", value)}
             opciones={[
               { id: "all", texto: "Todas las vacantes" },
               ...data.vacancies.map((item) => ({ id: item.id, texto: item.title })),
@@ -192,7 +197,7 @@ export default function CandidatesView({
         <FiltroSelect
           label="Orden de candidatos"
           value={sort}
-          onChange={(value) => resetFilter(setSort, value)}
+          onChange={(value) => resetFilter("sort", value)}
           opciones={[
             { id: "recent", texto: "Más recientes" },
             { id: "oldest", texto: "Más antiguos" },
@@ -243,12 +248,7 @@ export default function CandidatesView({
               <Button
                 variant="outline"
                 className="rounded-xl"
-                onClick={() => {
-                  setSearch("");
-                  setStage("all");
-                  setVacancy("all");
-                  setPage(1);
-                }}
+                onClick={limpiar}
               >
                 Limpiar filtros
               </Button>
@@ -274,13 +274,14 @@ export default function CandidatesView({
                     <tr
                       key={candidate.id}
                       data-candidato={candidate.id}
-                      className={FILA_CLIC}
+                      data-ultimo={marcada === String(candidate.id) ? "" : undefined}
+                      className={`${FILA_CLIC} ${marcada === String(candidate.id) ? "bg-blue-50/60" : ""}`}
                       onClick={(event) => {
-                        if (!event.target.closest("button, a")) onOpen(candidate.id, tab);
+                        if (!event.target.closest("button, a")) abrir(candidate.id);
                       }}
                     >
                       <td className={CELDA_NOMBRE}>
-                        <button type="button" className="text-left hover:text-[#2563eb]" onClick={() => onOpen(candidate.id, tab)}>
+                        <button type="button" className="text-left hover:text-[#2563eb]" onClick={() => abrir(candidate.id)}>
                           {candidate.name}
                         </button>
                       </td>
@@ -301,7 +302,7 @@ export default function CandidatesView({
                             {
                               accion: "ver",
                               etiqueta: `Abrir expediente de ${candidate.name}`,
-                              onClick: () => onOpen(candidate.id, tab),
+                              onClick: () => abrir(candidate.id),
                             },
                           ]}
                         />
@@ -313,10 +314,14 @@ export default function CandidatesView({
             </div>
             <ul className="m-0 flex list-none flex-col p-0 md:hidden" aria-label={hiring ? "Contrataciones" : "Candidatos"}>
               {rows.map((candidate) => (
-                <li key={candidate.id} className="border-t border-gray-100 first:border-t-0">
+                <li
+                  key={candidate.id}
+                  data-candidato={candidate.id}
+                  className={`border-t border-gray-100 first:border-t-0 ${marcada === String(candidate.id) ? "bg-blue-50/60" : ""}`}
+                >
                   <button
                     type="button"
-                    onClick={() => onOpen(candidate.id, tab)}
+                    onClick={() => abrir(candidate.id)}
                     className="flex w-full flex-col gap-1.5 px-4 py-3 text-left text-[13px] text-slate-700"
                   >
                     <Person candidate={candidate} />

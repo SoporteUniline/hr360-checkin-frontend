@@ -4,7 +4,8 @@ import { useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { STAGES, VACANCY_STATUSES } from "@/lib/reclutamiento/model";
+import { VACANCY_STATUSES } from "@/lib/reclutamiento/model";
+import { textoVolver, volverSeguro } from "@/lib/reclutamiento/regreso.mjs";
 import { useRecruitment } from "./RecruitmentContext";
 import { EmptyState } from "./RecruitmentUI";
 import { RECRUITMENT_BASE as base, vacancyHref } from "./navigation";
@@ -70,40 +71,9 @@ export function VacancyRecord({ vacancyId }) {
   );
 }
 export function CandidatesPage({ hiring = false }) {
-  const {
-    data,
-    candidateFilters,
-    setCandidateFilters,
-    hiringFilters,
-    setHiringFilters,
-    openCandidate,
-  } = useRecruitment();
-  const params = useSearchParams();
-  const query = params.toString();
-  const setFilters = hiring ? setHiringFilters : setCandidateFilters;
-  useEffect(() => {
-    if (!query) return;
-    const search = new URLSearchParams(query);
-    const stage = search.get("etapa");
-    const days = search.get("dias");
-    setFilters({
-      search: "",
-      stage: STAGES.some((item) => item.id === stage) ? stage : "all",
-      vacancy: search.get("vacante") || "all",
-      page: 1,
-      sort: "recent",
-      days: ["7", "30", "90"].includes(days) ? days : "all",
-    });
-  }, [query, setFilters]);
-  return (
-    <CandidatesView
-      data={data}
-      hiring={hiring}
-      filters={hiring ? hiringFilters : candidateFilters}
-      onFiltersChange={setFilters}
-      onOpen={openCandidate}
-    />
-  );
+  // Filtros en la dirección (CandidatesView): ?etapa=, ?dias=, ?vacante= de los enlaces del Dashboard siguen igual.
+  const { data, openCandidate } = useRecruitment();
+  return <CandidatesView data={data} hiring={hiring} onOpen={openCandidate} />;
 }
 export function CandidateRecord({ candidateId }) {
   const { data } = useRecruitment();
@@ -113,6 +83,9 @@ export function CandidateRecord({ candidateId }) {
     data.candidates.find((item) => item.id === candidateId) ||
     data.whatsappCandidates.find((item) => item.id === candidateId);
   if (!candidate) return <MissingRecord href={`${base}/candidatos`} label="Volver a candidatos" />;
+  // Regla 1: «←» regresa a la lista o vista de origen (?volver=, solo rutas de Reclutamiento).
+  const origen = volverSeguro(params.get("volver"));
+  const volver = { href: origen || `${base}/candidatos`, texto: textoVolver(origen) };
   const tab = ["profile", "activity", "hiring"].includes(params.get("seccion"))
     ? params.get("seccion")
     : "profile";
@@ -123,8 +96,9 @@ export function CandidateRecord({ candidateId }) {
       candidate={candidate}
       vacancy={data.vacancies.find((item) => item.id === candidate.vacancyId)}
       data={data}
-      onClose={() => router.push(`${base}/candidatos`)}
+      onClose={() => router.push(volver.href)}
       initialTab={tab}
+      volver={volver}
     />
   );
 }
