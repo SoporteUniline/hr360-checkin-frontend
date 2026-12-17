@@ -206,6 +206,9 @@ jobs:
       - name: Playwright y compilación con backend simulado
         env:
           NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
+          # La compilación roza el tope de memoria por defecto (~2 GB) y falló por falta de memoria en 3 de 6 grupos
+          # (run 49983912694). El ejecutor tiene ~7 GB: 4 GB deja margen sin cambiar qué se compila ni qué se prueba.
+          NODE_OPTIONS: --max-old-space-size=4096
         run: |
           set -euo pipefail
           npm install --no-save --no-package-lock playwright@1.63.0
@@ -331,6 +334,17 @@ jobs:
           set -euo pipefail
           mkdir -p capturas-relojes
           CAPTURAS=capturas-relojes node scripts/verify-relojes.mjs
+
+      # (17/12/2026, homologación fase 1) Reglas de aviso › «Nueva regla» (1440 y 390): alta arriba a la derecha, tipos sin
+      # «Felicitar», empleados de la empresa elegida, aviso «se crea desactivada», duplicado no crea y POST exacto.
+      - name: Reglas de aviso — nueva regla (Playwright)
+        if: matrix.grupo == 6
+        env:
+          NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
+        run: |
+          set -euo pipefail
+          mkdir -p capturas-reglas-aviso
+          CAPTURAS=capturas-reglas-aviso node scripts/verify-reglas-aviso-nueva.mjs
 
       # (16/01/2027) «Traer personas del reloj» con el backend simulado (1440 y 390): «Conecta el reloj primero», pedir la
       # lista y esperarla, Personas del reloj (Nuevas / Ya están / Revisar), crear con confirmación, Empleados › Por
