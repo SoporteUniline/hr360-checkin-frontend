@@ -67,11 +67,11 @@ Empresa siempre desde la sesión; registros ajenos → 404; historial de cada ca
   Nota: el conteo «por revisar» ahora incluye a los de WhatsApp sin proceso en etapa Nuevo (antes solo postulaciones).
   Hallazgo fuera de alcance (no tocado): el diálogo de Reclutamiento (`Modal` de RecruitmentUI) muestra el título pegado
   al borde y la «×» abajo; queda para revisión visual con mockup.
-- OT-001d: ✅ CONSTRUIDA (17/12/2026), pendiente de subir a DEV. Backend: `postulacionController.updateEstatusPostulacion`
+- OT-001d: ✅ CONSTRUIDA y unida a DEV (PR #309; el primer CI falló en `correosEnvios`, corregida en PR #310). Producción autorizada. Backend: `postulacionController.updateEstatusPostulacion`
   + `tests/estatusLegadoBd.test.cjs` (RED 4/4 → GREEN 4/4); `reclutamientoSeguridad` carga las tablas del proceso (11/11);
   suites afectadas 72/72. Incidente `docs/incidentes/INC-RECLUTAMIENTO-002-ruta-anterior-estatus.md` (backend). Sin
   cambios en el frontend ni en la base de datos.
-- OT-001c: ✅ CONSTRUIDA (17/12/2026), pendiente de subir a DEV. Backend (`claude-diego`): `contratacion.js` +
+- OT-001c: ✅ EN PRODUCCIÓN (17/12/2026, autorizada por el dueño; backend run 50132370467, frontend run 50133838803). Backend (`claude-diego`): `contratacion.js` +
   `tests/recontratacionBd.test.cjs` (RED 4/4 con el código anterior, GREEN 4/4; suites afectadas 64/64); incidente
   `docs/incidentes/INC-RECLUTAMIENTO-001-recontratar-baja.md` (backend). Frontend: `AvisoExEmpleado.jsx` + `HiringForm`;
   unidad del adaptador 9/9; `verify-reclutamiento-recontratar.mjs` en verde 1440/390 y agregado a CI; siguen en verde
