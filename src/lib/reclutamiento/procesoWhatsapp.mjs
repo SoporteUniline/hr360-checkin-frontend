@@ -8,12 +8,13 @@ export const ETAPAS = [
   { id: "nuevo", texto: "Nuevo", tono: "azul" },
   { id: "revision", texto: "En revisión", corto: "Revisión", tono: "violeta" },
   { id: "entrevista", texto: "Entrevista", tono: "ambar" },
+  { id: "documentos", texto: "Documentos", tono: "turquesa" },
   { id: "oferta", texto: "Oferta", tono: "azul" },
   { id: "contratado", texto: "Contratado", tono: "verde" },
   { id: "descartado", texto: "Descartado", tono: "gris" },
 ];
 // Las que RH elige con un clic en el selector rápido (Contratar y Descartar tienen su propio paso).
-export const ETAPAS_RAPIDAS = ["nuevo", "revision", "entrevista", "oferta"];
+export const ETAPAS_RAPIDAS = ["nuevo", "revision", "entrevista", "documentos", "oferta"];
 
 export const etapa = (id) => ETAPAS.find((e) => e.id === id) ?? null;
 export const textoEtapa = (id) => etapa(id)?.texto ?? "Sin proceso";

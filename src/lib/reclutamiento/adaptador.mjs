@@ -6,6 +6,7 @@ export const ETAPA_A_VISTA = {
   nuevo: "new",
   revision: "review",
   entrevista: "interview",
+  documentos: "documents",
   oferta: "offer",
   contratado: "hired",
   descartado: "rejected",

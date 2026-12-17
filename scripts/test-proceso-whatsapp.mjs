@@ -8,9 +8,10 @@ import {
 } from "../src/lib/reclutamiento/procesoWhatsapp.mjs";
 
 test("etapas: selector rápido, siguiente y acciones permitidas", () => {
-  assert.deepEqual(ETAPAS_RAPIDAS, ["nuevo", "revision", "entrevista", "oferta"]);
+  assert.deepEqual(ETAPAS_RAPIDAS, ["nuevo", "revision", "entrevista", "documentos", "oferta"], "R1 (17/12/2026): paso Documentos");
   assert.equal(siguienteEtapa("nuevo"), "revision");
-  assert.equal(siguienteEtapa("entrevista"), "oferta");
+  assert.equal(siguienteEtapa("entrevista"), "documentos");
+  assert.equal(siguienteEtapa("documentos"), "oferta");
   assert.equal(siguienteEtapa("oferta"), null, "desde Oferta sigue Contratar");
   assert.equal(siguienteEtapa("descartado"), null);
   assert.deepEqual(acciones("contratado"), { mover: false, descartar: false, contratar: false, reabrir: false });
@@ -68,5 +69,6 @@ test("bandeja: filtro por etapa", () => {
   assert.deepEqual(paramsEtapa(""), {});
   assert.deepEqual(paramsEtapa("inventada"), {});
   assert.equal(FILTROS_ETAPA[0].valor, "");
-  assert.equal(FILTROS_ETAPA.length, 7);
+  assert.equal(FILTROS_ETAPA.length, 8, "todas + 7 etapas (con Documentos)");
+  assert.deepEqual(paramsEtapa("documentos"), { etapa: "documentos" });
 });

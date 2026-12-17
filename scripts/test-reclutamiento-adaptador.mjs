@@ -7,6 +7,8 @@ import {
   erroresDeCampos, mensajeError, urlVacantePublica, urlConversacion, urlWhatsappCandidato, VISTA_A_ETAPA,
 } from "../src/lib/reclutamiento/adaptador.mjs";
 import { faltantes, respuestasParaEnviar } from "../src/lib/reclutamiento/respuestas.mjs";
+import { indicePaso, resumenPaso } from "../src/lib/reclutamiento/pasos.mjs";
+import { ETAPA_A_VISTA as ETAPAS_VISTA, VISTA_A_ETAPA as VISTA_ETAPAS } from "../src/lib/reclutamiento/adaptador.mjs";
 
 const resumen = {
   empresa: { id: 7, nombre: "Empacadora", publica_bolsa: true },
@@ -140,4 +142,18 @@ test("urlWhatsappCandidato: RH le escribe por WhatsApp al candidato de la págin
   assert.match(urlWhatsappCandidato("+52 1 317 103 5768"), /^https:\/\/wa\.me\/5213171035768\?/);
   assert.equal(urlWhatsappCandidato(""), null);
   assert.equal(urlWhatsappCandidato("12345"), null);
+});
+
+test("R1 · pasos del proceso: 1 Revisión · 2 Entrevista · 3 Documentos · 4 Oferta → Contratado", () => {
+  assert.equal(ETAPAS_VISTA.documentos, "documents");
+  assert.equal(VISTA_ETAPAS.documents, "documentos", "ida y vuelta con el servidor");
+  assert.deepEqual(["new", "review", "interview", "documents", "offer", "hired"].map(indicePaso), [-1, 0, 1, 2, 3, 4]);
+  assert.equal(resumenPaso("new"), "Nuevo · por revisar");
+  assert.equal(resumenPaso("interview"), "Paso 2 de 4 · Entrevista");
+  assert.equal(resumenPaso("documents"), "Paso 3 de 4 · Documentos");
+  assert.equal(resumenPaso("offer"), "Paso 4 de 4 · Oferta");
+  assert.equal(resumenPaso("hired"), "Contratado · proceso completo");
+  assert.equal(resumenPaso("rejected"), "Descartado");
+  assert.equal(resumenPaso("rejected", 1), "Descartado en el paso 2 de 4");
+  assert.equal(resumenPaso("inventada"), "Nuevo · por revisar");
 });

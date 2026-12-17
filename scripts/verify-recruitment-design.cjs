@@ -385,6 +385,8 @@ async function main() {
   await page.setViewportSize({ width: 390, height: 844 });
   await noOverflow();
   await screenshot("catalogs-mobile");
+  // (17/12/2026) «Nueva vacante» ya solo está en Dashboard y Vacantes (no en Catálogos).
+  await page.goto(base + "/panel/reclutamiento/vacantes");
   await page.getByRole("button", { name: "Nueva vacante", exact: true }).click();
   await dialog.getByLabel("Modalidad *", { exact: true }).selectOption({ label: "En campo" });
   await dialog.getByRole("button", { name: "Cancelar", exact: true }).click();

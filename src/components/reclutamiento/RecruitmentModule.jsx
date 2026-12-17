@@ -35,6 +35,9 @@ import {
 } from "./navigation";
 import s from "./reclutamiento.module.css";
 
+// Secciones cuyo botón de alta es «Nueva vacante»; en Candidatos, Selección, Contrataciones y Catálogos no aplica.
+const CON_NUEVA_VACANTE = new Set(["dashboard", "vacancies"]);
+
 export default function RecruitmentModule({ children }) {
   const { dataUser, isAuthChecked } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
@@ -339,9 +342,12 @@ export default function RecruitmentModule({ children }) {
             titulo={section.title}
             descripcion={section.description}
             alta={
-              <BotonAlta corto="Nueva" onClick={context.createVacancy}>
-                Nueva vacante
-              </BotonAlta>
+              // (17/12/2026, dueño: «en candidatos dice nueva vacante, nada que ver») Solo donde se trabaja con vacantes.
+              CON_NUEVA_VACANTE.has(section.key) ? (
+                <BotonAlta corto="Nueva" onClick={context.createVacancy}>
+                  Nueva vacante
+                </BotonAlta>
+              ) : null
             }
           />
         )}
