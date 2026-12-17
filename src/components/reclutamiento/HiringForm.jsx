@@ -7,6 +7,7 @@ import { UserCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { aCuerpoContratacion, dividirNombre } from "@/lib/reclutamiento/adaptador.mjs";
 import { Field } from "./RecruitmentUI";
+import AvisoExEmpleado from "./AvisoExEmpleado";
 import s from "./reclutamiento.module.css";
 
 export const CHECKLIST = [
@@ -32,6 +33,9 @@ export default function HiringForm({ person, branches, vacancy, actions, onHired
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  // Ex empleado de baja (409 EX_EMPLEADO): RH elige reactivar o crear ficha nueva (D-006).
+  const [exEmpleado, setExEmpleado] = useState(null);
+  const recontratacion = form.recontratacion || "";
   const hasOffer = person.stage === "offer";
   const full = vacancy && !vacancy.unlimited && vacancy.remaining === 0;
   const patch = (value, persist) => {
@@ -48,22 +52,40 @@ export default function HiringForm({ person, branches, vacancy, actions, onHired
     form.lastName.trim() &&
     CHECKLIST.every(([id]) => form.checklist.includes(id));
   const submit = async () => {
+    if (exEmpleado && !recontratacion) {
+      setMessage("Elige si reactivas su ficha o creas una nueva.");
+      return;
+    }
     setBusy(true);
     const r = await hire(person.id, aCuerpoContratacion(form));
     setBusy(false);
     if (r.ok) onHired?.(r.result);
-    else {
+    else if (r.codigo === "EX_EMPLEADO" && r.exEmpleado) {
+      // El aviso ya lo explica: no se repite el texto del servidor.
+      setExEmpleado(r.exEmpleado);
+      setErrors({});
+      setMessage("");
+    } else {
       setErrors(r.errors || {});
       setMessage(r.message);
     }
   };
+  const reactivar = exEmpleado && recontratacion === "reactivar";
+  const textoBoton = !exEmpleado
+    ? "Completar contratación"
+    : reactivar
+    ? "Reactivar y contratar"
+    : recontratacion === "nuevo"
+    ? "Crear ficha y contratar"
+    : "Elige una opción";
   return (
     <div className={s.stack}>
       <div className={s.formHint} hidden={compact}>
         <strong>Prepara su llegada al equipo</strong>
         <p>
-          Al completar la contratación se crea su ficha de empleado con estos datos (o se enlaza con
-          la que ya tenga en tu empresa por correo o teléfono) y se ocupa un lugar de la vacante.
+          Al completar la contratación se crea su ficha de empleado con estos datos y se ocupa un
+          lugar de la vacante. Si ya tiene ficha en tu empresa (por correo o teléfono), se usa esa; si
+          está de baja, te preguntamos si la reactivas o creas una nueva.
         </p>
       </div>
       {full && (
@@ -154,7 +176,11 @@ export default function HiringForm({ person, branches, vacancy, actions, onHired
         <Field
           label="Correo del empleado"
           error={errors.email}
-          hint="Opcional. Debe ser distinto de una cuenta de usuario de ADAMIA."
+          hint={
+            exEmpleado && recontratacion === "nuevo"
+              ? "Ya lo usa su ficha anterior: cámbialo o déjalo vacío."
+              : "Opcional. Debe ser distinto de una cuenta de usuario de ADAMIA."
+          }
         >
           {(props) => (
             <input
@@ -197,6 +223,13 @@ export default function HiringForm({ person, branches, vacancy, actions, onHired
           </label>
         ))}
       </div>
+      {exEmpleado && (
+        <AvisoExEmpleado
+          exEmpleado={exEmpleado}
+          valor={recontratacion}
+          onElegir={(valor) => patch({ recontratacion: valor })}
+        />
+      )}
       {message && (
         <p className={s.error} role="alert">
           {message}
@@ -205,13 +238,13 @@ export default function HiringForm({ person, branches, vacancy, actions, onHired
       <div className={s.between}>
         <span className={s.small}>La fecha, la sucursal y la lista se guardan al cambiarlas.</span>
         <Button
-          className={s.primary}
+          className={reactivar ? s.reactivar : s.primary}
           disabled={!ready || !hasOffer || full || busy}
           loading={busy}
           onClick={submit}
         >
           <UserCheck size={15} />
-          Completar contratación
+          {textoBoton}
         </Button>
       </div>
     </div>

@@ -12,3 +12,4 @@
 - 2026-12-17 · arquitecto · D-004 entrevista universal: análisis de encaje (dos bancos y dos almacenes de respuestas hoy), mockup de entrevista manual 1440/390 revisado y plan reordenado propuesto (D9 por aprobar)
 - 2026-12-17 · arquitecto · D-005 nuevo orden de fases aprobado por el dueño; OT-001b cerrada como falso positivo (agente por id pasa a F2)
 - 2026-12-17 · desarrollador · D-006 recontratación (RH decide); defecto comprobado: contratar enlaza ficha de baja sin reactivarla; orden de trabajo OT-001c y mockup por aprobar
+- 2026-12-17 · desarrollador · OT-001c recontratar a persona de baja: 409 EX_EMPLEADO + reactivar/ficha nueva (backend, RED 4/4 → GREEN 4/4, 64/64 afectadas) y aviso en Contratar (verify 1440/390 en CI) · INC-RECLUTAMIENTO-001 (backend)

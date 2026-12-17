@@ -35,7 +35,7 @@ export function useAccionesPostulacion(id, { alCambiar } = {}) {
       await alCambiar?.();
       return { ok: true, ...r };
     } catch (e) {
-      return { ok: false, errors: erroresDeCampos(e), message: mensajeError(e, porDefecto), status: e?.response?.status, codigo: e?.response?.data?.codigo };
+      return { ok: false, errors: erroresDeCampos(e), message: mensajeError(e, porDefecto), status: e?.response?.status, codigo: e?.response?.data?.codigo, exEmpleado: e?.response?.data?.ex_empleado ?? null };
     }
   }, [alCambiar]);
   const changeStage = useCallback((candidateId, stage, opciones) => hecho(async () => {

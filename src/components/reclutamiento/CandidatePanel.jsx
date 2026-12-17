@@ -426,7 +426,7 @@ function WebCandidate({ candidate, vacancy, data, onClose, initialTab, embedded,
               titulo="Contratación completada"
               subtitulo={
                 person.hiring.employeeId
-                  ? `${person.hiring.existingEmployee ? "Se enlazó con su ficha de empleado existente." : "Se creó su ficha de empleado."}${
+                  ? `${person.hiring.existingEmployee ? "Se usó su ficha de empleado existente." : "Se creó su ficha de empleado."}${
                       person.employee?.name ? ` ${person.employee.name} · ${person.employee.status}` : ""
                     }`
                   : null

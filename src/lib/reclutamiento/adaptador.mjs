@@ -315,8 +315,11 @@ export function aCuerpoContratacion(f) {
     correo: texto(f.email).trim(),
     telefono: texto(f.phone).trim(),
     checklist: Array.isArray(f.checklist) ? f.checklist : [],
+    // Solo cuando la persona ya fue empleada y está de baja: RH elige reactivar su ficha o crear una nueva (D-006).
+    ...(RECONTRATACION.includes(f.recontratacion) ? { recontratacion: f.recontratacion } : {}),
   };
 }
+const RECONTRATACION = ["reactivar", "nuevo"];
 
 // «Ana María García López» → nombre y apellidos (el mismo criterio que el servidor; RH puede corregirlo).
 export function dividirNombre(completo) {
