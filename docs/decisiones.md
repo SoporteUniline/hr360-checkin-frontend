@@ -10,6 +10,13 @@
 **Quién:** dueño (respuesta a P-001: A).
 **Pendiente:** owner/repo del backend para agregarlo a la sesión.
 
+### D-004 · reclutamiento · 2026-12-17
+**Decisión (requisito del dueño):** entrevista universal. Las preguntas de cada vacante sirven para entrevistas humanas y automatizadas, sin importar el origen del candidato (página, bolsa, WhatsApp, alta manual). En la ficha de cualquier candidato: «Iniciar entrevista» / «Continuar entrevista». El entrevistador consulta las preguntas, ve lo que obtuvo la IA, registra respuestas, agrega preguntas durante la entrevista, deja observaciones privadas, califica con los criterios configurados, guarda y continúa, hace 2.ª o 3.ª entrevista con otros responsables, pide sugerencias a la IA y obtiene un resumen. Las preguntas improvisadas pertenecen a esa entrevista y pueden pasar al banco de la vacante con permiso. Por pregunta se configura quién la hace: agente, RH o cualquiera. Todo debe funcionar sin WhatsApp ni IA; la IA es opcional.
+**Quién:** dueño (mensaje del 17/12/2026). Debe quedar en el plan maestro antes de seguir desarrollando.
+**Análisis y mockup:** sección 13 de la propuesta (artifact privado del dueño) y su mockup `entrevista.html`. Hoy hay dos bancos de preguntas (`wa_vacante_preguntas` para el agente y `rec_vacantes.preguntas` para la página), dos almacenes de respuestas (`wa_respuestas`, que exige conversación de WhatsApp, y `rec_respuestas`, en un JSON por postulación) y ninguna captura de entrevista humana.
+**💡 PROPUESTO (D9, por aprobar):** nuevo orden: F0 → F1 vacante → F2 cuestionario único (antes F5) → F3 entrevista universal (nueva) → F4 IA sobre la entrevista (antes F6 y F7) → F5 proceso configurable → F6 agenda → F7 seguimiento → F8 persona → F9 documentos → F10 oferta → F11 reportes.
+**❓ PENDIENTE:** D10 quién ve las observaciones privadas; D11 permiso para sumar preguntas al banco; D12 escala de calificación (propuesta: 1 a 5 con etiquetas).
+
 ### D-003 · reclutamiento · 2026-12-17
 **Decisión:** se aprueba el modelo general del rediseño de Reclutamiento (vacante como centro, etapas configurables con tipo de sistema, modalidad de entrevista por ronda, cuestionario y respuestas únicos, agenda universal, seguimiento, persona única, documentos previos, oferta con versiones) y el orden de fases F0–F11. Se empieza por F0.
 **Quién:** dueño («Aprobar modelo y F0»).

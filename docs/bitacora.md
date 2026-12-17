@@ -9,3 +9,4 @@
 - 2026-12-17 · desarrollador · OT-001a Reclutamiento F0: conteo único por vacante, descartar con diálogo en Selección, Regla 1 (filtros en la dirección, «←» al origen, fila marcada); RED→GREEN en navegador 1440/390 · INC-RECLUTAMIENTO-F0-001
 - 2026-12-17 · desarrollador · OT-002 botón «Agendar entrevista» en WhatsApp › Entrevistas (selector de candidato compartido con «Agendar aquí»); verify agenda 1440/390 en verde con compilación de CI y agregado a ci-dev.yml · docs/ordenes/OT-002-agendar-entrevista.md
 - 2026-12-17 · desarrollador · OT-001a y OT-002 publicados en producción con autorización del dueño (PR #491, Deploy run 50123612896 en verde)
+- 2026-12-17 · arquitecto · D-004 entrevista universal: análisis de encaje (dos bancos y dos almacenes de respuestas hoy), mockup de entrevista manual 1440/390 revisado y plan reordenado propuesto (D9 por aprobar)
