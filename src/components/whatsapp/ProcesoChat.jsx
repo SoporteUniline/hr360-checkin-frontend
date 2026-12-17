@@ -25,6 +25,7 @@ const TONO = {
   nuevo: "bg-blue-50 text-blue-800 ring-blue-200",
   revision: "bg-violet-50 text-violet-800 ring-violet-200",
   entrevista: "bg-amber-50 text-amber-900 ring-amber-200",
+  documentos: "bg-teal-50 text-teal-800 ring-teal-200",
   oferta: "bg-sky-50 text-sky-800 ring-sky-200",
   contratado: "bg-emerald-50 text-emerald-800 ring-emerald-200",
   descartado: "bg-gray-100 text-gray-700 ring-gray-200",

@@ -283,6 +283,15 @@ jobs:
           mkdir -p capturas-escribir-whatsapp
           CAPTURAS=capturas-escribir-whatsapp node scripts/verify-reclutamiento-escribir-whatsapp.mjs
 
+      - name: Reclutamiento — pasos 1-4, agendar desde la ficha y Ver CV (Playwright)
+        if: matrix.grupo == 1
+        env:
+          NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
+        run: |
+          set -euo pipefail
+          mkdir -p capturas-reclutamiento-agendar
+          CAPTURAS=capturas-reclutamiento-agendar node scripts/verify-reclutamiento-agendar.mjs
+
       # (28/11/2026) Permisos en estilo ADAMIA con el backend simulado (1920, 1366 y 390): tarjetas que filtran, buscador,
       # tabla con estado en etiqueta, aprobar y rechazar desde la lista y el detalle, alta con UNA persona (lista con
       # buscador) que lleva al detalle, errores con foco y ?empleado=. Reusa la compilación anterior.
