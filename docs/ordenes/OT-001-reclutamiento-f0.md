@@ -40,7 +40,7 @@ Listo cuando: reordenar preguntas a mitad de una entrevista simulada no cruza re
 
 ## OT-001c · Contratar (requiere decisión del dueño)
 Estado actual (código): reutiliza a un empleado de baja encontrado por correo o teléfono; un candidato con cuenta de bolsa recibe error al usar su correo; el puesto se crea con el título de la vacante.
-❓ PENDIENTE: qué hacer cuando la persona ya fue empleado y está de baja (reactivar, crear nuevo o preguntar a RH).
+❓ PENDIENTE: qué hacer cuando la persona ya fue empleado y está de baja (reactivar, crear nuevo o preguntar a RH). Se pregunta al dueño el 17/12/2026 tras D-005.
 El puesto del catálogo en la vacante necesita una columna nueva: se hace en F1 con la vacante nueva.
 
 ## OT-001d · Ruta heredada de estatus
