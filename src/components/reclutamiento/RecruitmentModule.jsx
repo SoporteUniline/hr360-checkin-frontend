@@ -210,7 +210,9 @@ export default function RecruitmentModule({ children }) {
       keepDetail(result.postulacion);
       await refresh();
       success(
-        result.empleado_existente
+        result.reactivado
+          ? "Contratación completada. Se reactivó su ficha de empleado."
+          : result.empleado_existente
           ? "Contratación completada. Se enlazó con su ficha de empleado existente."
           : `Contratación completada. Se creó su ficha de empleado.${
               result.vacante_cerrada ? " La vacante se cerró: se ocuparon todos los lugares." : ""
@@ -222,6 +224,8 @@ export default function RecruitmentModule({ children }) {
         ok: false,
         errors: erroresDeCampos(cause),
         message: mensajeError(cause, "No se pudo completar la contratación."),
+        codigo: cause?.response?.data?.codigo,
+        exEmpleado: cause?.response?.data?.ex_empleado ?? null,
       };
     }
   };

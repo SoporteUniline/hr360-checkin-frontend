@@ -303,6 +303,17 @@ jobs:
           mkdir -p capturas-reclutamiento-f0
           CAPTURAS=capturas-reclutamiento-f0 node scripts/verify-reclutamiento-f0.mjs
 
+      # (17/12/2026) F0 · OT-001c (D-006): contratar a un ex empleado de baja → aviso con sus datos; sin elegir no se envía;
+      # «Crear una ficha nueva» con el mismo correo marca el campo; «Reactivar su ficha» en verde. 1440 y 390 px.
+      - name: Reclutamiento F0 — recontratar a un ex empleado de baja (Playwright)
+        if: matrix.grupo == 1
+        env:
+          NEXT_PUBLIC_RUTA_BACKEND: https://api.prueba.invalid/api
+        run: |
+          set -euo pipefail
+          mkdir -p capturas-reclutamiento-recontratar
+          CAPTURAS=capturas-reclutamiento-recontratar node scripts/verify-reclutamiento-recontratar.mjs
+
       # (17/12/2026) OT-002: agenda de entrevistas de WhatsApp (semana, día, agendar aquí, mover, 409) y el botón
       # «Agendar entrevista» (vacante → candidato → horario → un solo POST /citas). 1440 y 390 px. Solo esta sección
       # de verify-whatsapp.mjs: el resto del script no corre en CI.
