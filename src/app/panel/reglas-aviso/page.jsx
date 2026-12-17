@@ -43,6 +43,7 @@ import {
   Save,
   Search,
   Settings2,
+  Plus,
   Trash2,
   Users,
   X,
@@ -59,11 +60,19 @@ import {
   FILA_FILTROS, SELECT_FILTRO, SIN_DATOS, TARJETA_TABLA, TH, TH_ACCIONES, TH_NOMBRE, etiqueta,
 } from "@/components/tabla/estandar/estilos";
 import { ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
+import { BotonAlta } from "@/components/tabla/estandar/Acciones";
+import { SelectorEmpresa, useEmpresaNomina } from "@/components/nomina/comun";
 
 // Reglas de aviso, ESTÁNDAR DE LISTAS ADAMIA (01/12/2026, docs/estandar-listas.md): EncabezadoPagina, ResumenFranja
 // (antes 4 StatCards: total, activas, inactivas y empleados; Activas/Inactivas ahora filtran por estado), fila de
 // filtros sin tarjeta (buscador, Unidad de negocio, Estado y Limpiar) y la tabla estándar con BarraTabla arriba
 // (antes TablePagination abajo); Editar, Duplicar y Eliminar con AccionesFila fijas a la derecha. Ventanas igual.
+// (17/12/2026, homologación fase 1, pedido del dueño: «Sí, agregar Nueva regla») «Nueva regla» arriba a la derecha:
+// elige empresa (si hay varias) y tipo de aviso, y llena el mismo formulario que Editar/Duplicar. Guarda por la misma
+// ruta que Duplicar (POST /reglas-aviso/duplicar, que solo usa tipo, empresa y configuración; antes verifica que no
+// exista otra igual). El servidor la crea DESACTIVADA, como al duplicar: se avisa en el formulario. Las de «Felicitar»
+// no se ofrecen: son solo encendido/apagado (como en la tabla, que no deja editarlas ni duplicarlas).
+const esTipoFelicitar = (nombre) => (nombre || "").toLowerCase().includes("felicitar");
 const COMBO_FILTRO = "min-w-[250px] [&_button]:h-9 [&_button]:w-full [&_button]:rounded-xl [&_button]:border-gray-200 [&_button]:font-semibold [&_button]:text-gray-700";
 
 // Utilidades locales
@@ -214,6 +223,14 @@ export default function ReglasAvisoPage() {
   const [deleting, setDeleting] = useState(false);
 
   // Helpers para cargar detalle + empleados
+  const listaEmpleados = (resEmpleados) =>
+    ordenarEmpleados((resEmpleados.data?.data || []).map((e) => ({
+        id: e.id_empleado,
+        nombre: `${e.nombre} ${e.apellido_paterno || ""} ${
+          e.apellido_materno || ""
+        }`.trim(),
+        correo: e.correo || "Sin correo",
+      })), (e) => e.nombre); // A→Z
   const cargarDetalleYEmpleados = async (regla) => {
     setLoadingModal(true);
     try {
@@ -227,15 +244,45 @@ export default function ReglasAvisoPage() {
         ),
       ]);
       setReglaDetalle({ ...regla, ...resDetalle.data });
-      // Normalizar lista de empleados para selección
-      const lista = (resEmpleados.data?.data || []).map((e) => ({
-        id: e.id_empleado,
-        nombre: `${e.nombre} ${e.apellido_paterno || ""} ${
-          e.apellido_materno || ""
-        }`.trim(),
-        correo: e.correo || "Sin correo",
-      }));
-      setEmpleados(ordenarEmpleados(lista, (e) => e.nombre)); // A→Z
+      setEmpleados(listaEmpleados(resEmpleados));
+    } finally {
+      setLoadingModal(false);
+    }
+  };
+
+  // Nueva regla: paso 1 empresa + tipo; paso 2 el formulario de siempre (modo «nuevo»).
+  const empresaNueva = useEmpresaNomina();
+  const [openNueva, setOpenNueva] = useState(false);
+  const [tipoNuevo, setTipoNuevo] = useState("");
+  const [nuevaDetalle, setNuevaDetalle] = useState(null);
+  const [errorNueva, setErrorNueva] = useState("");
+  const { data: tiposData, error: tiposError } = useSWR(
+    openNueva ? "/checador/reglas-aviso/tipos" : null,
+    fetcherWithToken,
+    swr_config,
+  );
+  const tiposNuevos = (Array.isArray(tiposData) ? tiposData : []).filter((t) => !esTipoFelicitar(t.nombre));
+  const abrirNueva = () => {
+    setTipoNuevo("");
+    setNuevaDetalle(null);
+    setErrorNueva("");
+    setOpenNueva(true);
+  };
+  const continuarNueva = async () => {
+    const tipo = tiposNuevos.find((t) => String(t.id) === String(tipoNuevo));
+    if (!tipo || !empresaNueva.idEmpresa) return;
+    setErrorNueva("");
+    setLoadingModal(true);
+    try {
+      const token = Cookies.get("token");
+      const res = await axios.get(
+        `/checador/empleados?empresa=${empresaNueva.idEmpresa}&page=1&limit=1000`,
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+      setEmpleados(listaEmpleados(res));
+      setNuevaDetalle({ idTipoRegla: tipo.id, idEmpresa: empresaNueva.idEmpresa, nombre: tipo.nombre, empleadosSeleccionados: [] });
+    } catch (e) {
+      setErrorNueva(e.response?.data?.error || "No se pudieron cargar los empleados. Intenta de nuevo.");
     } finally {
       setLoadingModal(false);
     }
@@ -292,6 +339,7 @@ export default function ReglasAvisoPage() {
       <EncabezadoPagina
         titulo="Reglas de aviso"
         descripcion="Edita configuración, duplica reglas y activa/desactiva notificaciones."
+        alta={<BotonAlta corto="Nueva" data-accion="nueva-regla" onClick={abrirNueva}>Nueva regla</BotonAlta>}
       />
 
       {/* Indicadores (antes 4 StatCards): total de reglas; Activas / Inactivas filtran por estado. */}
@@ -472,6 +520,72 @@ export default function ReglasAvisoPage() {
                 }}
               />
             ) : null}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialogo Nueva regla */}
+      <Dialog open={openNueva} onOpenChange={setOpenNueva}>
+        <DialogContent data-dialogo="nueva-regla" className="p-0 overflow-hidden w-[95vw] md:max-w-6xl max-h-[90vh] md:max-h-[85vh]">
+          <div className="p-5 bg-brand text-white">
+            <DialogTitle className="flex items-center gap-2 text-base font-bold">
+              <span className="grid size-9 place-items-center rounded-lg bg-white/15">
+                <Settings2 className="size-5 text-white" />
+              </span>
+              Nueva regla
+              {nuevaDetalle?.nombre ? ` - ${nuevaDetalle.nombre}` : ""}
+            </DialogTitle>
+            <p className="text-sm text-white/80">
+              {nuevaDetalle ? "Define la frecuencia, alcance y destinatarios del aviso." : "Elige qué aviso quieres recibir."}
+            </p>
+          </div>
+          <div className="max-h-[calc(90vh-92px)] md:max-h-[calc(85vh-92px)] overflow-y-auto overscroll-contain p-5">
+            {loadingModal ? (
+              <div className="py-10 text-center text-sm text-gray-600">Cargando...</div>
+            ) : nuevaDetalle ? (
+              <FormularioRegla
+                modo="nuevo"
+                detalle={nuevaDetalle}
+                empleados={empleados}
+                onClose={() => setOpenNueva(false)}
+                onSaved={() => {
+                  setOpenNueva(false);
+                  mutate();
+                }}
+              />
+            ) : (
+              <div className="space-y-4">
+                {errorNueva || tiposError ? (
+                  <Alert className="border-red-200 bg-red-50">
+                    <AlertDescription className="text-sm text-red-800">
+                      {errorNueva || "No se pudieron cargar los tipos de aviso."}
+                    </AlertDescription>
+                  </Alert>
+                ) : null}
+                <SelectorEmpresa {...empresaNueva} />
+                <div className="space-y-2">
+                  <Label htmlFor="tipo-nueva-regla">Tipo de aviso</Label>
+                  <Select value={tipoNuevo} onValueChange={setTipoNuevo}>
+                    <SelectTrigger id="tipo-nueva-regla" aria-label="Tipo de aviso" className="h-11 md:h-9">
+                      <SelectValue placeholder={tiposData ? "Elige el tipo de aviso" : "Cargando..."} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {tiposNuevos.map((t) => (
+                        <SelectItem key={t.id} value={String(t.id)}>{t.nombre}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="flex flex-col-reverse gap-2 border-t border-gray-100 pt-4 sm:flex-row sm:justify-end">
+                  <Button variant="outline" onClick={() => setOpenNueva(false)} className="border-gray-300 text-gray-700 hover:bg-gray-100">
+                    <X className="h-4 w-4 mr-2" /> Cancelar
+                  </Button>
+                  <Button onClick={continuarNueva} disabled={!tipoNuevo || !empresaNueva.idEmpresa}>
+                    Continuar
+                  </Button>
+                </div>
+              </div>
+            )}
           </div>
         </DialogContent>
       </Dialog>
@@ -668,6 +782,13 @@ function FormularioRegla({ modo, detalle, empleados, onClose, onSaved }) {
 
   return (
     <div className="space-y-4">
+      {modo === "nuevo" && (
+        <div data-aviso-nueva-desactivada className="border border-blue-200 bg-blue-50 text-blue-900 rounded-md p-3 text-sm flex gap-2">
+          <Settings2 className="h-4 w-4 mt-0.5 text-blue-700" aria-hidden="true" />
+          La regla se crea desactivada: actívala con el interruptor de la tabla cuando esté lista.
+        </div>
+      )}
+
       {modo === "duplicar" && (
         <div className="border border-amber-500/50 bg-amber-50 text-amber-900 rounded-md p-3 text-sm flex gap-2">
           <AlertTriangle className="h-4 w-4 mt-0.5 text-amber-700" />
@@ -967,12 +1088,14 @@ function FormularioRegla({ modo, detalle, empleados, onClose, onSaved }) {
               </>
             ) : (
               <>
-                <Copy className="h-4 w-4 mr-2" />
+                {modo === "nuevo" ? <Plus className="h-4 w-4 mr-2" /> : <Copy className="h-4 w-4 mr-2" />}
                 {checking
                   ? "Verificando..."
                   : saving
                     ? "Guardando..."
-                    : "Crear regla duplicada"}
+                    : modo === "nuevo"
+                      ? "Crear regla"
+                      : "Crear regla duplicada"}
               </>
             )}
           </Button>
