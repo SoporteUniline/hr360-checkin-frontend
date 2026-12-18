@@ -118,6 +118,10 @@ try {
   const nav = page.locator('nav[aria-label="Navegación del colaborador"]');
   await nav.waitFor({ timeout: 60000 });
   await page.getByRole("heading", { name: /^Hola/ }).waitFor({ timeout: 30000 });
+  // (18/12/2026) «Solicitar permiso» va justo debajo de «Tu jornada de hoy» (antes quedaba al final de la página).
+  await page.getByRole("link", { name: "Solicitar permiso" }).waitFor({ timeout: 30000 });
+  const tras = await page.getByRole("link", { name: "Solicitar permiso" }).evaluate((a) => a.previousElementSibling?.querySelector("h2")?.textContent);
+  assert.equal(tras, "Tu jornada de hoy", "«Solicitar permiso» queda debajo de «Checar entrada o salida»");
   const desdeShell = await page.evaluate(() => performance.now());
   const medidas = [];
   const destinos = ["Asistencia", "Solicitudes", "Mi espacio", "Muro", "Inicio"];
