@@ -56,6 +56,13 @@ const CATALOGO = {
   formatos: [{ id: 11, nombre: "Contrato tiempo determinado" }, { id: 12, nombre: "Reglamento interior de trabajo" }, { id: 13, nombre: "Aviso de privacidad para empleados" }, { id: 14, nombre: "Política NOM-035" }],
   puestos: ["Almacenista", "Auxiliar contable", "Cajera", "Vendedor"], areas: ["Ventas", "Operación"], sucursales: ["Centro", "Norte"],
   tareas_activo: true, whatsapp: { configurado: true }, limites: {}, dia: { min: -30, max: 90 },
+  // (18/12/2026) La sugerida de ADAMIA: «Plantilla en blanco» abre con esto ya puesto (editable).
+  sugerida: { nombre: "Plantilla general", roles: ["Recursos Humanos", "Sistemas", "Almacén"], contenido: {
+    documentos: [{ clave: "ine", obligatorio: true }, { clave: "curp", obligatorio: true }, { clave: "nss", obligatorio: true }],
+    firmas: [], ruta: [{ id: "quienes", tipo: "contenido", titulo: "Quiénes somos", descripcion: "Misión", texto: "Historia", obligatorio: true, duracion_min: 3 }],
+    tareas: [{ id: "imss", titulo: "Alta en el IMSS", descripcion: "", responsable: { tipo: "rol", rol: "Recursos Humanos" }, dia: -1 },
+      { id: "presentar", titulo: "Presentarlo con el equipo", descripcion: "", responsable: { tipo: "jefe" }, dia: 0 }],
+  } },
 };
 const CONTENIDO_CAJERA = {
   documentos: [
@@ -325,6 +332,16 @@ async function recorrido(browser, { ancho, alto, sufijo }) {
   assert.equal(put.cuerpo.version, 3);
   assert.deepEqual(put.cuerpo.contenido.tareas.at(-1).responsable, { tipo: "jefe" });
   assert.equal(put.cuerpo.contenido.tareas.at(-1).dia, 3);
+
+  // (18/12/2026) «Plantilla en blanco» ya no abre vacía: trae documentos, firmas (solo contrato/reglamento/aviso
+  // si la empresa los tiene), ruta y tareas sugeridas, todo editable.
+  await page.goto(base + "/panel/plantillas-induccion/nueva", { waitUntil: "domcontentloaded" });
+  await page.locator("[data-pantalla='editor-plantilla'] [data-doc='ine']").waitFor({ timeout: 30000 });
+  assert.equal(await page.locator("[data-pantalla='editor-plantilla'] [data-doc]").count(), 2, "INE y CURP (NSS no está en el catálogo)");
+  assert.deepEqual(await page.locator("[data-pantalla='editor-plantilla'] [data-firma]").evaluateAll((xs) => xs.map((x) => x.dataset.firma)), ["11", "12", "13"], "contrato, reglamento y aviso; NOM-035 no");
+  assert.equal(await page.locator("[data-tarea='imss'] select[aria-label='Responsable']").inputValue(), "rol:1");
+  assert.equal(await page.locator("[data-tarea='presentar'] select[aria-label='Responsable']").inputValue(), "jefe");
+  await page.getByText("Ya viene con lo sugerido de ADAMIA").waitFor();
 
   // ——— 1. Nuevos ingresos (tablero) ———
   await page.goto(base + "/panel/nuevos-ingresos", { waitUntil: "domcontentloaded" });

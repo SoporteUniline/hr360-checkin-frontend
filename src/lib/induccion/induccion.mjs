@@ -61,10 +61,41 @@ export function textoResponsable(r, { roles = [], personas = [] } = {}) {
   if (!r) return "Sin responsable";
   if (r.tipo === "jefe") return "Su jefe directo";
   if (r.tipo === "rol") {
+    if (r.id_rol == null && r.rol) return `${r.rol} (se crea al guardar)`;
     const rol = roles.find((x) => Number(x.id_rol) === Number(r.id_rol));
     return rol ? `${rol.persona ? `${rol.persona.split(" ")[0]} ` : ""}(${rol.nombre})`.trim() : "Rol";
   }
   return personas.find((x) => Number(x.id) === Number(r.id_empleado))?.nombre ?? "Persona";
+}
+
+// (18/12/2026) Contenido con el que abre «Plantilla en blanco»: lo sugerido de ADAMIA, editable. Documentos completos
+// del catálogo; firmas solo de SUS formatos que se llamen como contrato, reglamento o aviso de privacidad (cada empresa
+// tiene los suyos); tareas con el rol de la empresa o, si aún no existe, por nombre (el backend lo crea al guardar).
+const FIRMAS_SUGERIDAS = [/contrato/i, /reglamento/i, /aviso de privacidad/i];
+export function contenidoSugerido(catalogo) {
+  const vacia = { documentos: [], firmas: [], ruta: [], tareas: [] };
+  const s = catalogo?.sugerida?.contenido;
+  if (!s) return vacia;
+  const copia = JSON.parse(JSON.stringify(s));
+  const base = new Map((catalogo.documentos_base ?? []).map((d) => [d.clave, d]));
+  const roles = new Map((catalogo.roles ?? []).map((r) => [r.nombre, r.id_rol]));
+  const formatos = catalogo.formatos ?? [];
+  const firmas = [];
+  for (const patron of FIRMAS_SUGERIDAS) {
+    const f = formatos.find((x) => patron.test(x.nombre ?? "") && !firmas.some((y) => y.id_plantilla_doc === x.id));
+    if (f) firmas.push({ id_plantilla_doc: f.id, nombre: f.nombre, obligatorio: true });
+  }
+  return {
+    documentos: (copia.documentos ?? []).filter((d) => base.has(d.clave)).map((d) => ({ ...base.get(d.clave), obligatorio: d.obligatorio !== false, propio: false })),
+    firmas,
+    ruta: copia.ruta ?? [],
+    tareas: (copia.tareas ?? []).map((t) => ({
+      ...t, descripcion: t.descripcion ?? "", liga: t.liga ?? null,
+      responsable: t.responsable?.tipo === "rol" && t.responsable.rol
+        ? (roles.has(t.responsable.rol) ? { tipo: "rol", id_rol: roles.get(t.responsable.rol) } : { tipo: "rol", rol: t.responsable.rol })
+        : t.responsable,
+    })),
+  };
 }
 
 // ───────── tablero ─────────

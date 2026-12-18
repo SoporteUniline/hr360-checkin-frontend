@@ -6,7 +6,7 @@ Bienvenida (6). Reglas y API: `docs/induccion-digital.md` del backend.
 | Pantalla | Ruta | Componente |
 |---|---|---|
 | 0 · Plantillas de inducción (lista + roles) | `/panel/plantillas-induccion` (menú Ajustes) | `components/induccion/PlantillasInduccion.jsx` |
-| 0 · Editor de plantilla | `/panel/plantillas-induccion/[id]` (`nueva` = en blanco) | `EditorPlantilla.jsx` |
+| 0 · Editor de plantilla | `/panel/plantillas-induccion/[id]` (`nueva` = con lo sugerido de ADAMIA ya puesto, 18/12/2026: `contenidoSugerido` en `src/lib/induccion/induccion.mjs`; firmas solo si hay formatos de contrato/reglamento/aviso; roles faltantes se crean al guardar) | `EditorPlantilla.jsx` |
 | 1 · Nuevos ingresos (tablero) | `/panel/nuevos-ingresos` (menú Personas) | `NuevosIngresos.jsx` |
 | 3 · Invitación manual con vista del WhatsApp | diálogo del tablero | `DialogoInvitar.jsx` |
 | 2 · Checklist del primer día + revisión de documentos y alta | `/panel/nuevos-ingresos/[id]` | `DetalleIngreso.jsx` |

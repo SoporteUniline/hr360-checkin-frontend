@@ -64,3 +64,42 @@ test("rutas del módulo (se apagan con «induccion»)", () => {
   for (const r of [I.RUTA_TABLERO, `${I.RUTA_TABLERO}/3`, I.RUTA_PLANTILLAS, I.RUTA_BIENVENIDA]) assert.deepEqual(modulosDeRuta(r), ["induccion"], r);
   assert.equal(modulosDeRuta("/ingreso/abc"), null, "la liga pública no depende del menú");
 });
+
+// (18/12/2026) «Plantilla en blanco» abre con lo sugerido de ADAMIA (editable): documentos completos del catálogo,
+// firmas de SUS formatos que se llamen como contrato, reglamento o aviso de privacidad, la ruta y las tareas con el rol
+// de la empresa (o por nombre si aún no existe: el backend lo crea al guardar).
+test("contenido sugerido para una plantilla nueva", () => {
+  const catalogo = {
+    documentos_base: [{ clave: "ine", nombre: "INE", categoria: "Identificación", caras: 2 }, { clave: "curp", nombre: "CURP", categoria: "Identificación", caras: 1 }],
+    formatos: [{ id: 11, nombre: "Contrato individual de trabajo" }, { id: 12, nombre: "Reglamento interior" }, { id: 13, nombre: "Aviso de privacidad" }, { id: 14, nombre: "Carta de recomendación" }],
+    roles: [{ id_rol: 5, nombre: "Recursos Humanos" }],
+    sugerida: {
+      roles: ["Recursos Humanos", "Sistemas"],
+      contenido: {
+        documentos: [{ clave: "ine", obligatorio: true }, { clave: "curp", obligatorio: false }, { clave: "no_existe", obligatorio: true }],
+        firmas: [],
+        ruta: [{ id: "quienes", tipo: "contenido", titulo: "Quiénes somos" }],
+        tareas: [
+          { id: "imss", titulo: "Alta en el IMSS", responsable: { tipo: "rol", rol: "Recursos Humanos" }, dia: -1 },
+          { id: "accesos", titulo: "Accesos", responsable: { tipo: "rol", rol: "Sistemas" }, dia: 1 },
+          { id: "presentar", titulo: "Presentarlo", responsable: { tipo: "jefe" }, dia: 1 },
+        ],
+      },
+    },
+  };
+  const c = I.contenidoSugerido(catalogo);
+  assert.deepEqual(c.documentos.map((d) => [d.clave, d.nombre, d.obligatorio, d.propio]), [["ine", "INE", true, false], ["curp", "CURP", false, false]]);
+  assert.deepEqual(c.firmas, [
+    { id_plantilla_doc: 11, nombre: "Contrato individual de trabajo", obligatorio: true },
+    { id_plantilla_doc: 12, nombre: "Reglamento interior", obligatorio: true },
+    { id_plantilla_doc: 13, nombre: "Aviso de privacidad", obligatorio: true },
+  ]);
+  assert.equal(c.ruta[0].titulo, "Quiénes somos");
+  assert.deepEqual(c.tareas.map((t) => t.responsable), [{ tipo: "rol", id_rol: 5 }, { tipo: "rol", rol: "Sistemas" }, { tipo: "jefe" }]);
+  assert.equal(c.tareas[0].liga, null, "toda tarea lleva liga (null si no tiene)");
+  catalogo.sugerida.contenido.tareas[0].titulo = "cambiado";
+  assert.equal(I.contenidoSugerido(catalogo).tareas[0].titulo, "cambiado", "no se cachea");
+  assert.notEqual(c.tareas[0].titulo, "cambiado", "es una copia (editar la plantilla no toca el catálogo)");
+  assert.deepEqual(I.contenidoSugerido(null), { documentos: [], firmas: [], ruta: [], tareas: [] }, "sin catálogo: vacía");
+  assert.equal(I.textoResponsable({ tipo: "rol", rol: "Sistemas" }), "Sistemas (se crea al guardar)");
+});
