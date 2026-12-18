@@ -1,18 +1,18 @@
 ---
-titulo: Entrevista, requisitos y sucursales de una vacante para el agente
-resumen: Define las preguntas de filtro que hace el agente por WhatsApp, qué respuestas descartan o alertan, los requisitos del puesto y qué sucursales puede proponer al candidato.
+titulo: Cuestionario, requisitos y sucursales de una vacante
+resumen: Arma una sola lista de preguntas para la página, el asistente de WhatsApp y la entrevista; decide qué respuestas descartan o alertan, cómo se califica, los requisitos y las sucursales.
 modulo: reclutamiento
 audiencia: [rh, dueno]
 pantallas: [/panel/whatsapp, /panel/reclutamiento/vacantes]
-palabras: [preguntas de filtro, entrevista por whatsapp, descarta, alerta, requisitos, edad, experiencia, escolaridad, turno, zona, sucursal más cercana, ubicar en mapa, sugerir con ia, generar entrevista con ia]
+palabras: [cuestionario, juntar preguntas, escala, estrellas, caritas, calificar, preguntas de filtro, entrevista por whatsapp, descarta, alerta, requisitos, edad, experiencia, escolaridad, turno, zona, sucursal más cercana, ubicar en mapa, sugerir con ia, generar entrevista con ia]
 orden: 70
-actualizado: 2026-11-27
-fuentes: [src/components/whatsapp/EditorEntrevista.jsx, src/components/whatsapp/SugerenciasIA.jsx, src/components/whatsapp/EditorRequisitos.jsx, src/components/whatsapp/SucursalesVacante.jsx, src/components/whatsapp/UbicacionSucursal.jsx, src/components/whatsapp/EnlacesVacantes.jsx, src/lib/whatsapp/entrevista.mjs, src/lib/whatsapp/requisitos.mjs]
+actualizado: 2026-12-17
+fuentes: [src/components/reclutamiento/cuestionario/ListaCuestionario.jsx, src/components/reclutamiento/cuestionario/EditorPregunta.jsx, src/components/reclutamiento/cuestionario/Escala.jsx, src/lib/reclutamiento/cuestionario.mjs, src/components/whatsapp/SugerenciasIA.jsx, src/components/whatsapp/EditorRequisitos.jsx, src/components/whatsapp/SucursalesVacante.jsx, src/components/whatsapp/UbicacionSucursal.jsx, src/components/whatsapp/EnlacesVacantes.jsx, src/lib/whatsapp/entrevista.mjs, src/lib/whatsapp/requisitos.mjs]
 ---
 
 ## Para qué sirve
 
-Cada vacante tiene su propia **entrevista por WhatsApp**: las preguntas que hace el agente y qué respuestas descartan o alertan. También puedes indicar los **requisitos** del puesto (para que veas si cada candidato los cumple) y las **sucursales** que el agente puede proponer.
+Cada vacante tiene un **Cuestionario**: una sola lista de preguntas para la página de la vacante, la bolsa de trabajo, el asistente de WhatsApp y la entrevista. Cada pregunta dice dónde se hace, para qué sirve (dato, filtro o se califica) y, si se califica, con qué escala. También puedes indicar los **requisitos** del puesto y las **sucursales** que el agente puede proponer.
 
 ## Quién la usa
 
@@ -20,37 +20,34 @@ RH y el dueño.
 
 ## Antes de empezar
 
-Entra a **Conversaciones (WhatsApp) › ⋮ › Enlaces de vacantes**. Cada vacante abierta tiene los botones **Entrevista**, **Requisitos**, **Agenda** y **Sucursales**. En el detalle de la vacante (Reclutamiento › Vacantes) también encuentras la entrevista.
+Abre la vacante en **Reclutamiento › Vacantes** y entra a **Configuración › Cuestionario**. También desde **Conversaciones (WhatsApp) › ⋮ › Enlaces de vacantes**: cada vacante abierta tiene **Cuestionario**, **Requisitos**, **Agenda** y **Sucursales**.
 
-## Cómo armar la entrevista
+## Cómo armar el cuestionario
 
-1. Presiona **Entrevista** en la vacante. Se abre **Entrevista por WhatsApp**.
-2. Presiona **Agregar pregunta (N/20)**.
-3. Escribe la pregunta (por ejemplo, «¿Tienes licencia tipo C?») y elige el tipo: **Sí / No**, **Opciones**, **Número**, **Texto libre**, **Fecha (solo informa)** o **Archivo (solo informa)**.
-4. Elige el uso:
-   - **Filtra**: califica al candidato.
-   - **Solo informa**: el agente lo pregunta y lo guarda para que lo leas; no descarta ni alerta. Puedes marcarla **Obligatoria** u opcional.
-5. En las que filtran, define las reglas:
-   - **Sí / No** y **Opciones**: marca las **Respuestas que descartan** y las **Respuestas que alertan**.
-   - **Número**: escribe el **Rango aceptado** (mínimo y máximo). Fuera de ese rango descarta o alerta. Deja vacío el lado que no tenga límite. Ejemplo: edad de 18 sin máximo descarta a menores de edad.
-   - **Texto libre**: solo se guarda para que lo leas.
-6. Ordena con las flechas y quita con el botón de cada pregunta.
-7. Presiona **Guardar entrevista**.
+1. Presiona **Agregar pregunta**.
+2. Escribe la pregunta y elige el **Tipo de respuesta**: Texto corto, Texto largo, Sí / No, Una opción, Varias opciones, Número, Fecha o Archivo (solo por WhatsApp).
+3. En **Se pregunta en** marca **Página** (la llena el candidato al postularse), **WhatsApp** (la hace el asistente) y/o **Entrevista** (la hace RH). Si va por WhatsApp puedes escribir **Cómo la dice el asistente**; si lo dejas vacío usa el mismo texto.
+4. Elige el **Uso**:
+   - **Dato**: solo informa. Puedes marcarla **Obligatoria** u opcional.
+   - **Filtro**: en **Sí / No** y **Una opción** marca las **Respuestas que descartan** y las **Respuestas que generan alerta**; en **Número** escribe el rango aceptado. Hoy la regla la aplica el asistente de WhatsApp.
+   - **Se califica**: escribe **Qué buscar** (guía para quien califica) y arma la escala en **Cómo se califica**: estilo (Números, Estrellas, Caritas, Puntos o Solo etiquetas), de 2 a 10 **Niveles** y el nombre de cada nivel. Puedes usar una escala guardada o marcar **Guardar como escala de la empresa**. Si va por WhatsApp, puedes dejar que **el asistente sugiera una calificación; RH decide**.
+5. Presiona **Agregar** (o **Guardar**). Se guarda al momento.
+6. Ordena con **Subir** y **Bajar**. Para quitar una, ábrela y presiona **Quitar pregunta**: se deja de preguntar y lo que ya respondieron se conserva.
 
-Límites: hasta 8 preguntas que filtran y 20 en total; hasta 10 opciones por pregunta.
+Límites: 30 preguntas en la página (contando nombre, correo, teléfono y CV), 20 por WhatsApp y 8 filtros; por WhatsApp, hasta 10 opciones por pregunta.
 
-Las preguntas de tipo **Archivo** no se piden por chat: el candidato sube el archivo (PDF o foto) en el formulario del enlace que le manda el agente.
+Si cambias el texto, el tipo, las opciones, la regla o la escala de una pregunta se crea una **versión** nueva: lo ya respondido se queda con la versión anterior.
 
-> **Consejo:** Al guardar, ADAMIA recalcula la calificación de los candidatos que ya contestaron esa vacante con las reglas nuevas.
+> **Consejo:** Al guardar, ADAMIA recalcula la calificación de los candidatos de WhatsApp de esa vacante con las reglas nuevas.
 
-### Con ayuda de Adamia AI
+### La primera vez: tus dos listas se juntan
 
-- **¿No sabes qué preguntar?** Presiona **Sugerir con IA**: Adamia AI propone preguntas que filtran para esta vacante.
-- **Entrevista estructurada:** presiona **Generar entrevista con IA** para que proponga los datos que el agente debe obtener (no califican).
+Si la vacante ya tenía «Formulario de postulación» y «Preguntas de la entrevista», al abrir el Cuestionario se vuelven una sola lista. Las preguntas idénticas se juntan solas. Si dos se parecen, verás el aviso con **Juntar en una** (el candidato la contesta una sola vez) o **Dejar separadas** (el aviso ya no vuelve).
 
-Elige las que quieras; entran como nuevas y sin guardar («Se agregaron N preguntas sugeridas. Revísalas y guarda.»). **Pedir otras** trae más. Adamia AI solo ve los datos de la vacante y cada sugerencia usa créditos.
+### Copiar y sugerir
 
-![Editor de la entrevista por WhatsApp con preguntas que filtran y que solo informan](/ayuda/capturas/reclutamiento/entrevista-editor.webp "Entrevista por WhatsApp de una vacante")
+- **Copiar de otra vacante** agrega sus preguntas al final; luego puedes editarlas.
+- **Sugerir con IA** y **Generar entrevista con IA** proponen preguntas para WhatsApp; las que elijas se agregan al cuestionario. Adamia AI solo ve los datos de la vacante y cada sugerencia usa créditos.
 
 ## Cómo poner requisitos
 
@@ -97,17 +94,21 @@ No. Agradece con amabilidad, cierra y puede sugerirle otra vacante de tu empresa
 
 ### ¿Puedo cambiar las preguntas con candidatos en proceso?
 
-Sí. Las calificaciones se recalculan con las reglas nuevas.
+Sí. Las calificaciones de WhatsApp se recalculan con las reglas nuevas y cada respuesta conserva la versión de la pregunta que contestó.
 
 ## Qué pasa si…
 
-### …no me deja agregar más preguntas que filtran
+### …sale «Máximo 8 preguntas de filtro por WhatsApp»
 
-Ya tienes 8. Cambia alguna a **Solo informa** o quítala.
+Ya tienes 8. Cambia alguna a **Dato** o quítala de WhatsApp.
 
 ### …la vacante no tiene preguntas
 
-Verás «Esta vacante aún no tiene entrevista». El agente igual platica con el candidato, pero sin tus preguntas de filtro: agrégalas para que la calificación refleje lo que pide el puesto.
+El agente igual platica con el candidato, pero sin tus preguntas de filtro: agrégalas para que la calificación refleje lo que pide el puesto.
+
+### …una pantalla de antes dice «Esta vacante ya usa el Cuestionario»
+
+Esa vacante ya se edita en **Configuración › Cuestionario**; ahí están todas sus preguntas.
 
 ### …dice que falta configurar el mapa
 

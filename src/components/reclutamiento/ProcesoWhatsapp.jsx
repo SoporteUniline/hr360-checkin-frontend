@@ -138,7 +138,33 @@ export function DialogoDescartar({ name, onConfirm, onClose, whatsapp = false })
 }
 
 // Lo que obtuvo el agente en la entrevista por WhatsApp: calificación, resumen, puntajes y respuestas.
-export function EntrevistaAgente({ whatsapp }) {
+function ListaAgente({ answers }) {
+  if (!answers?.length) return null;
+  return (
+    <dl className={s.answers} aria-label="Respuestas de la entrevista">
+      {answers.map((a, i) => (
+        <div key={i} data-severidad={a.severity}>
+          <dt>{a.question}</dt>
+          <dd>{SEVERIDAD[a.severity] ? `${SEVERIDAD[a.severity]} ` : ""}{a.answer || "Sin respuesta"}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+// Respuestas del agente sueltas (respaldo de «Respuestas» del cuestionario, OT-004 · F2c).
+export function RespuestasAgente({ answers }) {
+  if (!answers?.length) return null;
+  return (
+    <section className={s.panel}>
+      <div className={s.panelHead}><h3>Respuestas de la entrevista por WhatsApp</h3></div>
+      <div className={s.panelBody}><ListaAgente answers={answers} /></div>
+    </section>
+  );
+}
+
+// conRespuestas = false: las respuestas van en «Respuestas» del cuestionario (OT-004 · F2c).
+export function EntrevistaAgente({ whatsapp, conRespuestas = true }) {
   if (!whatsapp) return null;
   return (
     <section className={s.panel} data-entrevista-agente="">
@@ -161,16 +187,7 @@ export function EntrevistaAgente({ whatsapp }) {
             ))}
           </dl>
         ) : null}
-        {whatsapp.answers?.length ? (
-          <dl className={s.answers} aria-label="Respuestas de la entrevista">
-            {whatsapp.answers.map((a, i) => (
-              <div key={i} data-severidad={a.severity}>
-                <dt>{a.question}</dt>
-                <dd>{SEVERIDAD[a.severity] ? `${SEVERIDAD[a.severity]} ` : ""}{a.answer || "Sin respuesta"}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : null}
+        {conRespuestas ? <ListaAgente answers={whatsapp.answers} /> : null}
       </div>
     </section>
   );

@@ -18,3 +18,13 @@
 - 2026-12-17 · desarrollador · OT-001d publicada en producción con autorización del dueño (PR #311, Deploy Backend run 50135831459 en verde); F0 completa
 - 2026-12-17 · arquitecto · mockup F1 «La vacante como centro» aprobado por el dueño; orden de trabajo OT-003 (F1a backend, F1b vacante y Candidatos, F1c menú y redirecciones) por aprobar
 - 2026-12-17 · desarrollador · OT-003 F1 construida: backend lista paginada + mover varios (RED→GREEN 12/12, 2,000 filas ≈15 ms, suite BD 817/0), frontend vacante con pestañas, Candidatos tabla/Kanban del servidor, mover/descartar varios, menú «Resumen» y redirecciones; verify-reclutamiento-f1 1440/390 en CI y verificaciones de reclutamiento en verde
+- 2026-12-17 · desarrollador · OT-003 en DEV: backend PR #312 (run 50145899385) y frontend PR #494 (run 50146575932) en verde; un tiempo agotado en verify-empleado-adamia (ajena) pasó al reintentar
+- 2026-12-17 · desarrollador · OT-003 publicada en producción con autorización del dueño (backend PR #313 run 50151227361, frontend PR #495 run 50151710214, en verde)
+- 2026-12-17 · arquitecto · mockup F2 «Cuestionario único» aprobado (D-007: escala configurable, RH corrige al agente); orden OT-004 (dos subidas) por aprobar
+- 2026-12-17 · desarrollador · OT-004 subida 1 construida: backend cuestionario único (tablas, versiones, escalas, juntar, escritura doble; BD RED→GREEN 10/10, suite 828/0) y pantalla «Cuestionario» en vacante, alta y Enlaces de WhatsApp; verify-reclutamiento-f2 1440/390 en verde y en CI · docs/ordenes/OT-004-reclutamiento-f2.md
+- 2026-12-17 · desarrollador · OT-004 subida 1 en DEV: backend PR #314 (run 50171619120) y frontend PR #496 (run 50171654249) en verde; migración del cuestionario pendiente de correr por el dueño
+- 2026-12-18 · desarrollador · OT-004 subida 2a construida: respuestas del cuestionario (copia con origen y versión, corregir con motivo e historial, anotar, calificar; RH gana al asistente); backend BD RED→GREEN 9/9, suite 837/0; ficha «Respuestas» con verify 1440/390 en CI
+- 2026-12-18 · desarrollador · OT-004 2a en DEV (backend PR #315, frontend PR #497; CI/CD en verde)
+- 2026-12-18 · arquitecto · pedido Organigrama: datos comprobados (empleados.id_jefe_inmediato, departamentos y puestos sin jerarquía, unidades_de_negocio, foto_perfil); mockup navegable 1440/390 por aprobar
+- 2026-12-18 · desarrollador · OT-005 R1 Organigrama: backend (API, cambio de jefe sin círculos con historial, diseño por empresa) y pantalla /panel/organigrama (3 tipos, unidad, buscar, Diseñar con confirmación, PNG/PDF, lista en teléfono, ayuda); pruebas en verde
+- 2026-12-18 · desarrollador · INC-MI-EQUIPO-001: «Solicitudes de mi equipo» incluye al jefe inmediato como el backend; RED→GREEN unitaria y navegador

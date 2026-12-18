@@ -17,6 +17,7 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { Capacitor } from "@capacitor/core";
 import {
+  Network,
   UsersIcon,
   ClipboardCheck,
   CircleUserRoundIcon,
@@ -237,6 +238,8 @@ const menuGroups = [
     groupIcon: UsersIcon,
     items: [
       { title: "Empleados", url: "/panel/empleados", rol: "Recruiter", icon: UsersIcon },
+      // (18/12/2026, OT-005) Organigrama: por persona, puesto o departamento; se arma con el jefe inmediato.
+      { title: "Organigrama", url: "/panel/organigrama", rol: "Recruiter", icon: Network },
       // (27/12/2026) Inducción digital: tablero de quienes están por entrar y su checklist del primer día.
       { title: "Nuevos ingresos", url: "/panel/nuevos-ingresos", matchPrefix: true, rol: "Recruiter", icon: UserPlus },
       { title: "Contratos", url: "/panel/contratos", rol: "Recruiter", icon: FileText },

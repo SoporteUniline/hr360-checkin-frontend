@@ -116,12 +116,18 @@ export function lastVacation(rows, employeeId, today, excludedId) {
       .sort((a, b) => b.fecha_fin.localeCompare(a.fecha_fin))[0] || null
   );
 }
+const mismo = (valor, id) => Boolean(valor) && String(valor) === String(id);
+// Misma regla que el backend (solicitudPermisoController: listarPorAutorizar y PATCH /:id/estado): resuelve el JEFE
+// INMEDIATO o el responsable que toca (vacaciones o permisos). Nunca la solicitud propia.
 export function canReview(employee, requesterId, row) {
-  if (String(employee.id_empleado) === String(requesterId)) return false;
-  const authorizer = isVacation(row)
-    ? employee.id_autoriza_vacaciones
-    : employee.id_autoriza_permisos;
-  return Boolean(authorizer && String(authorizer) === String(requesterId));
+  if (mismo(employee.id_empleado, requesterId)) return false;
+  if (mismo(employee.id_jefe_inmediato, requesterId)) return true;
+  return mismo(isVacation(row) ? employee.id_autoriza_vacaciones : employee.id_autoriza_permisos, requesterId);
+}
+/** ¿Esta persona es del equipo de quien consulta? Jefe inmediato o responsable de sus vacaciones o permisos. */
+export function esDeMiEquipo(person, requesterId) {
+  if (mismo(person.id_empleado, requesterId)) return false;
+  return [person.id_jefe_inmediato, person.id_autoriza_vacaciones, person.id_autoriza_permisos].some((v) => mismo(v, requesterId));
 }
 export function csvText(rows) {
   const cell = (value) => {
