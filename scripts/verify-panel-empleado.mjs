@@ -46,6 +46,7 @@ const detalle = {
       { id: 501, id_tipo_permiso: 4, tipo_permiso: "Permiso personal", fecha_inicio: "2026-03-30", fecha_fin: "2026-04-02", dias: 4, motivo: "Mudanza", estado: "Aprobado" },
       { id: 502, id_tipo_permiso: 5, tipo_permiso: "Cita médica", fecha_inicio: "2026-04-02T06:00:00.000Z", fecha_fin: "2026-04-02T06:00:00.000Z", dias: 1, motivo: "Consulta", estado: "Pendiente" },
       { id: 503, id_tipo_permiso: 4, tipo_permiso: "Permiso personal", fecha_inicio: "2026-04-20", fecha_fin: "2026-04-21", dias: 2, motivo: "Viaje", estado: "Rechazado" },
+      { id: 504, id_tipo_permiso: 5, tipo_permiso: "Cita médica", fecha_inicio: "2026-04-15", fecha_fin: "2026-04-15", dias: 1, motivo: "Análisis", estado: "Pendiente" },
     ],
   },
   asistencias: {
@@ -121,7 +122,21 @@ try {
     await pestana("permisos").click();
     await pg.locator("[data-vista-permisos='calendario']").waitFor();
     await pg.locator("[data-calendario-solicitudes]").waitFor();
-    assert.deepEqual(await pintados(pg), ["2026-03-30:aprobado", "2026-03-31:aprobado", "2026-04-01:aprobado", "2026-04-02:aprobado"], `${ancho}: días pintados de permisos`);
+    assert.deepEqual(await pintados(pg), ["2026-03-30:aprobado", "2026-03-31:aprobado", "2026-04-01:aprobado", "2026-04-02:aprobado", "2026-04-15:pendiente"], `${ancho}: días pintados de permisos`);
+    // Un color por tipo (18/12/2026): leyenda con cada tipo y su color; lleno = aprobado, solo borde = pendiente.
+    const leyenda = await pg.locator("[data-leyenda-tipo]").evaluateAll((e) => e.map((x) => `${x.dataset.leyendaTipo}:${x.innerText.trim()}:${x.dataset.color}`));
+    assert.equal(leyenda.length, 2, `${ancho}: leyenda con los dos tipos ${leyenda}`);
+    const colorTipo = Object.fromEntries(leyenda.map((l) => [l.split(":")[0], l.split(":")[2]]));
+    assert.notEqual(colorTipo["4"], colorTipo["5"], "cada tipo con su color");
+    const dia = (f) => pg.locator(`[data-calendario-solicitudes] [data-dia="${f}"]`);
+    assert.equal(await dia("2026-03-30").getAttribute("data-color"), colorTipo["4"], "Permiso personal con su color");
+    assert.equal(await dia("2026-04-02").getAttribute("data-tipos"), "4,5", "el 2 de abril tiene los dos tipos (puntito del segundo)");
+    assert.equal(await dia("2026-04-15").getAttribute("data-color"), colorTipo["5"], "Cita médica con su color");
+    const estilo = (f) => dia(f).evaluate((b) => { const c = getComputedStyle(b); return { fondo: c.backgroundColor, borde: c.borderTopWidth, colorBorde: c.borderTopColor }; });
+    const lleno = await estilo("2026-03-30"); const pendiente = await estilo("2026-04-15");
+    assert.notEqual(lleno.fondo, "rgb(255, 255, 255)", "aprobado: lleno");
+    assert.equal(pendiente.fondo, "rgb(255, 255, 255)", "pendiente: sin relleno");
+    assert.equal(pendiente.borde, "2px", "pendiente: solo el borde del color");
     assert.equal(await pg.locator('[data-mes="2026-04"] [data-dia="2026-04-20"]').count(), 0, "rechazado no se pinta");
     await pg.locator('[data-dia="2026-04-02"]').click();
     const det = pg.locator('[data-detalle-dia="2026-04-02"]');

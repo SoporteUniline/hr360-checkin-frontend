@@ -94,7 +94,7 @@ function PanelEmpleadoPermisosContenido({
       </div>
 
       {vista === "calendario" ? (
-        <CalendarioSolicitudes solicitudes={permisos} vacio="No hay permisos aprobados o pendientes para mostrar en el calendario." />
+        <CalendarioSolicitudes colorPorTipo solicitudes={permisos} vacio="No hay permisos aprobados o pendientes para mostrar en el calendario." />
       ) : (
       /* Superficie operacional: filtros + tabla */
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">

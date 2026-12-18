@@ -1,12 +1,16 @@
 "use client";
 // Calendario compartido de Permisos y Vacaciones del Panel de empleado (18/12/2026). Meses del primero al último con
-// solicitudes; cada día del rango se pinta (aprobado lleno, pendiente claro; rechazadas y canceladas no). Al tocar un día
+// solicitudes; cada día del rango se pinta (aprobado lleno, pendiente claro; rechazadas y canceladas no). En Permisos, un
+// color por tipo (lleno = aprobado, borde = pendiente). Al tocar un día
 // se listan abajo las solicitudes de ese día. Reglas en src/lib/panelEmpleado/calendarioSolicitudes.mjs.
 import { useMemo, useState } from "react";
 import { CalendarDays, List } from "lucide-react";
 import { Formato } from "@/components/tabla/estandar/Segmentado";
 import { formatearFechaCorta as formatearFecha } from "@/lib/formatDate";
 import {
+  claveTipo,
+  coloresDeTipos,
+  diasPorTipo,
   diasConSolicitudes,
   mesesDelCalendario,
   solicitudesDelDia,
@@ -17,6 +21,21 @@ const MESES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "O
 const TONO = {
   aprobado: "bg-brand text-white",
   pendiente: "bg-blue-100 text-blue-800",
+};
+// Un color por tipo (Permisos, 18/12/2026): lleno = aprobado, solo el borde = pendiente. Clases fijas para Tailwind.
+const LLENO = {
+  azul: "bg-blue-600 text-white", verde: "bg-emerald-600 text-white", morado: "bg-violet-600 text-white", ambar: "bg-amber-500 text-amber-950",
+  rosa: "bg-rose-600 text-white", cian: "bg-cyan-600 text-white", naranja: "bg-orange-600 text-white", fucsia: "bg-fuchsia-600 text-white",
+};
+const BORDE = {
+  azul: "border-2 border-blue-600 bg-white text-blue-700", verde: "border-2 border-emerald-600 bg-white text-emerald-700",
+  morado: "border-2 border-violet-600 bg-white text-violet-700", ambar: "border-2 border-amber-500 bg-white text-amber-700",
+  rosa: "border-2 border-rose-600 bg-white text-rose-700", cian: "border-2 border-cyan-600 bg-white text-cyan-700",
+  naranja: "border-2 border-orange-600 bg-white text-orange-700", fucsia: "border-2 border-fuchsia-600 bg-white text-fuchsia-700",
+};
+const PUNTO = {
+  azul: "bg-blue-600", verde: "bg-emerald-600", morado: "bg-violet-600", ambar: "bg-amber-500",
+  rosa: "bg-rose-600", cian: "bg-cyan-600", naranja: "bg-orange-600", fucsia: "bg-fuchsia-600",
 };
 const PILL = {
   aprobado: "border border-emerald-100 bg-emerald-50 text-emerald-700",
@@ -34,7 +53,7 @@ export function SelectorVista({ valor, onElegir }) {
   return <div className="shrink-0"><Formato opciones={VISTAS_SOLICITUDES} valor={valor} onElegir={onElegir} etiqueta="Forma de ver" /></div>;
 }
 
-function MesPequeno({ mesAnio, dias, elegido, onElegir }) {
+function MesPequeno({ mesAnio, dias, elegido, onElegir, colorDe = null }) {
   const [anio, mes] = mesAnio.split("-").map(Number);
   const diasEnMes = new Date(anio, mes, 0).getDate();
   const huecos = (new Date(anio, mes - 1, 1).getDay() + 6) % 7;
@@ -48,14 +67,24 @@ function MesPequeno({ mesAnio, dias, elegido, onElegir }) {
         {Array.from({ length: huecos }).map((_, i) => <div key={`h${i}`} />)}
         {Array.from({ length: diasEnMes }).map((_, i) => {
           const fecha = `${mesAnio}-${String(i + 1).padStart(2, "0")}`;
-          const tono = dias.get(fecha);
-          const base = "flex aspect-square min-h-[18px] items-center justify-center rounded-sm text-[10px] font-semibold leading-none sm:text-[11px]";
+          const dia = dias.get(fecha);
+          const tono = colorDe ? dia?.tono : dia;
+          const base = "relative flex aspect-square min-h-[18px] items-center justify-center rounded-sm text-[10px] font-semibold leading-none sm:text-[11px]";
           if (!tono) return <div key={fecha} className={`${base} text-slate-500`}>{i + 1}</div>;
+          // Por tipo: el relleno (o el borde, si está pendiente) es del primer tipo; un puntito por cada otro tipo del día.
+          const color = colorDe ? colorDe(dia.tipos[0]) : null;
+          const clase = color ? (tono === "aprobado" ? LLENO[color] : BORDE[color]) : TONO[tono];
           return (
             <button key={fecha} type="button" onClick={() => onElegir(elegido === fecha ? null : fecha)} data-dia={fecha} data-tono={tono}
+              data-color={color ?? undefined} data-tipos={colorDe ? dia.tipos.join(",") : undefined}
               aria-pressed={elegido === fecha} aria-label={`Ver solicitudes del ${formatearFecha(fecha)}`}
-              className={`${base} ${TONO[tono]} ${elegido === fecha ? "ring-2 ring-slate-900 ring-offset-1" : ""} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900`}>
+              className={`${base} ${clase} ${elegido === fecha ? "ring-2 ring-slate-900 ring-offset-1" : ""} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900`}>
               {i + 1}
+              {colorDe && dia.tipos.length > 1 ? (
+                <span className="absolute -right-0.5 -top-0.5 flex gap-px" aria-hidden="true">
+                  {dia.tipos.slice(1, 3).map((t) => <span key={t} className={`h-1.5 w-1.5 rounded-full ring-1 ring-white ${PUNTO[colorDe(t)]}`} />)}
+                </span>
+              ) : null}
             </button>
           );
         })}
@@ -64,9 +93,16 @@ function MesPequeno({ mesAnio, dias, elegido, onElegir }) {
   );
 }
 
-export default function CalendarioSolicitudes({ solicitudes = [], vacio = "No hay solicitudes para mostrar en el calendario." }) {
+// `colorPorTipo` (Permisos): un color por tipo, lleno = aprobado y solo el borde = pendiente; leyenda con los tipos.
+export default function CalendarioSolicitudes({ solicitudes = [], vacio = "No hay solicitudes para mostrar en el calendario.", colorPorTipo = false }) {
   const [elegido, setElegido] = useState(null);
-  const dias = useMemo(() => diasConSolicitudes(solicitudes), [solicitudes]);
+  const colores = useMemo(() => (colorPorTipo ? coloresDeTipos(solicitudes) : []), [solicitudes, colorPorTipo]);
+  const colorDe = useMemo(() => {
+    if (!colorPorTipo) return null;
+    const mapa = new Map(colores.map((c) => [c.clave, c.color]));
+    return (clave) => mapa.get(clave) ?? "azul";
+  }, [colores, colorPorTipo]);
+  const dias = useMemo(() => (colorPorTipo ? diasPorTipo(solicitudes) : diasConSolicitudes(solicitudes)), [solicitudes, colorPorTipo]);
   const meses = useMemo(() => mesesDelCalendario(solicitudes), [solicitudes]);
   const delDia = useMemo(() => (elegido ? solicitudesDelDia(solicitudes, elegido) : []), [solicitudes, elegido]);
 
@@ -80,14 +116,31 @@ export default function CalendarioSolicitudes({ solicitudes = [], vacio = "No ha
 
   return (
     <div className="space-y-3" data-calendario-solicitudes>
-      <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
-        <span className="inline-flex items-center gap-1.5"><span className={`h-3 w-3 rounded-sm ${TONO.aprobado}`} />Aprobado</span>
-        <span className="inline-flex items-center gap-1.5"><span className={`h-3 w-3 rounded-sm ${TONO.pendiente}`} />Pendiente</span>
-        <span className="text-slate-400">Toca un día para ver el detalle.</span>
-      </div>
+      {colorPorTipo ? (
+        <div className="space-y-1.5 text-xs text-slate-600" data-leyenda-tipos>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            {colores.map((c) => (
+              <span key={c.clave} className="inline-flex items-center gap-1.5" data-leyenda-tipo={c.clave} data-color={c.color}>
+                <span className={`h-3 w-3 shrink-0 rounded-sm ${PUNTO[c.color]}`} />{c.nombre}
+              </span>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-slate-500">
+            <span className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm bg-slate-500" />Lleno: aprobado</span>
+            <span className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm border-2 border-slate-500 bg-white" />Borde: pendiente</span>
+            <span className="text-slate-400">Toca un día para ver el detalle.</span>
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+          <span className="inline-flex items-center gap-1.5"><span className={`h-3 w-3 rounded-sm ${TONO.aprobado}`} />Aprobado</span>
+          <span className="inline-flex items-center gap-1.5"><span className={`h-3 w-3 rounded-sm ${TONO.pendiente}`} />Pendiente</span>
+          <span className="text-slate-400">Toca un día para ver el detalle.</span>
+        </div>
+      )}
       <div className="rounded-[10px] border border-slate-200 bg-white p-2 sm:p-3 md:p-4">
         <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-3 2xl:grid-cols-4">
-          {meses.map((m) => <MesPequeno key={m} mesAnio={m} dias={dias} elegido={elegido} onElegir={setElegido} />)}
+          {meses.map((m) => <MesPequeno key={m} mesAnio={m} dias={dias} elegido={elegido} onElegir={setElegido} colorDe={colorDe} />)}
         </div>
       </div>
       {elegido ? (
@@ -104,7 +157,10 @@ export default function CalendarioSolicitudes({ solicitudes = [], vacio = "No ha
               return (
                 <li key={s.id ?? `${inicio}-${s.tipo_permiso}`} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm" data-solicitud>
                   <div className="min-w-0">
-                    <div className="font-semibold text-slate-900">{s.tipo_permiso || s.tipo || s.motivo || "Solicitud"}</div>
+                    <div className="flex items-center gap-1.5 font-semibold text-slate-900">
+                      {colorDe ? <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${PUNTO[colorDe(claveTipo(s))]}`} aria-hidden="true" /> : null}
+                      {s.tipo_permiso || s.tipo || s.motivo || "Solicitud"}
+                    </div>
                     <div className="text-xs text-slate-500">
                       {inicio === fin ? formatearFecha(inicio) : `${formatearFecha(inicio)} al ${formatearFecha(fin)}`}
                       {s.motivo && s.motivo !== (s.tipo_permiso || s.tipo) ? ` · ${s.motivo}` : ""}
