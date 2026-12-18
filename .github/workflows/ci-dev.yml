@@ -36,6 +36,9 @@ jobs:
       # activa o se da por sana: sus pruebas corren antes de cada publicación a dev (< 2 s, sin dependencias).
       - name: Integridad de estáticos y scripts de despliegue — pruebas
         run: node --test scripts/test-verificar-estaticos.mjs scripts/test-servidor-despliegue.mjs
+      # (18/12/2026, INC-014) Retención real del frontend: carpetas e imágenes de Docker (3 versiones + activa y rollback).
+      - name: Retención de versiones e imágenes — pruebas
+        run: bash scripts/test-mantenimiento-frontend.sh && bash scripts/test-retencion-imagenes.sh
 
   # ─────────────────────────────────────────────
   # VALIDATE — pruebas completas (17/12/2026, proyecto 4 · optimización de pruebas, opción 1 aprobada por el dueño)
@@ -111,6 +114,9 @@ jobs:
       # manifiesto desde el runtime webpack) y scripts del servidor (espacio previo y retención SIMULADA: no borran).
       - name: Integridad de estáticos y scripts de despliegue — pruebas
         run: node --test scripts/test-verificar-estaticos.mjs scripts/test-servidor-despliegue.mjs
+      # (18/12/2026, INC-014) Retención real del frontend: carpetas e imágenes de Docker (3 versiones + activa y rollback).
+      - name: Retención de versiones e imágenes — pruebas
+        run: bash scripts/test-mantenimiento-frontend.sh && bash scripts/test-retencion-imagenes.sh
 
       # (17/12/2026, proyecto 4) Selector de pruebas afectadas para el desarrollo (grafo de imports → pantallas → rutas
       # que abre cada verificación). Ver docs/estrategia-pruebas.md.
