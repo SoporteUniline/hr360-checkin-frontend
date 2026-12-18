@@ -7,7 +7,7 @@ export const inicioDemo = "/panel/dashboard";
 
 export const paginasDemo = new Set([
   "/panel/reloj-demo", "/empleado/reloj-checador", "/empleado/panel/inicio", "/empleado/panel/asistencias",
-  "/empleado/panel/solicitudes", "/empleado/panel/solicitudes-equipo", "/empleado/panel/monitor-equipo",
+  "/empleado/panel/solicitudes", "/empleado/panel/solicitudes-equipo", "/empleado/panel/monitor-equipo", "/empleado/panel/mi-equipo",
   inicioDemo, "/panel/empleados", "/panel/registro-asistencia", "/panel/turnos",
   "/panel/contratos", "/panel/catalogos/departamentos", "/panel/catalogos/puestos",
   "/panel/catalogos/estado-civil", "/panel/catalogos/unidades-de-negocio",

@@ -57,7 +57,7 @@ function BarraEmpleado({ pathname, visibles, dataUser, children }) {
           <div className="flex items-center gap-2">
             {!demoCompartida && <BotonAyuda variante="empleado" />}
             {!demoCompartida && <CampanaAvisos variante="empleado" />}
-            {demoCompartida && dataUser.identidad === "jefe" && <div className="flex gap-3 text-sm"><Link href="/empleado/panel/solicitudes-equipo">Solicitudes de mi equipo</Link><Link href="/empleado/panel/monitor-equipo">Monitor de mi equipo</Link></div>}
+            {demoCompartida && dataUser.identidad === "jefe" && <div className="flex gap-3 text-sm"><Link href="/empleado/panel/solicitudes-equipo">Solicitudes de mi equipo</Link><Link href="/empleado/panel/mi-equipo">Mi equipo</Link><Link href="/empleado/panel/monitor-equipo">Monitor de mi equipo</Link></div>}
             {!demoCompartida && <Link href={`${root}/mi-espacio`} aria-label="Mi perfil" className="grid size-11 place-items-center rounded-full bg-blue-50 font-semibold text-blue-700">{(dataUser?.nombre || "Mi").slice(0, 2).toUpperCase()}</Link>}
           </div>
         </div>

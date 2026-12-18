@@ -33,6 +33,8 @@ export default function EmployeeSpace() {
       {ver("/empleado/panel/evaluaciones") ? <MenuLink href="/empleado/panel/evaluaciones" icon={ClipboardCheck} title="Mis evaluaciones" description="Evaluaciones, resultados y seguimiento" /> : null}
       {/* (18/12/2026, INC-PRIV-EQUIPO-001) Solo a quien tiene personas a su cargo (antes salía a todos). */}
       {esJefe && ver("/empleado/panel/solicitudes-equipo") ? <MenuLink href="/empleado/panel/solicitudes-equipo" icon={UsersRound} title="Solicitudes de mi equipo" description="Autoriza y revisa las de tu equipo" /> : null}
+      {/* (18/12/2026) Mi equipo: permisos, asistencias y vacaciones de su gente (solo lectura). */}
+      {esJefe ? <MenuLink href="/empleado/panel/mi-equipo" icon={UsersRound} title="Mi equipo" description="Permisos, asistencias y vacaciones de tu gente" /> : null}
       {esJefe
         ? <MenuLink href={RUTA_MONITOR_EQUIPO} icon={Activity} title="Monitor de mi equipo" description="Quién está trabajando y quién falta hoy" />
         : null}
