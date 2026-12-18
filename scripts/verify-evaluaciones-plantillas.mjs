@@ -4,7 +4,8 @@
 //     GET /template-library del backend), con su etiqueta, chips de quién evalúa y meta; la 360° destacada y con el
 //     botón azul; la tarjeta punteada «Crear la mía»; «Tus plantillas» con la tabla de la empresa;
 //   - «Vista previa» abre la ventana (categorías, %, preguntas, escala 1–5) y «Cerrar» la cierra;
-//   - «Usar esta plantilla» y «Duplicar y editar» llaman POST /template-library/:key/copy y abren el editor;
+//   - «Usar esta plantilla» llama POST /template-library/:key/copy y abre la campaña nueva con la copia elegida;
+//     «Duplicar y editar» copia y abre el editor;
 //   - «Empezar en blanco» abre el editor vacío;
 //   - sin desborde horizontal ni texto recortado en botones, texto ≥ 12 px y, en celular, botones táctiles ≥ 44 px;
 //     3 columnas desde 1280, 2 en tableta y 1 en celular.
@@ -107,7 +108,14 @@ try {
       const copia = e.match(/^\/template-library\/([a-z0-9_]+)\/copy$/);
       if (copia && req.method() === "POST") return json({ data: detalle(copia[1]), baseKey: copia[1], requestId: "prueba" }, 201);
       if (e === "/templates/8") return json({ data: detalle(llamadas.findLast((l) => l.e.endsWith("/copy"))?.e.split("/")[2]) });
-      if (e === "/templates") return json({ data: tuyas, pagination: { page: 1, pageSize: 10, total: tuyas.length }, aggregates: { archived: 0 } });
+      if (/^\/templates\/3[12]$/.test(e)) return json({ data: { ...detalle("competencias", Number(e.slice(11))), name: tuyas.find((t) => t.id === Number(e.slice(11))).name } });
+      if (e === "/templates") {
+        // (18/12/2026) Tras copiar una plantilla base, la copia (id 8) ya es de la empresa y sale en la lista.
+        const copiada = llamadas.findLast((l) => l.e.endsWith("/copy"));
+        const lista = copiada ? [...tuyas, { id: 8, name: detalle(copiada.e.split("/")[2]).name, currentVersion: 1, revision: 1, archivedAt: null }] : tuyas;
+        return json({ data: lista, pagination: { page: 1, pageSize: 10, total: lista.length }, aggregates: { archived: 0 } });
+      }
+      if (e === "/people") return json({ data: [], pagination: { page: 1, pageSize: 100, total: 0 } });
       if (e === "/my/assignments") return json({ data: [], pagination: { page: 1, pageSize: 25, total: 0 } });
       if (e === "/settings") return json({ data: { config: settings, version: 1, persisted: true } });
       if (e === "/catalogs") return json({ data: { areas: [], positions: [], branches: [], levels: [], timezone: "America/Mexico_City" } });
@@ -217,15 +225,22 @@ try {
     await ventana.waitFor({ state: "hidden" });
     console.log(`PASS @${ancho}: vista previa con categorías, %, preguntas y escala 1–5; Cerrar y Esc la cierran`);
 
-    // 3) Usar esta plantilla → copia en la empresa y abre el editor.
-    const antes = llamadas.length;
-    if (celular) {
+    // 3) (18/12/2026) «Usar esta plantilla» → copia en la empresa y abre la CAMPAÑA NUEVA con esa plantilla elegida.
+    {
+      const antesUsar = llamadas.length;
       await page.getByRole("button", { name: "Usar esta plantilla: Por competencias" }).click();
-    } else {
-      // En escritorio, desde la vista previa con «Duplicar y editar».
-      await page.getByRole("button", { name: "Vista previa de Por competencias" }).click();
-      await ventana.getByRole("button", { name: "Duplicar y editar" }).click();
+      await page.waitForURL("**/panel/evaluaciones/campanas/nueva?plantilla=8", { timeout: 30000 });
+      assert.ok(llamadas.slice(antesUsar).some((l) => l.metodo === "POST" && l.e === "/template-library/competencias/copy"), "usar también copia (una base no entra directo a una campaña)");
+      const principal = page.getByLabel("Plantilla principal");
+      await principal.waitFor({ timeout: 30000 });
+      await page.waitForFunction(() => document.querySelector('select[aria-label="Plantilla principal"], [aria-label="Plantilla principal"]')?.value === "8", null, { timeout: 15000 });
+      await captura(page, `evaluaciones-usar-plantilla-campana-${ancho}`, false);
+      await ir();
     }
+    // «Duplicar y editar» (vista previa) sigue copiando y abriendo el editor.
+    const antes = llamadas.length;
+    await page.getByRole("button", { name: "Vista previa de Por competencias" }).click();
+    await ventana.getByRole("button", { name: "Duplicar y editar" }).click();
     await page.waitForURL("**/panel/evaluaciones/plantillas/8", { timeout: 30000 });
     assert.ok(llamadas.slice(antes).some((l) => l.metodo === "POST" && l.e === "/template-library/competencias/copy"), "llamó la copia");
     await page.getByRole("heading", { level: 1, name: "Por competencias" }).waitFor({ timeout: 30000 });
@@ -265,11 +280,10 @@ try {
       await ir();
       const antes2 = llamadas.length;
       await lider.getByRole("button", { name: "Usar esta plantilla: Liderazgo 360°" }).click();
-      await page.waitForURL("**/panel/evaluaciones/plantillas/8", { timeout: 30000 });
+      await page.waitForURL("**/panel/evaluaciones/campanas/nueva?plantilla=8", { timeout: 30000 });
       assert.ok(llamadas.slice(antes2).some((l) => l.metodo === "POST" && l.e === "/template-library/liderazgo360/copy"));
-      await page.getByRole("heading", { level: 1, name: "Liderazgo 360°" }).waitFor({ timeout: 30000 });
     }
-    console.log(`PASS @${ancho}: «Usar esta plantilla»${celular ? " llama" : " y «Duplicar y editar» llaman"} POST /template-library/:key/copy y abren el editor`);
+    console.log(`PASS @${ancho}: «Usar esta plantilla» copia y abre la campaña nueva con ella elegida; «Duplicar y editar» copia y abre el editor`);
 
     // 4) Empezar en blanco → editor vacío.
     await ir();

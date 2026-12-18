@@ -2,7 +2,7 @@
 // Galería «Plantillas profesionales» de Evaluación de desempeño (15/12/2026, mockup aprobado EvaluacionPlantillas y
 // EvaluacionVistaPrevia). Sustituye a la tabla «Plantillas base listas para usar». Mismo estilo que la galería de
 // Encuestas de clima (TarjetaPlantilla): un catálogo para elegir se ve en tarjetas; los registros de la empresa, en tabla.
-// Todo sale del servidor (GET /template-library). «Usar esta plantilla» y «Duplicar y editar» crean la copia de la
+// Todo sale del servidor (GET /template-library). «Usar esta plantilla» (→ campaña nueva) y «Duplicar y editar» (→ editor) crean la copia de la
 // empresa (POST /template-library/:key/copy) y abren el editor: la base nunca cambia.
 // Los data-ev-* marcan lo que revisa scripts/verify-evaluaciones-plantillas.mjs.
 import { useState } from "react";
@@ -91,7 +91,7 @@ function TarjetaPlantilla({ p, ocupado, alVer, alUsar }) {
   );
 }
 
-function VistaPrevia({ p, ocupado, alCerrar, alUsar }) {
+function VistaPrevia({ p, ocupado, alCerrar, alUsar, alDuplicar }) {
   return (
     <Dialog open={!!p} onOpenChange={(abierta) => !abierta && alCerrar()}>
       <DialogContent className="sm:max-w-[720px]" data-ev-vista-previa={p?.key}>
@@ -146,7 +146,7 @@ function VistaPrevia({ p, ocupado, alCerrar, alUsar }) {
               <Button variant="outline" onClick={alCerrar}>
                 Cerrar
               </Button>
-              <Button variant="outline" disabled={ocupado} onClick={() => alUsar(p.key)}>
+              <Button variant="outline" disabled={ocupado} onClick={() => alDuplicar(p.key)}>
                 Duplicar y editar
               </Button>
               <Button disabled={ocupado} onClick={() => alUsar(p.key)}>
@@ -168,13 +168,21 @@ export function GaleriaPlantillas() {
   if (!puede) return null;
   const plantillas = ordenGaleria(query.data || []);
   const vista = plantillas.find((p) => p.key === abierta) || null;
-  // Usar y «Duplicar y editar» hacen lo mismo: copia editable en la empresa y abre el editor.
+  // Una plantilla de ADAMIA no entra directo a una campaña (la campaña exige una versión de la empresa): ambas acciones
+  // la copian primero. (18/12/2026) «Usar esta plantilla» abre la campaña nueva con la copia elegida; «Duplicar y
+  // editar» abre el editor de la copia.
+  async function copiar(key, aviso) {
+    const r = await perform(() => api.mutate("POST", `/template-library/${key}/copy`, {}), aviso);
+    if (r?.id) setAbierta(null);
+    return r?.id;
+  }
   async function usar(key) {
-    const r = await perform(() => api.mutate("POST", `/template-library/${key}/copy`, {}), "Plantilla copiada: ya puedes editarla");
-    if (r?.id) {
-      setAbierta(null);
-      navigate(`plantillas/${r.id}`);
-    }
+    const id = await copiar(key, "Plantilla lista: arma tu campaña");
+    if (id) navigate(`campanas/nueva?plantilla=${encodeURIComponent(id)}`);
+  }
+  async function duplicar(key) {
+    const id = await copiar(key, "Plantilla copiada: ya puedes editarla");
+    if (id) navigate(`plantillas/${id}`);
   }
   return (
     <section aria-labelledby="ev-profesionales" className="flex min-w-0 flex-col gap-3" data-ev-galeria>
@@ -208,7 +216,7 @@ export function GaleriaPlantillas() {
           </article>
         </div>
       </QueryState>
-      <VistaPrevia p={vista} ocupado={busy} alCerrar={() => setAbierta(null)} alUsar={usar} />
+      <VistaPrevia p={vista} ocupado={busy} alCerrar={() => setAbierta(null)} alUsar={usar} alDuplicar={duplicar} />
     </section>
   );
 }
