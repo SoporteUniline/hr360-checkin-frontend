@@ -69,7 +69,6 @@
     "src/app/panel/panel-empleado/components/CuentaHorasEmpleado.jsx": 1,
     "src/app/panel/panel-empleado/components/MiniKpi.jsx": 1,
     "src/app/panel/panel-empleado/components/PanelEmpleadoAsistencias.jsx": 1,
-    "src/app/panel/panel-empleado/components/PanelEmpleadoVacaciones.jsx": 1,
     "src/app/panel/registro-asistencia/AsistenciaDetalleSheet.jsx": 2,
     "src/app/panel/registro-asistencia/HorasExtraMovil.jsx": 1,
     "src/app/panel/registro-asistencia/MobileAsistenciaView.jsx": 4,
