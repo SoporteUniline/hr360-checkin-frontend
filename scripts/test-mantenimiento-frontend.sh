@@ -44,14 +44,16 @@ bash "$script_dir/retencion-frontend.sh" dev "$sha" --simular
 bash "$script_dir/retencion-frontend.sh" dev "$sha" --mantener
 [[ ! -e "$dir/.deploy-success" ]] || { echo 'fallo: mantenimiento marco exito sin health check'; exit 1; }
 count=$(find "$HOME/adamia/releases" -name .deploy-success | wc -l)
-[[ "$count" == 6 ]] || { echo "fallo: exitos conservados: $count"; exit 1; }
+# (18/12/2026, INC-DISCO-001) 3 sanas recientes (1, 2, 3) + el rollback (7); se quitan 4, 5 y 6.
+[[ "$count" == 4 ]] || { echo "fallo: exitos conservados: $count"; exit 1; }
 [[ ! -e "$HOME/adamia/releases/frontend-dev-$(printf '%040d' 6)" ]] || { echo 'fallo: release elegible con marca conservada'; exit 1; }
 [[ -f "$HOME/adamia/releases/frontend-dev-$rollback/.verificada" ]] || { echo 'fallo: rollback con marca eliminado'; exit 1; }
 [[ -f "$HOME/adamia/releases/frontend-dev-$(printf '%040d' 1)/.verificada" ]] || { echo 'fallo: release reciente con marca eliminada'; exit 1; }
 bash "$script_dir/retencion-frontend.sh" dev "$sha"
 count=$(find "$HOME/adamia/releases" -name .deploy-success | wc -l)
-[[ "$count" == 6 ]] || { echo "fallo: exitos conservados: $count"; exit 1; }
-echo 'cinco exitos conservados: OK'
+# La activa (9) y el rollback (7) no cuentan entre las 3: quedan 9, 1, 2, 3 y 7.
+[[ "$count" == 5 ]] || { echo "fallo: exitos conservados: $count"; exit 1; }
+echo 'activa, rollback y tres exitos conservados: OK'
 
 sha=$(printf '%040d' 3); dir="$HOME/adamia/releases/frontend-prod-$sha"; mkdir "$dir"; touch "$dir/.deploy-pending" "$dir/frontend-image.tar.gz"; touch -d '3 days ago' "$dir/.deploy-pending"
 bash -c 'exec 3<"$1"; sleep 5' _ "$dir/frontend-image.tar.gz" & holder=$!

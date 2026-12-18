@@ -50,7 +50,7 @@ Pantallas (`src/components/evaluaciones/InsightViews.jsx`; funciones puras en `s
 - **Plantillas** (15/12/2026, mockup aprobado; `GaleriaPlantillas.jsx` y `src/lib/evaluaciones/plantillas.mjs`):
   «Plantillas profesionales» en tarjetas (3 columnas desde 1280 px, 2 en tableta, 1 en celular) con etiqueta de tipo,
   chips de quién evalúa con su %, preguntas · minutos, «Vista previa» (categorías, %, preguntas y escala 1–5) y «Usar esta
-  plantilla» (la 360° destacada). «Usar» y «Duplicar y editar» crean la copia de la empresa y abren el editor; «Crear la
+  plantilla» (la 360° destacada). «Usar» crea la copia de la empresa y abre la campaña nueva con ella elegida (`campanas/nueva?plantilla=<id>`, 18/12/2026); «Duplicar y editar» crea la copia y abre el editor; «Crear la
   mía» / «Empezar en blanco» abren el editor vacío. Debajo, «Tus plantillas» (tabla de la empresa con Plantilla,
   Preguntas, Versión y Editar/Duplicar/Archivar; Tipo y Quién evalúa no se guardan en la plantilla, se eligen en cada
   evaluación). Prueba: `scripts/verify-evaluaciones-plantillas.mjs` (1440, 1280, 820 y 390).

@@ -19,7 +19,8 @@ export const CHECKLIST = [
 // actions: { savePreparation(id, patch), hire(id, cuerpo) → {ok, errors, message, result}, changeStage(id, stage) }.
 // branches: sucursales [{id, name}]. vacancy: { unlimited, remaining } para avisar si ya no hay lugares.
 // Reclutamiento le pasa las acciones de su contexto; el chat de WhatsApp, las de useAccionesPostulacion.
-export default function HiringForm({ person, branches, vacancy, actions, onHired, compact = false }) {
+// bloqueo (18/12/2026): texto cuando faltan documentos obligatorios por aprobar (pestaña Documentos); atenúa «Contratar».
+export default function HiringForm({ person, branches, vacancy, actions, onHired, compact = false, bloqueo = "" }) {
   const { savePreparation, hire, changeStage } = actions;
   const names = dividirNombre(person.name);
   const [form, setForm] = useState(() => ({
@@ -235,11 +236,16 @@ export default function HiringForm({ person, branches, vacancy, actions, onHired
           {message}
         </p>
       )}
+      {bloqueo ? (
+        <p className={s.small} role="status" data-bloqueo-contratar="">
+          {bloqueo}
+        </p>
+      ) : null}
       <div className={s.between}>
         <span className={s.small}>La fecha, la sucursal y la lista se guardan al cambiarlas.</span>
         <Button
           className={reactivar ? s.reactivar : s.primary}
-          disabled={!ready || !hasOffer || full || busy}
+          disabled={!ready || !hasOffer || full || busy || Boolean(bloqueo)}
           loading={busy}
           onClick={submit}
         >

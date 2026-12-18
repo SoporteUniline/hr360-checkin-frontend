@@ -30,6 +30,7 @@ import { ENTREVISTAS_REAL, RECRUITMENT_BASE, vacancyHref } from "./navigation";
 import { useEntrevistaCandidato } from "./EntrevistaCandidato";
 import PasosProceso from "./PasosProceso";
 import BotonVerCv from "./BotonVerCv";
+import DocumentosCandidato, { useDocumentosCandidato } from "./DocumentosCandidato";
 
 const BOTON = "h-9 rounded-xl text-[13px]";
 const CONTROL =
@@ -238,6 +239,8 @@ function WebCandidate({ candidate, vacancy, data, onClose, initialTab, embedded,
     else onClose();
   };
   const hired = person.stage === "hired";
+  // (18/12/2026) Documentos del candidato: «Contratar» se atenúa hasta aprobar los obligatorios que se le pidieron.
+  const documentos = useDocumentosCandidato(person.id, data.companyId);
   const stage = STAGES.find((item) => item.id === person.stage);
   const hiringBranch = data.branches.find((branch) => branch.id === person.hiring.branchId);
   return (
@@ -339,6 +342,7 @@ function WebCandidate({ candidate, vacancy, data, onClose, initialTab, embedded,
         pestanas={[
           { id: "profile", texto: "Respuestas" },
           { id: "activity", texto: "Seguimiento", n: person.notes.length },
+          { id: "documents", texto: "Documentos", n: documentos.proceso?.por_revisar || undefined },
           { id: "hiring", texto: "Contratar" },
         ]}
       />
@@ -446,6 +450,11 @@ function WebCandidate({ candidate, vacancy, data, onClose, initialTab, embedded,
           </SeccionFicha>
         </div>
       )}
+      {tab === "documents" && (
+        <div role="tabpanel">
+          <DocumentosCandidato person={person} vacancy={vacancy} idEmpresa={data.companyId} empresa={data.company} />
+        </div>
+      )}
       {tab === "hiring" && (
         <div role="tabpanel">
           {hired ? (
@@ -482,7 +491,8 @@ function WebCandidate({ candidate, vacancy, data, onClose, initialTab, embedded,
               branches={data.branches}
               vacancy={vacancy}
               actions={recruitment}
-              onHired={() => wa && setNotice("contratado")}
+              bloqueo={documentos.estado.bloqueaContratar ? documentos.estado.textoBloqueo : ""}
+              onHired={() => { documentos.mutate(); if (wa) setNotice("contratado"); }}
             />
           )}
         </div>

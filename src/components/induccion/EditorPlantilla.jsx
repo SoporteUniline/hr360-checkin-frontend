@@ -12,7 +12,7 @@ import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
 import axios from "@/lib/axios";
 import { useEmpresaNomina } from "@/components/nomina/comun";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ALCANCES, API, OPCIONES_DIA, RUTA_PLANTILLAS, TIPOS_PASO, etiquetaDia } from "@/lib/induccion/induccion.mjs";
+import { ALCANCES, API, OPCIONES_DIA, RUTA_PLANTILLAS, TIPOS_PASO, contenidoSugerido, etiquetaDia } from "@/lib/induccion/induccion.mjs";
 import { BarraAccionesFormulario, CampoFormulario, CLASE_TEXTO_LARGO, Dato, EncabezadoFormulario, Nota, PaginaFormulario, SeccionFormulario, claseControl } from "@/components/formulario";
 import { BotonTexto } from "@/components/tabla/estandar/Acciones";
 import { AvisoError, Campo, botonPrimario, botonSecundario, entrada, errorDe, get, opcionesSwr } from "./comun";
@@ -93,16 +93,22 @@ function DialogoDocumento({ abierto, alCerrar, catalogo, usados, alAgregar }) {
 }
 
 function SelectResponsable({ id, valor, catalogo, alCambiar, error }) {
-  const v = !valor ? "" : valor.tipo === "jefe" ? "jefe" : valor.tipo === "rol" ? `rol:${valor.id_rol}` : `persona:${valor.id_empleado}`;
+  // (18/12/2026) «rolnuevo:<nombre>»: rol sugerido que la empresa aún no tiene; se crea (sin persona) al guardar.
+  const v = !valor ? "" : valor.tipo === "jefe" ? "jefe" : valor.tipo === "rol" ? (valor.id_rol == null && valor.rol ? `rolnuevo:${valor.rol}` : `rol:${valor.id_rol}`) : `persona:${valor.id_empleado}`;
+  const existentes = new Set((catalogo?.roles ?? []).map((r) => r.nombre));
+  const nuevos = (catalogo?.sugerida?.roles ?? []).filter((n) => !existentes.has(n));
   const cambiar = (e) => {
-    const [tipo, n] = e.target.value.split(":");
-    alCambiar(!tipo ? null : tipo === "jefe" ? { tipo: "jefe" } : tipo === "rol" ? { tipo: "rol", id_rol: Number(n) } : { tipo: "persona", id_empleado: Number(n) });
+    const valorSel = e.target.value;
+    const i = valorSel.indexOf(":");
+    const tipo = i < 0 ? valorSel : valorSel.slice(0, i);
+    const n = i < 0 ? "" : valorSel.slice(i + 1);
+    alCambiar(!tipo ? null : tipo === "jefe" ? { tipo: "jefe" } : tipo === "rolnuevo" ? { tipo: "rol", rol: n } : tipo === "rol" ? { tipo: "rol", id_rol: Number(n) } : { tipo: "persona", id_empleado: Number(n) });
   };
   return (
     <select id={id} aria-label="Responsable" aria-invalid={Boolean(error)} data-variante="linea" className={claseControl(error, "", "linea")} value={v} onChange={cambiar}>
       <option value="">Elegir…</option>
       <option value="jefe">Su jefe directo</option>
-      <optgroup label="Roles">{(catalogo?.roles ?? []).map((r) => <option key={r.id_rol} value={`rol:${r.id_rol}`}>{r.persona ? `${r.persona.split(" ")[0]} (${r.nombre})` : `${r.nombre} (sin persona)`}</option>)}</optgroup>
+      <optgroup label="Roles">{(catalogo?.roles ?? []).map((r) => <option key={r.id_rol} value={`rol:${r.id_rol}`}>{r.persona ? `${r.persona.split(" ")[0]} (${r.nombre})` : `${r.nombre} (sin persona)`}</option>)}{nuevos.map((n) => <option key={`nuevo-${n}`} value={`rolnuevo:${n}`}>{n} (se crea al guardar)</option>)}</optgroup>
       <optgroup label="Personas">{ordenarEmpleados(catalogo?.personas ?? [], (p) => p.nombre).map((p) => <option key={p.id} value={`persona:${p.id}`}>{p.nombre}</option>)}</optgroup>
     </select>
   );
@@ -142,12 +148,18 @@ export default function EditorPlantilla({ id }) {
   const q = empresa.idEmpresa ? `?empresa=${empresa.idEmpresa}` : null;
   const remota = useSWR(!nueva && q ? `${API}/plantillas/${id}${q}` : null, get, opcionesSwr);
   const catalogo = useSWR(q ? `${API}/catalogo${q}` : null, get, opcionesSwr);
-  const [f, setF] = useState(nueva ? VACIA : null);
+  // (18/12/2026) Una nueva abre con lo sugerido de ADAMIA (editable) en cuanto llega el catálogo; sin catálogo, vacía.
+  const [f, setF] = useState(null);
   const [version, setVersion] = useState(null);
   const [errores, setErrores] = useState({});
   const [guardando, setGuardando] = useState(false);
   const [dialogoDoc, setDialogoDoc] = useState(false);
   const [abierto, setAbierto] = useState(null); // paso en edición
+  useEffect(() => {
+    if (!nueva || f) return;
+    if (catalogo.data) setF({ ...VACIA, contenido: contenidoSugerido(catalogo.data) });
+    else if (catalogo.error) setF(VACIA);
+  }, [nueva, f, catalogo.data, catalogo.error]);
   useEffect(() => {
     const p = remota.data?.plantilla;
     if (p && !f) { setF({ nombre: p.nombre, alcance: p.alcance, alcance_valor: p.alcance_valor ?? "", contenido: p.contenido }); setVersion(p.version); }
@@ -201,7 +213,7 @@ export default function EditorPlantilla({ id }) {
           volver={{ href: RUTA_PLANTILLAS, texto: "Plantillas de inducción" }}
           migas={nueva ? "Nueva" : (f.nombre || "Plantilla")}
           titulo={`Plantilla de inducción${f.nombre ? `: ${f.nombre}` : ""}`}
-          subtitulo={`Configuración de tu empresa${nombreEmpresa ? ` · ${nombreEmpresa}` : ""}. Tú decides qué se pide, qué se firma y quién hace cada cosa. ADAMIA trae una sugerida para empezar.`}
+          subtitulo={`Configuración de tu empresa${nombreEmpresa ? ` · ${nombreEmpresa}` : ""}. Tú decides qué se pide, qué se firma y quién hace cada cosa. ${nueva ? "Ya viene con lo sugerido de ADAMIA: cambia o quita lo que no aplique." : "ADAMIA trae una sugerida para empezar."}`}
           acciones={!nueva ? <BotonTexto variante="peligro" Icono={Trash2} onClick={archivar} data-accion="archivar">Archivar plantilla</BotonTexto> : null}
         />
       )}

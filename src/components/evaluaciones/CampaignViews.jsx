@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useEvaluations } from "./EvaluationContext";
 import {
   Heading,
@@ -42,14 +43,17 @@ import {
 } from "@/lib/evaluaciones/model.mjs";
 import { useUnsavedGuard } from "./ResponseView";
 import { ordenarEmpleados } from "@/lib/ordenEmpleados.mjs";
-function blankCampaign(state) {
+// (18/12/2026) `plantillaInicial`: la que eligió «Usar esta plantilla» (?plantilla=ID); si no está, la primera activa.
+function blankCampaign(state, plantillaInicial) {
   const today = civilToday();
+  const activas = state.templates.filter((t) => !t.archived);
+  const elegida = activas.find((t) => String(t.id) === String(plantillaInicial ?? ""))?.id ?? activas[0]?.id ?? "";
   return {
     id: uid("camp"),
     name: "",
     description: "",
     model: "180",
-    templateId: state.templates.find((t) => !t.archived)?.id || "",
+    templateId: elegida,
     periodStart: today.slice(0, 8) + "01",
     periodEnd: today,
     opensOn: today,
@@ -58,7 +62,7 @@ function blankCampaign(state) {
     groups: Object.entries(PRESETS["180"].weights).map(([key, weight]) => ({
       key,
       weight,
-      templateId: state.templates.find((t) => !t.archived)?.id || "",
+      templateId: elegida,
     })),
     settings: copy(state.settings),
     reminders: [7, 3, 0],
@@ -68,11 +72,12 @@ function blankCampaign(state) {
   };
 }
 export function CampaignWizard({ id }) {
+  const plantillaInicial = useSearchParams().get("plantilla");
   const { state, actor, run, navigate, api, perform, busy, capabilities } =
       useEvaluations(),
     original = state.campaigns.find((c) => c.id === id);
   const [campaign, setCampaign] = useState(() =>
-      copy(original || blankCampaign(state))
+      copy(original || blankCampaign(state, plantillaInicial))
     ),
     [assignments, setAssignments] = useState(() =>
       copy(state.assignments.filter((a) => a.campaignId === id))

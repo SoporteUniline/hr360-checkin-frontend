@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/evaluaciones/plantillas]
 palabras: [plantilla de evaluación, plantillas profesionales, 360, 180, competencias, objetivos, periodo de prueba, categorías, pesos, escala, semáforo, plantillas base, vista previa, duplicar, archivar]
 orden: 10
-actualizado: 2026-12-15
+actualizado: 2026-12-18
 fuentes: [src/components/evaluaciones/ApiViews.jsx, src/components/evaluaciones/GaleriaPlantillas.jsx, src/components/evaluaciones/TemplateViews.jsx, src/lib/evaluaciones/model.mjs, src/lib/evaluaciones/plantillas.mjs]
 ---
 
@@ -29,7 +29,7 @@ En **Plantillas profesionales** ADAMIA trae ocho plantillas listas para usar, si
 Cada tarjeta muestra su tipo (360°, 180°, Competencias, Objetivos, Periodo de prueba, Operativo o Puesto), quién la contesta y cuánto pesa cada quien (por ejemplo, «Jefe 40 %», «Su equipo 25 %», «Pares 25 %», «Él mismo 10 %»), el número de preguntas y los minutos que toma contestarla. Quién evalúa es una sugerencia: lo decides al crear cada evaluación.
 
 1. Presiona **Vista previa** para ver sus categorías, el peso de cada una, sus preguntas y la escala de 1 a 5.
-2. Presiona **Usar esta plantilla** (en la tarjeta o en la vista previa) o **Duplicar y editar**. Se crea una copia de tu empresa («Plantilla copiada: ya puedes editarla») y se abre el editor. La plantilla profesional no cambia.
+2. Presiona **Usar esta plantilla** (en la tarjeta o en la vista previa): se crea una copia de tu empresa y se abre **la evaluación nueva con esa plantilla ya elegida** («Plantilla lista: arma tu campaña»). Si antes quieres cambiar sus preguntas, presiona **Duplicar y editar**: se crea la copia y se abre el editor. La plantilla profesional no cambia.
 
 **Por objetivos** no trae sola los objetivos del periodo: el jefe los anota en la primera pregunta abierta y califica qué tanto los cumplió y cómo. **Fin de periodo de prueba** termina con «¿Recomiendas que se quede en la empresa?» (Sí / No, obligatoria): queda como la recomendación del jefe y no cambia la calificación.
 
