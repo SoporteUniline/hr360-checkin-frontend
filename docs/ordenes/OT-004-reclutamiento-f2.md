@@ -2,8 +2,8 @@
 
 - **Origen:** plan aprobado D-005 (F2). Mockup aprobado por el dueño el 17/12/2026 («Aprobado»), con su decisión
   D-007 (escala 100% configurable; RH tiene la última palabra sobre el agente).
-- **Estado:** aprobada por el dueño el 17/12/2026 («Si»). **Subida 1 construida** (17/12/2026), pendiente de subir a DEV
-  cuando el dueño lo pida; la migración `20271216_reclutamiento_cuestionario.sql` la corre el dueño. Subida 2 después.
+- **Estado:** aprobada por el dueño el 17/12/2026 («Si»). **Subida 1 en DEV** (17/12/2026: backend PR #314, run 50171619120; frontend
+  PR #496, run 50171654249; todo en verde); la migración `20271216_reclutamiento_cuestionario.sql` la corre el dueño. Subida 2 después.
 
 ## Avance de la subida 1 (17/12/2026)
 - **F2a backend** (rama `claude-diego`, commit e4f6d16): tablas `rec_escalas`, `rec_cuestionario_preguntas`,
@@ -63,6 +63,20 @@ respuesta guarda su origen, su autor y la versión de la pregunta; RH corrige y 
   (números, estrellas, caritas, puntos o etiquetas; 2–10 niveles; nombres; vista previa; escala guardada);
   aviso de unión con «Juntar en una» / «Dejar separadas»; «Copiar de otra vacante». El asistente de alta de vacante
   y WhatsApp › Enlaces de vacantes (`EnlacesVacantes.jsx`, hoy con `EditorEntrevista`) usan el mismo editor.
+
+## Avance de la subida 2 (18/12/2026)
+El dueño aprobó dividirla («Si, empieza con la 2a»): **2a** respuestas, corregir y calificar sin tocar al asistente;
+**2b** asistente (no repetir lo contestado en la página y calificación sugerida), después.
+- **2a construida** (backend `claude-diego` 082f006; frontend en `claude/quirky-goldberg-6bfj23`):
+  migración `20271218_reclutamiento_respuestas.sql` (solo agrega `rec_respuestas_cuestionario`, `rec_respuestas_cambios`
+  y `'rh'` en `wa_respuestas.origen`); `GET/PUT /reclutamiento/panel/postulaciones/:id/respuestas`; ficha del candidato ›
+  «Respuestas» en el orden del cuestionario con origen, fecha y versión, «Corregir» (motivo e historial; lo del asistente
+  también en `wa_respuestas` y se recalifica), «Anotar respuesta» y calificar con la escala; «Datos de contacto» aparte.
+  🧭 Criterio: la copia de respuestas se hace al abrir «Respuestas» (no en los 4 lugares que las guardan) — porque así no
+  se tocan el envío de la página ni el asistente, y la versión se calcula con la fecha de la respuesta. Las únicas
+  líneas del asistente que cambian: no pisar una respuesta corregida por RH y borrar estas respuestas al retirar el aviso.
+  Pruebas: backend `respuestasBd` RED→GREEN 9/9 (MySQL), `respuestasReglas` 6/6, suite BD 837/0, grupo rápido 1809/0;
+  frontend `test-reclutamiento-respuestas` 5/5 y `verify-reclutamiento-respuestas` 1440/390 (en CI).
 
 ### Subida 2 · F2c respuestas únicas + F2d agente por id
 - **BD (aditiva):** `rec_respuestas_cuestionario` (postulación o entrevista de WhatsApp, pregunta, versión, valor,
