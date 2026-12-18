@@ -4,7 +4,7 @@
 
 **Última actualización:** 2026-12-18 · **Agente:** arquitecto
 
-- **Pedido nuevo del dueño (18/12/2026): Organigrama** (por persona, puesto o departamento; por empresa o unidad de negocio; con foto; fácil de diseñar; clic lleva a la ficha). Reclutamiento queda en pausa tras la 2a («No ya así mientras»). Mockup navegable entregado en un artifact privado, **por aprobar**. 💡 PROPUESTO: todo se arma desde el jefe inmediato que ya existe.
+- **Pedido nuevo del dueño (18/12/2026): Organigrama** (por persona, puesto o departamento; por empresa o unidad de negocio; con foto; fácil de diseñar; clic lleva a la ficha). Reclutamiento queda en pausa tras la 2a («No ya así mientras»). Mockup **aprobado**; D-008 (mover en Diseñar cambia el jefe real con confirmación); **`APROBADO R1`** y R1 construida y probada en local (OT-005). ❓ Falta: el dueño corre `20271219_organigrama.sql` y decide subir a DEV.
 
 ## Dónde vamos
 - **Regla vigente:** un solo proyecto activo a la vez (ver reglas permanentes en `plan-maestro.md`).

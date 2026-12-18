@@ -26,3 +26,4 @@
 - 2026-12-18 · desarrollador · OT-004 subida 2a construida: respuestas del cuestionario (copia con origen y versión, corregir con motivo e historial, anotar, calificar; RH gana al asistente); backend BD RED→GREEN 9/9, suite 837/0; ficha «Respuestas» con verify 1440/390 en CI
 - 2026-12-18 · desarrollador · OT-004 2a en DEV (backend PR #315, frontend PR #497; CI/CD en verde)
 - 2026-12-18 · arquitecto · pedido Organigrama: datos comprobados (empleados.id_jefe_inmediato, departamentos y puestos sin jerarquía, unidades_de_negocio, foto_perfil); mockup navegable 1440/390 por aprobar
+- 2026-12-18 · desarrollador · OT-005 R1 Organigrama: backend (API, cambio de jefe sin círculos con historial, diseño por empresa) y pantalla /panel/organigrama (3 tipos, unidad, buscar, Diseñar con confirmación, PNG/PDF, lista en teléfono, ayuda); pruebas en verde

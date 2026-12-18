@@ -83,7 +83,7 @@ const RUTAS_PROPIAS = [
   ["/panel/reporte-horas", "asistencias"], ["/panel/reportes-personalizados", "asistencias"], ["/panel/turnos", "asistencias"],
   ["/panel/festivos", "asistencias"], ["/panel/catalogos/areas-check", "asistencias"], ["/panel/catalogos/tipos-registro", "asistencias"],
   ["/panel/reglas-aviso", "asistencias"], ["/panel/configuracion-checador", "asistencias"],
-  ["/panel/empleados", "empleados"], ["/panel/panel-empleado", "empleados"], ["/panel/catalogos", "empleados"],
+  ["/panel/empleados", "empleados"], ["/panel/organigrama", "empleados"], ["/panel/panel-empleado", "empleados"], ["/panel/catalogos", "empleados"],
   ["/panel/contratos", "empleados"], ["/panel/actas-administrativas", "empleados"], ["/panel/mapa-de-rutas", "empleados"],
   ["/panel/expediente", "empleados"], // (28/11/2026) expediente por etapas y cumplimiento de ley
   ["/panel/clima", "clima"],

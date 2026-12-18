@@ -2,7 +2,7 @@
 
 - **Origen:** pedido del dueño (18/12/2026). Mockup aprobado («Aprobado»), artifact privado «Organigrama ADAMIA».
   D-008: mover a una persona cambia de verdad su jefe inmediato, con confirmación.
-- **Estado:** ❓ por aprobar (`APROBADO R1`).
+- **Estado:** ✅ `APROBADO R1` (18/12/2026) · construida y probada en local · ❓ pendiente subir a DEV (decide el dueño).
 
 ## Lo que hay hoy (comprobado en código)
 - `empleados.id_jefe_inmediato` (lo usan ~30 archivos de producto), `empleados.departamento` (texto),
@@ -53,3 +53,9 @@
 - Backend con BD (RED primero): aislamiento entre empresas, círculo rechazado (organigrama y ficha), jefe de baja,
   historial, efectos, diseño por empresa.
 - Frontend: reglas puras (árbol, puestos, departamentos, círculos) en unitarias; `verify-organigrama.mjs` 1440/390 en CI.
+
+## Evidencia (18/12/2026)
+
+- **Backend** (`claude-diego`, commit 3ed3d1e): migración `20271219_organigrama.sql` (SHA-256 `7905b1a0128c310f2fac08d95e56a1478a00aa6f43bba1662bc888a016b15600`, la corre el dueño). RED: con el código anterior la ficha aceptaba un círculo (200); GREEN: 400. `organigramaBd` + `organigramaReglas` 10/10; suite con BD 844/0; grupo rápido de CI 1833/0.
+- **Frontend**: `test-organigrama` 8/8; lista unitaria de CI 22/0; `test-ayuda` 18/0; candado de diseño sin casos nuevos; `next build` OK; `verify-organigrama` ✓ en 1440 y 390 (incluye RED→GREEN de pestañas recortadas en teléfono); `verify-ayuda` ✓. Las fallas del conjunto completo `scripts/test-*.mjs` son las mismas sin estos cambios (ya existían, del entorno).
+- 💡 Observación: en teléfono el panel «Reporta a» queda abajo de la lista; si estorba, se puede subir al tocar a alguien.
