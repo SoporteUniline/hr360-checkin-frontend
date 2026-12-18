@@ -85,7 +85,7 @@ function PanelEmpleadoPermisosContenido({
         </div>
       )}
 
-      <div className="mb-4 flex items-center justify-between gap-2" data-vista-permisos={vista}>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2" data-vista-permisos={vista}>
         <h4 className="flex items-center gap-1.5 text-[12.5px] font-bold text-slate-900">
           <CalendarDays className="h-3.5 w-3.5 text-brand" />
           Permisos del empleado

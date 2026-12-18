@@ -30,7 +30,8 @@ export const VISTAS_SOLICITUDES = [
 
 /** Interruptor Calendario / Tabla, igual en Permisos y Vacaciones. */
 export function SelectorVista({ valor, onElegir }) {
-  return <Formato opciones={VISTAS_SOLICITUDES} valor={valor} onElegir={onElegir} etiqueta="Forma de ver" />;
+  // shrink-0 en su contenedor: en celular baja de renglón en vez de cortarse («Tal…»).
+  return <div className="shrink-0"><Formato opciones={VISTAS_SOLICITUDES} valor={valor} onElegir={onElegir} etiqueta="Forma de ver" /></div>;
 }
 
 function MesPequeno({ mesAnio, dias, elegido, onElegir }) {

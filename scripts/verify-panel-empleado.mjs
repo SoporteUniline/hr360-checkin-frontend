@@ -89,6 +89,14 @@ const nuevoContexto = async (browser, viewport) => {
   return ctx;
 };
 const sinDesborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
+// Cada botón de «Forma de ver» se ve completo (no lo corta su tarjeta ni la pantalla): el punto de su borde derecho es él mismo.
+const botonesCortados = (pg) => pg.locator('[role="group"][aria-label="Forma de ver"] button').evaluateAll((bs) => bs.filter((b) => {
+  b.scrollIntoView({ block: "center", inline: "nearest" });
+  const r = b.getBoundingClientRect();
+  const x = r.right - 3; const y = r.top + r.height / 2;
+  const el = x < window.innerWidth ? document.elementFromPoint(x, y) : null;
+  return !el || !b.contains(el);
+}).map((b) => b.innerText.trim()));
 const pintados = (pg) => pg.locator("[data-calendario-solicitudes] [data-dia]").evaluateAll((b) => b.map((x) => `${x.dataset.dia}:${x.dataset.tono}`));
 
 let exito = false;
@@ -99,7 +107,7 @@ const browser = await chromium.launch();
 try {
   for (let i = 0; ; i++) { try { if ((await fetch(base + "/login")).status) break; } catch {} if (i > 200) throw new Error("Next no arrancó"); await dormir(150); }
 
-  for (const [ancho, alto] of [[1440, 900], [390, 844]]) {
+  for (const [ancho, alto] of [[1440, 900], [390, 844], [360, 740]]) {
     const ctx = await nuevoContexto(browser, { width: ancho, height: alto });
     const pg = await ctx.newPage();
     ultima = pg;
@@ -122,6 +130,7 @@ try {
     await det.getByText("Cita médica").waitFor();
     await det.getByText("Permiso personal").waitFor();
     assert.ok(await sinDesborde(pg), `${ancho}: permisos calendario sin desborde`);
+    assert.deepEqual(await botonesCortados(pg), [], `${ancho}: Calendario/Tabla se ven completos en Permisos`);
     await captura(pg, `panel-empleado-permisos-calendario-${ancho}`);
     await det.getByRole("button", { name: "Quitar" }).click();
     await det.waitFor({ state: "detached" });
@@ -135,6 +144,7 @@ try {
     await pestana("vacaciones").click();
     await pg.locator("[data-calendario-solicitudes]").waitFor();
     assert.deepEqual(await pintados(pg), ["2026-07-06:aprobado", "2026-07-07:aprobado", "2026-07-08:aprobado"], `${ancho}: días de vacaciones`);
+    assert.deepEqual(await botonesCortados(pg), [], `${ancho}: Calendario/Tabla se ven completos en Vacaciones`);
     await pg.locator('[data-dia="2026-07-07"]').click();
     await pg.locator('[data-detalle-dia="2026-07-07"] [data-solicitud]').waitFor();
     await captura(pg, `panel-empleado-vacaciones-${ancho}`);
@@ -165,7 +175,7 @@ try {
 
   assert.deepEqual(errores, [], "sin errores de página");
   exito = true;
-  console.log("✓ Panel de empleado: Permisos en Calendario/Tabla (todos los días, sin rechazados, detalle por día), Vacaciones con el mismo calendario, Asistencias filtradas al tocar un tipo; 1440 y 390");
+  console.log("✓ Panel de empleado: Permisos en Calendario/Tabla (todos los días, sin rechazados, detalle por día), Vacaciones con el mismo calendario, Asistencias filtradas al tocar un tipo; 1440, 390 y 360");
 } catch (e) {
   console.error("Errores de página:", [...errores, ...consola].join("\n---\n").slice(0, 3000));
   if (ultima) console.error("Texto en pantalla al fallar:\n" + (await ultima.locator("body").innerText().catch(() => "")).slice(0, 1500));
