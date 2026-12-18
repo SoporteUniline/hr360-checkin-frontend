@@ -80,6 +80,8 @@ try {
   const pj = await cj.newPage();
   pj.on("pageerror", (e) => errores.push(e.message));
   await pj.goto(base + "/empleado/panel/mi-espacio", { waitUntil: "domcontentloaded" });
+  await pj.getByRole("link", { name: /Monitor de mi equipo/ }).waitFor({ timeout: 20000 });
+  assert.equal(await pj.getByRole("link", { name: /Solicitudes de mi equipo/ }).count(), 1, "el jefe sí ve «Solicitudes de mi equipo»");
   await pj.getByRole("link", { name: /Monitor de mi equipo/ }).click();
   await pj.getByRole("heading", { name: "Monitor de mi equipo" }).waitFor({ timeout: 20000 });
   const ana = pj.getByRole("button", { name: "Ver día de Ana Prueba" });
@@ -119,6 +121,8 @@ try {
   await pn.getByRole("heading", { name: "Mi espacio" }).waitFor({ timeout: 20000 });
   await dormir(800);
   assert.equal(await pn.getByRole("link", { name: /Monitor de mi equipo/ }).count(), 0, "sin equipo no hay menú");
+  // (18/12/2026, INC-PRIV-EQUIPO-001) Tampoco «Solicitudes de mi equipo»: antes salía a cualquiera con el módulo.
+  assert.equal(await pn.getByRole("link", { name: /Solicitudes de mi equipo/ }).count(), 0, "sin equipo no hay «Solicitudes de mi equipo»");
   await pn.goto(base + "/empleado/panel/monitor-equipo", { waitUntil: "domcontentloaded" });
   await pn.getByText("No tienes personas a tu cargo").waitFor({ timeout: 20000 });
 
