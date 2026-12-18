@@ -46,3 +46,8 @@ export const iniciarProcesoWhatsapp = (idEntrevista) =>
 const conversacionWa = (id) => `/reclutamiento/whatsapp/conversaciones/${encodeURIComponent(id)}`;
 export const iniciarProcesoChat = (idConversacion) => axios.post(`${conversacionWa(idConversacion)}/proceso`).then((r) => r.data.proceso);
 export const avisarPorWhatsapp = (idConversacion, cuerpo) => axios.post(`${conversacionWa(idConversacion)}/aviso-proceso`, cuerpo).then((r) => r.data);
+// (OT-004 · F2c) Respuestas del cuestionario del candidato: { preguntas, respuestas }. PUT corrige (con motivo), anota o
+// califica: { id_respuesta?, valor?, motivo?, calificacion? } y devuelve la lista nueva.
+export const rutaRespuestas = (id) => (/^\d+$/.test(String(id ?? "")) ? `${postulacion(id)}/respuestas` : null);
+export const guardarRespuesta = (id, idPregunta, cuerpo) =>
+  axios.put(`${postulacion(id)}/respuestas/${encodeURIComponent(idPregunta)}`, cuerpo).then((r) => r.data);

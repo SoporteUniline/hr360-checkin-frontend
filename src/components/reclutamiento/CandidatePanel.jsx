@@ -24,7 +24,8 @@ import { usePostulacion } from "@/hooks/useReclutamiento";
 import { Modal, iniciales, tonoEtapa } from "./RecruitmentUI";
 import { useRecruitment } from "./RecruitmentContext";
 import HiringForm from "./HiringForm";
-import { AvisoWhatsapp, DialogoDescartar, EntrevistaAgente, SugerenciaAgente } from "./ProcesoWhatsapp";
+import { AvisoWhatsapp, DialogoDescartar, EntrevistaAgente, RespuestasAgente, SugerenciaAgente } from "./ProcesoWhatsapp";
+import RespuestasCandidato from "./respuestas/RespuestasCandidato";
 import { ENTREVISTAS_REAL, RECRUITMENT_BASE, vacancyHref } from "./navigation";
 import { useEntrevistaCandidato } from "./EntrevistaCandidato";
 import PasosProceso from "./PasosProceso";
@@ -164,6 +165,33 @@ export default function CandidatePanel({
       embedded={embedded}
       volver={volver}
     />
+  );
+}
+
+// Datos que siempre se piden (no son del cuestionario).
+const BASE = new Set(["name", "email", "phone", "cv"]);
+const valorRespuesta = (answer) =>
+  answer.type === "file"
+    ? answer.value
+      ? "Currículum recibido · ábrelo con «Ver CV» arriba."
+      : "Sin archivo adjunto"
+    : Array.isArray(answer.value)
+    ? answer.value.join(", ") || "Sin respuesta"
+    : String(answer.value ?? "") || "Sin respuesta";
+
+// Vista de antes de las respuestas de la página (si «Respuestas» del cuestionario no está disponible).
+function RespuestasFormulario({ answers, version }) {
+  if (!answers.length) return null;
+  return (
+    <SeccionFicha primera titulo="Respuestas del formulario" subtitulo={`Formulario versión ${version}. Estas respuestas conservan las preguntas tal como se enviaron.`}>
+      <Campos columnas={2}>
+        {answers.map((answer) => (
+          <Campo key={answer.id} etiqueta={answer.label}>
+            <span className="whitespace-pre-wrap">{valorRespuesta(answer)}</span>
+          </Campo>
+        ))}
+      </Campos>
+    </SeccionFicha>
   );
 }
 
@@ -316,34 +344,34 @@ function WebCandidate({ candidate, vacancy, data, onClose, initialTab, embedded,
       />
       {tab === "profile" && (
         <div className="space-y-5" role="tabpanel">
-          {wa ? <EntrevistaAgente whatsapp={wa} /> : null}
+          {wa ? <EntrevistaAgente whatsapp={wa} conRespuestas={false} /> : null}
           {entrevista.archivos}
           {!detail && isLoading ? (
             <p className="m-0 flex items-center gap-2 text-[13px] text-slate-500" role="status">
               <Loader2 className="size-4 animate-spin" /> Cargando respuestas…
             </p>
           ) : (
-            <SeccionFicha
-              primera
-              titulo="Respuestas del formulario"
-              subtitulo={`Formulario versión ${person.formVersion}. Estas respuestas conservan las preguntas tal como se enviaron.`}
-            >
-              <Campos columnas={2}>
-                {person.answers.map((answer) => (
-                  <Campo key={answer.id} etiqueta={answer.label}>
-                    <span className="whitespace-pre-wrap">
-                      {answer.type === "file"
-                        ? answer.value
-                          ? "Currículum recibido · ábrelo con «Ver CV» arriba."
-                          : "Sin archivo adjunto"
-                        : Array.isArray(answer.value)
-                        ? answer.value.join(", ") || "Sin respuesta"
-                        : String(answer.value ?? "") || "Sin respuesta"}
-                    </span>
-                  </Campo>
-                ))}
-              </Campos>
-            </SeccionFicha>
+            <>
+              {/* (OT-004 · F2c) Una sola lista del cuestionario; sin la migración, la vista de antes. */}
+              <RespuestasCandidato
+                idPostulacion={person.id}
+                respaldo={
+                  <>
+                    {wa ? <RespuestasAgente answers={wa.answers} /> : null}
+                    <RespuestasFormulario answers={person.answers.filter((a) => !BASE.has(a.id))} version={person.formVersion} />
+                  </>
+                }
+              />
+              <SeccionFicha titulo="Datos de contacto">
+                <Campos columnas={2}>
+                  {person.answers.filter((a) => BASE.has(a.id)).map((answer) => (
+                    <Campo key={answer.id} etiqueta={answer.label}>
+                      <span className="whitespace-pre-wrap">{valorRespuesta(answer)}</span>
+                    </Campo>
+                  ))}
+                </Campos>
+              </SeccionFicha>
+            </>
           )}
         </div>
       )}
