@@ -1,4 +1,4 @@
-# INC-014 · Disco del servidor lleno por imágenes de Docker que nadie quitaba (18/12/2026)
+# INC-DISCO-001 · Disco del servidor lleno por imágenes de Docker que nadie quitaba (18/12/2026)
 
 - **Síntoma:** el 18/12 el despliegue del backend a prod y el del frontend a dev se frenaron en «Espacio previo»
   (INC-013): libre 2,287 MB < requerido 2,448 MB (backend) y 2,241 MB < 2,969 MB (frontend). Disco `/` al 97 %.

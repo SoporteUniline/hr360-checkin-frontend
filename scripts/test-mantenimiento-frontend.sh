@@ -44,7 +44,7 @@ bash "$script_dir/retencion-frontend.sh" dev "$sha" --simular
 bash "$script_dir/retencion-frontend.sh" dev "$sha" --mantener
 [[ ! -e "$dir/.deploy-success" ]] || { echo 'fallo: mantenimiento marco exito sin health check'; exit 1; }
 count=$(find "$HOME/adamia/releases" -name .deploy-success | wc -l)
-# (18/12/2026, INC-014) 3 sanas recientes (1, 2, 3) + el rollback (7); se quitan 4, 5 y 6.
+# (18/12/2026, INC-DISCO-001) 3 sanas recientes (1, 2, 3) + el rollback (7); se quitan 4, 5 y 6.
 [[ "$count" == 4 ]] || { echo "fallo: exitos conservados: $count"; exit 1; }
 [[ ! -e "$HOME/adamia/releases/frontend-dev-$(printf '%040d' 6)" ]] || { echo 'fallo: release elegible con marca conservada'; exit 1; }
 [[ -f "$HOME/adamia/releases/frontend-dev-$rollback/.verificada" ]] || { echo 'fallo: rollback con marca eliminado'; exit 1; }

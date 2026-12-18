@@ -31,7 +31,7 @@ rollback=""
 if [[ "$entorno" == dev && -f "$HOME/adamia/.last-dev-commit" ]]; then
   rollback=$(cat "$HOME/adamia/.last-dev-commit")
 fi
-# (18/12/2026, INC-014) En prod el rollback es la revisión de la imagen «rollback-<activa>».
+# (18/12/2026, INC-DISCO-001) En prod el rollback es la revisión de la imagen «rollback-<activa>».
 if [[ "$entorno" == prod ]]; then
   rollback=$(docker inspect --format='{{index .Config.Labels "org.opencontainers.image.revision"}}' "adamia-frontend-prod:rollback-$active" 2>/dev/null || true)
   [[ "$rollback" =~ ^[0-9a-f]{40}$ ]] || rollback=""
@@ -49,7 +49,7 @@ if [[ "$mode" != --simular && ! -f "$HOME/adamia/.frontend-retention-enabled" ]]
   echo "Retencion desactivada: se conserva todo."
   exit 0
 fi
-# (18/12/2026, INC-014) Versiones sanas recientes que se conservan además de la activa, el checkout y el rollback.
+# (18/12/2026, INC-DISCO-001) Versiones sanas recientes que se conservan además de la activa, el checkout y el rollback.
 CONSERVAR=3
 conservadas=" $active $checkout "
 count=0
@@ -92,7 +92,7 @@ while IFS= read -r -d '' marker; do
 done < <(find "$base" -mindepth 2 -maxdepth 2 -type f -path "$base/frontend-$entorno-*/.deploy-success" -printf '%T@ %p\0' | sort -zrn | cut -z -d ' ' -f2-)
 echo "Las releases sin marca de health check se conservan."
 
-# ── (18/12/2026, INC-014) Imágenes de Docker ──
+# ── (18/12/2026, INC-DISCO-001) Imágenes de Docker ──
 # Antes solo se borraban carpetas y cada versión dejaba su imagen (~920 MB): el disco se llenó con 57 imágenes.
 # Se quita la etiqueta de toda versión que no se conserva. NUNCA se toca: una imagen que use un contenedor, «latest», la
 # de rollback de la activa, las versiones conservadas arriba, ni una versión cuya carpeta siga sin marca de éxito (en

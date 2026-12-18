@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# (18/12/2026, INC-014) La retención del frontend también quita las imágenes de Docker de versiones viejas,
+# (18/12/2026, INC-DISCO-001) La retención del frontend también quita las imágenes de Docker de versiones viejas,
 # conservando la activa, «latest», la de rollback, las 3 versiones sanas más recientes, las que use un contenedor y
 # las que sigan en curso. Usa un `docker` falso con estado en archivos (sin Docker real).
 set -euo pipefail
