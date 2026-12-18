@@ -1,6 +1,7 @@
 "use client";
 
 import MiniKpi from "./MiniKpi";
+import CalendarioSolicitudes, { SelectorVista } from "./CalendarioSolicitudes";
 import { formatearFechaCorta as formatearFecha } from "@/lib/formatDate";
 
 import { Input } from "@/components/ui/input";
@@ -43,6 +44,7 @@ function PanelEmpleadoPermisosContenido({
 
   const [filtroDesde, setFiltroDesde] = useState("");
   const [filtroHasta, setFiltroHasta] = useState("");
+  const [vista, setVista] = useState("calendario"); // 'calendario' o 'tabla', como en Vacaciones
 
   const permisosFiltrados = useMemo(() => {
     return permisos.filter((p) => {
@@ -83,7 +85,18 @@ function PanelEmpleadoPermisosContenido({
         </div>
       )}
 
-      {/* Superficie operacional: filtros + tabla */}
+      <div className="mb-4 flex items-center justify-between gap-2" data-vista-permisos={vista}>
+        <h4 className="flex items-center gap-1.5 text-[12.5px] font-bold text-slate-900">
+          <CalendarDays className="h-3.5 w-3.5 text-brand" />
+          Permisos del empleado
+        </h4>
+        <SelectorVista valor={vista} onElegir={setVista} />
+      </div>
+
+      {vista === "calendario" ? (
+        <CalendarioSolicitudes solicitudes={permisos} vacio="No hay permisos aprobados o pendientes para mostrar en el calendario." />
+      ) : (
+      /* Superficie operacional: filtros + tabla */
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="border-b border-slate-100 bg-slate-50/40 px-4 py-3">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
@@ -216,6 +229,7 @@ function PanelEmpleadoPermisosContenido({
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 }
