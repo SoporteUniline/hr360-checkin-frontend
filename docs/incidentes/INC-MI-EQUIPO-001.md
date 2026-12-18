@@ -7,4 +7,4 @@
 - **Arreglo:** `esDeMiEquipo` y `canReview` con la misma regla que el backend.
 - **GREEN:** unitarias 8/0 (solicitudes + monitor), verify en navegador ✓. La unitaria se agregó a la lista de CI (no estaba).
 - **Aprendizaje:** una pantalla que decide permisos debe usar la regla del backend y tener una prueba con cada camino de autorización (jefe inmediato, responsable de vacaciones, de permisos).
-- **Pendiente aparte (no incluido):** privacidad: `permitirConsultaEquipo` (backend) deja a cualquier empleado de la empresa leer solicitudes de un compañero; y el menú «Solicitudes de mi equipo» se muestra a todos.
+- **Pendiente aparte → resuelto en INC-PRIV-EQUIPO-001 (backend, 18/12/2026):** privacidad: `permitirConsultaEquipo` (backend) deja a cualquier empleado de la empresa leer solicitudes de un compañero; y el menú «Solicitudes de mi equipo» se muestra a todos.

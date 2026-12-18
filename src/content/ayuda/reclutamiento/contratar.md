@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/reclutamiento/candidatos]
 palabras: [contratar, contratación, oferta, fecha de ingreso, sucursal de alta, ficha de empleado, inducción, nuevos ingresos, lugares, incorporaciones]
 orden: 50
-actualizado: 2026-12-17
+actualizado: 2026-12-18
 fuentes: [src/components/reclutamiento/HiringForm.jsx, src/components/reclutamiento/CandidatePanel.jsx, src/components/reclutamiento/CandidatesView.jsx, src/components/reclutamiento/RecruitmentModule.jsx, src/components/whatsapp/ProcesoChat.jsx]
 ---
 
@@ -89,6 +89,7 @@ Tu empresa no tiene Inducción digital encendida o no tiene una plantilla de ind
 
 ## Relacionado
 
+- [Pedirle documentos a un candidato](/ayuda/reclutamiento/documentos-del-candidato)
 - [Candidatos y selección](/ayuda/reclutamiento/candidatos-y-seleccion)
 - [Conversaciones de WhatsApp](/ayuda/reclutamiento/conversaciones-de-whatsapp)
 - [Reclutamiento: visión general](/ayuda/reclutamiento)

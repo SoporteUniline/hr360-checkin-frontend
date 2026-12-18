@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/plantillas-induccion]
 palabras: [plantilla de inducción, documentos que pides, formatos a firmar, ruta de bienvenida, tareas, responsables, roles, puesto, sucursal, sugerida]
 orden: 10
-actualizado: 2026-12-02
+actualizado: 2026-12-18
 fuentes: [src/components/induccion/PlantillasInduccion.jsx, src/components/induccion/EditorPlantilla.jsx, src/lib/induccion/induccion.mjs]
 ---
 
@@ -35,7 +35,7 @@ Recursos Humanos y el dueño.
 
 ## Cómo crear tu primera plantilla
 
-1. Toca `Usar la sugerida de ADAMIA` (recomendado) o `Plantilla en blanco`.
+1. Toca `Usar la sugerida de ADAMIA` (recomendado) o `Plantilla en blanco`. La de en blanco también abre con lo sugerido ya puesto (documentos, ruta, tareas y, si tienes formatos de contrato, reglamento o aviso de privacidad, esas firmas) para que solo cambies o quites lo que no aplique. Los roles sugeridos que aún no tienes («Sistemas (se crea al guardar)») se crean al guardar, sin persona.
 2. Si ya tienes una plantilla general, ADAMIA te pregunta **¿Para quién es esta copia?**: elige **Un puesto**, **Un área** o **Una sucursal** y el valor, y toca `Copiar`.
 3. Se abre el editor. Arriba eliges a quién **Aplica a**: **Toda la empresa** (general), un puesto, un área o una sucursal.
 4. Ajusta las tres columnas (ver abajo).

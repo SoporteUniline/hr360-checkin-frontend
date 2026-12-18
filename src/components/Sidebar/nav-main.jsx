@@ -161,6 +161,16 @@ const dashboardItems = [
     url: "/empleado/panel/solicitudes-equipo",
     rol: "Empleado",
     icon: ClipboardCheck,
+    // (18/12/2026, INC-PRIV-EQUIPO-001) Solo a quien tiene equipo, igual que en Mi espacio.
+    soloJefe: true,
+  },
+  {
+    // (18/12/2026) «Mi equipo»: su gente con permisos, asistencias y vacaciones (solo lectura).
+    title: "Mi equipo",
+    url: "/empleado/panel/mi-equipo",
+    rol: "Empleado",
+    icon: UsersIcon,
+    soloJefe: true,
   },
   {
     // Solo si es jefe (GET /checador/mi-equipo/hoy dice es_jefe).

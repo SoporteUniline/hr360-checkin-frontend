@@ -109,7 +109,7 @@ function PasoDatos({ v, guardar, alSeguir }) {
 }
 
 // ───────── 2 · Documentos ─────────
-function Documento({ d, subir, guardarDato, datos }) {
+function Documento({ d, subir, guardarDato, datos, conDato = true }) {
   const [valor, setValor] = useState(datos?.[d.dato] ?? "");
   const [escribir, setEscribir] = useState(false);
   const [error, setError] = useState("");
@@ -192,7 +192,7 @@ function Documento({ d, subir, guardarDato, datos }) {
             );
           })}
           {caras.length === 2 ? <button type="button" disabled={subiendo || preparando} onClick={() => archivo.current[d.caras_subidas?.includes(1) ? 2 : 1]?.click()} className={`${btnSecundario} col-span-2`}><FileUp className="size-5" aria-hidden="true" />Subir archivo o PDF</button> : null}
-          {d.dato && !escribir ? <button type="button" onClick={() => setEscribir(true)} className={btnSecundario}><Plus className="size-5" aria-hidden="true" />Escribir el número</button> : null}
+          {d.dato && conDato && !escribir ? <button type="button" onClick={() => setEscribir(true)} className={btnSecundario}><Plus className="size-5" aria-hidden="true" />Escribir el número</button> : null}
         </div>
       ) : null}
       {preparando ? <p role="status" className="text-[13px] text-slate-600" data-preparando-foto>{TEXTO_PREPARANDO}</p> : subiendo ? <p role="status" className="text-[13px] text-slate-600">Subiendo…</p> : null}
@@ -202,6 +202,8 @@ function Documento({ d, subir, guardarDato, datos }) {
 }
 
 function PasoDocumentos({ v, token, recargar, guardar }) {
+  // Candidato (fase «documentos»): solo archivos; sus datos se piden si lo contratan.
+  const soloDocumentos = v.fase === "documentos";
   const [aviso, setAviso] = useState(false);
   const subir = async (clave, cara, file) => {
     const form = new FormData();
@@ -218,7 +220,7 @@ function PasoDocumentos({ v, token, recargar, guardar }) {
   return (
     <div className="grid gap-3" data-paso="documentos">
       <p className="text-[15px] text-slate-600">Toma una foto clara o sube el archivo. Puedes salir y seguir después: se guarda solo.</p>
-      <ul className="grid gap-3">{v.documentos.map((d) => <Documento key={d.clave} d={d} subir={subir} guardarDato={guardarDato} datos={v.datos} />)}</ul>
+      <ul className="grid gap-3">{v.documentos.map((d) => <Documento key={d.clave} d={d} subir={subir} guardarDato={guardarDato} datos={v.datos} conDato={!soloDocumentos} />)}</ul>
       <p className="text-[13px] text-slate-500">Tus documentos solo los ve Recursos Humanos de {v.empresa.nombre || "tu empresa"}. <button type="button" onClick={() => setAviso(true)} className="min-h-11 font-semibold text-[#2563EB] underline">Aviso de privacidad</button></p>
       {aviso ? (
         <div role="dialog" aria-modal="true" aria-labelledby="aviso-titulo" className="fixed inset-0 z-50 grid items-end bg-black/40 sm:items-center">
@@ -442,6 +444,23 @@ export default function Preingreso({ token }) {
       {paso !== "listo" && v.editable ? <Pasos actual={paso === "rostro" ? "firma" : paso} avance={{ ...v.avance, documentos: contarListos(v.documentos.filter((d) => d.obligatorio)) }} /> : null}
     </header>
   );
+
+  // (18/12/2026) Candidato de Reclutamiento: la liga solo pide documentos (sin datos, firma ni rostro) hasta que lo contraten.
+  if (v.fase === "documentos") {
+    const cuenta = contarListos(v.documentos);
+    return (
+      <Marco pie={<span className="flex-1 text-[15px] font-semibold text-slate-700" data-cuenta-documentos>Llevas {cuenta.listos} de {cuenta.total}</span>}>
+        <header data-fase="documentos">
+          <p className="text-[13px] font-bold tracking-wide text-[#2563EB]">{(v.empresa.nombre || "Tu empresa").toUpperCase()}</p>
+          <h1 className="mt-1 text-2xl font-bold leading-tight tracking-tight">Hola {v.persona.nombre.split(" ")[0]} 👋</h1>
+          <p className="mt-1 text-[15px] text-slate-600">Para seguir con tu proceso{v.persona.puesto ? ` de ${v.persona.puesto}` : ""}, sube estos documentos. Te toma 5 minutos.</p>
+        </header>
+        {aviso ? <p role="alert" className="mt-4 rounded-xl bg-amber-50 p-3 text-[15px] text-amber-900">{aviso}</p> : null}
+        {v.avance.rechazados?.length ? <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-[15px] text-red-800">Te piden corregir: {v.avance.rechazados.map((d) => `${d.nombre} (${d.motivo})`).join("; ")}.</p> : null}
+        <div className="mt-4"><PasoDocumentos v={v} token={token} recargar={recargar} guardar={guardar} /></div>
+      </Marco>
+    );
+  }
 
   if (!v.editable) {
     return (
