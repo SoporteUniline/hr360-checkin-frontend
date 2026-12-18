@@ -14,6 +14,7 @@ import { SECCIONES_NOMINA } from "@/lib/nomina/secciones.mjs";
 import {
   FolderCog,
   FolderTree,
+  Network,
   FileWarning,
   Users,
   Building2,
@@ -140,6 +141,13 @@ const ALL_NAV_ITEMS = [
     rol: "Recruiter",
     section: "Personas",
     icon: Users,
+  },
+  {
+    title: "Organigrama",
+    url: "/panel/organigrama",
+    rol: "Recruiter",
+    section: "Personas",
+    icon: Network,
   },
   ...RECRUITMENT_NAV.map((item) => ({
     title: item.enConfiguracion ?? `${item.label} · Reclutamiento`,
