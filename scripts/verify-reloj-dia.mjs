@@ -323,7 +323,11 @@ try {
   assert.ok(opcionesQuePaso.includes("Inasistencia") && opcionesQuePaso.includes("Asistencia") && !opcionesQuePaso.includes("Falta justificada"), `opciones de «Qué pasó»: ${opcionesQuePaso.join(" | ")}`);
   await dormir(500);
   const cajaA = await dlgA.boundingBox();
-  assert.ok(cajaA.width >= 1000 && cajaA.width <= 1080, `modal amplio (${cajaA.width}px)`);
+  // (18/12/2026) Más grande en computadora: hasta 1280 px de ancho y al menos 80 % del alto de la ventana (1000 px).
+  assert.ok(cajaA.width >= 1260 && cajaA.width <= 1280, `modal amplio (${cajaA.width}px)`);
+  assert.ok(cajaA.height >= 795 && cajaA.height <= 920, `modal alto aunque tenga poco contenido (${cajaA.height}px)`);
+  const pie = await dlgA.getByRole("button", { name: "Cancelar" }).boundingBox();
+  assert.ok(pie.y + pie.height <= cajaA.y + cajaA.height && pie.y + pie.height >= cajaA.y + cajaA.height - 70, "Cancelar/Guardar quedan abajo del cuadro");
   if (capturas) { await dormir(300); await page.screenshot({ path: `${capturas}/1440-modal-vacio.png` }); }
   await dlgA.getByRole("button", { name: "Cargar su horario normal" }).click();
   assert.equal(await dlgA.locator("[data-renglon]").count(), 3);
