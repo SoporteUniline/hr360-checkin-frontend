@@ -47,6 +47,14 @@ const staff = [
     nombre_completo: "Persona fuera del equipo",
     id_autoriza_vacaciones: 8,
   },
+  // Solo tiene JEFE INMEDIATO (sin «autoriza» capturado): también es del equipo, como en el backend.
+  {
+    id_empleado: 6,
+    id_empresa: 10,
+    nombre_completo: "Lucía Jefe Directo",
+    id_jefe_inmediato: 1,
+    dias_trabajo: workdays,
+  },
   {
     id_empleado: 5,
     id_empresa: 999,
@@ -352,7 +360,7 @@ async function main() {
   const all = await (await api()).json();
   assert.deepEqual(
     all.team.map((row) => row.id),
-    [2, 3],
+    [2, 3, 6], // responsables y jefe inmediato (Lucía solo tiene id_jefe_inmediato)
   );
   assert.equal(all.requests.length, 18);
   assert.ok(
