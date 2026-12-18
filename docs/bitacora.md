@@ -24,3 +24,5 @@
 - 2026-12-17 · desarrollador · OT-004 subida 1 construida: backend cuestionario único (tablas, versiones, escalas, juntar, escritura doble; BD RED→GREEN 10/10, suite 828/0) y pantalla «Cuestionario» en vacante, alta y Enlaces de WhatsApp; verify-reclutamiento-f2 1440/390 en verde y en CI · docs/ordenes/OT-004-reclutamiento-f2.md
 - 2026-12-17 · desarrollador · OT-004 subida 1 en DEV: backend PR #314 (run 50171619120) y frontend PR #496 (run 50171654249) en verde; migración del cuestionario pendiente de correr por el dueño
 - 2026-12-18 · desarrollador · OT-004 subida 2a construida: respuestas del cuestionario (copia con origen y versión, corregir con motivo e historial, anotar, calificar; RH gana al asistente); backend BD RED→GREEN 9/9, suite 837/0; ficha «Respuestas» con verify 1440/390 en CI
+- 2026-12-18 · desarrollador · OT-004 2a en DEV (backend PR #315, frontend PR #497; CI/CD en verde)
+- 2026-12-18 · arquitecto · pedido Organigrama: datos comprobados (empleados.id_jefe_inmediato, departamentos y puestos sin jerarquía, unidades_de_negocio, foto_perfil); mockup navegable 1440/390 por aprobar
