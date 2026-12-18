@@ -9,6 +9,7 @@ import { useSnackbar } from "notistack";
 import axios from "@/lib/axios";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { planMasivo, tiposEstadoDia } from "@/lib/asistencia/relojDia.mjs";
+import { tiposDeEmpresas } from "@/lib/asistencia/tiposEmpresa.mjs";
 import { avisosRespuesta } from "@/lib/actasEstatus.mjs";
 import CampoMotivo from "@/components/asistencia/CampoMotivo";
 import { errorMotivo, errorMotivoServidor, limpiarMotivo } from "@/lib/asistencia/motivoCorreccion.mjs";
@@ -23,7 +24,8 @@ export default function AccionesMasivas({ filas, tiposPermiso, onLimpiar, onGuar
   const [motivo, setMotivo] = useState("");
   const [aplicando, setAplicando] = useState(false);
   const [errorM, setErrorM] = useState("");
-  const tipos = useMemo(() => tiposEstadoDia(tiposPermiso), [tiposPermiso]);
+  // Solo los tipos que valen en las empresas de TODAS las filas elegidas (INC-TIPOS-EMPRESA-001).
+  const tipos = useMemo(() => tiposEstadoDia(tiposDeEmpresas(tiposPermiso, filas.map((f) => f.id_empresa))), [tiposPermiso, filas]);
   const plan = useMemo(() => (accion ? planMasivo(filas, accion) : null), [accion, filas]);
   if (!filas.length && !accion) return null;
 

@@ -19,6 +19,8 @@ import { Combobox } from "@/components/Combobox";
 import { BookOpen, Info } from "lucide-react";
 import { ALCANCES, ALCANCE_TXT, GOCES, HORAS, claveDesdeNombre, normalizarTipo } from "@/lib/asistencia/tiposGoce.mjs";
 
+export const TODAS_MIS_EMPRESAS = "todas";
+
 export default function TipoRegistroFormDialog({
   open,
   setOpen,
@@ -106,7 +108,8 @@ export default function TipoRegistroFormDialog({
       return;
     }
 
-    const existe = registros.some(
+    const enTodas = form.id_empresa === TODAS_MIS_EMPRESAS; // el servidor omite las empresas donde ya existe
+    const existe = !enTodas && registros.some(
       (reg) =>
         reg.nombre.toLowerCase() === form.nombre.toLowerCase() &&
         reg.id !== editRegistro?.id &&
@@ -133,7 +136,7 @@ export default function TipoRegistroFormDialog({
         cambia_al_aplicar: Number(form.cambia_al_aplicar) ? 1 : 0,
       };
       const { clave: _clave, aplica_a_empresa: _aplica, ...sinClave } = form;
-      await axios[method](url, delSistema ? { ...config, ...(variasEmpresas && empresaConfig ? { id_empresa: Number(empresaConfig) } : {}) } : {
+      const respuesta = await axios[method](url, delSistema ? { ...config, ...(variasEmpresas && empresaConfig ? { id_empresa: Number(empresaConfig) } : {}) } : {
         ...sinClave,
         goce_sueldo: Number(form.goce_sueldo) ? 1 : 0,
         alcance: form.alcance,
@@ -142,7 +145,7 @@ export default function TipoRegistroFormDialog({
       });
 
       enqueueSnackbar(
-        `Registro ${editRegistro ? "actualizado" : "agregado"} con éxito`,
+        enTodas ? respuesta?.data?.message || "Tipo creado en tus empresas" : `Registro ${editRegistro ? "actualizado" : "agregado"} con éxito`,
         { variant: "success" },
       );
       await mutate(
@@ -223,14 +226,19 @@ export default function TipoRegistroFormDialog({
           {/* SECCIÓN 2: ASIGNACIÓN (un tipo del sistema no tiene empresa propietaria) */}
           {delSistema ? null : <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <Label>Empresa Propietaria</Label>
+              <Label htmlFor="empresa-tipo">Empresa Propietaria</Label>
               <Combobox
-                options={empresas.map((e) => ({
-                  value: e.id_empresa,
-                  label: e.nombre,
-                }))}
+                name="empresa-tipo"
+                options={[
+                  // «Todas mis empresas» (18/12/2026): el servidor crea una copia del tipo en cada empresa del usuario.
+                  ...(!editRegistro && empresas.length > 1 ? [{ value: TODAS_MIS_EMPRESAS, label: "Todas mis empresas" }] : []),
+                  ...empresas.map((e) => ({
+                    value: e.id_empresa,
+                    label: e.nombre,
+                  })),
+                ]}
                 value={form.id_empresa}
-                onChange={(val) => handleChange("id_empresa", Number(val))}
+                onChange={(val) => handleChange("id_empresa", val === TODAS_MIS_EMPRESAS ? val : Number(val))}
                 disabled={!!editRegistro}
               />
             </div>
