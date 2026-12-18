@@ -120,7 +120,9 @@ try {
     await pg.getByRole("heading", { name: "Organigrama" }).waitFor({ timeout: 30000 });
     await tarjeta(pg, 1).waitFor({ timeout: 30000 });
     assert.equal(await pg.locator("[data-vista=persona][data-forma=arbol]").count(), 1, "árbol por persona en escritorio");
-    assert.equal(await tarjeta(pg, 1).getByText("LM").count(), 1, "sin foto que cargue → iniciales");
+    // Las iniciales salen cuando la foto falla (onError, tras el 404): esperar en vez de contar al instante.
+    await tarjeta(pg, 1).getByText("LM", { exact: true }).waitFor({ timeout: 10000 });
+    assert.equal(await tarjeta(pg, 1).getByText("LM", { exact: true }).count(), 1, "sin foto que cargue → iniciales");
     assert.equal(await tarjeta(pg, 4).count(), 1, "tercer nivel visible (pocos empleados: nada plegado)");
     await tarjeta(pg, 10).getByText("Sin jefe activo").waitFor();
     assert.ok(await sinDesborde(pg), "1440: sin desborde");
