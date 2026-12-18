@@ -40,12 +40,13 @@ jobs:
   # ─────────────────────────────────────────────
   # VALIDATE — pruebas completas (17/12/2026, proyecto 4 · optimización de pruebas, opción 1 aprobada por el dueño)
   # ─────────────────────────────────────────────
-  # Corren en CADA push a dev (y a mano con workflow_dispatch) en paralelo con la publicación a DEV: no la frenan.
+  # Las pruebas completas solo corren manualmente con workflow_dispatch; no despliegan.
   # La publicación a producción (deploy-prod.yml) exige que estos jobs «Validate · …» hayan pasado para la misma versión
   # (scripts/ci/exigir-validacion-dev.sh). Ninguna prueba se quitó: las verificaciones en navegador se reparten en 6
   # grupos que corren a la vez sobre su propia compilación con el backend simulado (if: matrix.grupo == N), balanceados
   # con los tiempos por paso de la primera ejecución en CI (16/12/2026, run 49923450261). Rebalancear igual si cambian.
   validate:
+    if: github.event_name == 'workflow_dispatch'
     name: Validate · lógica
     runs-on: ubuntu-latest
     steps:
@@ -184,6 +185,7 @@ jobs:
         run: node --test scripts/test-ayuda.mjs
 
   validate_navegador:
+    if: github.event_name == 'workflow_dispatch'
     name: Validate · navegador ${{ matrix.grupo }}/6
     runs-on: ubuntu-latest
     strategy:
