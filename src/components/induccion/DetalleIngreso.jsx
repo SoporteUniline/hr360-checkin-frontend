@@ -66,7 +66,8 @@ function Tarea({ t, hoy, personas, alCambiar }) {
   );
 }
 
-function Revision({ p, idEmpresa, alCambiar }) {
+// (18/12/2026) También la usa Reclutamiento: documentos del candidato (reclutamiento/DocumentosCandidato.jsx).
+export function Revision({ p, idEmpresa, alCambiar }) {
   const { enqueueSnackbar } = useSnackbar();
   const [rechazar, setRechazar] = useState(null);
   const [motivo, setMotivo] = useState("");
