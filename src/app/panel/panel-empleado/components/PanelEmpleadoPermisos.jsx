@@ -85,7 +85,7 @@ function PanelEmpleadoPermisosContenido({
         </div>
       )}
 
-      <div className="mb-4 flex items-center justify-between gap-2" data-vista-permisos={vista}>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2" data-vista-permisos={vista}>
         <h4 className="flex items-center gap-1.5 text-[12.5px] font-bold text-slate-900">
           <CalendarDays className="h-3.5 w-3.5 text-brand" />
           Permisos del empleado
@@ -94,7 +94,7 @@ function PanelEmpleadoPermisosContenido({
       </div>
 
       {vista === "calendario" ? (
-        <CalendarioSolicitudes solicitudes={permisos} vacio="No hay permisos aprobados o pendientes para mostrar en el calendario." />
+        <CalendarioSolicitudes colorPorTipo solicitudes={permisos} vacio="No hay permisos aprobados o pendientes para mostrar en el calendario." />
       ) : (
       /* Superficie operacional: filtros + tabla */
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">

@@ -56,7 +56,7 @@ export function claseDe(t) {
 }
 const ORDEN = { asistencia: 0, inasistencia: 1, parcial: 2, dia: 3, ley: 4 };
 export const nombreTipo = (t) => sinEmoji(t?.nombre) || String(t?.nombre ?? "");
-const listaTipos = (tipos) => (Array.isArray(tipos) ? tipos : tipos?.tiposPermiso ?? []);
+export const listaTipos = (tipos) => (Array.isArray(tipos) ? tipos : tipos?.tiposPermiso ?? []);
 // Tipos que se ofrecen (sin «Asistencia», que va como opción fija). `conChecadas`: solo los parciales (reloj con
 // checadas). `actual`: el id guardado; si es un tipo oculto se agrega tal cual para que el select lo muestre.
 export function tiposCaptura(tipos, { conChecadas = false, actual = null } = {}) {

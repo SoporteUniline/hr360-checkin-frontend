@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/catalogos/tipos-registro]
 palabras: [tipos de registro, motivos, catálogo, goce de sueldo, con goce, sin goce, horas no trabajadas, se cambia al aplicar, días de ley, incapacidad, vacaciones, inasistencia, permiso]
 orden: 100
-actualizado: 2026-12-02
+actualizado: 2026-12-18
 fuentes: [src/app/panel/catalogos/tipos-registro/page.jsx, src/app/panel/catalogos/tipos-registro/TiposRegistroTable.jsx, src/app/panel/catalogos/tipos-registro/TipoRegistroFormDialog.jsx, src/app/panel/catalogos/tipos-registro/MotivosPermiso.jsx, src/lib/asistencia/tiposGoce.mjs, src/lib/asistencia/quePasoMotivo.mjs]
 ---
 
@@ -80,7 +80,7 @@ Toca el ojo tachado al final de su renglón. Ya no se ofrecerá en capturas nuev
 
 1. Toca **Nuevo**.
 2. Escribe el **Nombre**; la **Clave del Registro** se genera sola.
-3. Escribe una **Descripción** (opcional) y elige la **Empresa Propietaria**.
+3. Escribe una **Descripción** (opcional) y elige la **Empresa Propietaria**. Si manejas varias empresas, elige **Todas mis empresas** para crearlo en cada una de una vez.
 4. En **Qué abarca y cuánto se paga**, elige **Abarca**, el **Goce del día**, las **Horas no trabajadas** (si abarca parte del día) y si **Se cambia al aplicar**.
 5. En **Reglas y Comportamiento** marca lo que aplique: **Cuenta como Asistencia**, **Descuenta Vacaciones**, **Asistencia Automática**, **Es un Permiso** (aparece en Permisos) o **Día Festivo**.
 6. Toca **Crear Registro**.
@@ -100,6 +100,14 @@ No son permisos: los calcula el reloj. Llegar antes no genera extra por sí solo
 ### Cambié el goce de un motivo, ¿se recalculan los días anteriores?
 
 No. Cada día guarda el goce que tenía al aplicarse. El cambio aplica a lo que registres desde ahora.
+
+### Manejo varias empresas, ¿tengo que crear el tipo en cada una?
+
+No. Al crearlo elige **Todas mis empresas**: se crea una copia en cada empresa de tu usuario (no se repite donde ya existe un tipo con ese nombre). Si ya lo tienes en una sola, toca **Copiar a mis otras empresas** en su renglón. Cada copia es independiente: si después cambias una, las demás no cambian.
+
+### Creé un tipo y no aparece en Asistencias
+
+En **Qué pasó** de cada persona salen los tipos generales y los de **la empresa de esa persona**. Si el tipo es de otra empresa, cópialo con **Copiar a mis otras empresas**.
 
 ## Qué pasa si…
 

@@ -157,7 +157,7 @@ export default function AsistenciaDataContainer({
     { revalidateOnFocus: false },
   );
   const indiceFestivos = useMemo(() => crearIndiceFestivos(festivosData), [festivosData]);
-  const { data: tiposPermiso } = useTiposPermisoData();
+  const { data: tiposPermiso } = useTiposPermisoData(idEmpresa || "all"); // la pantalla arranca en «todas»: una sola petición (verify-panel-rapido)
 
   const effectiveData = data;
 

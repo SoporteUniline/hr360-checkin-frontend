@@ -196,7 +196,7 @@ export default function RelojDiaDialog({ registro, onCerrar, onGuardado }) {
   const [permiso, setPermiso] = useState(undefined);
   // Checadas antes de ajustarlas a la hora del permiso (cambiar la hora recalcula desde aquí; editar a mano lo suelta).
   const [baseAjuste, setBaseAjuste] = useState(null);
-  const { data: tiposPermiso } = useTiposPermisoData();
+  const { data: tiposPermiso } = useTiposPermisoData(registro?.id_empresa);
   const tiposParciales = useMemo(() => (Array.isArray(data?.tipos_parciales) ? data.tipos_parciales : []), [data]);
   const motivosPermiso = data?.motivos_permiso;
   const permisoGuardado = useMemo(() => parDesdePermiso(data?.permiso_dia, motivosPermiso), [data, motivosPermiso]);
@@ -311,7 +311,7 @@ export default function RelojDiaDialog({ registro, onCerrar, onGuardado }) {
   return (
     <Dialog open onOpenChange={(v) => !v && cerrar()}>
       <DialogContent data-no-row-click data-reloj-dia
-        className="flex max-h-[92vh] w-[1080px] max-w-[96vw] flex-col gap-0 overflow-hidden bg-white p-0 sm:max-w-[min(1080px,96vw)] max-sm:left-0 max-sm:top-0 max-sm:h-[100dvh] max-sm:max-h-none max-sm:w-screen max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0 [&>button:last-child]:hidden">
+        className="flex max-h-[92vh] min-h-[min(80vh,920px)] w-[1280px] max-w-[96vw] flex-col gap-0 overflow-hidden bg-white p-0 sm:max-w-[min(1280px,96vw)] max-sm:min-h-0 max-sm:left-0 max-sm:top-0 max-sm:h-[100dvh] max-sm:max-h-none max-sm:w-screen max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0 [&>button:last-child]:hidden">
         {/* Encabezado: quién, cuándo y su horario en una línea; a la derecha el tipo de día (con candado) y la ✕. */}
         <div className="flex shrink-0 items-start gap-x-3 gap-y-1.5 border-b border-slate-200 py-3 pl-5 pr-3 max-sm:flex-wrap max-sm:pl-4 max-sm:pr-2 max-sm:pt-[max(0.75rem,env(safe-area-inset-top))]">
           <div className="min-w-0 flex-1">

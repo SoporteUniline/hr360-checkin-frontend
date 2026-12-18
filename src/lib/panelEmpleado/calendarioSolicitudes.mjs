@@ -65,3 +65,49 @@ export function filtrarAsistenciasPorTipo(registros = [], idTipo) {
   if (idTipo == null || idTipo === "") return registros;
   return registros.filter((r) => String(r.id_tipo_permiso) === String(idTipo));
 }
+
+// ── Un color por tipo de permiso (pedido del dueño 18/12/2026) ──
+// Lleno = aprobado; solo el borde = pendiente. El color sale del id del tipo (id % 8) para que el mismo tipo tenga el mismo
+// color en todos los empleados; si dos tipos del mismo calendario caen en el mismo, el segundo toma el siguiente libre.
+export const PALETA_TIPOS = ["azul", "verde", "morado", "ambar", "rosa", "cian", "naranja", "fucsia"];
+
+export const claveTipo = (s) => (s?.id_tipo_permiso != null && s.id_tipo_permiso !== "" ? String(s.id_tipo_permiso)
+  : String(s?.tipo_permiso || s?.tipo || s?.motivo || "Solicitud"));
+const nombreTipo = (s) => s?.tipo_permiso || s?.tipo || s?.motivo || "Solicitud";
+const preferido = (clave) => {
+  const n = Number(clave);
+  if (Number.isInteger(n) && n >= 0) return n % PALETA_TIPOS.length;
+  let h = 0;
+  for (const c of clave) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return h % PALETA_TIPOS.length;
+};
+
+/** [{ clave, nombre, color }] de los tipos con solicitudes vigentes, en orden de clave; colores sin repetir (hasta 8). */
+export function coloresDeTipos(solicitudes = []) {
+  const tipos = new Map();
+  for (const s of solicitudes) if (vigente(s) && !tipos.has(claveTipo(s))) tipos.set(claveTipo(s), nombreTipo(s));
+  const claves = [...tipos.keys()].sort((a, b) => (Number(a) - Number(b)) || a.localeCompare(b));
+  const usados = new Set();
+  return claves.map((clave) => {
+    let i = preferido(clave);
+    for (let k = 0; k < PALETA_TIPOS.length && usados.has(i); k += 1) i = (i + 1) % PALETA_TIPOS.length;
+    usados.add(i);
+    return { clave, nombre: tipos.get(clave), color: PALETA_TIPOS[i] };
+  });
+}
+
+/** Map fecha → { tono: "aprobado" | "pendiente", tipos: [clave] } (aprobados primero). El relleno del día es el del primero. */
+export function diasPorTipo(solicitudes = []) {
+  const dias = new Map();
+  const vigentes = solicitudes.filter(vigente);
+  const orden = [...vigentes.filter((s) => tono(s) === "aprobado"), ...vigentes.filter((s) => tono(s) !== "aprobado")];
+  for (const s of orden) {
+    const clave = claveTipo(s);
+    for (const d of rango(s)) {
+      const dia = dias.get(d) ?? { tono: tono(s), tipos: [] };
+      if (!dia.tipos.includes(clave)) dia.tipos.push(clave);
+      dias.set(d, dia);
+    }
+  }
+  return dias;
+}

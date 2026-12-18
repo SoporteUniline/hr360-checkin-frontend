@@ -5,6 +5,9 @@
 // la tabla (TiposRegistroTable) con BarraTabla arriba, los tipos anteriores plegados y la sección Motivos (sin cambios).
 
 import { useState } from "react";
+import axios from "@/lib/axios";
+import { mutate } from "swr";
+import { enqueueSnackbar } from "notistack";
 import { useSearchParams } from "next/navigation";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -61,6 +64,17 @@ export default function TiposRegistro() {
   const empresaConfig = empresaActiva !== "all" ? empresaActiva : String(dataUser?.id_empresa ?? dataUser?.empresas?.[0] ?? "");
   const nombreEmpresaConfig = dataUser?.empresas_detalle?.find((e) => String(e.id_empresa) === empresaConfig)?.nombre ?? "";
   const key = `/checador/tiposPermiso?id_empresa=${empresaActiva}&empresa=${empresaConfig}&clave=${debouncedFilter}`;
+
+  // (18/12/2026) Una copia del tipo en cada una de mis otras empresas (el servidor omite donde ya existe ese nombre).
+  const copiarAOtrasEmpresas = async (tipo) => {
+    try {
+      const { data } = await axios.post(`/checador/tiposPermiso/${tipo.id}/copiar-empresas`);
+      enqueueSnackbar(data?.message || "Tipo copiado a tus otras empresas", { variant: "success" });
+      await mutate((k) => typeof k === "string" && k.startsWith("/checador/tiposPermiso"));
+    } catch (err) {
+      enqueueSnackbar(err.response?.data?.error || "No se pudo copiar el tipo", { variant: "error" });
+    }
+  };
 
   return (
     <div className="space-y-5" data-estilo="adamia">
@@ -128,6 +142,7 @@ export default function TiposRegistro() {
           setDeleteId(id);
           setOpenDelete(true);
         }}
+        onCopiar={(dataUser?.empresas_detalle?.length ?? 0) > 1 ? copiarAOtrasEmpresas : null}
         onLoad={(lista) => {
           setRegistros((prev) => {
             const prevStr = JSON.stringify(prev);
