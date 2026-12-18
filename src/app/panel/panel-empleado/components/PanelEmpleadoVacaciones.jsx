@@ -1,6 +1,7 @@
 "use client";
 
 import MiniKpi from "./MiniKpi";
+import CalendarioSolicitudes, { SelectorVista } from "./CalendarioSolicitudes";
 import { formatearFechaCorta as formatearFecha } from "@/lib/formatDate";
 
 import { Input } from "@/components/ui/input";
@@ -13,7 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useState, useMemo } from "react";
-import { Plane, CalendarDays, BarChart3, List } from "lucide-react";
+import { Plane, CalendarDays, BarChart3 } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -57,7 +58,6 @@ function PanelEmpleadoVacacionesContenido({ datosEmpleado }) {
   const [agrupar, setAgrupar] = useState("");
   const [orden, setOrden] = useState("desc");
   const [vista, setVista] = useState("calendario"); // 'calendario' o 'tabla'
-  const [mesSeleccionado, setMesSeleccionado] = useState(null);
 
   const vacacionesFiltradas = useMemo(() => {
     let filtradas = historial.filter((v) => {
@@ -128,35 +128,12 @@ function PanelEmpleadoVacacionesContenido({ datosEmpleado }) {
           <CalendarDays className="h-3.5 w-3.5 text-brand" />
           Historial de vacaciones
         </h4>
-        <div className="flex gap-2">
-          <Button
-            onClick={() => setVista("calendario")}
-            variant={vista === "calendario" ? "default" : "outline"}
-            size="sm"
-            className="text-xs"
-          >
-            <CalendarDays className="mr-1 h-3.5 w-3.5" />
-            Calendario
-          </Button>
-          <Button
-            onClick={() => setVista("tabla")}
-            variant={vista === "tabla" ? "default" : "outline"}
-            size="sm"
-            className="text-xs"
-          >
-            <List className="mr-1 h-3.5 w-3.5" />
-            Tabla
-          </Button>
-        </div>
+        <SelectorVista valor={vista} onElegir={setVista} />
       </div>
 
       {/* Vista Calendario */}
       {vista === "calendario" && (
-        <VistaCalendarioVacaciones
-          historial={historial}
-          mesSeleccionado={mesSeleccionado}
-          setMesSeleccionado={setMesSeleccionado}
-        />
+        <CalendarioSolicitudes solicitudes={historial} vacio="No hay vacaciones registradas para mostrar en el calendario." />
       )}
 
       {/* Vista Tabla */}
@@ -356,272 +333,6 @@ function InfoRow({ label, value }) {
     <div className="flex justify-between border-b border-slate-100 py-1 last:border-0">
       <span className="text-slate-600">{label}:</span>
       <span className="font-semibold text-slate-900">{value || "N/A"}</span>
-    </div>
-  );
-}
-
-// Componente para la vista de calendario de vacaciones
-function VistaCalendarioVacaciones({
-  historial,
-  mesSeleccionado,
-  setMesSeleccionado,
-}) {
-  // Obtener días de vacaciones como Set
-  const diasVacaciones = useMemo(() => {
-    const set = new Set();
-    historial.forEach((v) => {
-      set.add(v.fecha_inicio);
-    });
-    return set;
-  }, [historial]);
-
-  // Obtener meses con vacaciones
-  // const mesesConVacaciones = useMemo(() => {
-  //   const meses = Array.from(
-  //     new Set(historial.map((v) => v.fecha_inicio.substring(0, 7))),
-  //   ).sort();
-  //   return meses;
-  // }, [historial]);
-
-  const mesesConVacaciones = useMemo(() => {
-    const meses = Array.from(
-      new Set(
-        historial
-          .map((v) => v?.fecha_inicio)
-          .filter(Boolean)
-          .map((fecha) => fecha.substring(0, 7)),
-      ),
-    ).sort();
-
-    return meses;
-  }, [historial]);
-
-  // Determinar mes seleccionado inicialmente
-  const mesActual = useMemo(() => {
-    if (mesSeleccionado) return mesSeleccionado;
-    return mesesConVacaciones.length > 0
-      ? mesesConVacaciones[mesesConVacaciones.length - 1]
-      : new Date().toISOString().substring(0, 7);
-  }, [mesSeleccionado, mesesConVacaciones]);
-
-  // Generar lista de todos los meses entre el primero y el último con vacaciones
-  const todosLosMeses = useMemo(() => {
-    if (mesesConVacaciones.length === 0) return [];
-
-    const primerMes = mesesConVacaciones[0];
-    const ultimoMes = mesesConVacaciones[mesesConVacaciones.length - 1];
-
-    const [anioInicio, mesInicio] = primerMes.split("-").map(Number);
-    const [anioFin, mesFin] = ultimoMes.split("-").map(Number);
-
-    const meses = [];
-    let anio = anioInicio;
-    let mes = mesInicio;
-
-    while (anio < anioFin || (anio === anioFin && mes <= mesFin)) {
-      meses.push(`${anio}-${String(mes).padStart(2, "0")}`);
-      mes++;
-      if (mes > 12) {
-        mes = 1;
-        anio++;
-      }
-    }
-
-    return meses;
-  }, [mesesConVacaciones]);
-
-  if (historial.length === 0) {
-    return (
-      <div className="rounded-[10px] border border-slate-200 bg-white p-6 text-center">
-        <p className="text-slate-500">
-          No hay vacaciones registradas para mostrar en el calendario.
-        </p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-4 sm:space-y-6">
-      {/* Calendarios pequeños */}
-      {todosLosMeses.length > 0 && (
-        <div className="rounded-[10px] border border-slate-200 bg-white p-2 sm:p-3 md:p-4 lg:p-5">
-          {/* Grid responsivo que se adapta mejor cuando el sidebar está abierto */}
-          <div className="grid grid-cols-2 gap-2 sm:gap-2.5 md:gap-3 lg:gap-4 xl:grid-cols-3 2xl:grid-cols-4">
-            {todosLosMeses.map((mesAnio) => (
-              <CalendarioPequeno
-                key={mesAnio}
-                mesAnio={mesAnio}
-                diasVacaciones={diasVacaciones}
-                esSeleccionado={mesAnio === mesActual}
-                onClick={() => setMesSeleccionado(mesAnio)}
-              />
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-// Componente para el calendario grande
-function CalendarioGrande({ mesAnio, diasVacaciones }) {
-  const [anio, mes] = mesAnio.split("-").map(Number);
-  const nombresMeses = [
-    "Enero",
-    "Febrero",
-    "Marzo",
-    "Abril",
-    "Mayo",
-    "Junio",
-    "Julio",
-    "Agosto",
-    "Septiembre",
-    "Octubre",
-    "Noviembre",
-    "Diciembre",
-  ];
-
-  const primerDia = new Date(anio, mes - 1, 1);
-  const ultimoDia = new Date(anio, mes, 0);
-  const diasEnMes = ultimoDia.getDate();
-  const primerDiaSemana = primerDia.getDay();
-
-  const hoy = new Date().toISOString().split("T")[0];
-
-  return (
-    <div className="w-full overflow-x-auto">
-      <h3 className="mb-3 text-center text-lg font-bold text-slate-900 sm:mb-4">
-        {nombresMeses[mes - 1]} {anio}
-      </h3>
-
-      {/* Contenedor con ancho mínimo para mantener proporciones */}
-      <div className="min-w-[280px] sm:min-w-[320px] md:min-w-0">
-        <div className="grid grid-cols-7 gap-1 sm:gap-1.5 md:gap-2">
-          {/* Días de la semana */}
-          {["DOM", "LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB"].map((dia) => (
-            <div
-              key={dia}
-              className="py-1.5 text-center text-[9px] font-extrabold uppercase tracking-wide text-slate-600 sm:py-2 sm:text-[10px] md:text-xs"
-            >
-              {dia}
-            </div>
-          ))}
-
-          {/* Espacios vacíos antes del primer día */}
-          {Array.from({ length: primerDiaSemana }).map((_, i) => (
-            <div key={`empty-${i}`} className="aspect-square"></div>
-          ))}
-
-          {/* Días del mes */}
-          {Array.from({ length: diasEnMes }).map((_, i) => {
-            const dia = i + 1;
-            const fechaStr = `${anio}-${String(mes).padStart(2, "0")}-${String(
-              dia,
-            ).padStart(2, "0")}`;
-            const esVacacion = diasVacaciones.has(fechaStr);
-            const esHoy = fechaStr === hoy;
-
-            return (
-              <div
-                key={dia}
-                className={`
-                  flex aspect-square items-center justify-center rounded-md text-[10px] font-semibold transition-colors sm:text-xs md:text-sm
-                  ${
-                    esVacacion
-                      ? "bg-brand text-white"
-                      : esHoy
-                      ? "border border-blue-300 bg-blue-50 font-bold text-blue-700"
-                      : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50/70"
-                  }
-                `}
-              >
-                {dia}
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// Componente para calendarios pequeños
-function CalendarioPequeno({
-  mesAnio,
-  diasVacaciones,
-  esSeleccionado,
-  onClick,
-}) {
-  const [anio, mes] = mesAnio.split("-").map(Number);
-  const nombresMeses = [
-    "Ene",
-    "Feb",
-    "Mar",
-    "Abr",
-    "May",
-    "Jun",
-    "Jul",
-    "Ago",
-    "Sep",
-    "Oct",
-    "Nov",
-    "Dic",
-  ];
-
-  const primerDia = new Date(anio, mes - 1, 1);
-  const ultimoDia = new Date(anio, mes, 0);
-  const diasEnMes = ultimoDia.getDate();
-  const primerDiaSemana = (primerDia.getDay() + 6) % 7;
-
-  return (
-    <div
-      onClick={onClick}
-      className="w-full rounded-[10px] border border-slate-200 bg-white p-2 transition-colors hover:border-slate-300 sm:p-2.5 md:p-3 lg:p-4"
-    >
-      <div className="mb-2 text-center text-xs font-bold text-slate-900 sm:mb-2.5 sm:text-sm md:mb-3">
-        {nombresMeses[mes - 1]} {anio}
-      </div>
-      <div className="grid grid-cols-7 gap-0.5 sm:gap-1">
-        {["L", "M", "M", "J", "V", "S", "D"].map((dia, i) => (
-          <div
-            key={`${dia}-${i}`}
-            className="pb-1 text-center text-[7px] font-bold text-slate-400 sm:text-[8px] md:text-[9px]"
-          >
-            {dia}
-          </div>
-        ))}
-        {Array.from({ length: primerDiaSemana }).map((_, i) => (
-          <div
-            key={`empty-${i}`}
-            className="aspect-square min-h-[14px] sm:min-h-[16px] md:min-h-[18px] lg:min-h-[20px]"
-          ></div>
-        ))}
-
-        {/* Días del mes */}
-        {Array.from({ length: diasEnMes }).map((_, i) => {
-          const dia = i + 1;
-          const fechaStr = `${anio}-${String(mes).padStart(2, "0")}-${String(
-            dia,
-          ).padStart(2, "0")}`;
-          const esVacacion = diasVacaciones.has(fechaStr);
-
-          return (
-            <div
-              key={dia}
-              className={`
-                flex aspect-square min-h-[14px] items-center justify-center rounded-sm text-[8px] font-semibold leading-none sm:min-h-[16px] sm:text-[9px] md:min-h-[18px] md:text-[10px] lg:min-h-[20px] lg:text-[11px]
-                ${
-                  esVacacion
-                    ? "bg-brand text-white"
-                    : "text-slate-500"
-                }
-              `}
-            >
-              {dia}
-            </div>
-          );
-        })}
-      </div>
     </div>
   );
 }

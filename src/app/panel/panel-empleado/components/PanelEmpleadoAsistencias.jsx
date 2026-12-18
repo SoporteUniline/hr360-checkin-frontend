@@ -18,7 +18,8 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { useState, useMemo } from "react";
-import { ChevronRight, CalendarCheck2, BarChart3 } from "lucide-react";
+import { filtrarAsistenciasPorTipo } from "@/lib/panelEmpleado/calendarioSolicitudes.mjs";
+import { ChevronRight, CalendarCheck2, BarChart3, X } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -62,14 +63,16 @@ function PanelEmpleadoAsistenciasContenido({ datosEmpleado }) {
   const [agrupar1, setAgrupar1] = useState("");
   const [agrupar2, setAgrupar2] = useState("");
   const [agrupar3, setAgrupar3] = useState("");
+  // (18/12/2026, pedido del dueño) Tocar un cuadro de «Análisis por tipo de registro» filtra la tabla a ese tipo.
+  const [tipoFiltro, setTipoFiltro] = useState(null);
 
   const asistenciasFiltradas = useMemo(() => {
-    return asistencias.filter((a) => {
+    return filtrarAsistenciasPorTipo(asistencias, tipoFiltro?.id).filter((a) => {
       if (filtroDesde && a.fecha < filtroDesde) return false;
       if (filtroHasta && a.fecha > filtroHasta) return false;
       return true;
     });
-  }, [asistencias, filtroDesde, filtroHasta]);
+  }, [asistencias, filtroDesde, filtroHasta, tipoFiltro]);
 
   // Función para obtener la clave de agrupación según el criterio
   const obtenerClaveAgrupacion = (registro, criterio) => {
@@ -190,6 +193,7 @@ function PanelEmpleadoAsistenciasContenido({ datosEmpleado }) {
     setAgrupar1("");
     setAgrupar2("");
     setAgrupar3("");
+    setTipoFiltro(null);
   };
 
   const trabajados = asistenciasFiltradas.filter(
@@ -246,9 +250,16 @@ function PanelEmpleadoAsistenciasContenido({ datosEmpleado }) {
             {tiposAnalisis.map((tipo) => {
               const esFalta = tipo.id === 1 || tipo.id === 3;
               return (
-                <div
+                <button
+                  type="button"
                   key={tipo.id}
-                  className="min-w-0 rounded-[10px] border border-slate-200 bg-white p-3"
+                  onClick={() => setTipoFiltro(tipoFiltro?.id === tipo.id ? null : { id: tipo.id, nombre: tipo.nombre })}
+                  aria-pressed={tipoFiltro?.id === tipo.id}
+                  data-tipo-registro={tipo.id}
+                  title={tipoFiltro?.id === tipo.id ? "Quitar el filtro" : "Ver solo estos registros en la tabla"}
+                  className={`min-w-0 rounded-[10px] border bg-white p-3 text-left transition-colors hover:border-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+                    tipoFiltro?.id === tipo.id ? "border-brand ring-1 ring-brand" : "border-slate-200"
+                  }`}
                 >
                   <div className="truncate text-[10.5px] font-semibold uppercase tracking-wide text-slate-500">
                     {tipo.nombre === "🌴 Vacaciones"
@@ -265,13 +276,25 @@ function PanelEmpleadoAsistenciasContenido({ datosEmpleado }) {
                   >
                     {esFalta ? "No cuenta" : "Cuenta como asistencia"}
                   </span>
-                </div>
+                </button>
               );
             })}
           </div>
         </div>
       )}
 
+
+      {tipoFiltro ? (
+        <div className="mb-3 flex flex-wrap items-center gap-2 text-[12.5px] text-slate-700" data-filtro-tipo role="status">
+          <span>Filtrando por:</span>
+          <button type="button" onClick={() => setTipoFiltro(null)} aria-label={`Quitar el filtro ${tipoFiltro.nombre}`}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-brand/30 bg-blue-50 px-3 font-semibold text-brand">
+            {tipoFiltro.nombre}
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+          <span className="text-slate-500">{asistenciasFiltradas.length} registro(s)</span>
+        </div>
+      ) : null}
 
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="border-b border-slate-100 bg-slate-50/40 px-4 py-3">
