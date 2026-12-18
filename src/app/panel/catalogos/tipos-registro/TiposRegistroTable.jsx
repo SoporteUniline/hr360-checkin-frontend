@@ -43,6 +43,7 @@ export default function TiposRegistroTable({
   swrKey,
   onEdit,
   onDelete,
+  onCopiar = null, // (18/12/2026) copia un tipo propio a las demás empresas del usuario; null = una sola empresa
   onTotalChange,
   onLoad,
   page,
@@ -138,6 +139,8 @@ export default function TiposRegistroTable({
                       {propio && !t.fijo ? (
                         <AccionesFila acciones={[
                           { accion: "editar", onClick: () => onEdit(regi, registros), "aria-label": `Editar ${regi.nombre}` },
+                          { accion: "duplicar", etiqueta: "Copiar a mis otras empresas", oculto: !onCopiar, onClick: () => onCopiar?.(regi),
+                            "aria-label": `Copiar ${regi.nombre} a mis otras empresas` },
                           { accion: "eliminar", onClick: () => onDelete(regi.id), "aria-label": `Eliminar ${regi.nombre}` },
                         ]} />
                       ) : (

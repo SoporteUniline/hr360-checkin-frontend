@@ -196,7 +196,7 @@ export default function RelojDiaDialog({ registro, onCerrar, onGuardado }) {
   const [permiso, setPermiso] = useState(undefined);
   // Checadas antes de ajustarlas a la hora del permiso (cambiar la hora recalcula desde aquí; editar a mano lo suelta).
   const [baseAjuste, setBaseAjuste] = useState(null);
-  const { data: tiposPermiso } = useTiposPermisoData();
+  const { data: tiposPermiso } = useTiposPermisoData(registro?.id_empresa);
   const tiposParciales = useMemo(() => (Array.isArray(data?.tipos_parciales) ? data.tipos_parciales : []), [data]);
   const motivosPermiso = data?.motivos_permiso;
   const permisoGuardado = useMemo(() => parDesdePermiso(data?.permiso_dia, motivosPermiso), [data, motivosPermiso]);

@@ -3,6 +3,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  coloresDeTipos,
+  diasPorTipo,
+  PALETA_TIPOS,
   diasConSolicitudes,
   mesesDelCalendario,
   solicitudesDelDia,
@@ -49,4 +52,33 @@ test("asistencias: filtra por el tipo del cuadro tocado; sin tipo, todo", () => 
   const regs = [{ id: 1, id_tipo_permiso: 1 }, { id: 2, id_tipo_permiso: 4 }, { id: 3, id_tipo_permiso: "1" }];
   assert.deepEqual(filtrarAsistenciasPorTipo(regs, 1).map((r) => r.id), [1, 3]);
   assert.equal(filtrarAsistenciasPorTipo(regs, null).length, 3);
+});
+
+// ── Un color por tipo de permiso (pedido del dueño 18/12/2026: lleno = aprobado, solo borde = pendiente) ──
+
+const PT = (id, id_tipo_permiso, tipo_permiso, fecha_inicio, fecha_fin, estado) => ({ id, id_tipo_permiso, tipo_permiso, fecha_inicio, fecha_fin, estado });
+const porTipo = [
+  PT(1, 5, "Cita médica", "2026-04-01", "2026-04-01", "Aprobado"),
+  PT(2, 13, "Permiso personal", "2026-04-01", "2026-04-03", "Pendiente"),
+  PT(3, 21, "Junta escolar", "2026-04-10", "2026-04-10", "Rechazado"),
+  PT(4, 5, "Cita médica", "2026-04-20", "2026-04-20", "Pendiente"),
+];
+
+test("cada tipo vigente tiene su color, sin repetir dentro del calendario y siempre el mismo para el mismo tipo", () => {
+  const colores = coloresDeTipos(porTipo);
+  assert.deepEqual(colores.map((c) => c.nombre), ["Cita médica", "Permiso personal"], "el rechazado no entra en la leyenda");
+  assert.equal(new Set(colores.map((c) => c.color)).size, 2, "colores distintos");
+  assert.ok(colores.every((c) => PALETA_TIPOS.includes(c.color)));
+  // 5 y 13 caen en el mismo color preferido (id % 8): el segundo toma el siguiente libre.
+  assert.equal(coloresDeTipos([porTipo[0]])[0].color, colores[0].color, "mismo tipo, mismo color");
+});
+
+test("cada día: tipos en orden (aprobados primero) y su estado; el aprobado gana el relleno del día", () => {
+  const dias = diasPorTipo(porTipo);
+  assert.deepEqual(dias.get("2026-04-01"), { tono: "aprobado", tipos: ["5", "13"] });
+  assert.deepEqual(dias.get("2026-04-02"), { tono: "pendiente", tipos: ["13"] });
+  assert.deepEqual(dias.get("2026-04-20"), { tono: "pendiente", tipos: ["5"] });
+  assert.equal(dias.has("2026-04-10"), false, "rechazado no se pinta");
+  // Sin id de tipo se agrupa por nombre.
+  assert.deepEqual(diasPorTipo([{ fecha_inicio: "2026-05-01", estado: "Aprobado", tipo_permiso: "Otro" }]).get("2026-05-01"), { tono: "aprobado", tipos: ["Otro"] });
 });

@@ -123,7 +123,7 @@ function PanelEmpleadoVacacionesContenido({ datosEmpleado }) {
       </div>
 
       {/* Selector de vista */}
-      <div className="mb-4 flex items-center justify-between sm:mb-6">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 sm:mb-6">
         <h4 className="flex items-center gap-1.5 text-[12.5px] font-bold text-slate-900">
           <CalendarDays className="h-3.5 w-3.5 text-brand" />
           Historial de vacaciones

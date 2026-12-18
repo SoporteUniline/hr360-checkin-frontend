@@ -104,7 +104,7 @@ export default function MobileEmpleadoDetalle({
   const { dataUser } = useAuth();
   const tz = useEmpresaTimezone(dataUser?.id_empresa);
 
-  const { data: tiposPermisoData } = useTiposPermisoData();
+  const { data: tiposPermisoData } = useTiposPermisoData(idEmpresa);
 
   const { data: empleadosData } = useEmpleadosData(idEmpresa !== undefined ? idEmpresa : dataUser?.id_empresa);
   const empleados = empleadosData?.data ?? [];

@@ -29,6 +29,7 @@ import {
   cantidadColumnaEstado, partesEstadoMotivo, textoColumnaEstado,
   goceTxt, nombreTipo, tiposCaptura,
 } from "@/lib/asistencia/quePasoMotivo.mjs";
+import { tiposDeEmpresa } from "@/lib/asistencia/tiposEmpresa.mjs";
 import { actaFila, avisosRespuesta } from "@/lib/actasEstatus.mjs";
 import QuePasoMotivo, { GoceMotivo } from "@/components/asistencia/QuePasoMotivo";
 import { leerPar, ponerPar, suscribir } from "@/lib/asistencia/parFila.mjs";
@@ -119,7 +120,8 @@ export default function CeldaEstadoDia({ registro, tiposPermiso, readOnly = fals
 
   const guardado = parDesdeFila(registro, tiposPermiso, dataMotivos);
   const par = cambio ?? guardado;
-  const tipos = tiposCaptura(tiposPermiso, { actual: guardado.tipo });
+  // Solo los generales y los de la empresa de este empleado (INC-TIPOS-EMPRESA-001).
+  const tipos = tiposCaptura(tiposDeEmpresa(tiposPermiso, registro?.id_empresa), { actual: guardado.tipo });
   const tipo = par.tipo && par.tipo !== ASISTENCIA ? tipos.find((t) => String(t.id) === par.tipo) ?? null : null;
   const { r, motivo, goce } = aplicado(par, tipo, dataMotivos);
   const pendiente = cambio != null && cambio.tipo !== ASISTENCIA && JSON.stringify(cambio) !== JSON.stringify(guardado);
