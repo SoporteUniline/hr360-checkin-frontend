@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { nombreCookieSesion } from "@/lib/demo-base-path.mjs";
 import {
   canReview,
+  esDeMiEquipo,
   employeeName,
   isoDate,
   isVacation,
@@ -199,13 +200,7 @@ export async function scope() {
       "No se pudo verificar tu vínculo con esta empresa.",
       403,
     );
-  const team = companyStaff.filter(
-    (person) =>
-      String(person.id_empleado) !== employeeId &&
-      [person.id_autoriza_vacaciones, person.id_autoriza_permisos].some(
-        (value) => value && String(value) === employeeId,
-      ),
-  );
+  const team = companyStaff.filter((person) => esDeMiEquipo(person, employeeId));
   return { ...current, employeeId, team };
 }
 function requestView(row, employee) {

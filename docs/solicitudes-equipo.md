@@ -21,10 +21,15 @@ Usan la cookie de sesión y el token del mismo usuario. Nunca una credencial
 administrativa, ni tablas o endpoints nuevos supuestos.
 
 La identidad y empresa se verifican con `/users/verify/token` en cada petición.
-El servidor calcula el equipo antes de devolver registros al navegador:
-`id_autoriza_vacaciones` para vacaciones y `id_autoriza_permisos` para otros
-permisos. `id_jefe_inmediato` por sí solo no concede autorización. No se
-permite revisar la solicitud propia. Se aplica la asignación **actual**;
+El servidor calcula el equipo antes de devolver registros al navegador, con la
+**misma regla del backend** (`solicitudPermisoController`: `listarPorAutorizar` y
+`PATCH /:id/estado`): resuelve el **jefe inmediato** (`id_jefe_inmediato`) o el
+responsable que toca, `id_autoriza_vacaciones` para vacaciones e
+`id_autoriza_permisos` para otros permisos (`model.mjs`: `esDeMiEquipo`,
+`canReview`). Antes la pantalla ignoraba al jefe inmediato y a un jefe sin
+«autoriza» capturado le salía vacía aunque el backend le mandaba el correo y le
+dejaba aprobar (INC-MI-EQUIPO-001, 18/12/2026). No se permite revisar la
+solicitud propia. Se aplica la asignación **actual**;
 no existe un historial de cambios de jefe en estos contratos.
 
 Endpoints que el backend debe permitir leer al responsable autenticado, con su
