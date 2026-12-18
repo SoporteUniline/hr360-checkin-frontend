@@ -1232,7 +1232,7 @@ jobs:
           host: ${{ secrets.LIGHTSAIL_HOST }}
           username: ${{ secrets.LIGHTSAIL_USER }}
           key: ${{ secrets.LIGHTSAIL_SSH_KEY }}
-          source: scripts/retencion-frontend.sh
+          source: scripts/retencion-frontend.sh,scripts/retencion-imagenes-frontend.py
           target: /home/${{ secrets.LIGHTSAIL_USER }}/adamia/incoming/retencion-dev-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Retener releases verificadas
@@ -1244,8 +1244,11 @@ jobs:
           script: |
             set -e
             dir="$HOME/adamia/incoming/retencion-dev-${{ github.run_id }}-${{ github.run_attempt }}"
-            trap 'rm -f -- "$dir/scripts/retencion-frontend.sh"; rmdir -- "$dir/scripts" "$dir" 2>/dev/null || true' EXIT
+            trap 'rm -f -- "$dir/scripts/retencion-frontend.sh" "$dir/scripts/retencion-imagenes-frontend.py"; rmdir -- "$dir/scripts" "$dir" 2>/dev/null || true' EXIT
             bash "$dir/scripts/retencion-frontend.sh" dev "${{ github.sha }}"
+            if ! python3 "$dir/scripts/retencion-imagenes-frontend.py" dev; then
+              echo "::warning::Fallo la retencion de imagenes; revisar el registro de mantenimiento."
+            fi
             df -h "$HOME/adamia/releases"
 
       - name: Registrar SHA desplegado
