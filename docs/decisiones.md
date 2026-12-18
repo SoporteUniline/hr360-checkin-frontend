@@ -10,6 +10,12 @@
 **Quién:** dueño (respuesta a P-001: A).
 **Pendiente:** owner/repo del backend para agregarlo a la sesión.
 
+### D-008 · organigrama · 2026-12-18
+**Decisión:** en el organigrama, «Diseñar» cambia de verdad el jefe inmediato del empleado (`empleados.id_jefe_inmediato`), siempre con confirmación. No es un borrador aparte.
+**Quién:** dueño («Que lo cambie pero que pida confirmación», 18/12/2026), después de aprobar el mockup («Aprobado»).
+**Por qué importa:** el jefe inmediato lo usan unos 30 archivos (permisos y su aprobación por WhatsApp, Mi equipo, tareas, asistencia, actas, evaluaciones y talento, Clima/NOM-035, avisos, comunicados, inducción). La confirmación debe decir lo que cambia.
+**💡 PROPUESTO:** los «escenarios» (borradores de reestructura sin efecto) quedan para después, si el dueño los pide.
+
 ### D-007 · reclutamiento · 2026-12-17
 **Decisión (responde D12):** la calificación es 100% configurable por quien arma el cuestionario: estilo (números, estrellas, caritas, puntos o solo etiquetas), número de niveles y nombre de cada nivel; nada fijo. Además, **RH tiene la última palabra**: el agente es un asistente; cualquier respuesta o calificación que haga el agente se puede corregir en RH.
 **Quién:** dueño, al revisar el mockup F2 («Que la gente configure 100% todo con estrellitas con caritas con puntos… el agente es un asistente»).
