@@ -719,9 +719,20 @@ export default function PageFiniquitosLiquidaciones() {
     setDeleteRow(row);
   };
 
+  // (19/12/2026, INC-FINIQUITO-003) Si otra pestaña o un doble clic ya lo eliminó, el servidor responde 404: se cierra
+  // y se recarga la lista. Otro error se muestra en lugar de quedar mudo.
   const confirmDelete = async () => {
     if (!deleteRow) return;
-    await finiquitosApi.eliminar(deleteRow.id_finiquito || deleteRow.id);
+    try {
+      await finiquitosApi.eliminar(deleteRow.id_finiquito || deleteRow.id);
+    } catch (error) {
+      if (error?.response?.status !== 404) {
+        setDeleteRow(null);
+        setAlertError(true);
+        setAlertMsg(error?.response?.data?.error || "No se pudo eliminar. Inténtalo de nuevo.");
+        return;
+      }
+    }
     setDeleteRow(null);
     refreshList();
   };
