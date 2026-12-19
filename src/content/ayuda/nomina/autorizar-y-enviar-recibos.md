@@ -136,6 +136,8 @@ ADAMIA revisa antes de autorizar que cada descuento de préstamo siga vigente y 
 - **…un usuario con acceso intenta autorizar.** No ve el botón; si llegara a intentarlo, el servidor responde «Solo el dueño de la cuenta puede hacer esto.».
 - **…hay recibos con neto negativo.** No se puede enviar ni autorizar: «Hay recibos con neto negativo: corrígelos antes de continuar.».
 - **…alguien de esta nómina también está en otra nómina de fechas que se cruzan.** No se puede enviar ni autorizar ninguna de las dos. Verás, por ejemplo, «Ana Torres ya está en la nómina del 04/01/2027 al 10/01/2027…». Cancela la nómina que sobra (o la que tenga menos avance) y luego envía o autoriza la otra.
+- **…presionas «Reintentar envíos» mientras los recibos todavía se están enviando.** Verás «Los recibos de esta nómina ya se están enviando. Espera a que terminen y revisa los envíos.»: nadie recibe el correo dos veces.
+- **…cancelas la nómina mientras se envían los recibos.** Los recibos que faltaban ya no se envían; los que ya salieron quedan cancelados y su firma se anula.
 - **…alguien más cambió la nómina mientras la veías.** Verás «Alguien más cambió esta nómina. Recarga para ver la versión actual.».
 - **…cancelas una nómina autorizada después de que alguien firmó.** Su recibo queda cancelado; las firmas que estaban pendientes se anulan.
 
