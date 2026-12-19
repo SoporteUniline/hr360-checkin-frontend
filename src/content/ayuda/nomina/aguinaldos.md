@@ -4,7 +4,7 @@ resumen: Calcula el aguinaldo de varias personas a la vez, revisa quién lo reci
 modulo: nomina
 audiencia: [rh, dueno]
 pantallas: [/panel/aguinaldos]
-palabras: [aguinaldo, aguinaldos, 15 días, proporcional, completo, fecha de corte, 31 de diciembre, año fiscal, días no trabajados, bisiesto, pdf aguinaldo, pagado, ISR]
+palabras: [aguinaldo, aguinaldos, 15 días, proporcional, completo, fecha de corte, 31 de diciembre, año fiscal, días no trabajados, bisiesto, pdf aguinaldo, pagado, ISR, duplicado, ya tiene aguinaldo]
 orden: 80
 actualizado: 2026-12-19
 fuentes: [src/app/panel/aguinaldos/page.jsx, src/app/panel/aguinaldos/AguinaldoViewDialog.jsx, src/app/panel/aguinaldos/CambiarEstadoDialog.jsx, src/lib/aguinaldosApi.js, src/lib/calculos/calculosLft.mjs]
@@ -70,7 +70,7 @@ Ejemplos con la fórmula tal como la muestra ADAMIA:
 2. En la tabla ves por persona: F. Ingreso, Años, Faltas (días no trabajados), Salario, Días Aguin., Tipo (**Completo** o **Proporcional**) y **Monto**, con la fórmula debajo.
 3. Si ya sabes quién está pagado, cambia su **Estado** a **Pagado** (o **Cancelado**). Por omisión todos quedan **Pendiente**.
 4. Presiona **PDF** en un renglón para el recibo individual de esa persona (incluye la fórmula y la nota de importes brutos), o **Descargar PDF** para el reporte de todos.
-5. Presiona **Guardar**. ADAMIA vuelve a calcular cada aguinaldo en el servidor con los mismos datos y guarda ese resultado. El cálculo aparece en la pestaña **Guardados**.
+5. Presiona **Guardar**. ADAMIA vuelve a calcular cada aguinaldo en el servidor con los mismos datos y guarda ese resultado. El cálculo aparece en la pestaña **Guardados**. En **Calculado por** queda el nombre de quien inició sesión.
 
 > **Importante:** Si no presionas **Guardar**, el cálculo se pierde al salir de la página.
 
@@ -116,6 +116,7 @@ Porque la fecha de corte es anterior al 31 de diciembre o porque tiene días no 
 - **…no eliges a nadie.** Verás «⚠️ Debes seleccionar al menos un empleado».
 - **…ninguna persona trabajó en ese año fiscal.** Verás «Ninguno de los empleados seleccionados trabajó durante el año fiscal…». Revisa las fechas de ingreso.
 - **…el salario diario de alguien es cero.** Esa persona no aparece en el resultado. Corrige su salario en la tabla y vuelve a calcular.
+- **…alguien ya tiene aguinaldo de ese año en otro cálculo guardado.** Al calcular verás, bajo su nombre, «Ya tiene aguinaldo 2026 en el cálculo #5 (Pendiente)…». Si presionas **Guardar**, ADAMIA no lo guarda y te dice quién y en qué cálculo. Cancela ese aguinaldo o elimina ese cálculo, o quita a la persona, y vuelve a guardar. Un aguinaldo **Cancelado** no cuenta.
 - **…cambias la fecha de corte después de elegir personas.** Los días no trabajados se vuelven a consultar solos.
 
 ## Relacionado

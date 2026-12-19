@@ -57,7 +57,7 @@ const ESPERADO_SIN_20 = 78733.62; // 114,866.29 − 36,132.67
 const VIEJO = { id_finiquito: 6, id_empleado: 17, id_empresa: 7, nombre_completo: "Mario Ochoa Rivas", puesto: "Chofer", fecha_ingreso: "2025-01-15", fecha_baja: "2026-09-15", años_trabajados: "1.67", tipo_terminacion: "Fin de Contrato", es_liquidacion: 0, salario_diario: "300.00", monto_salario_pendiente: "0.00", monto_aguinaldo_proporcional: "2650.10", monto_vacaciones_no_gozadas: "3816.00", monto_prima_vacacional: "954.00", subtotal_finiquito: "7420.10", total_pagar: "7420.10", estado: "Pendiente", nombre_empresa: "Uniline", fecha_calculo: "2026-09-15", version_calculo: null, calculado_version_anterior: true, calculo: null };
 
 let guardado = null;
-const agu = { lista: false, estadoCalculo: [], individual: [] };
+const agu = { lista: false, duplicado: false, estadoCalculo: [], individual: [] };
 const renglonAgu = (id, nombre, estado) => ({ id_aguinaldo: id, id_empleado: id, nombre_completo: nombre, puesto: "Cajera", departamento: "", fecha_ingreso: "2020-01-10", fecha_corte: "2026-12-15", dias_trabajados: 349, años_trabajados: 6.9, años_completos: 6, salario_diario: 300, salario_mensual: 9000, periodicidad_pago: "Mensual", dias_aguinaldo_ley: 15, dias_aguinaldo_calculado: 15, monto_aguinaldo: 4500, es_proporcional: false, dias_no_trabajados: 0, estado, fecha_pago: estado === "Pagado" ? "2026-12-15 10:00:00" : null, formula: "15 días × $300.00 = $4,500.00 (año completo)", version_calculo: "lft-2026.1", calculado_version_anterior: false });
 const DETALLE_AGU = { maestro: { id_calculo: 5, año_fiscal: 2026, fecha_calculo: "2026-12-15", fecha_corte: "2026-12-15", total_empleados: 2, total_general: 9000, observaciones: "", calculado_por: "rh@demo.mx", estado: "Pendiente" }, aguinaldos: [renglonAgu(41, "Ana Pagada", "Pagado"), renglonAgu(42, "Beto Pendiente", "Pendiente")], version_vigente: "lft-2026.1", nota_bruto: "Importes brutos." };
 const pedidos = { calculadora: [], calcular: [] };
@@ -94,6 +94,7 @@ function manejar({ ruta, metodo, cuerpo, json, url }) {
   // (19/12/2026) Cálculo 5 con Ana pagada y Beto pendiente: no se elimina, el estado del cálculo respeta a Ana y
   // regresar a Ana pide motivo y confirmación (como el servidor: aguinaldosController).
   if (ruta === "/checador/aguinaldos" && metodo === "GET") return json(agu.lista ? { data: [{ id_calculo: 5, año_fiscal: 2026, fecha_calculo: "2026-12-15", fecha_corte: "2026-12-15", total_empleados: 2, total_general: "9000.00", estado: "Pendiente", id_empresa: 7, nombre_empresa: "Uniline" }], total: 1 } : { data: [], total: 0 });
+  if (ruta === "/checador/aguinaldos" && metodo === "POST") return json({ error: `${EMPLEADO.nombre_completo} ya tiene aguinaldo 2026 en el cálculo #5. Cancélalo o elimina ese cálculo antes de guardar otro.` }, 409);
   if (ruta === "/checador/aguinaldos/5" && metodo === "DELETE") return json({ error: "Tiene 1 aguinaldo pagado: no se puede eliminar. Si fue un error, regrésalos a Pendiente desde el detalle (con motivo) primero.", pagados: 1 }, 409);
   if (ruta === "/checador/aguinaldos/5/estado" && metodo === "PATCH") { agu.estadoCalculo.push(cuerpo); return json({ success: true, aviso: "1 aguinaldo ya pagado se queda como pagado. Para regresar uno, ábrelo en el detalle (con motivo).", nuevos_pagados: 0 }); }
   if (ruta === "/checador/aguinaldos/5" && metodo === "GET") return json(DETALLE_AGU);
@@ -103,7 +104,7 @@ function manejar({ ruta, metodo, cuerpo, json, url }) {
   if (ruta === "/checador/aguinaldos/calcular" && metodo === "POST") {
     const resultados = cuerpo.empleados_ids.map((x) => {
       const r = L.calcularAguinaldo({ salario_diario: x.salario_diario, fecha_ingreso: "2025-03-10", fecha_corte: cuerpo.fecha_corte, dias_aguinaldo: x.dias_aguinaldo, faltas: x.dias_no_trabajados });
-      return { id_empleado: 14, id_empresa: 7, nombre_completo: EMPLEADO.nombre_completo, puesto: EMPLEADO.puesto, fecha_ingreso: "2025-03-10", fecha_corte: cuerpo.fecha_corte, dias_trabajados: r.dias_trabajados, años_trabajados: "0.81", años_completos: 0, salario_diario: r.salario_diario.toFixed(2), salario_mensual: "12000.00", periodicidad_pago: "Mensual", dias_aguinaldo_ley: "15.00", dias_aguinaldo_calculado: r.dias_proporcionales.toFixed(4), monto_aguinaldo: r.monto.toFixed(2), es_proporcional: r.es_proporcional, dias_no_trabajados: "0.00", formula: r.formula, version: r.version };
+      return { ...(agu.duplicado ? { aviso_duplicado: "Ya tiene aguinaldo 2026 en el cálculo #5 (Pendiente). Cancélalo o elimina ese cálculo antes de guardar otro." } : {}), id_empleado: 14, id_empresa: 7, nombre_completo: EMPLEADO.nombre_completo, puesto: EMPLEADO.puesto, fecha_ingreso: "2025-03-10", fecha_corte: cuerpo.fecha_corte, dias_trabajados: r.dias_trabajados, años_trabajados: "0.81", años_completos: 0, salario_diario: r.salario_diario.toFixed(2), salario_mensual: "12000.00", periodicidad_pago: "Mensual", dias_aguinaldo_ley: "15.00", dias_aguinaldo_calculado: r.dias_proporcionales.toFixed(4), monto_aguinaldo: r.monto.toFixed(2), es_proporcional: r.es_proporcional, dias_no_trabajados: "0.00", formula: r.formula, version: r.version };
     });
     return json({ resultados, errores: [], total_empleados: resultados.length, total_general: resultados.reduce((t, x) => t + Number(x.monto_aguinaldo), 0).toFixed(2), año_fiscal: Number(cuerpo.año_fiscal), fecha_corte: cuerpo.fecha_corte, observaciones: "" });
   }
@@ -242,6 +243,17 @@ try {
       const corte = page.locator("input[type=date]").first();
       await corte.waitFor({ timeout: 15000 });
       assert.match(await corte.inputValue(), /^\d{4}-12-31$/, "corte por omisión: 31 de diciembre");
+      // (19/12/2026) Ya tiene aguinaldo de ese año: aviso al calcular y el guardado se bloquea con el motivo.
+      agu.duplicado = true;
+      await page.getByRole("combobox").filter({ hasText: "Selecciona unidad para cálculo" }).click();
+      await page.getByRole("option", { name: "Matriz Colima" }).click();
+      await page.getByRole("checkbox", { name: "Seleccionar todos", exact: true }).check({ timeout: 30000 });
+      await page.locator("[data-accion='calcular']").click();
+      await page.locator("[data-aviso-duplicado]").getByText(/Ya tiene aguinaldo 2026 en el cálculo #5/).waitFor({ timeout: 15000 });
+      await page.locator("[data-accion='guardar']").click();
+      await page.getByText(/No se pudo guardar: .* ya tiene aguinaldo 2026 en el cálculo #5/).first().waitFor({ timeout: 15000 });
+      await captura(page, `aguinaldo-duplicado-${sufijo}`);
+      agu.duplicado = false;
       await ctx.close();
       console.log(`✔ ${sufijo}: aguinaldos con corte al 31/12`);
 

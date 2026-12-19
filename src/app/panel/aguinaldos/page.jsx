@@ -690,7 +690,7 @@ export default function PageAguinaldos() {
 
     setLoading(true);
     try {
-      // Obtener el correo del usuario logueado para guardarlo como calculado_por
+      // (19/12/2026) «Calculado por» lo pone el servidor con la sesión; se sigue mandando solo por compatibilidad.
       const calculadoPor = dataUser?.correo || dataUser?.email || "Sistema";
 
       // Agregar estados individuales a los resultados antes de guardar
@@ -713,14 +713,13 @@ export default function PageAguinaldos() {
 
       setGuardable(false);
       await mutate();
-      setAlertMsg(
-        "✅ Cálculo guardado exitosamente. Puedes verlo en la pestaña de 'Cálculos Guardados'.",
-      );
+      // (19/12/2026) Se muestra en la lista (antes se escribía en esta pestaña y al cambiar a la lista no se veía).
+      setAvisoLista({ tono: "exito", texto: "Cálculo guardado." });
       setTab("tabla");
       resetFormulario();
     } catch (error) {
       setAlertMsg(
-        "❌ Error al guardar: " + (error?.message || "Error desconocido"),
+        "❌ No se pudo guardar: " + (error?.response?.data?.error || error?.message || "Error desconocido"),
       );
     } finally {
       setLoading(false);
@@ -2274,6 +2273,12 @@ export default function PageAguinaldos() {
                             <tr key={idx} className={FILA}>
                               <td className={CELDA_NOMBRE}>
                                 {emp.nombre_completo}
+                                {/* (19/12/2026) Ya tiene aguinaldo vigente de ese año: al guardar se bloquea. */}
+                                {emp.aviso_duplicado ? (
+                                  <span data-aviso-duplicado className="mt-1 block max-w-[260px] whitespace-normal text-[12px] font-normal text-amber-800">
+                                    {emp.aviso_duplicado}
+                                  </span>
+                                ) : null}
                               </td>
                               <td>
                                 {emp.puesto || "Sin puesto"}
