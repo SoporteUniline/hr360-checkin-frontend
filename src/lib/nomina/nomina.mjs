@@ -15,6 +15,10 @@ export const ENVIOS = {
   error: { texto: "No se envió", tono: "rojo" },
 };
 
+// (19/12/2026) Tope de un importe de bono o descuento (catálogo y valores propios); el servidor exige el mismo.
+export const IMPORTE_MAX = 10000000;
+export const AVISO_IMPORTE = "Revisa los importes: cada uno debe ser de $0 a $10,000,000.";
+export const importeMal = (v) => v !== "" && v != null && (!Number.isFinite(Number(v)) || Number(v) < 0 || Number(v) > IMPORTE_MAX);
 export const dinero = (v) => Number(v || 0).toLocaleString("es-MX", { style: "currency", currency: "MXN" });
 
 const aFecha = (s) => new Date(`${s}T00:00:00Z`);

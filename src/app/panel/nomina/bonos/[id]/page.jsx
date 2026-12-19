@@ -28,7 +28,7 @@ import FormConcepto, { AVISO_REVISAR, CONDICION, FORMA } from "@/components/nomi
 import { textoSatConcepto } from "@/lib/nomina/formal.mjs";
 import { NombreEmpleado } from "@/components/empleado/FichaEmpleado";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { dinero } from "@/lib/nomina/nomina.mjs";
+import { AVISO_IMPORTE, IMPORTE_MAX, dinero, importeMal } from "@/lib/nomina/nomina.mjs";
 
 const get = (url) => axios.get(url).then((r) => r.data);
 const sinAcentos = (t) => String(t ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -67,6 +67,7 @@ export default function DetalleBono() {
   });
   const pendientes = Object.entries(cambios).map(([idEmp, x]) => ({ id_empleado: Number(idEmp), lo_tiene: x.lo_tiene, valor: x.valor === "" ? null : x.valor }));
   const guardar = async () => {
+    if (pendientes.some((x) => x.lo_tiene && importeMal(x.valor))) return enqueueSnackbar(AVISO_IMPORTE, { variant: "error" });
     setGuardando(true);
     try {
       await axios.put(`/checador/nomina/conceptos/${id}/personas`, { cambios: pendientes });
@@ -160,7 +161,7 @@ export default function DetalleBono() {
                   <td className="!py-1.5">
                     <span className="relative block">
                       <span aria-hidden="true" className={`pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[13px] ${p.lo_tiene ? "text-slate-500" : "text-slate-300"}`}>$</span>
-                      <input type="number" min="0" step="0.01" inputMode="decimal" aria-label={`Valor propio de ${p.nombre}`} placeholder={`${Number(c.valor).toFixed(2)} sugerido`}
+                      <input type="number" min="0" max={IMPORTE_MAX} step="0.01" inputMode="decimal" aria-label={`Valor propio de ${p.nombre}`} placeholder={`${Number(c.valor).toFixed(2)} sugerido`}
                         disabled={!p.lo_tiene} className="h-8 w-full rounded-lg border border-slate-200 bg-white pl-5 pr-2 text-right text-[13px] disabled:bg-slate-50 disabled:text-slate-400"
                         value={p.valor ?? ""} onChange={(e) => cambiar(p.id_empleado, "valor", e.target.value)} />
                     </span>

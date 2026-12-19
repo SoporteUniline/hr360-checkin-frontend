@@ -7,6 +7,7 @@ import { useState } from "react";
 import ListaConBuscador from "@/components/formulario/ListaConBuscador";
 import { cuerpoConcepto, opcionesSat } from "@/lib/nomina/formal.mjs";
 import axios from "@/lib/axios";
+import { IMPORTE_MAX } from "@/lib/nomina/nomina.mjs";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { mensajeError } from "./comun";
@@ -57,7 +58,7 @@ export default function FormConcepto({ inicial, idEmpresa, paraTodosDisponible =
           <label className="grid gap-1 font-medium">Nombre<input required maxLength={80} className={campo} value={f.nombre} onChange={(e) => setForm({ ...f, nombre: e.target.value })} /></label>
           <div className="grid grid-cols-2 gap-3">
             <label className="grid gap-1 font-medium">Tipo<select className={campo} value={f.tipo} onChange={(e) => setForm({ ...f, tipo: e.target.value, clave_sat: "", ...(e.target.value === "descuento" && f.forma === "condicionado" ? { forma: "" } : {}) })}><option value="percepcion">Bono (se suma)</option><option value="descuento">Descuento (se resta)</option></select></label>
-            <label className="grid gap-1 font-medium">Valor ($)<input type="number" min="0" step="0.01" inputMode="decimal" className={campo} value={f.valor} onChange={(e) => setForm({ ...f, valor: e.target.value })} /></label>
+            <label className="grid gap-1 font-medium">Valor ($)<input type="number" min="0" max={IMPORTE_MAX} step="0.01" inputMode="decimal" className={campo} value={f.valor} onChange={(e) => setForm({ ...f, valor: e.target.value })} /></label>
           </div>
           {revisar ? <p role="alert" className="rounded-lg bg-amber-50 p-3 text-[13px] text-amber-800" data-aviso-revisar-form>{AVISO_REVISAR}</p> : null}
           <label className="grid gap-1 font-medium">Cómo se aplica<select required className={campo} value={formas[f.forma] ? f.forma : ""} onChange={(e) => setForm({ ...f, forma: e.target.value })} data-forma>

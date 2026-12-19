@@ -7,7 +7,7 @@
 // (19/12/2026, revisión de módulos) Buscador en la lista; el detalle no repite datos; «Eliminar» con confirmación solo si
 // nunca salió en una nómina (si salió, se explica que solo se desactiva); el renglón cambiado se pinta completo; «$».
 // (19/12/2026, INC-NOMINA-BONOS-001) Condiciones de asistencia solo para bonos: un descuento condicionado anterior sale
-// con aviso y «Revisar», el formulario no ofrece esa forma a los descuentos y obliga a elegir otra.
+// con aviso y «Revisar», el formulario no ofrece esa forma a los descuentos y obliga a elegir otra. Tope de importe.
 // Uso: NEXT_PUBLIC_RUTA_BACKEND=https://api.prueba.invalid/api npm run build && node scripts/verify-bonos.mjs
 import assert from "node:assert/strict";
 import { revisarEstandarNomina } from "./lib/estandarNomina.mjs";
@@ -152,6 +152,15 @@ try {
   await page.getByRole("button", { name: "Lo tienen", exact: true }).click();
   assert.deepEqual(await page.getByRole("checkbox", { name: /lo tiene/ }).count(), 1);
   await page.getByRole("button", { name: "Todas", exact: true }).click();
+
+  // (19/12/2026) Tope de importe: más de $10,000,000 no se envía y se explica; se descarta.
+  const putsAntes = estado.puts.length;
+  await page.getByRole("checkbox", { name: "Beto Ruiz lo tiene" }).check();
+  await page.getByLabel("Valor propio de Beto Ruiz").fill("10000001");
+  await page.getByRole("button", { name: "Guardar cambios" }).click();
+  await page.getByText("Revisa los importes: cada uno debe ser de $0 a $10,000,000.").first().waitFor();
+  assert.equal(estado.puts.length, putsAntes, "no se envía");
+  await page.getByRole("button", { name: "Descartar" }).click();
 
   // 3) Editar → «Se lo ganan todos».
   await page.getByRole("button", { name: "Editar" }).click();
