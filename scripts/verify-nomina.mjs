@@ -214,6 +214,12 @@ try {
   // Otro clic lo cierra; el botón abre el recibo para ajustar importes.
   await asistencia.getByRole("button", { name: "Revisar recibo y ajustar importes" }).click();
   await page.getByText("No cumple: 1 retardo").waitFor();
+  // (19/12/2026, INC-NOMINA-RECIBO-001) Más del tope: se avisa antes de enviar y no llega nada al servidor.
+  await page.getByLabel("Importe de Despensa").fill("10000001");
+  await page.getByRole("button", { name: "Guardar cambios (1)" }).click();
+  await page.getByText("Revisa los importes: cada uno debe ser de $0 a $10,000,000.").waitFor();
+  assert.equal(estado.ediciones.length, 0, "no se envió");
+  assert.equal(await page.getByLabel("Importe de Despensa").getAttribute("max"), "10000000");
   await page.getByLabel("Importe de Despensa").fill("250");
   await page.getByPlaceholder("Motivo del cambio (opcional)").fill("Ajuste acordado");
   await page.getByRole("button", { name: "Guardar cambios (1)" }).click();
