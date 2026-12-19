@@ -103,11 +103,13 @@ const PNG_LOGO = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADU
 const timbreAna = (estadoT = "timbrado") => ({ id: 101, id_recibo: 21, version: 1, llave: "N21-1", estado: estadoT, intentos: 1, uuid: UUID_ANA, fecha_timbrado: "2026-12-16T10:00:00", pac: "Facturama", pac_ambiente: "sandbox",
   total: 4772.49, error: null, avisos: [], tiene_xml: true, tiene_pdf: true, tiene_acuse: estadoT === "cancelado",
   cancelacion: estadoT === "cancelado" ? { motivo: "02", uuid_sustituto: null, estado: "canceled", en: "2026-12-17T09:00:00", por: "RH Prueba" } : null, correo: { estado: "enviado", en: "2026-12-16T10:01:00" } });
+// (19/12/2026, INC-NOMINA-CFDI-001) Cancelación pedida y el SAT aún no la confirma: sigue «timbrado».
+const anaPendiente = () => ({ ...timbreAna("timbrado"), cancelacion: { motivo: "02", uuid_sustituto: null, estado: "pending", en: null, por: "RH Prueba" } });
 function periodo5() {
   const sin = estado.lote === "nuevo";
   const enCurso = estado.lote === "corriendo";
   if (enCurso) { estado.consultas += 1; if (estado.consultas >= 2) estado.lote = "listo"; }
-  const ana = sin ? null : enCurso ? { ...timbreAna(), estado: "en_proceso", uuid: null, tiene_xml: false, tiene_pdf: false } : timbreAna(estado.anaCancelada ? "cancelado" : "timbrado");
+  const ana = sin ? null : enCurso ? { ...timbreAna(), estado: "en_proceso", uuid: null, tiene_xml: false, tiene_pdf: false } : (estado.anaCancelada ? timbreAna("cancelado") : estado.anaPendiente ? anaPendiente() : timbreAna("timbrado"));
   const beto = sin ? null : enCurso ? { id: 102, id_recibo: 22, version: 1, llave: "N22-1", estado: "pendiente", avisos: [] }
     : { id: 102, id_recibo: 22, version: 1, llave: "N22-1", estado: "error", intentos: 1, uuid: null, error: "El SAT no reconoce el RFC: revísalo contra la constancia de situación fiscal.", avisos: [], tiene_xml: false };
   const recibos = [
@@ -174,7 +176,9 @@ async function rutas(ctx, usuario) {
     if (p === `${T}/periodos/5/timbrar`) { estado.timbrar += 1; estado.lote = "corriendo"; estado.consultas = 0; return ok({ ok: true, en_curso: true, recibos: 3 }, 202); }
     if (p === `${T}/timbres/101/xml`) return archivo(`<cfdi:Comprobante><tfd:TimbreFiscalDigital UUID="${UUID_ANA}"/></cfdi:Comprobante>`, "application/xml");
     if (p === `${T}/timbres/101/pdf`) return archivo("%PDF-1.4\n%%EOF", "application/pdf");
-    if (p === `${T}/timbres/101/cancelar`) { const b = req.postDataJSON(); estado.cancelaciones.push(b); estado.anaCancelada = true; return ok({ ok: true, cancelado: true, timbre: timbreAna("cancelado") }); }
+    if (p === `${T}/timbres/101/cancelar`) { const b = req.postDataJSON(); estado.cancelaciones.push(b);
+      if (!estado.anaPendiente) { estado.anaPendiente = true; return ok({ ok: true, cancelado: false, sin_confirmar: true, estado_pac: "pending", timbre: anaPendiente() }); }
+      estado.anaCancelada = true; return ok({ ok: true, cancelado: true, sin_confirmar: false, timbre: timbreAna("cancelado") }); }
     if (p === `${T}/timbres/101/reenviar`) { estado.reenvios += 1; return ok({ ok: true, correo: "enviado" }); }
     if (p === `${T}/mis-timbres`) return ok({ ok: true, timbres: [{ id: 101, id_recibo: 21, estado: "timbrado", uuid: UUID_ANA, fecha_timbrado: "2026-12-16T10:00:00", tiene_xml: true, tiene_pdf: true }] });
     if (p === `${T}/mis-timbres/101/xml`) return archivo(`<cfdi:Comprobante UUID="${UUID_ANA}"/>`, "application/xml");
@@ -300,8 +304,16 @@ try {
     await revisarEstandarNomina(page, `cancelar ${ancho}`, "[data-vista=timbrado-periodo]");
     await captura(page, `timbrado-cancelar${sufijo}`);
     await ana.getByRole("button", { name: "Sí, cancelar ante el SAT" }).click();
+    // Primera respuesta: el SAT aún no confirma → NO dice «cancelado»; sigue vigente y se puede volver a pedir.
+    await page.getByText("El SAT aún no confirma la cancelación: el recibo sigue vigente. Vuelve a intentarlo más tarde.").waitFor();
+    assert.equal(await page.getByText("Recibo cancelado ante el SAT.").count(), 0);
+    await ana.getByText("Cancelación sin confirmar").waitFor();
+    await ana.getByText(/Pediste cancelarlo \(motivo 02\) y el SAT aún no lo confirma \(respuesta: pending\)/).waitFor();
+    await ana.locator("[data-estado]").getByText("Timbrado", { exact: true }).waitFor();
+    await ana.getByRole("button", { name: "Cancelar el recibo de Ana Torres Ruiz" }).click();
+    await ana.getByRole("button", { name: "Sí, cancelar ante el SAT" }).click();
     await page.getByText("Recibo cancelado ante el SAT.").waitFor();
-    assert.deepEqual(estado.cancelaciones[0], { motivo: "02" });
+    assert.deepEqual(estado.cancelaciones, [{ motivo: "02" }, { motivo: "02" }]);
     await ana.locator("[data-estado]").getByText("Cancelado", { exact: true }).waitFor();
     await ana.getByRole("button", { name: "Acuse de cancelación" }).waitFor();
 

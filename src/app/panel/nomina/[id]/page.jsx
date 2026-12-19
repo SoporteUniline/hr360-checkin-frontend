@@ -36,6 +36,7 @@ import AvisoFueraDelPeriodo from "@/components/nomina/AvisoFueraDelPeriodo";
 import AvisoExtraPorAutorizar from "@/components/nomina/AvisoExtraPorAutorizar";
 import EditarDiaAsistencia from "@/app/panel/registro-asistencia/EditarDiaAsistencia";
 import { AvisoAjustes, DialogoAjuste } from "@/components/nomina/AjusteNomina";
+import AvisoCfdiVigentes from "@/components/nomina/AvisoCfdiVigentes";
 import { ENVIOS, ESTADOS, acciones, dinero, fechaCorta, horas } from "@/lib/nomina/nomina.mjs";
 import { tarjetasFormal } from "@/lib/nomina/formal.mjs";
 import Prenomina from "@/components/nomina/Prenomina";
@@ -55,6 +56,7 @@ export default function DetalleNomina() {
   const [abierto, setAbierto] = useState(null);
   const [desplegado, setDesplegado] = useState(null); // fila con su asistencia abierta
   const [confirmar, setConfirmar] = useState(null); // "autorizar" | "cancelar" | "enviar"
+  const [cfdiBloqueo, setCfdiBloqueo] = useState(null); // conteo de CFDI que impiden cancelar (INC-NOMINA-CFDI-001)
   const [motivo, setMotivo] = useState("");
   const [ocupado, setOcupado] = useState(false);
   // «Corregir» abre aquí mismo la ventana de edición de Asistencias de ese día; al guardar se recalcula sola.
@@ -112,7 +114,11 @@ export default function DetalleNomina() {
       setConfirmar(null);
       setMotivo("");
     } catch (e) {
-      enqueueSnackbar(mensajeError(e), { variant: "error" });
+      // CFDI vigentes, en cancelación o sin confirmar: no se cancela; se explica con el conteo (nada cambió).
+      if (e?.response?.data?.codigo === "CFDI_VIGENTES") {
+        setConfirmar(null);
+        setCfdiBloqueo(e.response.data.cfdi ?? {});
+      } else enqueueSnackbar(mensajeError(e), { variant: "error" });
     } finally {
       setOcupado(false);
       mutate();
@@ -128,7 +134,7 @@ export default function DetalleNomina() {
       {a.autorizar ? <BotonTexto accion="aprobar" variante="primario" disabled={ocupado || sueldosPorRevisar} onClick={() => setConfirmar("autorizar")}>Autorizar y enviar recibos</BotonTexto> : null}
       {/* (28/11/2026) Timbrado CFDI (docs/timbrado-nomina.md del backend): su página dice si se puede y por qué no. */}
       {periodo.estado === "autorizado" ? <BotonTexto variante="primario" Icono={Stamp} href={`/panel/nomina/${id}/timbrado`} data-ir-timbrado>Timbrar recibos (CFDI)</BotonTexto> : null}
-      {a.cancelar ? <BotonTexto variante="peligro" Icono={X} onClick={() => setConfirmar("cancelar")}>Cancelar nómina</BotonTexto> : null}
+      {a.cancelar ? <BotonTexto variante="peligro" Icono={X} onClick={() => (data.cfdi?.bloquea ? setCfdiBloqueo(data.cfdi) : setConfirmar("cancelar"))}>Cancelar nómina</BotonTexto> : null}
     </>
   );
   const menu = [
@@ -305,6 +311,7 @@ export default function DetalleNomina() {
       {ajuste ? <DialogoAjuste periodo={periodo} {...ajuste} alCerrar={() => setAjuste(null)} alCreado={() => mutate()} /> : null}
       {recibo ? <EditorRecibo recibo={recibo} periodo={periodo} editable={a.editar} idEmpresa={periodo.id_empresa} alCambiar={() => mutate()} alCerrar={() => setAbierto(null)} onCorregir={corregir?.(recibo)} /> : null}
 
+      <AvisoCfdiVigentes cfdi={cfdiBloqueo} idPeriodo={id} alCerrar={() => setCfdiBloqueo(null)} />
       <Dialog open={Boolean(confirmar)} onOpenChange={(v) => !v && setConfirmar(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>

@@ -4,10 +4,10 @@ resumen: Envía la nómina al dueño, autorízala, manda los recibos en PDF por 
 modulo: nomina
 audiencia: [rh, dueno]
 pantallas: [/panel/nomina, /panel/nomina/nominas]
-palabras: [autorizar nómina, enviar a autorizar, regresar a borrador, recibos por correo, firma del recibo, reintentar envíos, excel de pagos, cancelar nómina, candado, checadas bloqueadas]
+palabras: [autorizar nómina, enviar a autorizar, regresar a borrador, recibos por correo, firma del recibo, reintentar envíos, excel de pagos, cancelar nómina, candado, checadas bloqueadas, no puedes cancelar esta nómina, recibos fiscales, CFDI vigentes, cancelación en proceso]
 orden: 40
-actualizado: 2026-12-02
-fuentes: [src/app/panel/nomina/[id]/page.jsx, src/lib/nomina/nomina.mjs, src/components/nomina/comun.jsx, src/components/nomina/EditorRecibo.jsx]
+actualizado: 2026-12-19
+fuentes: [src/app/panel/nomina/[id]/page.jsx, src/lib/nomina/nomina.mjs, src/components/nomina/comun.jsx, src/components/nomina/EditorRecibo.jsx, src/components/nomina/AvisoCfdiVigentes.jsx]
 ---
 
 ## Para qué sirve
@@ -96,11 +96,28 @@ Según el estado:
 
 La nómina cancelada se queda en la lista con estado **Cancelada** y el letrero «Cancelada por … : motivo».
 
+### Si ya timbraste los recibos (CFDI)
+
+Una nómina con recibos fiscales **no se cancela** mientras alguno siga vivo ante el SAT. Al presionar **Cancelar nómina** verás la ventana **«No puedes cancelar esta nómina»** con «Esta nómina tiene recibos fiscales pendientes de cancelación ante el SAT.» y cuántos hay en cada estado:
+
+| Estado | Qué significa |
+|---|---|
+| Vigentes | Timbrados y activos en el SAT. |
+| Cancelación en proceso | Ya pediste cancelarlos y el SAT aún no lo confirma. |
+| Cancelados | Ya cancelados ante el SAT (estos no estorban). |
+| Sin confirmar | Solo aparece si hay: se están timbrando o no se pudo saber su estado con el SAT. |
+
+Presiona **Revisar recibos fiscales** para ir a **Timbrado** de esa misma nómina, o **Cerrar** para volver. Mientras esté bloqueada **no cambia nada**: ni los recibos, ni los préstamos, ni las firmas.
+
+Solo se puede cancelar cuando **todos** sus recibos fiscales están **cancelados** o **nunca se timbraron**. Cada intento (bloqueado o no) queda registrado con quién, cuándo, el motivo y el resultado.
+
+> **Ojo:** Para corregir a **una sola persona** no hace falta cancelar la nómina: en Timbrado usa **Sustituir** en su recibo (se timbra el correcto y se cancela el anterior), o haz un ajuste en la nómina siguiente. Si **toda** la nómina estaba mal, primero cancela sus recibos fiscales en Timbrado, espera a que el SAT los confirme y luego cancela la nómina.
+
 ## Preguntas frecuentes
 
 ### ¿Puedo editar una nómina autorizada?
 
-No. Para corregirla, el dueño la cancela, se corrige lo necesario y se crea una nueva nómina de esas fechas.
+No. Para corregirla, el dueño la cancela, se corrige lo necesario y se crea una nueva nómina de esas fechas. Si ya está timbrada, primero cancela o sustituye sus recibos fiscales (ver «Si ya timbraste los recibos (CFDI)»).
 
 ### ¿Qué recibe el empleado por correo?
 

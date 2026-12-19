@@ -88,8 +88,13 @@ async function rutas(ctx, usuario) {
     const m = /^\/checador\/nomina\/periodos\/5(?:\/(\w+))?$/.exec(p);
     if (m) {
       const per = estado.periodos[0];
-      if (!m[1]) return ok({ ok: true, periodo: per, recibos: per.recibos, puede_autorizar: rol === "dueno" });
+      if (!m[1]) return ok({ ok: true, periodo: per, recibos: per.recibos, puede_autorizar: rol === "dueno", cfdi: estado.cfdi ?? null });
       const b = req.postDataJSON() ?? {};
+      // (19/12/2026, INC-NOMINA-CFDI-001) Cancelar con CFDI pendientes: 409 con el conteo y nada cambia.
+      if (m[1] === "cancelar" && estado.cfdi409) {
+        estado.posts.push({ accion: "cancelar-bloqueada", rol, motivo: b.motivo });
+        return ok({ ok: false, codigo: "CFDI_VIGENTES", error: "Esta nómina tiene recibos fiscales pendientes de cancelación ante el SAT.", cfdi: estado.cfdi409 }, 409);
+      }
       estado.posts.push({ accion: m[1], rol, version: b.version });
       assert.equal(b.version, per.version, "manda la versión que vio");
       per.version += 1;
@@ -292,6 +297,43 @@ try {
   await page.getByText("Enviado").first().waitFor({ timeout: 5000 });
   assert.deepEqual(estado.posts.map((x) => [x.accion, x.rol]), [["enviar", "rh"], ["autorizar", "dueno"]]);
 
+  // 4c) (19/12/2026, INC-NOMINA-CFDI-001) Con CFDI pendientes no se cancela. a) El detalle ya lo sabe: el botón abre el
+  // aviso sin pedir motivo ni llamar al servidor. b) El servidor lo descubre al cancelar (409): mismo aviso, con «Sin
+  // confirmar». En los dos, «Revisar recibos fiscales» lleva a Timbrado de ESTA nómina y la nómina sigue autorizada.
+  estado.cfdi = { vigentes: 12, en_cancelacion: 2, sin_confirmar: 0, cancelados: 6, por_verificar: 0, bloquea: true };
+  await page.reload({ waitUntil: "domcontentloaded" });
+  const postsAntes = estado.posts.length;
+  await page.getByRole("button", { name: "Cancelar nómina" }).click();
+  const aviso = page.locator("[data-aviso-cfdi]");
+  await aviso.getByRole("heading", { name: "No puedes cancelar esta nómina" }).waitFor();
+  await aviso.getByText("Esta nómina tiene recibos fiscales pendientes de cancelación ante el SAT.").waitFor();
+  const filasAviso = async () => (await aviso.locator("tbody tr").allInnerTexts()).map((t) => t.split(/\s*\t\s*|\n/).map((x) => x.trim()).filter(Boolean));
+  assert.deepEqual(await filasAviso(), [["Vigentes", "12"], ["Cancelación en proceso", "2"], ["Cancelados", "6"]]);
+  assert.equal(await aviso.getByRole("link", { name: "Revisar recibos fiscales" }).getAttribute("href"), "/panel/nomina/5/timbrado");
+  assert.equal(await page.locator("textarea").count(), 0, "no pide motivo: no se puede cancelar");
+  await dormir(400); // termina la animación de apertura
+  await captura(page, "nomina-cfdi-bloqueo");
+  await aviso.locator("[data-slot=button]").getByText("Cerrar", { exact: true }).click(); // el del pie (la X también se llama «Cerrar»)
+  await aviso.waitFor({ state: "detached" });
+  assert.equal(estado.posts.length, postsAntes, "no se llamó al servidor");
+  estado.cfdi = null;
+  estado.cfdi409 = { vigentes: 0, en_cancelacion: 1, sin_confirmar: 3, cancelados: 6 };
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: "Cancelar nómina" }).click();
+  await page.getByRole("dialog").locator("textarea").fill("Se calculó con checadas incompletas");
+  await page.getByRole("dialog").getByRole("button", { name: "Cancelar nómina" }).click();
+  await aviso.getByRole("heading", { name: "No puedes cancelar esta nómina" }).waitFor();
+  assert.deepEqual(await filasAviso(), [["Vigentes", "0"], ["Cancelación en proceso", "1"], ["Cancelados", "6"], ["Sin confirmar", "3"]]);
+  await aviso.getByText(/«Sin confirmar»/).waitFor();
+  assert.deepEqual(estado.posts.at(-1), { accion: "cancelar-bloqueada", rol: "dueno", motivo: "Se calculó con checadas incompletas" });
+  assert.equal(estado.periodos[0].estado, "autorizado", "la nómina sigue autorizada");
+  await aviso.getByRole("link", { name: "Revisar recibos fiscales" }).click();
+  await page.waitForURL("**/panel/nomina/5/timbrado");
+  estado.cfdi409 = null;
+  await page.goto(base + "/panel/nomina/5", { waitUntil: "domcontentloaded" });
+  await page.getByRole("heading", { name: /Nómina del/ }).waitFor({ timeout: 20000 });
+  estado.posts.splice(postsAntes);
+
   // 4b) La lista (estándar de listas): franja con el estado, la fila y «Ver nómina» a la derecha.
   await page.goto(base + "/panel/nomina/nominas", { waitUntil: "domcontentloaded" });
   await page.locator("[data-resumen-franja]").getByText("Autorizadas").waitFor({ timeout: 20000 });
@@ -346,7 +388,7 @@ try {
 
   assert.deepEqual(errores, []);
   exito = true;
-  console.log("OK nómina: crear con fechas sugeridas, recibo con motivo de bono en $0, edición con motivo y versión, enviar (RH sin Autorizar), autorizar (dueño), estado de envío, celular, Mis recibos → firmar");
+  console.log("OK nómina: crear con fechas sugeridas, recibo con motivo de bono en $0, edición con motivo y versión, enviar (RH sin Autorizar), autorizar (dueño), no cancelar con CFDI pendientes (aviso y Timbrado), estado de envío, celular, Mis recibos → firmar");
 } finally {
   await browser.close();
   try { process.kill(-next.pid); } catch { next.kill(); }
