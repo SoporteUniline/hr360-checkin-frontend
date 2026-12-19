@@ -134,6 +134,8 @@ A veces alguien trae su justificante cuando la nómina ya está **Autorizada**: 
 
 El ajuste entra como un renglón **Ajuste: …** en la siguiente nómina de esa persona con la misma periodicidad, al crearla o recalcularla. En la nómina pagada queda la nota **Ajustes después de pagada** con quién lo registró y cuándo, y a dónde fue: «Va en la nómina 01/12–15/12/2026 (aún sin autorizar)» o, ya autorizada, «Ajustada en la nómina 01/12–15/12/2026 (+$333.33)». Mientras esté pendiente puedes **Cancelar ajuste**; si la nómina que lo trae ya estaba creada, recalcúlala: al autorizarla sin recalcular verás «El ajuste #N ya no está pendiente (se canceló o se pagó en otra nómina): recalcula la nómina.» y no se paga. Si en Asistencias intentas corregir un día de una nómina autorizada, el aviso te ofrece ir al ajuste de ese día.
 
+Si el dueño cancela la nómina pagada, sus ajustes que todavía no se pagaban se cancelan con ella (si se rehace la nómina, se calcula con la asistencia ya corregida).
+
 Si la nómina todavía está en **Borrador** o **Por autorizar** no hace falta ajuste: corrige la asistencia y recalcula ahí mismo.
 
 ## Qué sigue después de crearla
