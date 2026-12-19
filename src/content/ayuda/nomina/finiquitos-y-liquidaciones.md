@@ -158,6 +158,7 @@ No. ADAMIA muestra importes brutos; calcula el ISR y las retenciones aparte con 
 - **…pones menos de 15 días de aguinaldo o menos de 25 % de prima.** ADAMIA usa el mínimo de ley y lo avisa en el resumen.
 - **…la baja es de un año sin salario mínimo cargado.** Se usa el último año cargado y el resumen lo avisa.
 - **…no encuentras a la persona.** Revisa que elegiste la unidad correcta; la lista dice «No se encontraron empleados.».
+- **…la persona ya tiene un finiquito de este empleo** (por ejemplo, alguien más lo guardó o diste doble clic). No se crea otro; verás «Esta persona ya tiene un finiquito (#12) de este empleo. Ábrelo y edítalo en lugar de crear otro.». Si la persona se recontrató y se reactivó su ficha con una nueva fecha de ingreso, su nueva baja sí lleva finiquito nuevo.
 - **…se guarda pero no se ve en la lista.** Verás «El registro se guardó, pero no se pudo actualizar la lista. Recarga la página para consultarlo.».
 
 ## Relacionado
