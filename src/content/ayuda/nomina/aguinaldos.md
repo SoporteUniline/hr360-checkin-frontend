@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/aguinaldos]
 palabras: [aguinaldo, aguinaldos, 15 días, proporcional, completo, fecha de corte, 31 de diciembre, año fiscal, días no trabajados, bisiesto, pdf aguinaldo, pagado, ISR]
 orden: 80
-actualizado: 2026-12-02
+actualizado: 2026-12-19
 fuentes: [src/app/panel/aguinaldos/page.jsx, src/app/panel/aguinaldos/AguinaldoViewDialog.jsx, src/app/panel/aguinaldos/CambiarEstadoDialog.jsx, src/lib/aguinaldosApi.js, src/lib/calculos/calculosLft.mjs]
 ---
 
@@ -80,9 +80,18 @@ Ejemplos con la fórmula tal como la muestra ADAMIA:
 
 En la pestaña **Guardados** cada renglón es un cálculo con su **ID**, **Unidad de negocio**, **Año**, **Fecha cálculo**, **Fecha corte**, **Empleados**, **Total** y **Estado**. Puedes filtrar por ID, unidad, año o estado desde los encabezados.
 
-- **Editar** (lápiz): cambia el estado general del cálculo (Pendiente, Pagado o Cancelado).
+- **Editar** (lápiz): cambia el estado general del cálculo (Pendiente, Pagado o Cancelado). Las personas que ya están **Pagado** se quedan como pagadas y conservan su fecha de pago; verás «1 aguinaldo ya pagado se queda como pagado…». El correo «tu aguinaldo fue pagado» solo les llega a quienes pasan a Pagado en ese momento.
 - **Ver** (ojo): abre el detalle por persona, con la fórmula de cada una, donde puedes cambiar su estado y descargar su PDF individual con espacio para la firma del trabajador. Los cálculos guardados antes de esta actualización se muestran tal como se guardaron, con la nota «Versión anterior».
-- **Eliminar** (bote): borra el cálculo. Pide confirmación y no se puede deshacer.
+- **Eliminar** (bote): borra el cálculo. Pide confirmación y no se puede deshacer. **Si tiene aguinaldos pagados no se puede eliminar**: verás «Tiene 1 aguinaldo pagado: no se puede eliminar…».
+
+### Cómo regresar un aguinaldo marcado como pagado por error
+
+1. Abre el cálculo con **Ver** (ojo).
+2. En el renglón de la persona, cambia su **Estado** de **Pagado** a **Pendiente** o **Cancelado**.
+3. Se abre **Regresar aguinaldo pagado**: escribe el **Motivo** y marca «Confirmo que este aguinaldo no se pagó o se marcó por error».
+4. Presiona **Regresar a Pendiente** (o **Regresar a Cancelado**). Se borra su fecha de pago y debajo del estado queda «Regresado de Pagado por … : motivo».
+
+Es de una persona a la vez. Si la base de datos todavía no está preparada verás «Todavía no se puede regresar un aguinaldo pagado: falta preparar la base de datos».
 
 ## Preguntas frecuentes
 

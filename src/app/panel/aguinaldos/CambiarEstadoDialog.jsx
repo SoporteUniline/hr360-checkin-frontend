@@ -60,7 +60,8 @@ export default function CambiarEstadoDialog({ open, setOpen, estadoActual, onCon
         <div className="p-6 space-y-4">
           <div className="bg-blue-50 border-l-4 border-blue-500 text-blue-800 p-4 rounded-md">
             <p className="text-sm">
-              Selecciona el nuevo estado para este cálculo de aguinaldo.
+              Selecciona el nuevo estado para este cálculo de aguinaldo. Los aguinaldos que ya están
+              pagados se quedan como pagados; para regresar uno, ábrelo en el detalle.
             </p>
           </div>
           <div className="space-y-2">

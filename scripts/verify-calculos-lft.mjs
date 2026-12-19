@@ -57,6 +57,9 @@ const ESPERADO_SIN_20 = 78733.62; // 114,866.29 − 36,132.67
 const VIEJO = { id_finiquito: 6, id_empleado: 17, id_empresa: 7, nombre_completo: "Mario Ochoa Rivas", puesto: "Chofer", fecha_ingreso: "2025-01-15", fecha_baja: "2026-09-15", años_trabajados: "1.67", tipo_terminacion: "Fin de Contrato", es_liquidacion: 0, salario_diario: "300.00", monto_salario_pendiente: "0.00", monto_aguinaldo_proporcional: "2650.10", monto_vacaciones_no_gozadas: "3816.00", monto_prima_vacacional: "954.00", subtotal_finiquito: "7420.10", total_pagar: "7420.10", estado: "Pendiente", nombre_empresa: "Uniline", fecha_calculo: "2026-09-15", version_calculo: null, calculado_version_anterior: true, calculo: null };
 
 let guardado = null;
+const agu = { lista: false, estadoCalculo: [], individual: [] };
+const renglonAgu = (id, nombre, estado) => ({ id_aguinaldo: id, id_empleado: id, nombre_completo: nombre, puesto: "Cajera", departamento: "", fecha_ingreso: "2020-01-10", fecha_corte: "2026-12-15", dias_trabajados: 349, años_trabajados: 6.9, años_completos: 6, salario_diario: 300, salario_mensual: 9000, periodicidad_pago: "Mensual", dias_aguinaldo_ley: 15, dias_aguinaldo_calculado: 15, monto_aguinaldo: 4500, es_proporcional: false, dias_no_trabajados: 0, estado, fecha_pago: estado === "Pagado" ? "2026-12-15 10:00:00" : null, formula: "15 días × $300.00 = $4,500.00 (año completo)", version_calculo: "lft-2026.1", calculado_version_anterior: false });
+const DETALLE_AGU = { maestro: { id_calculo: 5, año_fiscal: 2026, fecha_calculo: "2026-12-15", fecha_corte: "2026-12-15", total_empleados: 2, total_general: 9000, observaciones: "", calculado_por: "rh@demo.mx", estado: "Pendiente" }, aguinaldos: [renglonAgu(41, "Ana Pagada", "Pagado"), renglonAgu(42, "Beto Pendiente", "Pendiente")], version_vigente: "lft-2026.1", nota_bruto: "Importes brutos." };
 const pedidos = { calculadora: [], calcular: [] };
 function manejar({ ruta, metodo, cuerpo, json, url }) {
   if (ruta === "/checador/calculos-lft/publico/aguinaldo" && metodo === "POST") {
@@ -88,7 +91,13 @@ function manejar({ ruta, metodo, cuerpo, json, url }) {
   if (ruta === "/checador/finiquitos/9") return json({ ...guardado, id_finiquito: 9 });
   if (ruta === "/checador/finiquitos/6") return json(VIEJO);
   if (ruta.startsWith("/checador/firma-digital")) return json({ success: true, solicitud: null });
-  if (ruta === "/checador/aguinaldos" && metodo === "GET") return json({ data: [], total: 0 });
+  // (19/12/2026) Cálculo 5 con Ana pagada y Beto pendiente: no se elimina, el estado del cálculo respeta a Ana y
+  // regresar a Ana pide motivo y confirmación (como el servidor: aguinaldosController).
+  if (ruta === "/checador/aguinaldos" && metodo === "GET") return json(agu.lista ? { data: [{ id_calculo: 5, año_fiscal: 2026, fecha_calculo: "2026-12-15", fecha_corte: "2026-12-15", total_empleados: 2, total_general: "9000.00", estado: "Pendiente", id_empresa: 7, nombre_empresa: "Uniline" }], total: 1 } : { data: [], total: 0 });
+  if (ruta === "/checador/aguinaldos/5" && metodo === "DELETE") return json({ error: "Tiene 1 aguinaldo pagado: no se puede eliminar. Si fue un error, regrésalos a Pendiente desde el detalle (con motivo) primero.", pagados: 1 }, 409);
+  if (ruta === "/checador/aguinaldos/5/estado" && metodo === "PATCH") { agu.estadoCalculo.push(cuerpo); return json({ success: true, aviso: "1 aguinaldo ya pagado se queda como pagado. Para regresar uno, ábrelo en el detalle (con motivo).", nuevos_pagados: 0 }); }
+  if (ruta === "/checador/aguinaldos/5" && metodo === "GET") return json(DETALLE_AGU);
+  if (/^\/checador\/aguinaldos\/individual\/\d+\/estado$/.test(ruta) && metodo === "PATCH") { agu.individual.push(cuerpo); return json({ success: true, nuevos_pagados: 0 }); }
   if (ruta === "/checador/aguinaldos/empleados-activos") return json({ data: [{ ...EMPLEADO, fecha_ingreso: "2025-03-10", salario_diario: 400 }] });
   if (/\/checador\/aguinaldos\/empleado\/\d+\/dias-no-trabajados$/.test(ruta)) return json({ dias_no_trabajados: 0 });
   if (ruta === "/checador/aguinaldos/calcular" && metodo === "POST") {
@@ -235,6 +244,63 @@ try {
       assert.match(await corte.inputValue(), /^\d{4}-12-31$/, "corte por omisión: 31 de diciembre");
       await ctx.close();
       console.log(`✔ ${sufijo}: aguinaldos con corte al 31/12`);
+
+      // (19/12/2026) Pagos de aguinaldo que no se pierden.
+      Object.assign(agu, { lista: true, estadoCalculo: [], individual: [] });
+      const c2 = await contexto(browser, { base, ancho, alto, cookie: firmar("Recruiter", { id_usuario: 1 }), usuario: () => RH, manejar });
+      const p2 = c2.page;
+      const err2 = [];
+      p2.on("pageerror", (e) => err2.push(e.message));
+      await p2.goto(base + "/panel/aguinaldos", { waitUntil: "domcontentloaded" });
+      const fila5 = p2.getByRole("row").filter({ hasText: "9,000.00" }).first();
+      await fila5.waitFor({ timeout: 60000 });
+      // Eliminar con pagados: el mensaje del servidor se ve y la ventana sigue abierta.
+      await fila5.getByRole("button", { name: /Eliminar/ }).click();
+      const dlgDel = p2.getByRole("alertdialog");
+      await dlgDel.getByText(/Si ya tiene aguinaldos pagados, no se puede eliminar/).waitFor();
+      await dlgDel.getByRole("button", { name: "Eliminar" }).click();
+      await dlgDel.locator("[data-error-eliminar]").getByText(/Tiene 1 aguinaldo pagado: no se puede eliminar/).waitFor({ timeout: 15000 });
+      await captura(p2, `aguinaldo-no-eliminar-${sufijo}`);
+      await dlgDel.getByRole("button", { name: "Cancelar" }).click();
+      // Cambiar el estado del cálculo: avisa que los pagados se quedan.
+      await fila5.getByRole("button", { name: /Editar/ }).click();
+      const dlgEst = p2.getByRole("dialog");
+      await dlgEst.getByText(/Los aguinaldos que ya están\s+pagados se quedan como pagados/).waitFor();
+      await dlgEst.getByRole("combobox").click();
+      await p2.getByRole("option", { name: "Cancelado" }).click();
+      await dlgEst.getByRole("button", { name: "Confirmar Cambio" }).click();
+      await p2.locator("[data-aviso-lista]").getByText(/1 aguinaldo ya pagado se queda como pagado/).waitFor({ timeout: 15000 });
+      assert.deepEqual(agu.estadoCalculo, [{ estado: "Cancelado" }]);
+      // Detalle: regresar a Ana (Pagado) pide motivo y casilla.
+      await fila5.getByRole("button", { name: /^Ver/ }).click();
+      const filaAna = p2.getByRole("row").filter({ hasText: "Ana Pagada" });
+      await filaAna.waitFor({ timeout: 30000 });
+      await filaAna.getByRole("combobox").click();
+      await p2.getByRole("option", { name: "Pendiente" }).click();
+      const dlgReg = p2.locator("[data-regresar-pagado]");
+      await dlgReg.getByText(/Ana Pagada está como Pagado. Pasará a Pendiente/).waitFor();
+      const botonReg = dlgReg.getByRole("button", { name: "Regresar a Pendiente" });
+      assert.equal(await botonReg.isDisabled(), true, "sin motivo ni casilla no se puede");
+      await dlgReg.getByLabel("Motivo").fill("Se marcó por error");
+      assert.equal(await botonReg.isDisabled(), true, "falta la casilla");
+      await dlgReg.locator("[data-confirmar-regreso]").check();
+      await captura(p2, `aguinaldo-regresar-pagado-${sufijo}`);
+      await botonReg.click();
+      await dlgReg.waitFor({ state: "detached", timeout: 15000 });
+      assert.deepEqual(agu.individual, [{ estado: "Pendiente", motivo: "Se marcó por error", confirmar: true }]);
+      await filaAna.locator("[data-motivo-cambio]").getByText(/Regresado de Pagado.*Se marcó por error/).waitFor();
+      // Beto (no pagado) cambia directo, sin ventana.
+      const filaBeto = p2.getByRole("row").filter({ hasText: "Beto Pendiente" });
+      await filaBeto.getByRole("combobox").click();
+      await p2.getByRole("option", { name: "Pagado" }).click();
+      await p2.waitForFunction(() => true);
+      await dormir(500);
+      assert.deepEqual(agu.individual.at(-1), { estado: "Pagado" });
+      assert.equal(await p2.locator("[data-regresar-pagado]").count(), 0);
+      assert.deepEqual(err2.filter((m) => !ignorar(m)), [], `errores: ${err2.join(" | ")}`);
+      await c2.ctx.close();
+      agu.lista = false;
+      console.log(`✔ ${sufijo}: aguinaldos pagados no se eliminan; regresar uno pide motivo y casilla`);
     }
   }
   ok = true;

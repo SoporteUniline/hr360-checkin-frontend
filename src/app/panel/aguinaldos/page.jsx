@@ -311,6 +311,12 @@ export default function PageAguinaldos() {
   const [guardable, setGuardable] = useState(false);
   const [estadosIndividuales, setEstadosIndividuales] = useState({}); // { id_empleado: "Pendiente" }
   const [deleteRow, setDeleteRow] = useState(null);
+  // (19/12/2026) Un cálculo con aguinaldos pagados no se elimina: el mensaje del servidor se ve en la ventana.
+  const [deleteError, setDeleteError] = useState("");
+  // (19/12/2026) Resultado de «Cambiar estado» en la LISTA (antes se escribía en el mensaje de la pestaña del cálculo
+  // y en la lista no se veía ni el éxito ni el error).
+  const [avisoLista, setAvisoLista] = useState(null); // { tono: "exito" | "aviso" | "error", texto }
+  const [eliminando, setEliminando] = useState(false);
   const [viewRow, setViewRow] = useState(null);
   const [estadoDialogOpen, setEstadoDialogOpen] = useState(false);
   const [calculoParaCambiarEstado, setCalculoParaCambiarEstado] =
@@ -1646,17 +1652,28 @@ export default function PageAguinaldos() {
   };
 
   const eliminarCalculo = (row) => {
+    setDeleteError("");
     setDeleteRow(row);
   };
 
-  const confirmDelete = async () => {
-    if (!deleteRow) return;
-    await aguinaldosApi.eliminar(deleteRow.id_calculo || deleteRow.id);
-    setDeleteRow(null);
-    await mutate();
+  const confirmDelete = async (e) => {
+    e?.preventDefault?.(); // la ventana se queda abierta si el servidor no deja eliminar
+    if (!deleteRow || eliminando) return;
+    setEliminando(true);
+    setDeleteError("");
+    try {
+      await aguinaldosApi.eliminar(deleteRow.id_calculo || deleteRow.id);
+      setDeleteRow(null);
+      await mutate();
+    } catch (error) {
+      setDeleteError(error?.response?.data?.error || "No se pudo eliminar. Intenta de nuevo.");
+    } finally {
+      setEliminando(false);
+    }
   };
 
   const abrirDialogEstado = (calc) => {
+    setAvisoLista(null);
     setCalculoParaCambiarEstado(calc);
     setEstadoDialogOpen(true);
   };
@@ -1665,19 +1682,18 @@ export default function PageAguinaldos() {
     if (!calculoParaCambiarEstado) return;
 
     try {
-      await aguinaldosApi.actualizarEstado(
+      const r = await aguinaldosApi.actualizarEstado(
         calculoParaCambiarEstado.id_calculo,
         nuevoEstado,
       );
       await mutate();
-      setAlertMsg("✅ Estado actualizado exitosamente");
+      // (19/12/2026) Los ya pagados se quedan pagados: el servidor lo avisa.
+      setAvisoLista(r?.aviso ? { tono: "aviso", texto: `Estado actualizado. ${r.aviso}` } : { tono: "exito", texto: "Estado actualizado." });
       setEstadoDialogOpen(false);
       setCalculoParaCambiarEstado(null);
     } catch (error) {
-      setAlertMsg(
-        "❌ Error al actualizar estado: " +
-          (error?.message || "Error desconocido"),
-      );
+      setAvisoLista({ tono: "error", texto: `No se pudo actualizar el estado: ${error?.response?.data?.error || "intenta de nuevo."}` });
+      setEstadoDialogOpen(false);
     }
   };
 
@@ -1731,6 +1747,13 @@ export default function PageAguinaldos() {
 
       <Tabs value={tab} onValueChange={setTab}>
         <TabsContent value="tabla" className="mt-0">
+          {avisoLista ? (
+            avisoLista.tono === "exito" ? (
+              <div role="status" data-aviso-lista className="mb-3 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-[13px] text-green-900">{avisoLista.texto}</div>
+            ) : (
+              <div data-aviso-lista className="mb-3"><AvisoFicha tono={avisoLista.tono}>{avisoLista.texto}</AvisoFicha></div>
+            )
+          ) : null}
           <section className={TARJETA_TABLA} aria-label="Cálculos de aguinaldo guardados" data-tabla-aguinaldos>
             <BarraTabla
               page={page}
@@ -2442,10 +2465,15 @@ export default function PageAguinaldos() {
                 {deleteRow
                   ? `Esta acción no se puede deshacer. Se eliminará el cálculo #${
                       deleteRow?.id_calculo || ""
-                    }.`
+                    }. Si ya tiene aguinaldos pagados, no se puede eliminar.`
                   : ""}
               </AlertDialogDescription>
             </div>
+            {deleteError ? (
+              <p role="alert" data-error-eliminar className="m-0 rounded-md border border-red-200 bg-white px-3 py-2 text-sm text-red-800">
+                {deleteError}
+              </p>
+            ) : null}
           </div>
           <AlertDialogFooter className="bg-gray-50 p-4 flex justify-end gap-2 rounded-b-lg">
             <AlertDialogCancel className="border-gray-300">
@@ -2453,6 +2481,7 @@ export default function PageAguinaldos() {
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={confirmDelete}
+              disabled={eliminando}
               className="bg-red-600 hover:bg-red-700 text-white shadow-sm"
             >
               Eliminar
