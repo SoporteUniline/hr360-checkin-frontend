@@ -276,6 +276,10 @@ export default function PageFiniquitosLiquidaciones() {
   const [resultado, setResultado] = useState(null);
   const [guardable, setGuardable] = useState(false);
   const [editingFiniquitoId, setEditingFiniquitoId] = useState(null);
+  // (19/12/2026, regla de trazabilidad) Al editar uno ya PAGADO se pide motivo y confirmación (queda en su historial).
+  const [editingPagado, setEditingPagado] = useState(false);
+  const [motivoCorreccion, setMotivoCorreccion] = useState("");
+  const [confirmarCorreccion, setConfirmarCorreccion] = useState(false);
   const [deleteRow, setDeleteRow] = useState(null);
   const [viewRow, setViewRow] = useState(null);
 
@@ -314,6 +318,7 @@ export default function PageFiniquitosLiquidaciones() {
     setResultado(null);
     setGuardable(false);
     setEditingFiniquitoId(null);
+    setEditingPagado(false);
     setEmpSearch("");
     setEmpleadoInfo(null);
     setOpenEmpSug(false);
@@ -384,6 +389,7 @@ export default function PageFiniquitosLiquidaciones() {
       setResultado(null);
       setGuardable(false);
       setEditingFiniquitoId(null);
+      setEditingPagado(false);
       await cargarEmpleadoEnFormulario({
         id_empleado: emp.id_empleado || emp.id,
         nombre_completo: emp.nombre_completo || emp.nombre || "",
@@ -624,6 +630,9 @@ export default function PageFiniquitosLiquidaciones() {
       motivo_baja: motivoBaja,
       calculado_por: dataUser?.correo || dataUser?.email || "",
       ...(calculo ? { entradas: entradasCalculo() } : {}),
+      ...(editingFiniquitoId && editingPagado
+        ? { motivo_correccion: motivoCorreccion.trim(), confirmar_correccion: confirmarCorreccion }
+        : {}),
     };
     setLoading(true);
     try {
@@ -707,6 +716,9 @@ export default function PageFiniquitosLiquidaciones() {
       setEditingFiniquitoId(
         det.id_finiquito || row.id_finiquito || row.id || null
       );
+      setEditingPagado(String(det.estado || "").toLowerCase() === "pagado");
+      setMotivoCorreccion("");
+      setConfirmarCorreccion(false);
     } catch (_) {
       setAlertError(true);
       setAlertMsg(
@@ -914,7 +926,8 @@ export default function PageFiniquitosLiquidaciones() {
                       <AccionesFila acciones={[
                         { accion: "ver", onClick: () => setViewRow(f) },
                         { accion: "editar", onClick: () => editarFiniquito(f) },
-                        { accion: "eliminar", onClick: () => eliminarFiniquito(f) },
+                        // (19/12/2026, regla de trazabilidad) Un pagado no se elimina: se corrige con motivo.
+                        ...((f.estado || "").toLowerCase() === "pagado" ? [] : [{ accion: "eliminar", onClick: () => eliminarFiniquito(f) }]),
                       ]} />
                     </td>
                   </tr>
@@ -961,6 +974,13 @@ export default function PageFiniquitosLiquidaciones() {
           loading={loading}
           employeeLoading={employeeLoading}
           editingId={editingFiniquitoId}
+          correccion={editingFiniquitoId && editingPagado ? {
+            activa: true,
+            motivo: motivoCorreccion,
+            confirmar: confirmarCorreccion,
+            onMotivo: setMotivoCorreccion,
+            onConfirmar: setConfirmarCorreccion,
+          } : null}
           onBack={() => {
             setTab("tabla");
             setAlertMsg("");

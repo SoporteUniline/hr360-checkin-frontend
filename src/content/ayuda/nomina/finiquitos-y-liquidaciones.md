@@ -134,9 +134,13 @@ Cuando das de baja a alguien desde **Empleados**, si tiene un préstamo la venta
 
 Sí. En la lista presiona **Editar** (lápiz), cambia los datos, vuelve a calcular y guarda. No puedes cambiar a la persona ni la unidad.
 
+Si el finiquito ya está **Pagado**, verás el recuadro «Este finiquito ya está pagado»: escribe el **Motivo de la corrección** y marca «Confirmo que quiero corregir un finiquito ya pagado.»; sin eso no se guarda. La corrección queda en el **Historial** del detalle con el total de antes, el de ahora, quién la hizo, cuándo y el motivo. Cada corrección se suma al historial; ninguna borra la anterior.
+
 ### ¿Qué pasa si borro un finiquito?
 
-Se elimina (pide confirmación y no se puede deshacer). Si era el único finiquito de esa persona, vuelve a quedar **Activa** en Empleados.
+Solo se puede eliminar un finiquito **Pendiente** (pide confirmación y no se puede deshacer). Si era el único finiquito de esa persona, vuelve a quedar **Activa** en Empleados.
+
+Un finiquito **Pagado** no se elimina: no verás el botón y, si lo intentas, aparece «Un finiquito pagado no se elimina: conserva el registro del pago. Si tiene un error, edítalo y escribe el motivo de la corrección.». Así siempre queda el registro del pago.
 
 ### ¿Por qué el aguinaldo sale proporcional aunque tenga años en la empresa?
 

@@ -92,8 +92,11 @@ export default function FiniquitoPreparation({
   onCalculate,
   onSave,
   onDescontarPrestamo,
+  correccion = null,
 }) {
   const busy = loading || employeeLoading;
+  // (19/12/2026, regla de trazabilidad) Corregir un finiquito ya PAGADO pide motivo y confirmación; queda en su historial.
+  const faltaCorreccion = !!correccion?.activa && (!correccion.motivo.trim() || !correccion.confirmar);
   const field = (name, label, props = {}) => (
     <Field
       name={name}
@@ -414,6 +417,32 @@ export default function FiniquitoPreparation({
             <AvisoFicha>{AVISO_VERSION_ANTERIOR}</AvisoFicha>
           )}
           <FiniquitoResumen data={guardable ? resultado : null} onDescontarPrestamo={onDescontarPrestamo} ocupado={busy} />
+          {correccion?.activa && (
+            <section data-correccion-pagado className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-[13px] text-amber-900">
+              <p className="font-semibold">Este finiquito ya está pagado</p>
+              <p>La corrección queda en su historial con lo que había antes, lo que quedó, tu nombre y el motivo.</p>
+              <label htmlFor="motivo-correccion" className="block font-medium">Motivo de la corrección</label>
+              <textarea
+                id="motivo-correccion"
+                maxLength={300}
+                rows={2}
+                value={correccion.motivo}
+                onChange={(e) => correccion.onMotivo(e.target.value)}
+                className="w-full rounded-md border border-amber-300 bg-white p-2 text-[16px] text-slate-900 sm:text-[13px]"
+                placeholder="Ej.: faltaban 3 días de salario"
+              />
+              <label className="flex min-h-[44px] items-center gap-2">
+                <input
+                  type="checkbox"
+                  id="confirmar-correccion"
+                  checked={correccion.confirmar}
+                  onChange={(e) => correccion.onConfirmar(e.target.checked)}
+                  className="h-4 w-4"
+                />
+                Confirmo que quiero corregir un finiquito ya pagado.
+              </label>
+            </section>
+          )}
         </aside>
       </div>
 
@@ -449,7 +478,7 @@ export default function FiniquitoPreparation({
             variante="primario"
             Icono={busy ? Loader2 : guardable ? ArrowRight : Calculator}
             onClick={guardable ? onSave : onCalculate}
-            disabled={busy || !values.idEmpleado}
+            disabled={busy || !values.idEmpleado || (guardable && faltaCorreccion)}
             data-accion={guardable ? "guardar" : "calcular"}
             aria-busy={busy || undefined}
             className={cn("max-lg:flex-1", busy && "[&_svg]:animate-spin")}

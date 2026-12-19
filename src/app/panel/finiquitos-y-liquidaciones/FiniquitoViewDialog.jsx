@@ -1229,6 +1229,34 @@ export default function FiniquitoViewDialog({
                   </p>
                 )}
               </section>
+              {/* (19/12/2026, regla de trazabilidad) Pago y correcciones del finiquito pagado: quién, cuándo, motivo e importes. */}
+              {Array.isArray(det.historial) && det.historial.length > 0 && (
+                <section className={styles.paymentPanel} aria-label="Historial" data-historial-finiquito>
+                  <div className={styles.summaryHeading}>
+                    <h3>Historial</h3>
+                  </div>
+                  <ol className="space-y-2 text-[13px]">
+                    {det.historial.map((h) => (
+                      <li key={h.id} className="border-b border-slate-100 pb-2 last:border-0">
+                        <p className="font-medium text-slate-800">
+                          {h.accion === "pagado" ? "Se marcó como pagado" : "Corrección"}
+                          {" · "}
+                          {dayjs(h.registrado_en).format("DD/MM/YYYY HH:mm")}
+                        </p>
+                        <p className="text-slate-500">{h.registrado_por || "—"}</p>
+                        {h.accion === "correccion" && (
+                          <>
+                            <p className="text-slate-700">
+                              Total: {money(h.total_antes)} → <strong>{money(h.total_despues)}</strong>
+                            </p>
+                            {h.motivo && <p className="text-slate-700">Motivo: {h.motivo}</p>}
+                          </>
+                        )}
+                      </li>
+                    ))}
+                  </ol>
+                </section>
+              )}
             </aside>
           </div>
         )}

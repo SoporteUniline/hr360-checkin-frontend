@@ -57,6 +57,12 @@ const ESPERADO_SIN_20 = 78733.62; // 114,866.29 − 36,132.67
 const VIEJO = { id_finiquito: 6, id_empleado: 17, id_empresa: 7, nombre_completo: "Mario Ochoa Rivas", puesto: "Chofer", fecha_ingreso: "2025-01-15", fecha_baja: "2026-09-15", años_trabajados: "1.67", tipo_terminacion: "Fin de Contrato", es_liquidacion: 0, salario_diario: "300.00", monto_salario_pendiente: "0.00", monto_aguinaldo_proporcional: "2650.10", monto_vacaciones_no_gozadas: "3816.00", monto_prima_vacacional: "954.00", subtotal_finiquito: "7420.10", total_pagar: "7420.10", estado: "Pendiente", nombre_empresa: "Uniline", fecha_calculo: "2026-09-15", version_calculo: null, calculado_version_anterior: true, calculo: null };
 
 let guardado = null;
+// (19/12/2026, regla de trazabilidad) Finiquito PAGADO: sin «Eliminar», corregirlo pide motivo y el detalle muestra su historial.
+const PAGADO = { ...VIEJO, id_finiquito: 8, nombre_completo: "Paula Pagada Soto", estado: "Pagado", historial: [
+  { id: 1, accion: "pagado", registrado_por: "rh@demo.mx", registrado_en: "2026-12-10 10:00:00", motivo: null, total_antes: "7420.10", total_despues: "7420.10" },
+  { id: 2, accion: "correccion", registrado_por: "rh@demo.mx", registrado_en: "2026-12-12 09:30:00", motivo: "Faltaban 3 días de salario", total_antes: "7420.10", total_despues: "8920.10" },
+] };
+const correcciones = [];
 const agu = { lista: false, duplicado: false, estadoCalculo: [], individual: [] };
 const renglonAgu = (id, nombre, estado) => ({ id_aguinaldo: id, id_empleado: id, nombre_completo: nombre, puesto: "Cajera", departamento: "", fecha_ingreso: "2020-01-10", fecha_corte: "2026-12-15", dias_trabajados: 349, años_trabajados: 6.9, años_completos: 6, salario_diario: 300, salario_mensual: 9000, periodicidad_pago: "Mensual", dias_aguinaldo_ley: 15, dias_aguinaldo_calculado: 15, monto_aguinaldo: 4500, es_proporcional: false, dias_no_trabajados: 0, estado, fecha_pago: estado === "Pagado" ? "2026-12-15 10:00:00" : null, formula: "15 días × $300.00 = $4,500.00 (año completo)", version_calculo: "lft-2026.1", calculado_version_anterior: false });
 const DETALLE_AGU = { maestro: { id_calculo: 5, año_fiscal: 2026, fecha_calculo: "2026-12-15", fecha_corte: "2026-12-15", total_empleados: 2, total_general: 9000, observaciones: "", calculado_por: "rh@demo.mx", estado: "Pendiente" }, aguinaldos: [renglonAgu(41, "Ana Pagada", "Pagado"), renglonAgu(42, "Beto Pendiente", "Pendiente")], version_vigente: "lft-2026.1", nota_bruto: "Importes brutos." };
@@ -71,7 +77,7 @@ function manejar({ ruta, metodo, cuerpo, json, url }) {
   if (ruta === "/checador/calculos-lft/publico/vacaciones-ley") return json({ dias: 12, anio_servicio: 1, tabla: L.tablaVacacionesLey(35) });
   if (ruta.startsWith("/checador/sucursales")) return json({ sucursales: [{ id_sucursal: 1, nombre: "Matriz Colima", id_empresa: 7, empresa_nombre: "Uniline" }] });
   if (/^\/empresas\/\d+$/.test(ruta)) return json({ id_empresa: 7, nombre_empresa: "Uniline", url_imagen: null });
-  if (ruta === "/checador/finiquitos" && metodo === "GET") return json({ data: [VIEJO, ...(guardado ? [{ ...guardado, id_finiquito: 9 }] : [])], total: guardado ? 2 : 1 });
+  if (ruta === "/checador/finiquitos" && metodo === "GET") return json({ data: [VIEJO, PAGADO, ...(guardado ? [{ ...guardado, id_finiquito: 9 }] : [])], total: guardado ? 3 : 2 });
   if (ruta === "/checador/finiquitos/empleados-activos") return json({ data: [EMPLEADO] });
   if (/\/checador\/finiquitos\/empleado\/\d+\/dias-no-trabajados$/.test(ruta)) return json({ dias_no_trabajados: 0 });
   if (/\/checador\/finiquitos\/empleado\/\d+\/vacaciones-datos$/.test(ruta)) {
@@ -90,6 +96,8 @@ function manejar({ ruta, metodo, cuerpo, json, url }) {
   }
   if (ruta === "/checador/finiquitos/9") return json({ ...guardado, id_finiquito: 9 });
   if (ruta === "/checador/finiquitos/6") return json(VIEJO);
+  if (ruta === "/checador/finiquitos/8" && metodo === "GET") return json(PAGADO);
+  if (ruta === "/checador/finiquitos/8" && metodo === "PUT") { correcciones.push(cuerpo); return json({ success: true, total_pagar: PAGADO.total_pagar }); }
   if (ruta.startsWith("/checador/firma-digital")) return json({ success: true, solicitud: null });
   // (19/12/2026) Cálculo 5 con Ana pagada y Beto pendiente: no se elimina, el estado del cálculo respeta a Ana y
   // regresar a Ana pide motivo y confirmación (como el servidor: aguinaldosController).
@@ -156,6 +164,7 @@ try {
     // ——— 2 y 3. Finiquitos ———
     {
       guardado = null;
+      correcciones.length = 0;
       const { ctx, page } = await contexto(browser, { base, ancho, alto, cookie: firmar("Recruiter", { id_usuario: 1 }), usuario: () => RH, manejar });
       const errores = [];
       page.on("pageerror", (e) => errores.push(e.message));
@@ -230,9 +239,39 @@ try {
       assert.ok(await dlg2.getByRole("button", { name: "Recalcular como borrador" }).isVisible());
       await sinDesborde(page);
       await captura(page, `finiquito-version-anterior-${sufijo}`);
+      await page.keyboard.press("Escape");
+      await dormir(400);
+      // Pagado: sin «Eliminar» (el pendiente sí lo tiene), historial en el detalle y corrección con motivo.
+      const filaPagado = page.locator("tr", { hasText: "Paula Pagada Soto" });
+      const filaViejo = page.locator("tr", { hasText: "Mario Ochoa Rivas" });
+      assert.equal(await filaPagado.getByRole("button", { name: "Eliminar" }).count(), 0, "un pagado no ofrece Eliminar");
+      assert.equal(await filaViejo.getByRole("button", { name: "Eliminar" }).count(), 1, "un pendiente sí");
+      await filaPagado.getByRole("button", { name: "Ver", exact: true }).click();
+      const hist = page.getByRole("dialog").locator("[data-historial-finiquito]");
+      await hist.getByText("Motivo: Faltaban 3 días de salario").waitFor({ timeout: 30000 });
+      await hist.getByText(/Se marcó como pagado/).waitFor();
+      await sinDesborde(page);
+      await captura(page, `finiquito-pagado-historial-${sufijo}`);
+      await page.keyboard.press("Escape");
+      await dormir(400);
+      await filaPagado.getByRole("button", { name: "Editar" }).click();
+      const caja = page.locator("[data-correccion-pagado]");
+      await caja.waitFor({ timeout: 30000 });
+      const guardarBtn = page.getByRole("button", { name: "Guardar y continuar" });
+      assert.equal(await guardarBtn.isDisabled(), true, "sin motivo no se guarda");
+      await page.locator("#motivo-correccion").fill("Se capturó mal la fecha de baja");
+      assert.equal(await guardarBtn.isDisabled(), true, "sin confirmar no se guarda");
+      await page.locator("#confirmar-correccion").check();
+      await sinDesborde(page);
+      await captura(page, `finiquito-pagado-correccion-${sufijo}`, true);
+      await guardarBtn.click();
+      await page.waitForFunction(() => true);
+      for (let i = 0; i < 50 && !correcciones.length; i++) await dormir(200);
+      assert.equal(correcciones.at(-1)?.motivo_correccion, "Se capturó mal la fecha de baja");
+      assert.equal(correcciones.at(-1)?.confirmar_correccion, true);
       assert.deepEqual(errores.filter((m) => !ignorar(m)), [], `errores: ${errores.join(" | ")}`);
       await ctx.close();
-      console.log(`✔ ${sufijo}: finiquito con fórmulas, 20 días opcional, guardado = detalle, versión anterior marcada`);
+      console.log(`✔ ${sufijo}: finiquito con fórmulas, 20 días opcional, guardado = detalle, versión anterior marcada, pagado sin Eliminar y corrección con motivo`);
     }
 
     // ——— 4. Aguinaldos ———
