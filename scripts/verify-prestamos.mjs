@@ -187,6 +187,21 @@ try {
   await page.locator("[data-resumen-franja]").getByRole("button", { name: /^Vigentes 1/ }).click();
   assert.equal(await page.getByRole("link", { name: "Ana Torres" }).count(), 0, "filtra por estado");
   await page.locator("[data-franja-todos]").click();
+  // (19/12/2026) Rechazados y Cancelados también están en la franja; lo que no se ha entregado no se muestra como deuda.
+  for (const t of ["Rechazados", "Cancelados"]) await page.locator("[data-resumen-franja]").getByRole("button", { name: new RegExp(`^${t} 0`) }).waitFor();
+  assert.equal((await page.getByRole("row", { name: "Préstamo de Ana Torres" }).locator("[data-saldo]").innerText()).trim(), "—", "por aprobar: sin saldo");
+  assert.match(await page.getByRole("row", { name: "Préstamo de Beto Ruiz" }).locator("[data-saldo]").innerText(), /\$500\.00/, "vigente: con saldo");
+  // Buscador por persona, folio o motivo (sin importar acentos).
+  const buscarPrestamo = page.locator("[data-buscar-prestamos]");
+  await buscarPrestamo.fill("medica");
+  assert.equal(await page.getByRole("link", { name: "Beto Ruiz" }).count(), 0, "busca por motivo sin acentos");
+  await page.getByRole("link", { name: "Ana Torres" }).waitFor();
+  await buscarPrestamo.fill("P-2");
+  await page.getByRole("link", { name: "Beto Ruiz" }).waitFor();
+  assert.equal(await page.getByRole("link", { name: "Ana Torres" }).count(), 0, "busca por folio");
+  await buscarPrestamo.fill("zzz");
+  await page.getByText("Ningún préstamo coincide con la búsqueda.").waitFor();
+  await buscarPrestamo.fill("");
 
   // Módulo Nómina (01/12/2026, «no quiero tabs cuando tienen vista»): sin pestañas; las secciones están en el menú lateral
   // y «Préstamos» es la entrada activa.
@@ -220,6 +235,8 @@ try {
   await page.getByText("Descuento en nómina").first().waitFor();
   await page.getByText("(calculado con el abono)").waitFor();
   await page.getByText("Abono por semana").waitFor();
+  // (19/12/2026) «Pagado» una sola vez (en la franja), no repetido en Plan de pagos.
+  assert.equal(await page.getByText(/^Pagado/).count(), 1, "«Pagado» una sola vez en la ficha");
   // (19/12/2026) RH también cancela uno vigente: pide motivo y la casilla con el saldo que ya no se cobrará.
   await page.getByRole("button", { name: "Cancelar préstamo" }).first().click();
   const casilla = page.locator("[data-confirmar-cancelar]");
@@ -249,6 +266,7 @@ try {
   await form.getByRole("option", { name: /Carla Paz/ }).click();
   await form.getByText("Carla Paz").waitFor();
   await form.getByLabel("Monto prestado").fill("5000");
+  assert.equal((await form.locator("[data-monto-pesos] > span").innerText()).trim(), "$", "«$» en el monto prestado");
   await form.getByLabel("¿En cuántos pagos?").fill("6");
   await form.getByText("6 quincenas de $833.33 · la última de $833.35").waitFor();
   await form.getByText("Primer descuento:").first().waitFor();

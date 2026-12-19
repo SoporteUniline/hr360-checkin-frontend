@@ -427,6 +427,19 @@ export default function FiniquitoViewDialog({
         [det.es_liquidacion ? "Subtotal indemnizacion" : "Subtotal adicional", pdf.subtotalIndemnizacion]
       );
     }
+    // (19/12/2026) Préstamo descontado: total del cálculo y el renglón del descuento antes del total a pagar.
+    if (pdf.prestamo) {
+      needSpace(16);
+      doc.setFont(FONT, "normal");
+      doc.setFontSize(9);
+      doc.setTextColor(...ADAMIA.text);
+      doc.text("Total del calculo", marginLeft, y);
+      doc.text(safe(pdf.totalBruto), pageWidth - marginRight, y, { align: "right" });
+      y += 6;
+      doc.text(safe(`${pdf.prestamo[0]} (${pdf.prestamo[1]})`), marginLeft, y);
+      doc.text(safe(pdf.prestamo[2]), pageWidth - marginRight, y, { align: "right" });
+      y += 7;
+    }
     needSpace(10);
     doc.setFont(FONT, "bold");
     doc.setFontSize(11);

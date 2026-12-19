@@ -267,6 +267,8 @@ export default function PageFiniquitosLiquidaciones() {
   const [zonaSalarioMinimo, setZonaSalarioMinimo] = useState("general");
   const [incluir20Dias, setIncluir20Dias] = useState(true);
   const [gratificacion, setGratificacion] = useState("0");
+  // (19/12/2026) Casilla «Descontar del finiquito» del préstamo vigente (marcada por omisión).
+  const [descontarPrestamo, setDescontarPrestamo] = useState(true);
 
   const [motivoBaja, setMotivoBaja] = useState("");
 
@@ -306,6 +308,7 @@ export default function PageFiniquitosLiquidaciones() {
     setZonaSalarioMinimo("general");
     setIncluir20Dias(true);
     setGratificacion("0");
+    setDescontarPrestamo(true);
     setMotivoBaja("");
 
     setResultado(null);
@@ -514,7 +517,7 @@ export default function PageFiniquitosLiquidaciones() {
     });
   };
   // Entradas del motor LFT (las mismas al calcular y al guardar: el servidor recalcula con ellas).
-  const entradasCalculo = () => ({
+  const entradasCalculo = (cambios = {}) => ({
     id_empleado: parseInt(idEmpleado),
     fecha_baja: fechaBaja,
     tipo_terminacion: tipoTerminacion,
@@ -529,9 +532,10 @@ export default function PageFiniquitosLiquidaciones() {
     zona_salario_minimo: zonaSalarioMinimo,
     incluir_20_dias: incluye20Dias(tipoTerminacion) ? !!incluir20Dias : false,
     gratificacion_adicional: parseFloat(gratificacion || "0"),
+    descontar_prestamo: cambios.descontar ?? descontarPrestamo,
   });
 
-  const calcular = async () => {
+  const calcular = async (cambios = {}) => {
     if (loading || employeeLoading) return;
     setAlertError(true);
     if (!idEmpresaCalculo) {
@@ -581,7 +585,8 @@ export default function PageFiniquitosLiquidaciones() {
       return;
     }
 
-    const payload = entradasCalculo();
+    // Al editar, el servidor cuenta como disponible lo que este finiquito ya había descontado del préstamo.
+    const payload = { ...entradasCalculo(cambios), ...(editingFiniquitoId ? { id_finiquito: editingFiniquitoId } : {}) };
     setLoading(true);
     try {
       const res = await finiquitosApi.calcular(payload);
@@ -666,6 +671,7 @@ export default function PageFiniquitosLiquidaciones() {
       setZonaSalarioMinimo(entradas.zona_salario_minimo || det.zona_salario_minimo || "general");
       setIncluir20Dias(entradas.incluir_20_dias ?? (det.incluir_20_dias == null ? true : !!Number(det.incluir_20_dias)));
       setGratificacion(String(entradas.gratificacion_adicional ?? det.gratificacion_adicional ?? 0));
+      setDescontarPrestamo(det.calculo?.prestamo?.descontar !== false);
       setSalarioDiario(String(det.salario_diario || ""));
       setDiasSalarioPendiente(String(det.dias_salario_pendiente || "0"));
       setDiasNoTrabajados(String(det.dias_no_trabajados || "0"));
@@ -948,8 +954,9 @@ export default function PageFiniquitosLiquidaciones() {
             setTab("tabla");
             setAlertMsg("");
           }}
-          onCalculate={calcular}
+          onCalculate={() => calcular()}
           onSave={guardar}
+          onDescontarPrestamo={(v) => { setDescontarPrestamo(v); calcular({ descontar: v }); }}
         />
       )}
 

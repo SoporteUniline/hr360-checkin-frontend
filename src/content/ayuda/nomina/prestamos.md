@@ -32,8 +32,9 @@ Los préstamos de ADAMIA son **sin intereses** y se cobran solos en cada nómina
 
 1. En el menú lateral, entra a **Nómina → Préstamos**.
 2. Arriba ves **Por aprobar** («Pedidos desde Mi espacio»), **Por firmar** («Aún no se descuentan»), **Vigentes** y **Por cobrar** (la suma de los saldos vigentes y por firmar).
-3. Filtra con **Todos**, **Por aprobar**, **Por firmar**, **Vigentes** o **Pagados**.
-4. Cada renglón muestra la persona, el folio (P-3) y el motivo, **Prestado**, **Abono por nómina**, **Saldo**, el **Avance** en porcentaje y el **Estado**. Haz clic para abrir su detalle.
+3. Filtra con **Todos**, **Por aprobar**, **Por firmar**, **Vigentes**, **Pagados**, **Rechazados** o **Cancelados**.
+4. Para encontrar uno, escribe en **Buscar por persona, folio o motivo** (no importan los acentos). Si nada coincide verás «Ningún préstamo coincide con la búsqueda.».
+5. Cada renglón muestra la persona, el folio (P-3) y el motivo, **Prestado**, **Abono por nómina**, **Saldo**, el **Avance** en porcentaje y el **Estado**. Un préstamo **Por aprobar** o **Rechazado** no muestra saldo ni avance (—): ese dinero no se ha entregado. Haz clic para abrir su detalle.
 
 ![Lista de préstamos con filtros y estados](/ayuda/capturas/nomina/prestamos-lista.webp "Préstamos: totales, filtros por estado y avance de cada uno")
 
@@ -144,6 +145,10 @@ No. Tú decides en cada caso. ADAMIA solo pide un número entero de 1 o más y q
 ### ¿Qué pasa con los préstamos que ya tenía?
 
 Conservan su abono. Su número de pagos se calcula con el saldo y el abono y el detalle dice «(calculado con el abono)».
+
+### ¿Qué pasa si la persona se va de la empresa con saldo?
+
+Al darla de baja verás «Tiene un préstamo con saldo de $…». En su finiquito el saldo se descuenta (casilla **Descontar del finiquito**, marcada por omisión) y en el historial aparece «Descontado del finiquito». Si el finiquito no alcanza, el resto queda por cobrar. Detalle en [Finiquitos y liquidaciones](/ayuda/nomina/finiquitos-y-liquidaciones).
 
 ## Qué pasa si…
 

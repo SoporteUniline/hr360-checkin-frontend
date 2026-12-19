@@ -113,7 +113,9 @@ export const PRESTAMO = {
   cancelado: { texto: "Cancelado", tono: "rojo" },
 };
 
-export const MOVIMIENTO = { abono_nomina: "Descuento en nómina", abono_efectivo: "Abono en efectivo", reverso: "Regresado (nómina cancelada)" };
+export const MOVIMIENTO = { abono_nomina: "Descuento en nómina", abono_efectivo: "Abono en efectivo", abono_finiquito: "Descontado del finiquito", reverso: "Regresado (nómina cancelada)" };
+// (19/12/2026) El reverso de un finiquito editado o eliminado lleva su nota «Finiquito F-… cambiado o eliminado».
+export const textoMovimiento = (m) => (m?.tipo === "reverso" && /^Finiquito\b/.test(m?.nota ?? "") ? "Regresado (finiquito cambiado o eliminado)" : MOVIMIENTO[m?.tipo] ?? m?.tipo ?? "");
 
 // Porcentaje pagado de un préstamo y pagos que faltan. Los pagos restantes los da el servidor (`plan.pagos_restantes`,
 // con la regla del redondeo y el último pago ajustado); sin plan se estiman con el abono como antes.

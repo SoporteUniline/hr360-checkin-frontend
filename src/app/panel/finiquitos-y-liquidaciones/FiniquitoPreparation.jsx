@@ -91,6 +91,7 @@ export default function FiniquitoPreparation({
   onBack,
   onCalculate,
   onSave,
+  onDescontarPrestamo,
 }) {
   const busy = loading || employeeLoading;
   const field = (name, label, props = {}) => (
@@ -412,7 +413,7 @@ export default function FiniquitoPreparation({
           {resultado?.calculado_version_anterior && (
             <AvisoFicha>{AVISO_VERSION_ANTERIOR}</AvisoFicha>
           )}
-          <FiniquitoResumen data={guardable ? resultado : null} />
+          <FiniquitoResumen data={guardable ? resultado : null} onDescontarPrestamo={onDescontarPrestamo} ocupado={busy} />
         </aside>
       </div>
 

@@ -35,9 +35,21 @@ const entradasMotor = (b) => ({
   dias_vacaciones_pendientes_anteriores: b.dias_vacaciones_años_anteriores, dias_vacaciones_gozadas_anio_actual: b.dias_vacaciones_año_actual_ya_gozadas,
   zona_salario_minimo: b.zona_salario_minimo, incluir_20_dias: b.incluir_20_dias, gratificacion_adicional: b.gratificacion_adicional,
 });
+// (19/12/2026) Préstamo vigente P-2 con saldo de $1,000: como el servidor (finiquitoPrestamo.aplicarAlCalculo), se
+// descuenta del total salvo que llegue descontar_prestamo: false.
+const SALDO_PRESTAMO = 1000;
+const conPrestamo = (calculo, b) => {
+  const descontar = b.descontar_prestamo !== false;
+  const descuento = descontar ? Math.min(SALDO_PRESTAMO, calculo.total) : 0;
+  const totalAPagar = Math.round((calculo.total - descuento) * 100) / 100;
+  calculo.prestamo = { id: 2, folios: "P-2", saldo: SALDO_PRESTAMO, descuento, queda: SALDO_PRESTAMO - descuento, descontar, listo: true, por_prestamo: descontar ? [{ id: 2, importe: descuento }] : [], total_bruto: calculo.total, total_a_pagar: totalAPagar };
+  calculo.avisos = [...(calculo.avisos ?? []), descontar ? "Tiene el préstamo P-2 con saldo de $1,000.00. Se descuenta del finiquito." : "Tiene el préstamo P-2 con saldo de $1,000.00. No se descontará del finiquito: resuélvelo en Préstamos (por ejemplo, cancélalo con motivo)."];
+  return totalAPagar;
+};
 const respuestaFiniquito = (b) => {
   const calculo = L.calcularFiniquito(entradasMotor(b));
-  return { ...L.aColumnasFiniquito(calculo), id_empleado: 14, id_empresa: 7, nombre_completo: EMPLEADO.nombre_completo, puesto: EMPLEADO.puesto, departamento: EMPLEADO.departamento, periodicidad_pago: "Mensual", calculo, avisos: calculo.avisos, salario_empleado: { texto: EMPLEADO.salario_texto } };
+  const neto = conPrestamo(calculo, b);
+  return { ...L.aColumnasFiniquito(calculo), total_pagar: neto.toFixed(2), id_empleado: 14, id_empresa: 7, nombre_completo: EMPLEADO.nombre_completo, puesto: EMPLEADO.puesto, departamento: EMPLEADO.departamento, periodicidad_pago: "Mensual", calculo, avisos: calculo.avisos, salario_empleado: { texto: EMPLEADO.salario_texto } };
 };
 // Esperado (C2 de las pruebas del backend: resuelto a mano).
 const ESPERADO_CON_20 = 114866.29;
@@ -157,7 +169,22 @@ try {
       await page.getByRole("button", { name: "Calcular finiquito" }).click();
       const resumen = page.getByRole("complementary", { name: "Resumen del finiquito" });
       await resumen.getByText("Subtotal indemnización").waitFor({ timeout: 15000 });
+      // Préstamo vigente: casilla marcada, renglón de descuento y total ya neto (el bruto se ve aparte).
+      const casillaPrestamo = resumen.locator("[data-casilla-prestamo] input");
+      assert.equal(await casillaPrestamo.isChecked(), true, "«Descontar del finiquito» marcada por omisión");
+      assert.equal(pedidos.calcular.at(-1).descontar_prestamo, true, "el cálculo pide descontar");
+      assert.equal((await resumen.locator("[data-total-bruto]").innerText()).replace(/\s/g, "").includes(dinero(ESPERADO_CON_20).replace(/\s/g, "")), true, "se ve el total del cálculo");
+      assert.match(await resumen.locator("[data-descuento-prestamo]").innerText(), /P-2/);
+      assert.equal((await resumen.locator("[data-total]").innerText()).replace(/\s/g, ""), dinero(ESPERADO_CON_20 - SALDO_PRESTAMO).replace(/\s/g, ""), "el total baja con el préstamo");
+      await captura(page, `finiquito-con-prestamo-${sufijo}`, true);
+      // Desmarcar recalcula sin descuento (y avisa); volver a marcar lo regresa.
+      await casillaPrestamo.uncheck();
+      await page.waitForFunction(() => !document.querySelector("[data-descuento-prestamo]"), null, { timeout: 15000 });
+      assert.equal(pedidos.calcular.at(-1).descontar_prestamo, false, "desmarcar recalcula sin descontar");
       assert.equal((await resumen.locator("[data-total]").innerText()).replace(/\s/g, ""), dinero(ESPERADO_CON_20).replace(/\s/g, ""));
+      await page.getByText(/No se descontará del finiquito/).first().waitFor();
+      await casillaPrestamo.check();
+      await resumen.locator("[data-descuento-prestamo]").waitFor({ timeout: 15000 });
       await resumen.getByText("12 días × $500.00 × 3.4301 años = $20,580.60").waitFor();
       await resumen.getByText("20 días × $526.70 (SDI) × 3.4301 años = $36,132.67").waitFor();
       await resumen.getByText("Importes brutos; el ISR y las retenciones se calculan aparte.").first().waitFor();
@@ -169,15 +196,18 @@ try {
       await page.getByRole("button", { name: "Calcular finiquito" }).click();
       await resumen.getByText("No incluido").waitFor({ timeout: 15000 }).catch(() => {});
       await page.getByRole("button", { name: "Guardar y continuar" }).waitFor({ timeout: 15000 });
-      assert.equal((await resumen.locator("[data-total]").innerText()).replace(/\s/g, ""), dinero(ESPERADO_SIN_20).replace(/\s/g, ""));
+      assert.equal((await resumen.locator("[data-total]").innerText()).replace(/\s/g, ""), dinero(ESPERADO_SIN_20 - SALDO_PRESTAMO).replace(/\s/g, ""));
       assert.equal(pedidos.calcular.at(-1).incluir_20_dias, false);
+      assert.equal(pedidos.calcular.at(-1).descontar_prestamo, true, "recalcular conserva la casilla");
       await page.getByRole("button", { name: "Guardar y continuar" }).click();
       const dlg = page.getByRole("dialog");
       await dlg.getByText("Firma del documento").first().waitFor({ timeout: 30000 }).catch(() => {});
       await dlg.locator("[data-total]").first().waitFor({ timeout: 30000 });
       assert.equal(guardado.entradasRecibidas.incluir_20_dias, false, "el servidor recibe la casilla");
       assert.equal(guardado.entradasRecibidas.tipo_terminacion, "Despido Injustificado");
-      assert.equal((await dlg.locator("[data-total]").first().innerText()).replace(/\s/g, ""), dinero(ESPERADO_SIN_20).replace(/\s/g, ""), "el detalle (fuente del PDF) muestra lo calculado");
+      assert.equal(guardado.entradasRecibidas.descontar_prestamo, true, "el servidor recibe «Descontar del finiquito»");
+      assert.equal((await dlg.locator("[data-total]").first().innerText()).replace(/\s/g, ""), dinero(ESPERADO_SIN_20 - SALDO_PRESTAMO).replace(/\s/g, ""), "el detalle (fuente del PDF) muestra lo calculado, ya con el préstamo");
+      assert.match(await dlg.locator("[data-descuento-prestamo]").first().innerText(), /P-2/, "el detalle muestra el descuento del préstamo");
       await dlg.getByText("12 días × $500.00 × 3.4301 años = $20,580.60").first().waitFor();
       await captura(page, `finiquito-detalle-${sufijo}`);
       await page.keyboard.press("Escape");

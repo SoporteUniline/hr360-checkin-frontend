@@ -4,9 +4,9 @@ resumen: Prepara el finiquito o la liquidación de una persona que se va. ADAMIA
 modulo: nomina
 audiencia: [rh, dueno]
 pantallas: [/panel/finiquitos-y-liquidaciones]
-palabras: [finiquito, liquidación, liquidacion, baja, renuncia, despido, despido justificado, despido injustificado, rescisión, indemnización, 90 días, 20 días por año, prima de antigüedad, tope salario mínimo, salario diario integrado, SDI, vacaciones pendientes, prima vacacional, aguinaldo proporcional, mutuo acuerdo, ISR]
+palabras: [finiquito, préstamo, descontar préstamo, saldo del préstamo, liquidación, liquidacion, baja, renuncia, despido, despido justificado, despido injustificado, rescisión, indemnización, 90 días, 20 días por año, prima de antigüedad, tope salario mínimo, salario diario integrado, SDI, vacaciones pendientes, prima vacacional, aguinaldo proporcional, mutuo acuerdo, ISR]
 orden: 90
-actualizado: 2026-11-27
+actualizado: 2026-12-19
 fuentes: [src/app/panel/finiquitos-y-liquidaciones/page.jsx, src/app/panel/finiquitos-y-liquidaciones/FiniquitoPreparation.jsx, src/app/panel/finiquitos-y-liquidaciones/FiniquitoResumen.jsx, src/app/panel/finiquitos-y-liquidaciones/FiniquitoViewDialog.jsx, src/lib/calculos/calculosLft.mjs, src/lib/finiquitosApi.js, src/app/panel/empleados/EstadoEmpleadoDialog.jsx]
 ---
 
@@ -99,6 +99,21 @@ La ley (arts. 162, 485 y 486) pone un **tope**: el salario para la prima de anti
 
 ![Resumen de una liquidación](/ayuda/capturas/nomina/liquidacion-calculada.webp "En una liquidación se suman prima de antigüedad, 90 días y 20 días por año")
 
+## Si la persona tiene un préstamo
+
+Si la persona tiene un préstamo **vigente** (ya firmado), al calcular verás en el resumen:
+
+- **Total del cálculo**: lo que le corresponde por ley.
+- **Descuento préstamo P-2**: el saldo que se le descuenta, en rojo.
+- **Total a pagar**: lo que se le paga ya con el descuento.
+- La casilla **Descontar del finiquito el saldo del préstamo P-2 ($1,000.00)**, marcada por omisión. Si la quitas, el cálculo se rehace sin descuento y verás «No se descontará del finiquito: resuélvelo en Préstamos (por ejemplo, cancélalo con motivo).».
+
+Si el saldo es mayor que el finiquito, se descuenta todo lo que alcanza y el aviso dice cuánto queda: «Quedan $500.00 por cobrar.».
+
+Al guardar, el préstamo registra el abono «Descontado del finiquito» y, si su saldo llega a cero, pasa a **Pagado**. Si después editas o eliminas el finiquito, ese abono se regresa al préstamo («Regresado (finiquito cambiado o eliminado)») y, al editar, se vuelve a aplicar con el cálculo nuevo. El PDF del finiquito muestra también el renglón del descuento.
+
+Una solicitud de préstamo **por aprobar** o **por firmar** no se descuenta (el dinero no se ha entregado): verás un aviso para que la rechaces o canceles en [Préstamos](/ayuda/nomina/prestamos).
+
 ## Qué pasa al guardar
 
 - Se guarda el finiquito y verás «Finiquito guardado. Continúa con la firma desde el detalle.».
@@ -111,7 +126,7 @@ Los finiquitos guardados antes de esta actualización **no se recalculan solos**
 
 ## Cómo llegar desde la baja de un empleado
 
-Cuando das de baja a alguien desde **Empleados**, ADAMIA te pregunta «¿Generar finiquito?». Si presionas **Sí, generar finiquito**, se abre esta pantalla con la persona, su unidad y el motivo ya elegidos.
+Cuando das de baja a alguien desde **Empleados**, si tiene un préstamo la ventana te avisa «Tiene un préstamo con saldo de $750.00. Se puede descontar en su finiquito.» con el enlace **Ver préstamo**. Después, ADAMIA te pregunta «¿Generar finiquito?». Si presionas **Sí, generar finiquito**, se abre esta pantalla con la persona, su unidad y el motivo ya elegidos.
 
 ## Preguntas frecuentes
 

@@ -4,9 +4,9 @@ resumen: Registra la salida de una persona con su motivo, genera su finiquito si
 modulo: empleados
 audiencia: [rh, dueno]
 pantallas: [/panel/empleados]
-palabras: [baja, despido, renuncia, inactivo, reactivar, finiquito, liquidación, salida, motivo de baja]
+palabras: [baja, despido, renuncia, inactivo, reactivar, finiquito, liquidación, salida, motivo de baja, préstamo]
 orden: 30
-actualizado: 2026-12-02
+actualizado: 2026-12-19
 fuentes: [src/app/panel/empleados/EstadoEmpleadoDialog.jsx, src/app/panel/empleados/EmpleadosTable.jsx, src/components/BajaEmpleadoInfo.jsx]
 ---
 
@@ -30,7 +30,7 @@ Recursos Humanos y el dueño.
 1. Entra a **Personas › Empleados**.
 2. Busca a la persona en la pestaña **Activos**.
 3. Al final de su fila toca el ícono rojo de la persona con una ✕ (**Dar de baja**). También puedes abrir su ficha y tocar `Dar de baja` arriba.
-4. En la ventana **¿Deseas dar de baja a este empleado?** escribe el motivo.
+4. En la ventana **¿Deseas dar de baja a este empleado?** escribe el motivo. Si la persona tiene un préstamo, ahí mismo verás «Tiene un préstamo con saldo de $750.00. Se puede descontar en su finiquito.» y el enlace **Ver préstamo P-5**; si tiene una solicitud sin entregar, el aviso te pide rechazarla o cancelarla.
 5. Toca `Confirmar baja`. El botón se activa solo cuando escribiste un motivo.
 6. Verás «Empleado dado de baja» y la pregunta **¿Generar finiquito?**:
    - `Sí, generar finiquito` te lleva a **Finiquitos y liquidaciones** con la persona ya elegida.

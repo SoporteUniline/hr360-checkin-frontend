@@ -120,3 +120,25 @@ test("vacaciones por periodo: el mayor entre la ley (tabla del servidor) y la re
   assert.equal(diasVacacionesPeriodo(8, [{ anios: 6, total_dias: 10 }], tabla).dias, 22, "regla por debajo de la ley");
   assert.equal(diasVacacionesPeriodo(0, [], tabla).dias, null);
 });
+
+// (19/12/2026, decisión del dueño) Préstamo vigente descontado del finiquito: pantalla y PDF muestran el total del
+// cálculo, el renglón del descuento y el total a pagar (lo que manda el servidor en calculo.prestamo).
+test("préstamo descontado del finiquito: total del cálculo, descuento y total a pagar (pantalla y PDF)", () => {
+  const det = respuesta({ fecha_ingreso: "2022-01-10", fecha_baja: "2025-06-15", salario_diario: 500, tipo_terminacion: "Renuncia Voluntaria" });
+  const bruto = det.calculo.total;
+  det.calculo.prestamo = { id: 2, folios: "P-2", saldo: 1000, descuento: 1000, queda: 0, descontar: true, listo: true, total_bruto: bruto, total_a_pagar: Math.round((bruto - 1000) * 100) / 100 };
+  det.total_pagar = (bruto - 1000).toFixed(2);
+  const r = resumenFiniquito(det);
+  assert.deepEqual([r.totalBruto, r.total, r.prestamo.descuento, r.prestamo.folios], [bruto, Math.round((bruto - 1000) * 100) / 100, 1000, "P-2"]);
+  const pdf = renglonesPdfFiniquito(det);
+  assert.deepEqual(pdf.prestamo, ["Descuento préstamo P-2", "Saldo $1,000.00", "-$1,000.00"]);
+  assert.equal(pdf.total, dinero(bruto - 1000));
+  assert.equal(pdf.totalBruto, dinero(bruto));
+  // Sin descontar (casilla sin marcar): sin renglón y el total no cambia.
+  det.calculo.prestamo = { ...det.calculo.prestamo, descuento: 0, queda: 1000, descontar: false, total_a_pagar: bruto };
+  assert.equal(renglonesPdfFiniquito(det).prestamo, null);
+  assert.equal(resumenFiniquito(det).total, bruto);
+  // Sin préstamo: como siempre.
+  delete det.calculo.prestamo;
+  assert.equal(resumenFiniquito(det).prestamo, null);
+});
