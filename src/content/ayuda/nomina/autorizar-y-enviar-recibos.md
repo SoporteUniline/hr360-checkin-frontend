@@ -129,7 +129,7 @@ El enlace de firma del recibo dura 30 días. Después, la persona verá que ya n
 
 ### ¿Se puede autorizar si hay préstamos que cambiaron?
 
-ADAMIA revisa antes de autorizar que cada descuento de préstamo siga vigente y no pase del saldo. Si algo cambió verás, por ejemplo, «El préstamo #2 ya no está vigente: recalcula la nómina.». Regresa la nómina a borrador, elige **Recalcular** en el menú **⋯** y vuelve a enviarla.
+ADAMIA revisa antes de autorizar que cada descuento de préstamo siga vigente y no pase del saldo. Si algo cambió verás, por ejemplo, «El préstamo #2 ya no está vigente: recalcula la nómina.». Regresa la nómina a borrador, elige **Recalcular** en el menú **⋯** y vuelve a enviarla. Si alguien registró un abono en efectivo o canceló el préstamo justo mientras autorizabas, verás «El préstamo #N cambió mientras se autorizaba: recalcula la nómina.»: no se autorizó nada y el préstamo quedó como estaba; haz lo mismo.
 
 ## Qué pasa si…
 
