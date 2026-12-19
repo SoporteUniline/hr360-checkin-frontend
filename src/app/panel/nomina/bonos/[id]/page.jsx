@@ -18,13 +18,13 @@ import { useSnackbar } from "notistack";
 import { Search } from "lucide-react";
 import axios from "@/lib/axios";
 import { BarraAccionesFormulario } from "@/components/formulario";
-import { Campo, Campos, EncabezadoFicha, FranjaDatos, SeccionFicha } from "@/components/ficha/estandar/Ficha";
+import { AvisoFicha, Campo, Campos, EncabezadoFicha, FranjaDatos, SeccionFicha } from "@/components/ficha/estandar/Ficha";
 import { BotonTexto } from "@/components/tabla/estandar/Acciones";
 import { Formato } from "@/components/tabla/estandar/Segmentado";
 import { BUSCADOR, BUSCADOR_ICONO, FILA, FILA_FILTROS, SECUNDARIO } from "@/components/tabla/estandar/estilos";
 import { mensajeError } from "@/components/nomina/comun";
 import { Cargando, CeldaNombre, ErrorCarga, Tabla } from "@/components/nomina/ModuloNomina";
-import FormConcepto, { CONDICION, FORMA } from "@/components/nomina/FormConcepto";
+import FormConcepto, { AVISO_REVISAR, CONDICION, FORMA } from "@/components/nomina/FormConcepto";
 import { textoSatConcepto } from "@/lib/nomina/formal.mjs";
 import { NombreEmpleado } from "@/components/empleado/FichaEmpleado";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -85,7 +85,9 @@ export default function DetalleBono() {
       await axios.delete(`/checador/nomina/conceptos/${id}`);
       enqueueSnackbar(`Se eliminó «${c.nombre}».`, { variant: "success" });
       // La lista no debe mostrarlo ni un instante: se vuelve a pedir antes de regresar.
-      await mutateGlobal((k) => typeof k === "string" && k.startsWith("/checador/nomina/conceptos?"));
+      // (19/12/2026) Se quita de la lista en caché antes de volver a pedirla: sin esto se veía un instante (verify-bonos).
+      await mutateGlobal((k) => typeof k === "string" && k.startsWith("/checador/nomina/conceptos?"),
+        (d) => (d?.conceptos ? { ...d, conceptos: d.conceptos.filter((x) => x.id !== c.id) } : d), { revalidate: true });
       router.push("/panel/nomina/bonos");
     } catch (err) {
       enqueueSnackbar(mensajeError(err, "No se pudo eliminar."), { variant: "error" });
@@ -105,11 +107,14 @@ export default function DetalleBono() {
     <div className="space-y-5" data-estilo="adamia" data-ficha-bono>
       <EncabezadoFicha volver={{ href: "/panel/nomina/bonos", texto: "Bonos y descuentos" }} titulo={c.nombre}
         subtitulo={`${c.tipo === "descuento" ? "Descuento" : "Bono"} · ${FORMA[c.forma]}${c.forma === "condicionado" ? ` (${CONDICION[c.condicion]})` : ""}`}
-        estado={c.activo ? { texto: "Activo", tono: "exito" } : { texto: "Inactivo", tono: "neutro" }}
+        estado={c.revisar && c.activo ? { texto: "Revisar", tono: "aviso" } : c.activo ? { texto: "Activo", tono: "exito" } : { texto: "Inactivo", tono: "neutro" }}
         acciones={<>
           {sePuedeEliminar ? <BotonTexto accion="eliminar" onClick={() => setBorrar(true)} data-eliminar-bono /> : null}
           <BotonTexto accion="editar" variante="primario" onClick={() => setEditar({ ...c, valor: Number(c.valor), activo: Boolean(c.activo), para_todos: todos, condicion: c.condicion ?? "sin_faltas", clave_sat: c.clave_sat ?? "", trato_isr: c.trato_isr ?? "gravado" })} />
         </>} />
+
+      {/* (19/12/2026, INC-NOMINA-BONOS-001) Descuento con condición de asistencia: ya no se aplica solo. */}
+      {c.revisar ? <div data-aviso-revisar><AvisoFicha>{AVISO_REVISAR}</AvisoFicha></div> : null}
 
       <FranjaDatos datos={[
         { etiqueta: "Valor sugerido", valor: dinero(c.valor), destacado: true },

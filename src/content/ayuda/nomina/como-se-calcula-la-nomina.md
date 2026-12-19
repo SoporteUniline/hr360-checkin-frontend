@@ -114,7 +114,7 @@ Cada bono o descuento asignado a la persona aparece con su valor (el valor propi
 | Cómo se aplica | Qué hace ADAMIA |
 | --- | --- |
 | Fijo cada periodo | Lo pone siempre con su valor |
-| Si cumple la asistencia | Lo pone en $0 si no cumple, con la nota «No cumple: 1 falta» o «No cumple: 1 retardo» |
+| Si cumple la asistencia (solo bonos) | Lo pone en $0 si no cumple, con la nota «No cumple: 1 falta» o «No cumple: 1 retardo». Un descuento antiguo con esta condición ya no se aplica: sale en $0 con una alerta para revisarlo en **Bonos y descuentos** |
 | A mano en cada nómina | Lo pone con la nota «Captura el importe» para que escribas cuánto |
 
 Los permisos sin goce no cuentan como faltas para los bonos «sin faltas».

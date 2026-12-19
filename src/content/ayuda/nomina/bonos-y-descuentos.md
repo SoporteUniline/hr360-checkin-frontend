@@ -4,7 +4,7 @@ resumen: Arma el catálogo de bonos y descuentos de tu empresa. Fijos, condicion
 modulo: nomina
 audiencia: [rh, dueno]
 pantallas: [/panel/nomina/bonos, /panel/nomina/bonos/[id], /panel/nomina/ajustes]
-palabras: [eliminar bono, borrar bono, bonos, descuentos, catálogo, puntualidad, asistencia, despensa, productividad, condicionado, fijo, manual, se lo ganan todos, percepción]
+palabras: [revisar descuento, multa, descuento por faltas, eliminar bono, borrar bono, bonos, descuentos, catálogo, puntualidad, asistencia, despensa, productividad, condicionado, fijo, manual, se lo ganan todos, percepción]
 orden: 60
 actualizado: 2026-12-19
 fuentes: [src/app/panel/nomina/bonos/page.jsx, src/components/nomina/FormConcepto.jsx, src/components/nomina/ModuloNomina.jsx]
@@ -50,8 +50,10 @@ La tabla muestra cada concepto con su **Tipo** (Bono o Descuento), **Cómo se ap
 | Cómo se aplica | Qué pasa en cada nómina |
 | --- | --- |
 | Fijo cada periodo | Sale siempre con su valor |
-| Si cumple la asistencia | Sale con su valor si cumple la condición; si no, sale en $0 con la nota «No cumple: 1 falta» o «No cumple: 1 retardo» |
+| Si cumple la asistencia (solo bonos) | Sale con su valor si cumple la condición; si no, sale en $0 con la nota «No cumple: 1 falta» o «No cumple: 1 retardo» |
 | A mano en cada nómina | Sale con la nota «Captura el importe» para que escribas cuánto en el recibo |
+
+> **Importante:** «Si cumple la asistencia» es **solo para bonos**. Un descuento no puede depender de faltas o retardos: el día que no se trabajó ya se descuenta en el sueldo (sería cobrarlo dos veces) y cobrar por faltar es una multa, que la ley prohíbe (art. 107 de la Ley Federal del Trabajo). Por eso, al elegir **Descuento**, solo verás «Fijo cada periodo» y «A mano en cada nómina».
 
 > **Consejo:** «Se lo ganan todos» aplica a todas las personas de la empresa, **también a las que entren después**. Si a alguien en particular no le toca, quítale la marca en el detalle del bono.
 
@@ -88,11 +90,16 @@ Solo si el bono está condicionado «sin retardos» o «sin faltas ni retardos»
 
 No. Los permisos sin goce se cuentan aparte; solo las faltas afectan a los bonos «sin faltas».
 
+### ¿Una incapacidad, una falta justificada o las vacaciones le quitan el bono de asistencia?
+
+No. Solo la falta **sin justificar** le quita un bono «sin faltas». La falta justificada (con motivo), la incapacidad, los permisos con o sin goce y las vacaciones no.
+
 ## Qué pasa si…
 
 - **…ya existe un concepto con ese nombre.** Verás «Ya existe un concepto con ese nombre.». Usa otro nombre o edita el existente.
 - **…la casilla Se lo ganan todos aparece gris.** Tu cuenta todavía no tiene habilitada esta opción. Avísale a soporte de ADAMIA.
 - **…quieres eliminar un bono que ya salió en una nómina.** No se puede; desactívalo en **Editar** quitando la marca **Activo**.
+- **…un descuento aparece con la etiqueta «Revisar».** Es un descuento que se creó antes con la condición «Si cumple la asistencia». Ya **no se aplica** en las nóminas: en el recibo sale en $0 con una alerta. Ábrelo, presiona **Editar** y elige «Fijo cada periodo» o «A mano en cada nómina», o quítale la marca **Activo**. Las nóminas ya autorizadas no cambian.
 - **…entras a la dirección vieja de ajustes de nómina.** Te lleva sola a **Bonos y descuentos**.
 
 ## Relacionado

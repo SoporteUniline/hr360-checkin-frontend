@@ -6,6 +6,8 @@
 // medidas del estándar con scripts/lib/estandarNomina.mjs.
 // (19/12/2026, revisión de módulos) Buscador en la lista; el detalle no repite datos; «Eliminar» con confirmación solo si
 // nunca salió en una nómina (si salió, se explica que solo se desactiva); el renglón cambiado se pinta completo; «$».
+// (19/12/2026, INC-NOMINA-BONOS-001) Condiciones de asistencia solo para bonos: un descuento condicionado anterior sale
+// con aviso y «Revisar», el formulario no ofrece esa forma a los descuentos y obliga a elegir otra.
 // Uso: NEXT_PUBLIC_RUTA_BACKEND=https://api.prueba.invalid/api npm run build && node scripts/verify-bonos.mjs
 import assert from "node:assert/strict";
 import { revisarEstandarNomina } from "./lib/estandarNomina.mjs";
@@ -30,10 +32,11 @@ const captura = (pg, nombre) => (process.env.CAPTURAS ? pg.screenshot({ path: `$
 
 // Backend simulado.
 const estado = { puts: [], creados: [], ediciones: [], borrados: [] };
-const USADO = { 1: 2, 2: 5, 9: 0 }; // en cuántas nóminas salió cada concepto
+const USADO = { 1: 2, 2: 5, 3: 1, 9: 0 }; // en cuántas nóminas salió cada concepto
 const conceptos = [
   { id: 1, id_empresa: 7, nombre: "Bono de puntualidad", tipo: "percepcion", forma: "condicionado", condicion: "sin_retardos", valor: 150, activo: 1, para_todos: 0, asignados: 1 },
   { id: 2, id_empresa: 7, nombre: "Despensa", tipo: "percepcion", forma: "fijo", condicion: null, valor: 200, activo: 1, para_todos: 1, asignados: 0 },
+  { id: 3, id_empresa: 7, nombre: "Multa por faltas", tipo: "descuento", forma: "condicionado", condicion: "sin_faltas", valor: 300, activo: 1, para_todos: 0, asignados: 1, revisar: true },
 ];
 const personas = [
   { id_empleado: 15, nombre: "Ana Torres", puesto: "Empacadora", valor: null, lo_tiene: true, quitado: false },
@@ -71,7 +74,7 @@ async function rutas(ctx, usuario) {
         if (USADO[c.id]) return ok({ ok: false, error: "Ya salió en nóminas. Desactívalo." }, 409);
         estado.borrados.push(c.id); conceptos.splice(conceptos.indexOf(c), 1); return ok({ ok: true });
       }
-      if (req.method() === "PUT") { const b = req.postDataJSON(); estado.ediciones.push(b); Object.assign(c, { ...b, para_todos: b.para_todos ? 1 : 0, activo: b.activo ? 1 : 0 }); return ok({ ok: true }); }
+      if (req.method() === "PUT") { const b = req.postDataJSON(); estado.ediciones.push(b); Object.assign(c, { ...b, para_todos: b.para_todos ? 1 : 0, activo: b.activo ? 1 : 0, revisar: b.tipo === "descuento" && b.forma === "condicionado" }); return ok({ ok: true }); }
       return ok({ ok: true, concepto: c, usado_en_nominas: USADO[c.id] ?? 0, para_todos_disponible: true, personas: c.id === 9 ? personas.map((q) => ({ ...q, lo_tiene: false, valor: null })) : personas });
     }
     return ok([]);
@@ -100,7 +103,8 @@ try {
   // Franja: Bonos activos / Descuentos activos / Inactivos filtran; «Todos» lo quita. Sugeridos en una fila sin tarjeta.
   await page.locator("[data-resumen-franja]").getByRole("button", { name: /^Bonos activos 2/ }).waitFor();
   await page.locator("[data-resumen-franja]").getByRole("button", { name: /^Descuentos activos/ }).click();
-  await page.getByText("No hay bonos ni descuentos con este filtro o búsqueda.").waitFor();
+  await page.getByRole("row", { name: "Despensa" }).waitFor({ state: "detached" });
+  await page.getByRole("row", { name: "Multa por faltas" }).waitFor();
   await page.locator("[data-franja-todos]").click();
   await page.getByRole("row", { name: "Despensa" }).waitFor();
   // Buscador por nombre, sin importar acentos ni mayúsculas.
@@ -112,6 +116,10 @@ try {
   await page.locator("[data-sugeridos]").getByRole("button", { name: "Bono de asistencia" }).waitFor();
   assert.equal(await page.getByRole("row", { name: "Despensa" }).getByRole("link", { name: "Ver bono o descuento" }).getAttribute("href"), "/panel/nomina/bonos/2");
   await revisarEstandarNomina(page, "bonos lista", "[data-modulo-nomina]");
+  // Descuento condicionado anterior: aviso arriba y «Revisar» en su estado.
+  await page.locator("[data-aviso-revisar]").getByText(/«Multa por faltas» depende de la asistencia y ya no se aplica/).waitFor();
+  await page.locator("[data-revisar='3']").getByText("Revisar").waitFor();
+  await captura(page, "bonos-lista-revisar");
 
   // 2) Clic en el renglón → detalle. Buscar a Carla, asignarle con valor propio y quitárselo a Ana; guardar en bloque.
   await page.getByRole("row", { name: "Bono de puntualidad" }).getByRole("cell").nth(3).click();
@@ -152,11 +160,34 @@ try {
   await page.getByText("Se lo ganan todos. Para que alguien no lo tenga, quítale la marca.").waitFor();
   assert.equal(estado.ediciones[0].para_todos, true);
 
+  // 3b) El descuento anterior: aviso en su ficha; al editar no se ofrece la condición y hay que elegir otra forma.
+  await page.goto(base + "/panel/nomina/bonos/3", { waitUntil: "domcontentloaded" });
+  await page.locator("[data-aviso-revisar]").getByText(/ya no se aplica en las nóminas/).waitFor({ timeout: 20000 });
+  await page.getByRole("button", { name: "Editar" }).click();
+  const dRev = page.getByRole("dialog");
+  await dRev.locator("[data-aviso-revisar-form]").waitFor();
+  assert.equal(await dRev.locator("[data-forma]").inputValue(), "", "no se cambia sola de forma");
+  assert.equal(await dRev.locator("[data-forma] option", { hasText: "Si cumple la asistencia" }).count(), 0);
+  await captura(page, "bonos-editar-revisar");
+  await dRev.getByRole("button", { name: "Guardar" }).click();
+  await dormir(300);
+  assert.equal(estado.ediciones.length, 1, "sin elegir forma no se guarda");
+  await dRev.locator("[data-forma]").selectOption("manual");
+  await dRev.getByRole("button", { name: "Guardar" }).click();
+  await page.locator("[data-aviso-revisar]").waitFor({ state: "detached" });
+  assert.equal(estado.ediciones[1].forma, "manual");
+
   // 4) Nuevo desde la lista → lleva a su detalle.
   await page.getByRole("link", { name: "Bonos y descuentos" }).first().click();
   await page.waitForURL(/\/panel\/nomina\/bonos$/);
   await page.getByRole("button", { name: "Nuevo bono o descuento" }).click();
   const dlg = page.getByRole("dialog");
+  // Un descuento no ofrece «Si cumple la asistencia»; al volver a bono sí.
+  await dlg.getByLabel("Tipo").selectOption("descuento");
+  assert.equal(await dlg.locator("[data-forma] option", { hasText: "Si cumple la asistencia" }).count(), 0);
+  await dlg.getByText("Las condiciones de asistencia son solo para bonos").waitFor();
+  await dlg.getByLabel("Tipo").selectOption("percepcion");
+  assert.equal(await dlg.locator("[data-forma] option", { hasText: "Si cumple la asistencia" }).count(), 1);
   await dlg.getByLabel("Nombre").fill("Bono de productividad");
   await dlg.getByLabel("Valor ($)").fill("500");
   await dlg.getByRole("button", { name: "Guardar" }).click();
