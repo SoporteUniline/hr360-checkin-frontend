@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/nomina, /panel/nomina/nominas, /panel/nomina/nueva]
 palabras: [nueva nómina, crear nómina, calcular nómina, periodo, semanal, quincenal, catorcenal, mensual, periodicidad, borrador, no entraron, quién no entró, falta un empleado, no aparece en la nómina, horas extra por autorizar, horas extra no pagadas, asistente, tres pasos, revisar asistencia, pendientes, así se pagaría, volver a la nómina, revisar sueldos, ajuste, justificante, incapacidad después de pagada, nómina pagada]
 orden: 10
-actualizado: 2026-12-05
+actualizado: 2026-12-19
 fuentes: [src/app/panel/nomina/nominas/page.jsx, src/components/nomina/ModuloNomina.jsx, src/components/nomina/comun.jsx, src/lib/nomina/nomina.mjs, src/components/nomina/AvisoFueraDelPeriodo.jsx, src/lib/nomina/fuera.mjs, src/components/nomina/AvisoExtraPorAutorizar.jsx, src/lib/nomina/extraPorAutorizar.mjs, src/app/panel/nomina/nueva/page.jsx, src/components/nomina/asistente/AsistenteNomina.jsx, src/components/nomina/asistente/PasoFechas.jsx, src/components/nomina/asistente/PasoRevisar.jsx, src/components/nomina/asistente/PasoGenerar.jsx, src/lib/nomina/asistente.mjs, src/lib/nomina/volver.mjs, src/components/nomina/VolverNomina.jsx, src/components/nomina/AjusteNomina.jsx, src/lib/nomina/ajustes.mjs]
 ---
 
@@ -154,7 +154,7 @@ Hasta 31 días. Si eliges fechas más largas verás el mensaje «Un periodo no p
 
 ### ¿Puedo crear dos nóminas iguales?
 
-Puedes crear otra nómina con las mismas fechas, pero una persona no entra en dos nóminas vigentes que se crucen. Si cancelas una nómina, sus personas quedan libres para una nueva de esas fechas.
+Puedes crear otra nómina con las mismas fechas, pero una persona no entra en dos nóminas vigentes que se crucen. Si cancelas una nómina, sus personas quedan libres para una nueva de esas fechas. Aunque dos personas creen la nómina al mismo tiempo, ADAMIA las genera una después de otra, así que nadie queda en las dos; si una tarda, la otra verá «Otra persona está creando o recalculando una nómina de esta empresa. Espera unos segundos e inténtalo de nuevo.».
 
 ### ¿Qué pasa si después alguien corrige una checada?
 

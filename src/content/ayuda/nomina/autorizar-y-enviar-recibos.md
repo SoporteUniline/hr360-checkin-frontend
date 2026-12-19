@@ -4,7 +4,7 @@ resumen: Envía la nómina al dueño, autorízala, manda los recibos en PDF por 
 modulo: nomina
 audiencia: [rh, dueno]
 pantallas: [/panel/nomina, /panel/nomina/nominas]
-palabras: [autorizar nómina, enviar a autorizar, regresar a borrador, recibos por correo, firma del recibo, reintentar envíos, excel de pagos, cancelar nómina, candado, checadas bloqueadas, no puedes cancelar esta nómina, recibos fiscales, CFDI vigentes, cancelación en proceso]
+palabras: [autorizar nómina, enviar a autorizar, regresar a borrador, recibos por correo, firma del recibo, reintentar envíos, excel de pagos, cancelar nómina, candado, checadas bloqueadas, no puedes cancelar esta nómina, recibos fiscales, CFDI vigentes, cancelación en proceso, ya está en la nómina, nómina duplicada]
 orden: 40
 actualizado: 2026-12-19
 fuentes: [src/app/panel/nomina/[id]/page.jsx, src/lib/nomina/nomina.mjs, src/components/nomina/comun.jsx, src/components/nomina/EditorRecibo.jsx, src/components/nomina/AvisoCfdiVigentes.jsx]
@@ -135,6 +135,7 @@ ADAMIA revisa antes de autorizar que cada descuento de préstamo siga vigente y 
 
 - **…un usuario con acceso intenta autorizar.** No ve el botón; si llegara a intentarlo, el servidor responde «Solo el dueño de la cuenta puede hacer esto.».
 - **…hay recibos con neto negativo.** No se puede enviar ni autorizar: «Hay recibos con neto negativo: corrígelos antes de continuar.».
+- **…alguien de esta nómina también está en otra nómina de fechas que se cruzan.** No se puede enviar ni autorizar ninguna de las dos. Verás, por ejemplo, «Ana Torres ya está en la nómina del 04/01/2027 al 10/01/2027…». Cancela la nómina que sobra (o la que tenga menos avance) y luego envía o autoriza la otra.
 - **…alguien más cambió la nómina mientras la veías.** Verás «Alguien más cambió esta nómina. Recarga para ver la versión actual.».
 - **…cancelas una nómina autorizada después de que alguien firmó.** Su recibo queda cancelado; las firmas que estaban pendientes se anulan.
 
