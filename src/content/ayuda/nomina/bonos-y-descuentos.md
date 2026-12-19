@@ -3,10 +3,10 @@ titulo: Cómo crear bonos y descuentos
 resumen: Arma el catálogo de bonos y descuentos de tu empresa. Fijos, condicionados a la asistencia o capturados a mano, para algunas personas o para todos.
 modulo: nomina
 audiencia: [rh, dueno]
-pantallas: [/panel/nomina/bonos, /panel/nomina/ajustes]
-palabras: [bonos, descuentos, catálogo, puntualidad, asistencia, despensa, productividad, condicionado, fijo, manual, se lo ganan todos, percepción]
+pantallas: [/panel/nomina/bonos, /panel/nomina/bonos/[id], /panel/nomina/ajustes]
+palabras: [eliminar bono, borrar bono, bonos, descuentos, catálogo, puntualidad, asistencia, despensa, productividad, condicionado, fijo, manual, se lo ganan todos, percepción]
 orden: 60
-actualizado: 2026-11-27
+actualizado: 2026-12-19
 fuentes: [src/app/panel/nomina/bonos/page.jsx, src/components/nomina/FormConcepto.jsx, src/components/nomina/ModuloNomina.jsx]
 ---
 
@@ -27,6 +27,8 @@ El módulo Nómina debe estar encendido. Entra por **Nómina → Bonos y descuen
 ![Lista de bonos y descuentos](/ayuda/capturas/nomina/bonos-lista.webp "Totales arriba, sugeridos y el catálogo con a quién se le aplica cada uno")
 
 Arriba tienes cuatro totales: **Bonos activos**, **Descuentos activos**, **Para todos** y **Condicionados a asistencia**.
+
+Para encontrar uno, escribe parte de su nombre en **Buscar por nombre**.
 
 Si todavía no tienes alguno de los bonos más comunes, aparece la barra **Sugeridos** con botones como «+ Bono de productividad». Al presionarlo se abre el formulario ya lleno.
 
@@ -59,6 +61,15 @@ La tabla muestra cada concepto con su **Tipo** (Bono o Descuento), **Cómo se ap
 2. Presiona **Editar**, cambia lo necesario y presiona **Guardar**.
 3. Para dejar de usarlo sin perder su historia, quita la marca **Activo**. Un concepto inactivo ya no aparece para agregarlo en los recibos.
 
+## Cómo eliminar un bono que creaste por error
+
+Solo se puede eliminar si **nunca ha salido en una nómina**. En el detalle, la sección **Datos** te dice en cuántas nóminas salió.
+
+1. Abre el bono y presiona **Eliminar**.
+2. Confirma en la ventana. Se borra del catálogo y se le quita a quien lo tenía.
+
+Si ya salió en alguna nómina no verás **Eliminar**: se conserva para no perder el historial de los recibos. Para que ya no se aplique, desactívalo como se explica arriba.
+
 ## Preguntas frecuentes
 
 ### ¿Si cambio el valor, se cambia en las nóminas ya calculadas?
@@ -81,6 +92,7 @@ No. Los permisos sin goce se cuentan aparte; solo las faltas afectan a los bonos
 
 - **…ya existe un concepto con ese nombre.** Verás «Ya existe un concepto con ese nombre.». Usa otro nombre o edita el existente.
 - **…la casilla Se lo ganan todos aparece gris.** Tu cuenta todavía no tiene habilitada esta opción. Avísale a soporte de ADAMIA.
+- **…quieres eliminar un bono que ya salió en una nómina.** No se puede; desactívalo en **Editar** quitando la marca **Activo**.
 - **…entras a la dirección vieja de ajustes de nómina.** Te lleva sola a **Bonos y descuentos**.
 
 ## Relacionado

@@ -7,9 +7,13 @@
 // (01/12/2026, homologación de formularios, parte 2; docs/estandar-editar.md) Los cambios de «Personas» se guardan con la
 // barra blanca del estándar (BarraAccionesFormulario) justo después de la tabla, no con la barra oscura flotante. «Editar»
 // sigue en su ventana (FormConcepto).
+// (19/12/2026, revisión de módulos) Cada dato una sola vez: el tipo y cómo se aplica en el subtítulo, el estado en la
+// pastilla, valor / quién lo tiene en la franja y en «Datos» solo la clave SAT y en cuántas nóminas salió. «Eliminar»
+// (con confirmación) solo si nunca salió en una nómina; si ya salió, se explica que solo se puede desactivar. El renglón
+// cambiado se pinta completo (también la columna fija del nombre) y el valor propio lleva «$».
 import { useMemo, useState } from "react";
-import { useParams } from "next/navigation";
-import useSWR from "swr";
+import { useParams, useRouter } from "next/navigation";
+import useSWR, { useSWRConfig } from "swr";
 import { useSnackbar } from "notistack";
 import { Search } from "lucide-react";
 import axios from "@/lib/axios";
@@ -23,6 +27,7 @@ import { Cargando, CeldaNombre, ErrorCarga, Tabla } from "@/components/nomina/Mo
 import FormConcepto, { CONDICION, FORMA } from "@/components/nomina/FormConcepto";
 import { textoSatConcepto } from "@/lib/nomina/formal.mjs";
 import { NombreEmpleado } from "@/components/empleado/FichaEmpleado";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { dinero } from "@/lib/nomina/nomina.mjs";
 
 const get = (url) => axios.get(url).then((r) => r.data);
@@ -31,6 +36,8 @@ const FILTROS = [{ id: "todos", texto: "Todas" }, { id: "si", texto: "Lo tienen"
 
 export default function DetalleBono() {
   const { id } = useParams();
+  const router = useRouter();
+  const { mutate: mutateGlobal } = useSWRConfig();
   const { enqueueSnackbar } = useSnackbar();
   const { data, error, mutate } = useSWR(`/checador/nomina/conceptos/${id}`, get);
   const [cambios, setCambios] = useState({}); // id_empleado → { lo_tiene, valor }
@@ -38,6 +45,8 @@ export default function DetalleBono() {
   const [filtro, setFiltro] = useState("todos");
   const [editar, setEditar] = useState(null);
   const [guardando, setGuardando] = useState(false);
+  const [borrar, setBorrar] = useState(false);
+  const [borrando, setBorrando] = useState(false);
   const c = data?.concepto;
   const personas = useMemo(() => (data?.personas ?? []).map((p) => ({ ...p, ...(cambios[p.id_empleado] ?? {}) })), [data, cambios]);
   const visibles = useMemo(() => {
@@ -70,6 +79,25 @@ export default function DetalleBono() {
       setGuardando(false);
     }
   };
+  const eliminar = async () => {
+    setBorrando(true);
+    try {
+      await axios.delete(`/checador/nomina/conceptos/${id}`);
+      enqueueSnackbar(`Se eliminó «${c.nombre}».`, { variant: "success" });
+      // La lista no debe mostrarlo ni un instante: se vuelve a pedir antes de regresar.
+      await mutateGlobal((k) => typeof k === "string" && k.startsWith("/checador/nomina/conceptos?"));
+      router.push("/panel/nomina/bonos");
+    } catch (err) {
+      enqueueSnackbar(mensajeError(err, "No se pudo eliminar."), { variant: "error" });
+      setBorrar(false);
+      await mutate();
+    } finally {
+      setBorrando(false);
+    }
+  };
+  const usado = Number(data.usado_en_nominas ?? 0);
+  const sePuedeEliminar = data.usado_en_nominas === 0;
+  const tipoTexto = c.tipo === "descuento" ? "descuento" : "bono";
   const conTodos = personas.filter((p) => p.lo_tiene).length;
   const todos = Number(c.para_todos) === 1;
 
@@ -78,27 +106,31 @@ export default function DetalleBono() {
       <EncabezadoFicha volver={{ href: "/panel/nomina/bonos", texto: "Bonos y descuentos" }} titulo={c.nombre}
         subtitulo={`${c.tipo === "descuento" ? "Descuento" : "Bono"} · ${FORMA[c.forma]}${c.forma === "condicionado" ? ` (${CONDICION[c.condicion]})` : ""}`}
         estado={c.activo ? { texto: "Activo", tono: "exito" } : { texto: "Inactivo", tono: "neutro" }}
-        acciones={<BotonTexto accion="editar" variante="primario" onClick={() => setEditar({ ...c, valor: Number(c.valor), activo: Boolean(c.activo), para_todos: todos, condicion: c.condicion ?? "sin_faltas", clave_sat: c.clave_sat ?? "", trato_isr: c.trato_isr ?? "gravado" })} />} />
+        acciones={<>
+          {sePuedeEliminar ? <BotonTexto accion="eliminar" onClick={() => setBorrar(true)} data-eliminar-bono /> : null}
+          <BotonTexto accion="editar" variante="primario" onClick={() => setEditar({ ...c, valor: Number(c.valor), activo: Boolean(c.activo), para_todos: todos, condicion: c.condicion ?? "sin_faltas", clave_sat: c.clave_sat ?? "", trato_isr: c.trato_isr ?? "gravado" })} />
+        </>} />
 
       <FranjaDatos datos={[
         { etiqueta: "Valor sugerido", valor: dinero(c.valor), destacado: true },
         { etiqueta: "Lo tienen", valor: `${conTodos} de ${personas.length}`, destacado: true },
         { etiqueta: "Quién", valor: todos ? "Todos (también quien entre después)" : "Asignado (solo a quien se le asigna)" },
-        { etiqueta: "Tipo", valor: c.tipo === "descuento" ? "Descuento" : "Bono" },
-        { etiqueta: "Estado", valor: c.activo ? "Activo" : "Inactivo" },
       ]} />
 
       <SeccionFicha primera titulo="Datos">
         <Campos>
-          <Campo etiqueta="Cómo se aplica" valor={`${FORMA[c.forma]}${c.forma === "condicionado" ? ` (${CONDICION[c.condicion]})` : ""}`} />
-          <Campo etiqueta="Valor sugerido" valor={`${dinero(c.valor)} · cada persona puede tener el suyo`} />
           {data.sat?.disponible ? <Campo etiqueta="Clave SAT" valor={textoSatConcepto(c, data.sat)} data-clave-sat-detalle /> : null}
+          {data.usado_en_nominas != null ? (
+            <Campo etiqueta="Nóminas donde salió" data-usado-en-nominas
+              valor={usado ? `${usado} · ya no se puede eliminar; para que deje de aplicarse, desactívalo en «Editar»` : "Ninguna · si se creó por error, lo puedes eliminar"} />
+          ) : null}
         </Campos>
         {todos ? <p className="mt-3 text-[13px] text-slate-600">Se lo ganan todos. Para que alguien no lo tenga, quítale la marca.</p> : null}
       </SeccionFicha>
 
       <SeccionFicha titulo="Personas" aria-label="Personas">
         <div className="space-y-3">
+          <p className="text-[13px] text-slate-600">Cada persona puede tener su propio valor; si lo dejas vacío se usa el sugerido ({dinero(c.valor)}).</p>
           <div className={FILA_FILTROS}>
             <label className={BUSCADOR}>
               <Search className={BUSCADOR_ICONO} aria-hidden="true" />
@@ -114,16 +146,19 @@ export default function DetalleBono() {
             {visibles.map((p) => {
               const cambiado = Boolean(cambios[p.id_empleado]);
               return (
-                <tr key={p.id_empleado} className={`${FILA} ${cambiado ? "bg-amber-50/50" : ""}`}>
+                <tr key={p.id_empleado} className={`${FILA} ${cambiado ? "bg-amber-50 [&>td]:!bg-amber-50" : ""}`} data-cambiado={cambiado || undefined}>
                   <CeldaNombre><NombreEmpleado id={p.id_empleado}>{p.nombre}</NombreEmpleado>{p.quitado && !cambiado ? <span className={`ml-1.5 font-normal ${SECUNDARIO}`}>· se le quitó</span> : null}</CeldaNombre>
                   <td>{p.puesto || <span className={SECUNDARIO}>—</span>}</td>
                   <td>
                     <input type="checkbox" className="size-4 accent-[#2563eb]" aria-label={`${p.nombre} lo tiene`} checked={p.lo_tiene} onChange={(e) => cambiar(p.id_empleado, "lo_tiene", e.target.checked)} />
                   </td>
                   <td className="!py-1.5">
-                    <input type="number" min="0" step="0.01" inputMode="decimal" aria-label={`Valor propio de ${p.nombre}`} placeholder={`Sugerido ${dinero(c.valor)}`}
-                      disabled={!p.lo_tiene} className="h-8 w-full rounded-lg border border-slate-200 px-2 text-right text-[13px] disabled:bg-slate-50 disabled:text-slate-400"
-                      value={p.valor ?? ""} onChange={(e) => cambiar(p.id_empleado, "valor", e.target.value)} />
+                    <span className="relative block">
+                      <span aria-hidden="true" className={`pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[13px] ${p.lo_tiene ? "text-slate-500" : "text-slate-300"}`}>$</span>
+                      <input type="number" min="0" step="0.01" inputMode="decimal" aria-label={`Valor propio de ${p.nombre}`} placeholder={`${Number(c.valor).toFixed(2)} sugerido`}
+                        disabled={!p.lo_tiene} className="h-8 w-full rounded-lg border border-slate-200 bg-white pl-5 pr-2 text-right text-[13px] disabled:bg-slate-50 disabled:text-slate-400"
+                        value={p.valor ?? ""} onChange={(e) => cambiar(p.id_empleado, "valor", e.target.value)} />
+                    </span>
                   </td>
                 </tr>
               );
@@ -138,6 +173,23 @@ export default function DetalleBono() {
           cancelar={{ texto: "Descartar", clave: "descartar", onClick: () => setCambios({}), deshabilitado: guardando }}
           principal={{ texto: guardando ? "Guardando…" : "Guardar cambios", onClick: guardar, cargando: guardando }} />
       ) : null}
+
+      <AlertDialog open={borrar} onOpenChange={(a) => { if (!a && !borrando) setBorrar(false); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Eliminar el {tipoTexto} «{c.nombre}»?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Nunca ha salido en una nómina. Se borra del catálogo{conTodos ? ` y se le quita a ${conTodos === 1 ? "la persona que lo tiene" : `las ${conTodos} personas que lo tienen`}` : ""}. No se puede deshacer.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="min-h-11" disabled={borrando}>Volver</AlertDialogCancel>
+            <AlertDialogAction className="min-h-11 bg-red-600 hover:bg-red-700" disabled={borrando} onClick={(e) => { e.preventDefault(); eliminar(); }}>
+              {borrando ? "Eliminando…" : "Eliminar"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {editar ? <FormConcepto inicial={editar} idEmpresa={c.id_empresa} paraTodosDisponible={data.para_todos_disponible !== false} sat={data.sat ?? null} onCerrar={() => setEditar(null)} onGuardado={async () => { setEditar(null); await mutate(); }} /> : null}
     </div>

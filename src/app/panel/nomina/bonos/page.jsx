@@ -4,6 +4,7 @@
 // (01/12/2026, homologación: docs/estandar-listas.md) Las 4 tarjetas de números pasaron a una ResumenFranja (Bonos /
 // Descuentos / Inactivos filtran; «Para todos» y «Condicionados» van en la leyenda), los sugeridos a una fila sin
 // tarjeta y la tabla es la del estándar con la BarraTabla arriba y «Ver» en la columna de acciones.
+// (19/12/2026, revisión de módulos) Buscador por nombre (sin importar acentos) en la fila de filtros, como las otras listas.
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import useSWR from "swr";
@@ -13,6 +14,7 @@ import ResumenFranja from "@/components/tabla/estandar/ResumenFranja";
 import BarraTabla from "@/components/tabla/estandar/BarraTabla";
 import { BotonTexto } from "@/components/tabla/estandar/Acciones";
 import { FILA_FILTROS } from "@/components/tabla/estandar/estilos";
+import { Buscador, FilaFiltros } from "@/components/tabla/estandar/Filtros";
 import { Chip, SelectorEmpresa, useEmpresaNomina } from "@/components/nomina/comun";
 import { ModuloNomina, Tabla, FilaEnlace, CeldaEnlace, CeldaAcciones, Cargando, ErrorCarga, Vacio, usePaginacion } from "@/components/nomina/ModuloNomina";
 import FormConcepto, { CONDICION, FORMA, VACIO } from "@/components/nomina/FormConcepto";
@@ -20,6 +22,7 @@ import { dinero } from "@/lib/nomina/nomina.mjs";
 import { textoSatConcepto } from "@/lib/nomina/formal.mjs";
 
 const get = (url) => axios.get(url).then((r) => r.data);
+const sinAcentos = (t) => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const FILTRA = { bono: (c) => c.activo && c.tipo !== "descuento", descuento: (c) => c.activo && c.tipo === "descuento", inactivo: (c) => !c.activo };
 const SUGERIDOS = [
   { nombre: "Bono de puntualidad", tipo: "percepcion", forma: "condicionado", condicion: "sin_retardos" },
@@ -36,7 +39,11 @@ export default function BonosNomina() {
   const conceptos = useMemo(() => data?.conceptos ?? [], [data]);
   // Filtro desde la franja: bonos activos, descuentos activos o inactivos.
   const [filtro, setFiltro] = useState("");
-  const lista = useMemo(() => (filtro ? conceptos.filter(FILTRA[filtro]) : conceptos), [conceptos, filtro]);
+  const [buscar, setBuscar] = useState("");
+  const lista = useMemo(() => {
+    const q = sinAcentos(buscar.trim());
+    return conceptos.filter((c) => (!filtro || FILTRA[filtro](c)) && (!q || sinAcentos(c.nombre).includes(q)));
+  }, [conceptos, filtro, buscar]);
   const pag = usePaginacion(lista);
   const faltantes = SUGERIDOS.filter((s) => !conceptos.some((c) => c.nombre.toLowerCase() === s.nombre.toLowerCase()));
   const quien = (c) => (Number(c.para_todos) ? "Todos" : Number(c.asignados) ? `${c.asignados} ${Number(c.asignados) === 1 ? "persona" : "personas"}` : "Nadie aún");
@@ -67,7 +74,11 @@ export default function BonosNomina() {
           {conceptos.length === 0 ? (
             <Vacio titulo="Aún no hay bonos ni descuentos." texto="Crea los de tu empresa (puntualidad, asistencia, despensa…) y asígnalos a quien corresponda o a todos." />
           ) : (
-            <Tabla etiqueta="Bonos y descuentos" acciones minimo={data?.sat?.disponible ? 980 : 800} vacio={lista.length ? null : "No hay bonos ni descuentos con este filtro."}
+            <>
+            <FilaFiltros etiqueta="Buscar bonos y descuentos">
+              <Buscador valor={buscar} alCambiar={setBuscar} placeholder="Buscar por nombre" etiqueta="Buscar bono o descuento" data-buscar-bonos />
+            </FilaFiltros>
+            <Tabla etiqueta="Bonos y descuentos" acciones minimo={data?.sat?.disponible ? 980 : 800} vacio={lista.length ? null : "No hay bonos ni descuentos con este filtro o búsqueda."}
               barra={<BarraTabla page={pag.page} limit={pag.limit} total={pag.total} onPageChange={pag.onPageChange} onLimitChange={pag.onLimitChange} />}
               columnas={[{ titulo: "Concepto" }, { titulo: "Tipo" }, { titulo: "Cómo se aplica" }, { titulo: "Valor" }, ...(data?.sat?.disponible ? [{ titulo: "Clave SAT" }] : []), { titulo: "Quién lo tiene" }, { titulo: "Estado" }]}>
               {pag.visibles.map((c) => {
@@ -86,6 +97,7 @@ export default function BonosNomina() {
                 );
               })}
             </Tabla>
+            </>
           )}
         </>
       )}
