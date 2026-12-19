@@ -117,6 +117,7 @@ Porque la fecha de corte es anterior al 31 de diciembre o porque tiene días no 
 - **…ninguna persona trabajó en ese año fiscal.** Verás «Ninguno de los empleados seleccionados trabajó durante el año fiscal…». Revisa las fechas de ingreso.
 - **…el salario diario de alguien es cero.** Esa persona no aparece en el resultado. Corrige su salario en la tabla y vuelve a calcular.
 - **…alguien ya tiene aguinaldo de ese año en otro cálculo guardado.** Al calcular verás, bajo su nombre, «Ya tiene aguinaldo 2026 en el cálculo #5 (Pendiente)…». Si presionas **Guardar**, ADAMIA no lo guarda y te dice quién y en qué cálculo. Cancela ese aguinaldo o elimina ese cálculo, o quita a la persona, y vuelve a guardar. Un aguinaldo **Cancelado** no cuenta.
+- **…quieres reactivar un aguinaldo cancelado (o un cálculo cancelado) y la persona ya tiene otro aguinaldo vigente de ese año.** ADAMIA no lo reactiva y verás «Ana Demo ya tiene aguinaldo 2026 en el cálculo #7. Cancélalo antes de reactivar este.». Así nunca quedan dos aguinaldos por pagar del mismo año.
 - **…cambias la fecha de corte después de elegir personas.** Los días no trabajados se vuelven a consultar solos.
 
 ## Relacionado
