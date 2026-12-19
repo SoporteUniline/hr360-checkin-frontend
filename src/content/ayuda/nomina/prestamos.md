@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/nomina/prestamos, /panel/nomina/prestamos/nuevo, /panel/nomina/prestamos/[id]]
 palabras: [préstamo, prestamo, préstamos, adelanto, abono, saldo, aprobar préstamo, rechazar préstamo, acuerdo, firma, abono en efectivo, cancelar préstamo, sin intereses, cuántos pagos, quincenas, calendario de pagos, último pago]
 orden: 70
-actualizado: 2026-11-27
+actualizado: 2026-12-19
 fuentes: [src/app/panel/nomina/prestamos/page.jsx, src/app/panel/nomina/prestamos/nuevo/page.jsx, src/components/nomina/DetallePrestamo.jsx, src/components/nomina/RegistrarPrestamo.jsx, src/components/nomina/PlanPrestamo.jsx, src/lib/nomina/nomina.mjs]
 ---
 
@@ -19,8 +19,7 @@ Los préstamos de ADAMIA son **sin intereses** y se cobran solos en cada nómina
 | Acción | Quién |
 | --- | --- |
 | Aprobar, rechazar, registrar, abono en efectivo | Recursos Humanos o el dueño |
-| Cancelar un préstamo por aprobar o por firmar | Recursos Humanos o el dueño |
-| Cancelar un préstamo **vigente** con saldo | **Solo el dueño de la cuenta** |
+| Cancelar un préstamo por aprobar, por firmar o **vigente** | Recursos Humanos o el dueño |
 | Pedir un préstamo y firmar el acuerdo | El empleado, desde Mi espacio |
 
 ## Antes de empezar
@@ -114,9 +113,11 @@ En el detalle ves lo **acordado** («Acordado en 6 quincenas de $833.33 · la ú
 ## Cómo cancelar un préstamo
 
 1. Abre el préstamo y presiona **Cancelar préstamo**.
-2. Escribe el **Motivo** y confirma. Si estaba vigente verás «El saldo de $500.00 ya no se cobrará.».
+2. Escribe el **Motivo**.
+3. Si estaba vigente, marca la casilla «Entiendo que el saldo de $500.00 ya no se cobrará». Sin esa casilla no se cancela.
+4. Presiona **Cancelar préstamo**.
 
-Un préstamo vigente con saldo solo lo puede cancelar el dueño de la cuenta.
+El préstamo queda como cancelado con el motivo, quién lo canceló y cuándo. Lo que ya se descontó en nóminas autorizadas no se regresa.
 
 ## Preguntas frecuentes
 
