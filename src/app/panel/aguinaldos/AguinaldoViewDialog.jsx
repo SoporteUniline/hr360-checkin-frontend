@@ -1044,6 +1044,9 @@ export default function AguinaldoViewDialog({
         };
       });
 
+      // (19/12/2026, regla de trazabilidad) El historial lo escribe el servidor: se vuelve a leer sin bloquear.
+      aguinaldosApi.detalle(id).then((d) => d && setDetalle(d)).catch(() => {});
+
       // Notificar al componente padre si hay callback
       if (onEstadoActualizado) {
         onEstadoActualizado();
@@ -1331,6 +1334,27 @@ export default function AguinaldoViewDialog({
                                   Regresado de Pagado{ag.cambiado_por ? ` por ${ag.cambiado_por}` : ""}: {ag.motivo_cambio}
                                 </span>
                               ) : null}
+                              {/* (19/12/2026, regla de trazabilidad) Todos los cambios de estado, sin sobrescribir. */}
+                              {Array.isArray(ag.historial) && ag.historial.length > 0 && (
+                                <details data-historial-aguinaldo className="mt-1 max-w-[260px] whitespace-normal text-[11px] text-gray-600">
+                                  <summary className="min-h-[32px] cursor-pointer py-1 font-medium text-gray-700">
+                                    Historial ({ag.historial.length})
+                                  </summary>
+                                  <ol className="space-y-1.5 pb-1">
+                                    {ag.historial.map((h) => (
+                                      <li key={h.id}>
+                                        <span className="block text-gray-800">
+                                          {h.estado_antes ? `${h.estado_antes} → ` : ""}{h.estado_despues}
+                                          {" · "}
+                                          {dayjs(h.registrado_en).format("DD/MM/YYYY HH:mm")}
+                                        </span>
+                                        <span className="block">{h.registrado_por || "—"}</span>
+                                        {h.motivo ? <span className="block">Motivo: {h.motivo}</span> : null}
+                                      </li>
+                                    ))}
+                                  </ol>
+                                </details>
+                              )}
                             </td>
                             <td className="p-1.5 sm:p-2 whitespace-nowrap">
                               <Button

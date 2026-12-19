@@ -63,8 +63,11 @@ const PAGADO = { ...VIEJO, id_finiquito: 8, nombre_completo: "Paula Pagada Soto"
   { id: 2, accion: "correccion", registrado_por: "rh@demo.mx", registrado_en: "2026-12-12 09:30:00", motivo: "Faltaban 3 días de salario", total_antes: "7420.10", total_despues: "8920.10" },
 ] };
 const correcciones = [];
-const agu = { lista: false, duplicado: false, estadoCalculo: [], individual: [] };
+const histInicial = () => ({ 41: [{ id: 1, estado_antes: "Pendiente", estado_despues: "Pagado", motivo: null, registrado_por: "rh@demo.mx", registrado_en: "2026-12-15 10:00:00" }], 42: [] });
+const agu = { lista: false, duplicado: false, estadoCalculo: [], individual: [], cambios: {}, hist: histInicial() };
 const renglonAgu = (id, nombre, estado) => ({ id_aguinaldo: id, id_empleado: id, nombre_completo: nombre, puesto: "Cajera", departamento: "", fecha_ingreso: "2020-01-10", fecha_corte: "2026-12-15", dias_trabajados: 349, años_trabajados: 6.9, años_completos: 6, salario_diario: 300, salario_mensual: 9000, periodicidad_pago: "Mensual", dias_aguinaldo_ley: 15, dias_aguinaldo_calculado: 15, monto_aguinaldo: 4500, es_proporcional: false, dias_no_trabajados: 0, estado, fecha_pago: estado === "Pagado" ? "2026-12-15 10:00:00" : null, formula: "15 días × $300.00 = $4,500.00 (año completo)", version_calculo: "lft-2026.1", calculado_version_anterior: false });
+// (19/12/2026, regla de trazabilidad) El detalle se vuelve a leer tras cada cambio: el simulado recuerda estado e historial.
+const detalleAgu = () => ({ ...DETALLE_AGU, aguinaldos: DETALLE_AGU.aguinaldos.map((a) => ({ ...a, ...(agu.cambios[a.id_aguinaldo] || {}), historial: agu.hist[a.id_aguinaldo] })) });
 const DETALLE_AGU = { maestro: { id_calculo: 5, año_fiscal: 2026, fecha_calculo: "2026-12-15", fecha_corte: "2026-12-15", total_empleados: 2, total_general: 9000, observaciones: "", calculado_por: "rh@demo.mx", estado: "Pendiente" }, aguinaldos: [renglonAgu(41, "Ana Pagada", "Pagado"), renglonAgu(42, "Beto Pendiente", "Pendiente")], version_vigente: "lft-2026.1", nota_bruto: "Importes brutos." };
 const pedidos = { calculadora: [], calcular: [] };
 function manejar({ ruta, metodo, cuerpo, json, url }) {
@@ -105,8 +108,15 @@ function manejar({ ruta, metodo, cuerpo, json, url }) {
   if (ruta === "/checador/aguinaldos" && metodo === "POST") return json({ error: `${EMPLEADO.nombre_completo} ya tiene aguinaldo 2026 en el cálculo #5. Cancélalo o elimina ese cálculo antes de guardar otro.` }, 409);
   if (ruta === "/checador/aguinaldos/5" && metodo === "DELETE") return json({ error: "Tiene 1 aguinaldo pagado: no se puede eliminar. Si fue un error, regrésalos a Pendiente desde el detalle (con motivo) primero.", pagados: 1 }, 409);
   if (ruta === "/checador/aguinaldos/5/estado" && metodo === "PATCH") { agu.estadoCalculo.push(cuerpo); return json({ success: true, aviso: "1 aguinaldo ya pagado se queda como pagado. Para regresar uno, ábrelo en el detalle (con motivo).", nuevos_pagados: 0 }); }
-  if (ruta === "/checador/aguinaldos/5" && metodo === "GET") return json(DETALLE_AGU);
-  if (/^\/checador\/aguinaldos\/individual\/\d+\/estado$/.test(ruta) && metodo === "PATCH") { agu.individual.push(cuerpo); return json({ success: true, nuevos_pagados: 0 }); }
+  if (ruta === "/checador/aguinaldos/5" && metodo === "GET") return json(detalleAgu());
+  if (/^\/checador\/aguinaldos\/individual\/\d+\/estado$/.test(ruta) && metodo === "PATCH") {
+    agu.individual.push(cuerpo);
+    const idAg = Number(ruta.split("/")[4]);
+    const antes = agu.cambios[idAg]?.estado || DETALLE_AGU.aguinaldos.find((a) => a.id_aguinaldo === idAg).estado;
+    agu.cambios[idAg] = { estado: cuerpo.estado, ...(cuerpo.motivo ? { motivo_cambio: cuerpo.motivo, cambiado_por: "rh@demo.mx" } : {}) };
+    agu.hist[idAg].push({ id: 100 + agu.individual.length, estado_antes: antes, estado_despues: cuerpo.estado, motivo: cuerpo.motivo || null, registrado_por: "rh@demo.mx", registrado_en: "2026-12-19 12:00:00" });
+    return json({ success: true, nuevos_pagados: 0 });
+  }
   if (ruta === "/checador/aguinaldos/empleados-activos") return json({ data: [{ ...EMPLEADO, fecha_ingreso: "2025-03-10", salario_diario: 400 }] });
   if (/\/checador\/aguinaldos\/empleado\/\d+\/dias-no-trabajados$/.test(ruta)) return json({ dias_no_trabajados: 0 });
   if (ruta === "/checador/aguinaldos/calcular" && metodo === "POST") {
@@ -297,7 +307,7 @@ try {
       console.log(`✔ ${sufijo}: aguinaldos con corte al 31/12`);
 
       // (19/12/2026) Pagos de aguinaldo que no se pierden.
-      Object.assign(agu, { lista: true, estadoCalculo: [], individual: [] });
+      Object.assign(agu, { lista: true, estadoCalculo: [], individual: [], cambios: {}, hist: histInicial() });
       const c2 = await contexto(browser, { base, ancho, alto, cookie: firmar("Recruiter", { id_usuario: 1 }), usuario: () => RH, manejar });
       const p2 = c2.page;
       const err2 = [];
@@ -340,6 +350,13 @@ try {
       await dlgReg.waitFor({ state: "detached", timeout: 15000 });
       assert.deepEqual(agu.individual, [{ estado: "Pendiente", motivo: "Se marcó por error", confirmar: true }]);
       await filaAna.locator("[data-motivo-cambio]").getByText(/Regresado de Pagado.*Se marcó por error/).waitFor();
+      // Historial: el pago y el regreso, con su motivo (ninguno se sobrescribe).
+      const histAna = filaAna.locator("[data-historial-aguinaldo]");
+      await histAna.getByText("Historial (2)").click();
+      await histAna.getByText("Motivo: Se marcó por error").waitFor({ timeout: 15000 });
+      await histAna.getByText(/Pendiente → Pagado/).waitFor();
+      await sinDesborde(p2);
+      await captura(p2, `aguinaldo-historial-${sufijo}`);
       // Beto (no pagado) cambia directo, sin ventana.
       const filaBeto = p2.getByRole("row").filter({ hasText: "Beto Pendiente" });
       await filaBeto.getByRole("combobox").click();

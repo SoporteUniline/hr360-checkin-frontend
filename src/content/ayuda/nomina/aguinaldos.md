@@ -82,7 +82,7 @@ En la pestaña **Guardados** cada renglón es un cálculo con su **ID**, **Unida
 
 - **Editar** (lápiz): cambia el estado general del cálculo (Pendiente, Pagado o Cancelado). Las personas que ya están **Pagado** se quedan como pagadas y conservan su fecha de pago; verás «1 aguinaldo ya pagado se queda como pagado…». El correo «tu aguinaldo fue pagado» solo les llega a quienes pasan a Pagado en ese momento.
 - **Ver** (ojo): abre el detalle por persona, con la fórmula de cada una, donde puedes cambiar su estado y descargar su PDF individual con espacio para la firma del trabajador. Los cálculos guardados antes de esta actualización se muestran tal como se guardaron, con la nota «Versión anterior».
-- **Eliminar** (bote): borra el cálculo. Pide confirmación y no se puede deshacer. **Si tiene aguinaldos pagados no se puede eliminar**: verás «Tiene 1 aguinaldo pagado: no se puede eliminar…».
+- **Eliminar** (bote): borra el cálculo. Pide confirmación y no se puede deshacer. **Si tiene aguinaldos pagados no se puede eliminar**: verás «Tiene 1 aguinaldo pagado: no se puede eliminar…». Tampoco se elimina si **alguna vez** tuvo un pago registrado, aunque después se haya regresado: verás «Este cálculo tuvo pagos registrados: no se elimina para conservar su historial. Si ya no aplica, cámbialo a Cancelado.».
 
 ### Cómo regresar un aguinaldo marcado como pagado por error
 
@@ -92,6 +92,10 @@ En la pestaña **Guardados** cada renglón es un cálculo con su **ID**, **Unida
 4. Presiona **Regresar a Pendiente** (o **Regresar a Cancelado**). Se borra su fecha de pago y debajo del estado queda «Regresado de Pagado por … : motivo».
 
 Es de una persona a la vez. Si la base de datos todavía no está preparada verás «Todavía no se puede regresar un aguinaldo pagado: falta preparar la base de datos».
+
+### Historial de cada aguinaldo
+
+Debajo del estado de cada persona aparece **Historial (n)**. Ábrelo para ver cada cambio de estado (por ejemplo «Pendiente → Pagado» o «Pagado → Pendiente»), con la fecha, quién lo hizo y, si se regresó un pago, el motivo. Cada cambio se suma; ninguno borra al anterior.
 
 ## Preguntas frecuentes
 
