@@ -30,7 +30,7 @@ export default function PositionDeleteDialog({
       );
     } catch (err) {
       console.error("Error al eliminar puesto", err);
-      enqueueSnackbar("Error al eliminar puesto", { variant: "error" });
+      enqueueSnackbar(err?.response?.data?.message || "Error al eliminar puesto", { variant: "error" });
     } finally {
       setOpen(false);
     }

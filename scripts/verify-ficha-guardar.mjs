@@ -50,6 +50,9 @@ const emp = {
 };
 const puts = [];
 let fallarPut = false;
+// (19/12/2026) Bonos de la pestaña Pago: solo en el paso 11 (los demás pasos ven la lista vacía, como antes).
+let conConceptos = false;
+const putsConceptos = [];
 
 async function rutas(ctx) {
   await ctx.route("**/*", async (route) => {
@@ -72,7 +75,8 @@ async function rutas(ctx) {
     if (p === "/checador/turnos") return json({ turnos: [{ id_turno: 3, nombre: "Matutino", activo: 1, id_empresa: 10 }] });
     if (p === "/checador/empleados/area_check/15/areas") return json([{ id_area: 1 }]);
     if (p === "/checador/area_check2") return json({ data: [{ id_area: 1, nombre_area: "Planta", latitud: 25.6, longitud: -100.3 }, { id_area: 2, nombre_area: "Oficina", latitud: 25.7, longitud: -100.2 }] });
-    if (p === "/checador/nomina/empleados/15/conceptos") return json({ ok: true, conceptos: [] });
+    if (p === "/checador/nomina/empleados/15/conceptos" && req.method() === "PUT") { putsConceptos.push(req.postData()); return json({ ok: true }); }
+    if (p === "/checador/nomina/empleados/15/conceptos") return json({ ok: true, conceptos: conConceptos ? [{ id_concepto: 1, nombre: "Despensa", tipo: "percepcion", forma: "fijo", valor_catalogo: 200, valor: null, asignado: 0 }] : [] });
     return json({});
   });
 }
@@ -369,6 +373,30 @@ try {
   assert.equal(puts.length, 3, "sin PUT al salir sin guardar en el teléfono");
   pasos.push("10 teléfono 390 px");
   await ctxM.close();
+
+  // 13) (19/12/2026) Pestaña Pago: un valor de bono mayor a $10,000,000 no se envía y se explica.
+  conConceptos = true;
+  const ctxB = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: "es-MX", timezoneId: "America/Mexico_City" });
+  await ctxB.addCookies([{ name: "token", value: jwtRh(), url: base }]);
+  await rutas(ctxB);
+  const b = await ctxB.newPage();
+  ultima = b;
+  b.on("pageerror", (e) => errores.push(`bonos: ${e.message}`));
+  await b.goto(base + "/panel/empleados/15", { waitUntil: "domcontentloaded" });
+  await enDetalle(b);
+  await editarDesdeDetalle(b);
+  await b.getByRole("tab", { name: "Pago" }).click();
+  await b.getByRole("checkbox", { name: /Despensa/ }).check({ timeout: 15000 });
+  await b.getByLabel("Valor de Despensa").fill("10000001");
+  await b.getByRole("button", { name: "Guardar bonos y descuentos" }).click();
+  await b.getByText("Revisa los importes: cada uno debe ser de $0 a $10,000,000.").first().waitFor();
+  assert.equal(putsConceptos.length, 0, "no se envía");
+  await b.getByLabel("Valor de Despensa").fill("250");
+  await b.getByRole("button", { name: "Guardar bonos y descuentos" }).click();
+  await b.getByText("Bonos y descuentos guardados.").first().waitFor();
+  assert.deepEqual(JSON.parse(putsConceptos[0]).conceptos, [{ id_concepto: 1, asignado: true, valor: 250 }]);
+  pasos.push("13 tope de importe en bonos de la ficha");
+  await ctxB.close();
 
   assert.deepEqual(errores, []);
   exito = true;

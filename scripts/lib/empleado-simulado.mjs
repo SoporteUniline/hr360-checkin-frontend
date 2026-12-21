@@ -73,6 +73,8 @@ export function backendEmpleados({ idNuevo = 99 } = {}) {
     const r = ruta.replace(/^\/checador/, "");
     const req = route.request();
     if (/^\/users\/\d+$/.test(ruta)) return json(RH);
+    // (19/12/2026) Préstamos de la persona (aviso al dar de baja): Persona Dos (16) debe $750.00 del P-5.
+    if (r === "/nomina/prestamos") return json({ ok: true, prestamos: url.searchParams.get("empleado") === "16" ? [{ id: 5, id_empresa: 7, id_empleado: 16, estado: "vigente", monto: 1000, abono: 250, saldo: 750 }] : [] });
     // Catálogos de la empresa (los mismos de Catálogos).
     if (r === "/puestos") {
       if (metodo === "POST") { catalogos.puestos.push(cuerpo.nombre); registro.altasCatalogo.push({ tipo: "puesto", ...cuerpo }); return json({ id_puesto: 50, nombre_puesto: cuerpo.nombre, nombre: cuerpo.nombre }, 201); }

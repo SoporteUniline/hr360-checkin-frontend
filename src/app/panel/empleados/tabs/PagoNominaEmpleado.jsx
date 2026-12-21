@@ -8,7 +8,7 @@ import Link from "next/link";
 import { useSnackbar } from "notistack";
 import axios from "@/lib/axios";
 import { Button } from "@/components/ui/button";
-import { dinero } from "@/lib/nomina/nomina.mjs";
+import { AVISO_IMPORTE, IMPORTE_MAX, dinero, importeMal } from "@/lib/nomina/nomina.mjs";
 
 // (01/12/2026, estándar de editar; docs/estandar-editar.md) Campo «en línea» de 36 px, como los demás de la ficha.
 const campo = claseControl(null, "", "linea");
@@ -66,6 +66,7 @@ export function BonosEmpleado({ idEmpleado, soloLectura }) {
   if (!lista.length) return <p className="text-cuerpo text-texto-secundario">Aún no hay bonos ni descuentos. <Link className="font-semibold text-brand hover:underline" href="/panel/nomina/ajustes">Créalos aquí</Link>.</p>;
 
   const guardar = async () => {
+    if (lista.some((c) => c.asignado && importeMal(c.valor))) return enqueueSnackbar(AVISO_IMPORTE, { variant: "error" });
     setGuardando(true);
     try {
       await axios.put(`/checador/nomina/empleados/${idEmpleado}/conceptos`, { conceptos: lista.map((c) => ({ id_concepto: c.id_concepto, asignado: c.asignado, valor: c.valor === "" ? null : Number(c.valor) })) });
@@ -86,7 +87,7 @@ export function BonosEmpleado({ idEmpleado, soloLectura }) {
             <span className="font-semibold">{c.nombre}</span>
             <span data-chico className="text-[15px] text-texto-secundario">{c.tipo === "descuento" ? "descuento" : "bono"} · {c.forma === "condicionado" ? "si cumple la asistencia" : c.forma === "manual" ? "a mano" : "fijo"}</span>
           </label>
-          <input aria-label={`Valor de ${c.nombre}`} type="number" min="0" step="0.01" disabled={soloLectura || !c.asignado} data-compacto className="h-10 w-32 rounded-none border-0 border-b border-borde-campo bg-transparent px-1 text-right text-campo focus:border-brand focus:outline-none" placeholder={dinero(c.valor_catalogo)} value={c.valor} onChange={(e) => setLista(lista.map((x, j) => (j === i ? { ...x, valor: e.target.value } : x)))} />
+          <input aria-label={`Valor de ${c.nombre}`} type="number" min="0" max={IMPORTE_MAX} step="0.01" disabled={soloLectura || !c.asignado} data-compacto className="h-10 w-32 rounded-none border-0 border-b border-borde-campo bg-transparent px-1 text-right text-campo focus:border-brand focus:outline-none" placeholder={dinero(c.valor_catalogo)} value={c.valor} onChange={(e) => setLista(lista.map((x, j) => (j === i ? { ...x, valor: e.target.value } : x)))} />
         </div>
       ))}
       {!soloLectura ? <Button type="button" variant="outline" className="justify-self-start" disabled={guardando} onClick={guardar}>{guardando ? "Guardando…" : "Guardar bonos y descuentos"}</Button> : null}

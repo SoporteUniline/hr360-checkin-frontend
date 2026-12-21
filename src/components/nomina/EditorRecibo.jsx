@@ -11,7 +11,7 @@ import axios from "@/lib/axios";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Chip, descargar, mensajeError } from "./comun";
-import { dinero } from "@/lib/nomina/nomina.mjs";
+import { AVISO_IMPORTE, IMPORTE_MAX, dinero, importeMal } from "@/lib/nomina/nomina.mjs";
 import AsistenciaRecibo from "./AsistenciaRecibo";
 import DiasDelRecibo from "./DiasDelRecibo";
 import FormConcepto, { VACIO } from "./FormConcepto";
@@ -53,6 +53,16 @@ export default function EditorRecibo({ recibo, periodo, editable, idEmpresa, alC
   if (!recibo) return null;
   const d = recibo.datos ?? {};
   const enviar = async (cuerpo, ok) => {
+    // (19/12/2026, INC-NOMINA-RECIBO-001) El mismo tope que el servidor, antes de enviar (el servidor guarda todo o nada).
+    const importes = [...(cuerpo.lineas ?? []).filter((l) => !l.volver_al_sugerido).map((l) => l.importe), ...(cuerpo.agregar ?? []).map((a) => a.importe)];
+    if (importes.some(importeMal)) {
+      enqueueSnackbar(AVISO_IMPORTE, { variant: "error" });
+      return false;
+    }
+    if (cuerpo.transferencia != null && importeMal(cuerpo.transferencia)) {
+      enqueueSnackbar("Revisa el monto por transferencia: debe ser de $0 a $10,000,000.", { variant: "error" });
+      return false;
+    }
     setGuardando(true);
     try {
       await axios.put(`/checador/nomina/recibos/${recibo.id}`, { version: periodo.version, ...cuerpo });
@@ -62,7 +72,7 @@ export default function EditorRecibo({ recibo, periodo, editable, idEmpresa, alC
       return true;
     } catch (e) {
       enqueueSnackbar(mensajeError(e, "No se pudo guardar."), { variant: "error" });
-      if (e?.response?.data?.codigo === "VERSION") await alCambiar();
+      if (["VERSION", "RENGLON"].includes(e?.response?.data?.codigo)) await alCambiar();
       return false;
     } finally {
       setGuardando(false);
@@ -102,7 +112,7 @@ export default function EditorRecibo({ recibo, periodo, editable, idEmpresa, alC
           {editable && !esFiscal(l.clave) ? (
             <input
               aria-label={`Importe de ${l.concepto}`}
-              type="number" min="0" step="0.01" inputMode="decimal"
+              type="number" min="0" max={IMPORTE_MAX} step="0.01" inputMode="decimal"
               className="h-9 w-28 rounded-lg border border-gray-300 px-2 text-right tabular-nums"
               value={c ? c.importe : Number(l.importe)}
               onChange={(e) => setCambios({ ...cambios, [l.clave]: { importe: e.target.value, motivo: c?.motivo ?? "" } })}
@@ -166,7 +176,7 @@ export default function EditorRecibo({ recibo, periodo, editable, idEmpresa, alC
                   <option value="">Del catálogo…</option>
                   {(catalogo.data?.conceptos ?? []).filter((c) => c.activo).map((c) => <option key={c.id} value={c.id}>{c.nombre} ({c.tipo === "descuento" ? "descuento" : "bono"})</option>)}
                 </select>
-                <input aria-label="Importe" type="number" min="0" step="0.01" className="h-9 w-28 rounded-lg border border-gray-300 px-2 text-right" placeholder="$" value={agregar.importe} onChange={(e) => setAgregar({ ...agregar, importe: e.target.value })} />
+                <input aria-label="Importe" type="number" min="0" max={IMPORTE_MAX} step="0.01" className="h-9 w-28 rounded-lg border border-gray-300 px-2 text-right" placeholder="$" value={agregar.importe} onChange={(e) => setAgregar({ ...agregar, importe: e.target.value })} />
                 <Button size="sm" variant="outline" disabled={!agregar.id_concepto || guardando} onClick={() => agregarConcepto(agregar.id_concepto, agregar.importe).then((ok) => ok && setAgregar({ id_concepto: "", importe: "" }))}>Agregar</Button>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -176,7 +186,7 @@ export default function EditorRecibo({ recibo, periodo, editable, idEmpresa, alC
               <div className="flex flex-wrap gap-2">
                 <input aria-label="Concepto a mano" className="h-9 flex-1 rounded-lg border border-gray-300 px-2" placeholder="O escribe un concepto" value={manual.concepto} onChange={(e) => setManual({ ...manual, concepto: e.target.value })} />
                 <select aria-label="Tipo" className="h-9 rounded-lg border border-gray-300 px-2" value={manual.tipo} onChange={(e) => setManual({ ...manual, tipo: e.target.value })}><option value="percepcion">Bono</option><option value="descuento">Descuento</option></select>
-                <input aria-label="Importe a mano" type="number" min="0" step="0.01" className="h-9 w-28 rounded-lg border border-gray-300 px-2 text-right" placeholder="$" value={manual.importe} onChange={(e) => setManual({ ...manual, importe: e.target.value })} />
+                <input aria-label="Importe a mano" type="number" min="0" max={IMPORTE_MAX} step="0.01" className="h-9 w-28 rounded-lg border border-gray-300 px-2 text-right" placeholder="$" value={manual.importe} onChange={(e) => setManual({ ...manual, importe: e.target.value })} />
                 <Button size="sm" variant="outline" disabled={!manual.concepto.trim() || guardando} onClick={() => enviar({ agregar: [{ concepto: manual.concepto, tipo: manual.tipo, importe: Number(manual.importe || 0) }] }, "Renglón agregado.").then(() => setManual({ concepto: "", tipo: "percepcion", importe: "" }))}>Agregar</Button>
               </div>
             </section>
@@ -191,7 +201,7 @@ export default function EditorRecibo({ recibo, periodo, editable, idEmpresa, alC
             {editable ? (
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <label className="text-sm" htmlFor="transf">Transferencia en esta nómina</label>
-                <input id="transf" type="number" min="0" step="0.01" className="h-9 w-28 rounded-lg border border-gray-300 px-2 text-right" placeholder="como su ficha" value={transferencia} onChange={(e) => setTransferencia(e.target.value)} />
+                <input id="transf" type="number" min="0" max={IMPORTE_MAX} step="0.01" className="h-9 w-28 rounded-lg border border-gray-300 px-2 text-right" placeholder="como su ficha" value={transferencia} onChange={(e) => setTransferencia(e.target.value)} />
                 <Button size="sm" variant="outline" disabled={guardando} onClick={() => enviar({ transferencia: transferencia === "" ? null : Number(transferencia) }, "Reparto actualizado.")}>Aplicar</Button>
               </div>
             ) : null}

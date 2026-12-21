@@ -267,6 +267,8 @@ export default function PageFiniquitosLiquidaciones() {
   const [zonaSalarioMinimo, setZonaSalarioMinimo] = useState("general");
   const [incluir20Dias, setIncluir20Dias] = useState(true);
   const [gratificacion, setGratificacion] = useState("0");
+  // (19/12/2026) Casilla «Descontar del finiquito» del préstamo vigente (marcada por omisión).
+  const [descontarPrestamo, setDescontarPrestamo] = useState(true);
 
   const [motivoBaja, setMotivoBaja] = useState("");
 
@@ -274,6 +276,10 @@ export default function PageFiniquitosLiquidaciones() {
   const [resultado, setResultado] = useState(null);
   const [guardable, setGuardable] = useState(false);
   const [editingFiniquitoId, setEditingFiniquitoId] = useState(null);
+  // (19/12/2026, regla de trazabilidad) Al editar uno ya PAGADO se pide motivo y confirmación (queda en su historial).
+  const [editingPagado, setEditingPagado] = useState(false);
+  const [motivoCorreccion, setMotivoCorreccion] = useState("");
+  const [confirmarCorreccion, setConfirmarCorreccion] = useState(false);
   const [deleteRow, setDeleteRow] = useState(null);
   const [viewRow, setViewRow] = useState(null);
 
@@ -306,11 +312,13 @@ export default function PageFiniquitosLiquidaciones() {
     setZonaSalarioMinimo("general");
     setIncluir20Dias(true);
     setGratificacion("0");
+    setDescontarPrestamo(true);
     setMotivoBaja("");
 
     setResultado(null);
     setGuardable(false);
     setEditingFiniquitoId(null);
+    setEditingPagado(false);
     setEmpSearch("");
     setEmpleadoInfo(null);
     setOpenEmpSug(false);
@@ -381,6 +389,7 @@ export default function PageFiniquitosLiquidaciones() {
       setResultado(null);
       setGuardable(false);
       setEditingFiniquitoId(null);
+      setEditingPagado(false);
       await cargarEmpleadoEnFormulario({
         id_empleado: emp.id_empleado || emp.id,
         nombre_completo: emp.nombre_completo || emp.nombre || "",
@@ -514,7 +523,7 @@ export default function PageFiniquitosLiquidaciones() {
     });
   };
   // Entradas del motor LFT (las mismas al calcular y al guardar: el servidor recalcula con ellas).
-  const entradasCalculo = () => ({
+  const entradasCalculo = (cambios = {}) => ({
     id_empleado: parseInt(idEmpleado),
     fecha_baja: fechaBaja,
     tipo_terminacion: tipoTerminacion,
@@ -529,9 +538,10 @@ export default function PageFiniquitosLiquidaciones() {
     zona_salario_minimo: zonaSalarioMinimo,
     incluir_20_dias: incluye20Dias(tipoTerminacion) ? !!incluir20Dias : false,
     gratificacion_adicional: parseFloat(gratificacion || "0"),
+    descontar_prestamo: cambios.descontar ?? descontarPrestamo,
   });
 
-  const calcular = async () => {
+  const calcular = async (cambios = {}) => {
     if (loading || employeeLoading) return;
     setAlertError(true);
     if (!idEmpresaCalculo) {
@@ -581,7 +591,8 @@ export default function PageFiniquitosLiquidaciones() {
       return;
     }
 
-    const payload = entradasCalculo();
+    // Al editar, el servidor cuenta como disponible lo que este finiquito ya había descontado del préstamo.
+    const payload = { ...entradasCalculo(cambios), ...(editingFiniquitoId ? { id_finiquito: editingFiniquitoId } : {}) };
     setLoading(true);
     try {
       const res = await finiquitosApi.calcular(payload);
@@ -619,6 +630,9 @@ export default function PageFiniquitosLiquidaciones() {
       motivo_baja: motivoBaja,
       calculado_por: dataUser?.correo || dataUser?.email || "",
       ...(calculo ? { entradas: entradasCalculo() } : {}),
+      ...(editingFiniquitoId && editingPagado
+        ? { motivo_correccion: motivoCorreccion.trim(), confirmar_correccion: confirmarCorreccion }
+        : {}),
     };
     setLoading(true);
     try {
@@ -666,6 +680,7 @@ export default function PageFiniquitosLiquidaciones() {
       setZonaSalarioMinimo(entradas.zona_salario_minimo || det.zona_salario_minimo || "general");
       setIncluir20Dias(entradas.incluir_20_dias ?? (det.incluir_20_dias == null ? true : !!Number(det.incluir_20_dias)));
       setGratificacion(String(entradas.gratificacion_adicional ?? det.gratificacion_adicional ?? 0));
+      setDescontarPrestamo(det.calculo?.prestamo?.descontar !== false);
       setSalarioDiario(String(det.salario_diario || ""));
       setDiasSalarioPendiente(String(det.dias_salario_pendiente || "0"));
       setDiasNoTrabajados(String(det.dias_no_trabajados || "0"));
@@ -701,6 +716,9 @@ export default function PageFiniquitosLiquidaciones() {
       setEditingFiniquitoId(
         det.id_finiquito || row.id_finiquito || row.id || null
       );
+      setEditingPagado(String(det.estado || "").toLowerCase() === "pagado");
+      setMotivoCorreccion("");
+      setConfirmarCorreccion(false);
     } catch (_) {
       setAlertError(true);
       setAlertMsg(
@@ -713,9 +731,20 @@ export default function PageFiniquitosLiquidaciones() {
     setDeleteRow(row);
   };
 
+  // (19/12/2026, INC-FINIQUITO-003) Si otra pestaña o un doble clic ya lo eliminó, el servidor responde 404: se cierra
+  // y se recarga la lista. Otro error se muestra en lugar de quedar mudo.
   const confirmDelete = async () => {
     if (!deleteRow) return;
-    await finiquitosApi.eliminar(deleteRow.id_finiquito || deleteRow.id);
+    try {
+      await finiquitosApi.eliminar(deleteRow.id_finiquito || deleteRow.id);
+    } catch (error) {
+      if (error?.response?.status !== 404) {
+        setDeleteRow(null);
+        setAlertError(true);
+        setAlertMsg(error?.response?.data?.error || "No se pudo eliminar. Inténtalo de nuevo.");
+        return;
+      }
+    }
     setDeleteRow(null);
     refreshList();
   };
@@ -897,7 +926,8 @@ export default function PageFiniquitosLiquidaciones() {
                       <AccionesFila acciones={[
                         { accion: "ver", onClick: () => setViewRow(f) },
                         { accion: "editar", onClick: () => editarFiniquito(f) },
-                        { accion: "eliminar", onClick: () => eliminarFiniquito(f) },
+                        // (19/12/2026, regla de trazabilidad) Un pagado no se elimina: se corrige con motivo.
+                        ...((f.estado || "").toLowerCase() === "pagado" ? [] : [{ accion: "eliminar", onClick: () => eliminarFiniquito(f) }]),
                       ]} />
                     </td>
                   </tr>
@@ -944,12 +974,20 @@ export default function PageFiniquitosLiquidaciones() {
           loading={loading}
           employeeLoading={employeeLoading}
           editingId={editingFiniquitoId}
+          correccion={editingFiniquitoId && editingPagado ? {
+            activa: true,
+            motivo: motivoCorreccion,
+            confirmar: confirmarCorreccion,
+            onMotivo: setMotivoCorreccion,
+            onConfirmar: setConfirmarCorreccion,
+          } : null}
           onBack={() => {
             setTab("tabla");
             setAlertMsg("");
           }}
-          onCalculate={calcular}
+          onCalculate={() => calcular()}
           onSave={guardar}
+          onDescontarPrestamo={(v) => { setDescontarPrestamo(v); calcular({ descontar: v }); }}
         />
       )}
 

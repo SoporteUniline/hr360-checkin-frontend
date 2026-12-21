@@ -79,7 +79,7 @@ async function rutas(ctx, usuario) {
     if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
     const p = url.pathname.replace("/api", "");
     if (p.endsWith("/users/verify/token")) return ok({ user: usuario() });
-    if (p === "/checador/nomina/prestamos" && req.method() === "GET") { assert.equal(url.searchParams.get("empresa"), "7"); return ok({ ok: true, prestamos: estado.prestamos, puede_cancelar_vigente: false }); }
+    if (p === "/checador/nomina/prestamos" && req.method() === "GET") { assert.equal(url.searchParams.get("empresa"), "7"); return ok({ ok: true, prestamos: estado.prestamos, puede_cancelar_vigente: true }); }
     if (p === "/checador/nomina/prestamos" && req.method() === "POST") {
       const b = req.postDataJSON();
       estado.posts.push({ accion: b.simular ? "simular" : "crear", ...b });
@@ -91,7 +91,7 @@ async function rutas(ctx, usuario) {
     const m = /^\/checador\/nomina\/prestamos\/(\d+)(?:\/(\w+))?$/.exec(p);
     if (m) {
       const pr = estado.prestamos.find((x) => x.id === Number(m[1]));
-      if (!m[2]) { const plan = planDe(pr); return ok({ ok: true, prestamo: pr, movimientos: estado.movimientos[pr.id] ?? [], avisos: [], plazo: plan.num_pagos, plan, calendario: calendarioDe(plan.pagos_restantes), puede_cancelar_vigente: false }); }
+      if (!m[2]) { const plan = planDe(pr); return ok({ ok: true, prestamo: pr, movimientos: estado.movimientos[pr.id] ?? [], avisos: [], plazo: plan.num_pagos, plan, calendario: calendarioDe(plan.pagos_restantes), puede_cancelar_vigente: true }); }
       const b = req.postDataJSON() ?? {};
       estado.posts.push({ accion: m[2], id: pr.id, ...b });
       assert.equal(b.version, pr.version, "manda la versión que vio");
@@ -187,6 +187,21 @@ try {
   await page.locator("[data-resumen-franja]").getByRole("button", { name: /^Vigentes 1/ }).click();
   assert.equal(await page.getByRole("link", { name: "Ana Torres" }).count(), 0, "filtra por estado");
   await page.locator("[data-franja-todos]").click();
+  // (19/12/2026) Rechazados y Cancelados también están en la franja; lo que no se ha entregado no se muestra como deuda.
+  for (const t of ["Rechazados", "Cancelados"]) await page.locator("[data-resumen-franja]").getByRole("button", { name: new RegExp(`^${t} 0`) }).waitFor();
+  assert.equal((await page.getByRole("row", { name: "Préstamo de Ana Torres" }).locator("[data-saldo]").innerText()).trim(), "—", "por aprobar: sin saldo");
+  assert.match(await page.getByRole("row", { name: "Préstamo de Beto Ruiz" }).locator("[data-saldo]").innerText(), /\$500\.00/, "vigente: con saldo");
+  // Buscador por persona, folio o motivo (sin importar acentos).
+  const buscarPrestamo = page.locator("[data-buscar-prestamos]");
+  await buscarPrestamo.fill("medica");
+  assert.equal(await page.getByRole("link", { name: "Beto Ruiz" }).count(), 0, "busca por motivo sin acentos");
+  await page.getByRole("link", { name: "Ana Torres" }).waitFor();
+  await buscarPrestamo.fill("P-2");
+  await page.getByRole("link", { name: "Beto Ruiz" }).waitFor();
+  assert.equal(await page.getByRole("link", { name: "Ana Torres" }).count(), 0, "busca por folio");
+  await buscarPrestamo.fill("zzz");
+  await page.getByText("Ningún préstamo coincide con la búsqueda.").waitFor();
+  await buscarPrestamo.fill("");
 
   // Módulo Nómina (01/12/2026, «no quiero tabs cuando tienen vista»): sin pestañas; las secciones están en el menú lateral
   // y «Préstamos» es la entrada activa.
@@ -220,7 +235,18 @@ try {
   await page.getByText("Descuento en nómina").first().waitFor();
   await page.getByText("(calculado con el abono)").waitFor();
   await page.getByText("Abono por semana").waitFor();
-  assert.equal(await page.getByRole("button", { name: "Cancelar préstamo" }).count(), 0, "RH no cancela uno vigente");
+  // (19/12/2026) «Pagado» una sola vez (en la franja), no repetido en Plan de pagos.
+  assert.equal(await page.getByText(/^Pagado/).count(), 1, "«Pagado» una sola vez en la ficha");
+  // (19/12/2026) RH también cancela uno vigente: pide motivo y la casilla con el saldo que ya no se cobrará.
+  await page.getByRole("button", { name: "Cancelar préstamo" }).first().click();
+  const casilla = page.locator("[data-confirmar-cancelar]");
+  await casilla.getByText(/Entiendo que el saldo de \$[\d,.]+ ya no se cobrará/).waitFor();
+  await page.getByLabel("Motivo").fill("Se perdonó el saldo");
+  const postsAntes = estado.posts.length;
+  await page.locator("form").getByRole("button", { name: "Cancelar préstamo" }).click();
+  await page.waitForTimeout(300);
+  assert.equal(estado.posts.length, postsAntes, "sin marcar la casilla no se cancela");
+  await page.getByRole("button", { name: "Volver" }).click();
   await page.getByRole("button", { name: "Registrar abono en efectivo" }).click();
   await page.getByLabel("Importe").fill("200");
   await page.getByRole("button", { name: "Registrar abono" }).click();
@@ -240,6 +266,7 @@ try {
   await form.getByRole("option", { name: /Carla Paz/ }).click();
   await form.getByText("Carla Paz").waitFor();
   await form.getByLabel("Monto prestado").fill("5000");
+  assert.equal((await form.locator("[data-monto-pesos] > span").innerText()).trim(), "$", "«$» en el monto prestado");
   await form.getByLabel("¿En cuántos pagos?").fill("6");
   await form.getByText("6 quincenas de $833.33 · la última de $833.35").waitFor();
   await form.getByText("Primer descuento:").first().waitFor();
@@ -346,7 +373,7 @@ try {
 
   assert.deepEqual(errores, []);
   exito = true;
-  console.log("OK préstamos: lista y filtros, aprobar en N pagos, plan calculado de uno viejo, abono en efectivo, RH no cancela vigente, registrar en página (6 quincenas = 5 × $833.33 + $833.35, calendario, tope → «Usar 14 quincenas», modo abono, entero ≥ 1), celular con barra fija y guardia de salida, Mi espacio → plan y firmar, pedir en quincenas (390 y 1440); letra 16/17 px (15 en etiquetas y botones de escritorio), botones 38/48 px y campos 42/48, títulos 700, sin degradados ni desborde");
+  console.log("OK préstamos: lista y filtros, aprobar en N pagos, plan calculado de uno viejo, abono en efectivo, RH cancela vigente solo con motivo y casilla, registrar en página (6 quincenas = 5 × $833.33 + $833.35, calendario, tope → «Usar 14 quincenas», modo abono, entero ≥ 1), celular con barra fija y guardia de salida, Mi espacio → plan y firmar, pedir en quincenas (390 y 1440); letra 16/17 px (15 en etiquetas y botones de escritorio), botones 38/48 px y campos 42/48, títulos 700, sin degradados ni desborde");
 } finally {
   await browser.close();
   try { process.kill(-next.pid); } catch { next.kill(); }

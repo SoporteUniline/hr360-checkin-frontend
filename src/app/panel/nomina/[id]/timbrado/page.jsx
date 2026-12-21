@@ -39,9 +39,15 @@ function Cancelar({ timbre, alTerminar, alCerrar }) {
     setOcupado(true);
     setRechazo(null);
     try {
-      if (motivo === "01") await axios.post(`/checador/nomina/timbrado/timbres/${timbre.id}/sustituir`);
-      else await axios.post(`/checador/nomina/timbrado/timbres/${timbre.id}/cancelar`, { motivo });
-      enqueueSnackbar(motivo === "01" ? "Se timbró el recibo que lo sustituye y este quedó cancelado." : "Recibo cancelado ante el SAT.", { variant: "success" });
+      const { data } = motivo === "01"
+        ? await axios.post(`/checador/nomina/timbrado/timbres/${timbre.id}/sustituir`)
+        : await axios.post(`/checador/nomina/timbrado/timbres/${timbre.id}/cancelar`, { motivo });
+      // (19/12/2026, INC-NOMINA-CFDI-001) Sin confirmación del SAT el recibo sigue vigente: no se dice «cancelado».
+      if (data?.sin_confirmar) {
+        enqueueSnackbar(motivo === "01"
+          ? "Se timbró el recibo que lo sustituye, pero el SAT aún no confirma la cancelación del anterior: sigue vigente. Vuelve a intentarlo más tarde."
+          : "El SAT aún no confirma la cancelación: el recibo sigue vigente. Vuelve a intentarlo más tarde.", { variant: "warning" });
+      } else enqueueSnackbar(motivo === "01" ? "Se timbró el recibo que lo sustituye y este quedó cancelado." : "Recibo cancelado ante el SAT.", { variant: "success" });
       alTerminar();
     } catch (e) {
       setRechazo(mensajeError(e, "No se pudo cancelar."));
@@ -84,7 +90,7 @@ function Recibo({ r, cancelando, setCancelando, alCambiar }) {
       enqueueSnackbar(mensajeError(err, "No se pudo reenviar."), { variant: "error" });
     }
   };
-  const detalle = (t?.estado === "error" && t.error) || (!t && r.faltantes.length) || t?.cancelacion?.en || (t?.avisos ?? []).length || cancelando === t?.id;
+  const detalle = (t?.estado === "error" && t.error) || (!t && r.faltantes.length) || t?.cancelacion?.en || (t?.estado === "timbrado" && t.cancelacion?.motivo) || (t?.avisos ?? []).length || cancelando === t?.id;
   return (
     <tbody data-recibo={r.id_recibo}>
       <tr className={FILA}>
@@ -109,6 +115,7 @@ function Recibo({ r, cancelando, setCancelando, alCambiar }) {
             <div className="grid max-w-4xl gap-2">
               {t?.estado === "error" && t.error ? <Aviso tono="rojo" titulo="No se timbró">{t.error}</Aviso> : null}
               {!t && r.faltantes.length ? <p className="m-0 text-slate-600">Le falta: {r.faltantes.map((f) => f.texto).join(" ")}</p> : null}
+              {t?.estado === "timbrado" && t.cancelacion?.motivo ? <Aviso titulo="Cancelación sin confirmar" data-cancelacion-pendiente>Pediste cancelarlo (motivo {t.cancelacion.motivo}) y el SAT aún no lo confirma{t.cancelacion.estado ? ` (respuesta: ${t.cancelacion.estado})` : ""}. Sigue vigente: vuelve a pedir la cancelación más tarde.</Aviso> : null}
               {t?.cancelacion?.en ? <p className="m-0 text-slate-600">Cancelado el {fechaHora(t.cancelacion.en)} (motivo {t.cancelacion.motivo}){t.cancelacion.por ? ` por ${t.cancelacion.por}` : ""}.</p> : null}
               {(t?.avisos ?? []).length ? <Aviso titulo="Revisar">{t.avisos.map((x) => <p key={x}>{x}</p>)}</Aviso> : null}
               {cancelando === t?.id ? <Cancelar timbre={t} alCerrar={() => setCancelando(null)} alTerminar={() => { setCancelando(null); alCambiar(); }} /> : null}

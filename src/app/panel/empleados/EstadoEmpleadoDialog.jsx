@@ -10,7 +10,9 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { dinero } from "@/lib/nomina/nomina.mjs";
 import axios from "@/lib/axios";
 import { useSnackbar } from "notistack";
 import { ShieldCheck, Trash2 } from "lucide-react";
@@ -45,6 +47,26 @@ export default function EstadoEmpleadoDialog({
   }
 
   const router = useRouter();
+
+  // (19/12/2026) Al dar de baja: avisar si la persona tiene un préstamo con saldo o una solicitud sin entregar.
+  // Solo aviso: el saldo se descuenta en el finiquito (casilla «Descontar del finiquito»).
+  const [prestamos, setPrestamos] = useState([]);
+  const esBajaAbierta = open && accionDialog === "baja";
+  useEffect(() => {
+    if (!esBajaAbierta || !item?.id_empresa || !item?.id_empleado) return undefined;
+    let vivo = true;
+    axios
+      .get(`${process.env.NEXT_PUBLIC_RUTA_BACKEND}/checador/nomina/prestamos`, {
+        params: { empresa: item.id_empresa, empleado: item.id_empleado },
+      })
+      .then(({ data }) => {
+        if (vivo) setPrestamos((data?.prestamos ?? []).filter((p) => ["vigente", "solicitado", "por_firmar"].includes(p.estado)));
+      })
+      .catch(() => vivo && setPrestamos([])); // sin permiso de nómina o sin módulo: no hay aviso
+    return () => {
+      vivo = false;
+    };
+  }, [esBajaAbierta, item?.id_empresa, item?.id_empleado]);
 
   const cambiarEstado = async () => {
     const esBaja = accionDialog === "baja";
@@ -145,6 +167,17 @@ export default function EstadoEmpleadoDialog({
               </DialogDescription>
             )}
           </DialogHeader>
+
+          {accionDialog === "baja" && prestamos.map((p) => (
+            <p key={p.id} data-aviso-prestamo className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              {p.estado === "vigente"
+                ? `Tiene un préstamo con saldo de ${dinero(p.saldo)}. Se puede descontar en su finiquito. `
+                : `Tiene una solicitud de préstamo sin entregar (P-${p.id}): recházala o cancélala. `}
+              <Link href={`/panel/nomina/prestamos/${p.id}`} className="font-medium underline">
+                Ver préstamo P-{p.id}
+              </Link>
+            </p>
+          ))}
 
           {accionDialog === "baja" && (
             <div className="py-2">

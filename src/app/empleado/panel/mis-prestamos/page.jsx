@@ -10,7 +10,7 @@ import useSWR from "swr";
 import axios from "@/lib/axios";
 import { cardClass, DataState } from "@/components/empleado/shared";
 import { firmaDigitalAdminApi } from "@/lib/firmaDigitalApi";
-import { MOVIMIENTO, PRESTAMO, avancePrestamo, cuantos, dinero, elUltimo, palabraPeriodo, palabraSola } from "@/lib/nomina/nomina.mjs";
+import { textoMovimiento, PRESTAMO, avancePrestamo, cuantos, dinero, elUltimo, palabraPeriodo, palabraSola } from "@/lib/nomina/nomina.mjs";
 import { mensajeError } from "@/components/nomina/comun";
 import { CAMPO, ETIQUETA, CalendarioPagos, CamposPlan, ResumenSimulacion, cuerpoPlan, useSimulacionPrestamo } from "@/components/nomina/PlanPrestamo";
 
@@ -133,7 +133,7 @@ export default function MisPrestamos() {
                       <ul className="mt-2 divide-y">
                         {p.movimientos.map((m, i) => (
                           <li key={i} className="flex justify-between py-1.5">
-                            <span>{MOVIMIENTO[m.tipo]} <span className="text-[#4B5563]">{fecha(m.creado_en)}</span></span>
+                            <span>{textoMovimiento(m)} <span className="text-[#4B5563]">{fecha(m.creado_en)}</span></span>
                             <span className="tabular-nums">{m.tipo === "reverso" ? "+" : "−"}{dinero(m.importe)}</span>
                           </li>
                         ))}

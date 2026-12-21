@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/nomina, /panel/nomina/nominas, /panel/nomina/nueva]
 palabras: [nueva nómina, crear nómina, calcular nómina, periodo, semanal, quincenal, catorcenal, mensual, periodicidad, borrador, no entraron, quién no entró, falta un empleado, no aparece en la nómina, horas extra por autorizar, horas extra no pagadas, asistente, tres pasos, revisar asistencia, pendientes, así se pagaría, volver a la nómina, revisar sueldos, ajuste, justificante, incapacidad después de pagada, nómina pagada]
 orden: 10
-actualizado: 2026-12-05
+actualizado: 2026-12-19
 fuentes: [src/app/panel/nomina/nominas/page.jsx, src/components/nomina/ModuloNomina.jsx, src/components/nomina/comun.jsx, src/lib/nomina/nomina.mjs, src/components/nomina/AvisoFueraDelPeriodo.jsx, src/lib/nomina/fuera.mjs, src/components/nomina/AvisoExtraPorAutorizar.jsx, src/lib/nomina/extraPorAutorizar.mjs, src/app/panel/nomina/nueva/page.jsx, src/components/nomina/asistente/AsistenteNomina.jsx, src/components/nomina/asistente/PasoFechas.jsx, src/components/nomina/asistente/PasoRevisar.jsx, src/components/nomina/asistente/PasoGenerar.jsx, src/lib/nomina/asistente.mjs, src/lib/nomina/volver.mjs, src/components/nomina/VolverNomina.jsx, src/components/nomina/AjusteNomina.jsx, src/lib/nomina/ajustes.mjs]
 ---
 
@@ -132,7 +132,9 @@ A veces alguien trae su justificante cuando la nómina ya está **Autorizada**: 
 3. Elige qué fue ese día: **Permiso con goce**, **Incapacidad (con justificante)**, **Vacaciones** o **Justificada, sin goce**; si era un permiso con goce que en realidad fue falta, **Era falta (se descuenta)**.
 4. ADAMIA calcula la diferencia con el mismo cálculo de la nómina, por ejemplo «Se le devuelven $333.33 en la siguiente nómina quincenal de la persona como «Ajuste: falta del 17/11 justificada (incapacidad)»». Escribe el motivo si quieres y presiona **Aplicar ajuste**.
 
-El ajuste entra como un renglón **Ajuste: …** en la siguiente nómina de esa persona con la misma periodicidad, al crearla o recalcularla. En la nómina pagada queda la nota **Ajustes después de pagada** con quién lo registró y cuándo, y a dónde fue: «Va en la nómina 01/12–15/12/2026 (aún sin autorizar)» o, ya autorizada, «Ajustada en la nómina 01/12–15/12/2026 (+$333.33)». Mientras esté pendiente puedes **Cancelar ajuste**. Si en Asistencias intentas corregir un día de una nómina autorizada, el aviso te ofrece ir al ajuste de ese día.
+El ajuste entra como un renglón **Ajuste: …** en la siguiente nómina de esa persona con la misma periodicidad, al crearla o recalcularla. En la nómina pagada queda la nota **Ajustes después de pagada** con quién lo registró y cuándo, y a dónde fue: «Va en la nómina 01/12–15/12/2026 (aún sin autorizar)» o, ya autorizada, «Ajustada en la nómina 01/12–15/12/2026 (+$333.33)». Mientras esté pendiente puedes **Cancelar ajuste**; si la nómina que lo trae ya estaba creada, recalcúlala: al autorizarla sin recalcular verás «El ajuste #N ya no está pendiente (se canceló o se pagó en otra nómina): recalcula la nómina.» y no se paga. Si en Asistencias intentas corregir un día de una nómina autorizada, el aviso te ofrece ir al ajuste de ese día.
+
+Si el dueño cancela la nómina pagada, sus ajustes que todavía no se pagaban se cancelan con ella (si se rehace la nómina, se calcula con la asistencia ya corregida).
 
 Si la nómina todavía está en **Borrador** o **Por autorizar** no hace falta ajuste: corrige la asistencia y recalcula ahí mismo.
 
@@ -154,7 +156,7 @@ Hasta 31 días. Si eliges fechas más largas verás el mensaje «Un periodo no p
 
 ### ¿Puedo crear dos nóminas iguales?
 
-Puedes crear otra nómina con las mismas fechas, pero una persona no entra en dos nóminas vigentes que se crucen. Si cancelas una nómina, sus personas quedan libres para una nueva de esas fechas.
+Puedes crear otra nómina con las mismas fechas, pero una persona no entra en dos nóminas vigentes que se crucen. Si cancelas una nómina, sus personas quedan libres para una nueva de esas fechas. Aunque dos personas creen la nómina al mismo tiempo, ADAMIA las genera una después de otra, así que nadie queda en las dos; si una tarda, la otra verá «Otra persona está creando o recalculando una nómina de esta empresa. Espera unos segundos e inténtalo de nuevo.».
 
 ### ¿Qué pasa si después alguien corrige una checada?
 

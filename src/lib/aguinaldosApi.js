@@ -78,10 +78,11 @@ export const aguinaldosApi = {
    * @param {number} idAguinaldo - ID del aguinaldo individual
    * @param {string} estado - Nuevo estado (Pendiente, Pagado, Cancelado)
    */
-  async actualizarEstadoIndividual(idAguinaldo, estado) {
+  // (19/12/2026) Regresar uno pagado manda además { motivo, confirmar: true }.
+  async actualizarEstadoIndividual(idAguinaldo, estado, extra = {}) {
     const res = await axios.patch(
       `/checador/aguinaldos/individual/${idAguinaldo}/estado`,
-      { estado },
+      { estado, ...extra },
       { headers: authHeaders() }
     );
     return res.data;

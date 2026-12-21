@@ -100,7 +100,8 @@ export default function FormularioAsistenciasMasivas({
     } catch (error) {
       const faltaMotivo = errorMotivoServidor(error);
       if (faltaMotivo) { setErrorM(faltaMotivo); return; }
-      enqueueSnackbar("❌ Error al registrar asistencias", {
+      // (21/12/2026, INC-MASIVO-001) El aviso del servidor (p. ej. fechas al revés) en lugar de un error genérico.
+      enqueueSnackbar(error?.response?.data?.message || "❌ Error al registrar asistencias", {
         variant: "error",
       });
     } finally {
