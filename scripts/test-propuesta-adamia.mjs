@@ -177,3 +177,12 @@ test("PowerPoint: una lámina por página, 16:9, texto EDITABLE con su letra y l
   const core = await zip.file("docProps/core.xml").async("string");
   assert.match(core, /Presentación ADAMIA — ACME/);
 });
+
+// (21/12/2026, INC-COTIZACION-001) Igual que el servidor: el descuento de una línea no pasa de su importe.
+import { calcularTotales as totalesCotizacion } from "../src/lib/cotizaciones/totales.mjs";
+test("cotización: descuento de línea mayor que su importe no deja totales negativos (igual que el servidor)", () => {
+  const r = totalesCotizacion([{ concepto: "A", cantidad: 1, precio: 100, descuento: 500 }, { concepto: "B", cantidad: 2, precio: 50 }], { descuentoGeneral: 10 });
+  assert.equal(r.items[0].descuento, 100);
+  assert.equal(r.items[0].importe, 0);
+  assert.deepEqual([r.subtotal, r.descuento, r.iva, r.total], [200, 110, 14.4, 104.4]);
+});
