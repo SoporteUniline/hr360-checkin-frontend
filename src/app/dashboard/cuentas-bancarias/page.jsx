@@ -83,8 +83,9 @@ export default function CuentasBancariasPage() {
       }
       setDialogOpen(false);
       mutate();
-    } catch {
-      enqueueSnackbar("Error al guardar", { variant: "error" });
+    } catch (err) {
+      // INC-CUENTA-002: mostrar por qué no se guardó (p. ej. CLABE mal escrita).
+      enqueueSnackbar(err?.response?.data?.error || "Error al guardar", { variant: "error" });
     } finally {
       setSaving(false);
     }
