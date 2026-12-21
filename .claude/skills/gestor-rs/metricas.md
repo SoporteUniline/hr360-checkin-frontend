@@ -14,8 +14,17 @@
 | 7–13 dic 2026 | LinkedIn Diego | 14 | — | — | — | — | — | — | conectado 14 dic, 1er post 14 dic 00:10 |
 | 7–13 dic 2026 | YouTube Uniline | 27,800 | — | 1,186 | 19 | 0 | 0 | 0 | «primer agente con Claude» 450 vistas |
 
+| 14–20 dic 2026 | FB ADAMIA | 14* | pauta 5,296 alcance | 3,384 ThruPlay pagadas ($0.06) | — | — | — | 0 | *último dato 19 dic; cuenta desconectada de Zernio 20–21 dic. Calendario 2/día (reel+imagen) desde 17 dic |
+| 14–20 dic 2026 | FB Mamux | 42* | — | — | — | — | — | 40 WA acumulado (pago) | *último dato 19 dic; desconectada |
+| 14–20 dic 2026 | FB Uniline | 36* | — | — | — | — | — | 0 | *último dato 19 dic; desconectada. Reels app/Claude 104–192 alcance |
+| 14–20 dic 2026 | LinkedIn ADAMIA | ? | — | — | — | — | — | 0 | desconectada |
+| 14–20 dic 2026 | LinkedIn Diego | 14 | 117 / 193 | 24 | 3 | 0 | 0 | 0 | 12 posts; top: curso hecho con IA (40 alcance) |
+| 14–20 dic 2026 | YouTube ADAMIA | 3 subs | — | 414 | 2 | 0 | 0 | 0 | Shorts dolores: recibos 176, vacaciones 145 |
+| 14–20 dic 2026 | YouTube Uniline | ? | — | — | — | — | — | 0 | desconectada |
+
 ## Meta seguidores (+1,000 al 14 feb 2027, sin YouTube)
 | Fecha | FB ADAMIA | FB Mamux | FB Uniline | LI ADAMIA | LI Diego | IG | Total | Meta ritmo | Estado |
 |---|---|---|---|---|---|---|---|---|---|
 | 14 dic (base) | 10 | 39 | 35 | 1 | 13 | — | 98 | 98 | — |
 | 14 dic (lunes) | 10 | 39 | 35 | 1 | 14 | — | 99 | 98 | arranque |
+| 21 dic (lunes) | 14* | 42* | 36* | 1? | 14 | — | ~107 | 223 | 🔴 atrás (-116); 5 cuentas desconectadas de Zernio |
