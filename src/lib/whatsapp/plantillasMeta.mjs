@@ -33,7 +33,7 @@ export const chipEstado = (estado) => ESTADOS[estado] ?? ESTADOS.desconocido;
 
 // Comparación con el catálogo del sistema → chip.
 export const SITUACIONES = Object.freeze({
-  falta: { texto: "Falta en Zernio", tono: "border-red-200 bg-red-50 text-red-700" },
+  falta: { texto: "Falta en Hades", tono: "border-red-200 bg-red-50 text-red-700" },
   difiere: { texto: "Difiere", tono: "border-amber-200 bg-amber-50 text-amber-800" },
   coincide: { texto: "Coincide", tono: "border-emerald-200 bg-emerald-50 text-emerald-800" },
   sin_cuenta: { texto: "Sin consultar", tono: "border-slate-300 bg-slate-100 text-slate-700" },
@@ -151,7 +151,7 @@ export const erroresDe = (errores, campo) => errores.filter((e) => e.campo === c
 
 export const FORMULARIO_VACIO = Object.freeze({ nombre: "", categoria: "UTILITY", idioma: "es_MX", encabezado: null, cuerpo: "", ejemplos: [], pie: "", botones: [] });
 
-// Plantilla (de Zernio o del catálogo) → formulario. `version` = sugerir «…_v2» para una versión nueva.
+// Plantilla (de Hades o del catálogo) → formulario. `version` = sugerir «…_v2» para una versión nueva.
 export function formularioDesde(p, { version = false } = {}) {
   if (!p) return { ...FORMULARIO_VACIO, botones: [] };
   const nombre = version ? siguienteVersion(p.nombre) : t(p.nombre);

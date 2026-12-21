@@ -306,7 +306,7 @@ async function instalarMocks(ctx, usuario) {
       if (resp === "403") return json({ codigo: "WA_SIN_CONTROL", error: "Sin control" }, 403);
       if (resp === "409") return json({ codigo: "WA_VENTANA_CERRADA", error: "Ventana cerrada" }, 409);
       if (resp === "fallido") {
-        const msg = { id: S.siguienteId++, direccion: "saliente", actor: "reclutador", tipo: "texto", texto: cuerpo.texto, estado: "fallido", error: "Zernio rechazó el envío", creado_en: hace(0), usuario: { nombre: "Laura Gómez" } };
+        const msg = { id: S.siguienteId++, direccion: "saliente", actor: "reclutador", tipo: "texto", texto: cuerpo.texto, estado: "fallido", error: "Hades rechazó el envío", creado_en: hace(0), usuario: { nombre: "Laura Gómez" } };
         S.mensajes[m[1]].push(msg);
         return json({ mensaje: msg });
       }
@@ -554,11 +554,11 @@ try {
   await composer.press("Enter");
   await hilo.getByRole("alert").filter({ hasText: "Pasaron más de 24 h" }).waitFor();
   assert.equal(await composer.inputValue(), "Mensaje sin control");
-  // Zernio rechaza: el API responde 200 con estado «fallido» → «No enviado» + Reintentar.
+  // Hades rechaza: el API responde 200 con estado «fallido» → «No enviado» + Reintentar.
   S.envios.push("fallido");
-  await composer.fill("Mensaje que Zernio rechaza");
+  await composer.fill("Mensaje que Hades rechaza");
   await composer.press("Enter");
-  await hilo.locator('[data-mensaje="901"]').getByText("No enviado: Zernio rechazó el envío").waitFor();
+  await hilo.locator('[data-mensaje="901"]').getByText("No enviado: Hades rechazó el envío").waitFor();
   await hilo.locator('[data-mensaje="901"]').getByRole("button", { name: "Reintentar" }).click();
   await hilo.locator('[data-mensaje="901"]').getByRole("button", { name: "Reintentar" }).waitFor({ state: "detached" });
   await composer.fill("");
@@ -776,10 +776,10 @@ try {
   const dlg = adm.getByRole("dialog", { name: "WhatsApp de Uniline Norte" });
   await dlg.getByLabel("Modo").selectOption("propio");
   await dlg.getByRole("button", { name: "Guardar" }).click();
-  await dlg.getByText("Con número propio, escribe el ID de la cuenta de Zernio.").waitFor();
+  await dlg.getByText("Con número propio, escribe el ID de la conexión de Hades.").waitFor();
   assert.match(await dlg.innerText(), /Con número propio, escribe el número de WhatsApp\./);
   assert.equal(cuenta((x) => x.metodo === "PUT" && x.ruta.startsWith("/admin/")), 0, "no manda si falta lo obligatorio");
-  await dlg.getByLabel("ID de cuenta de Zernio").fill("acc_sur");
+  await dlg.getByLabel("ID de conexión de Hades").fill("acc_sur");
   await dlg.getByLabel("Número de WhatsApp").fill("+52 81 5555 0000");
   await dlg.getByLabel("Precio por entrevista extra (MXN)").fill("1.25");
   await dlg.getByLabel("Precio del paquete (mensual, MXN)").fill("$1,200");
@@ -789,9 +789,9 @@ try {
   assert.equal(cuenta((x) => x.metodo === "PUT" && x.ruta.startsWith("/admin/")), 0, "entrevistas incluidas inválidas: no manda");
   await dlg.getByLabel("Entrevistas incluidas al mes").fill("200");
   await dlg.getByRole("button", { name: "Guardar" }).click();
-  await dlg.getByRole("alert").filter({ hasText: "Esa cuenta de Zernio ya la usa otra empresa." }).waitFor();
+  await dlg.getByRole("alert").filter({ hasText: "Esa conexión de Hades ya la usa otra empresa." }).waitFor();
   if (OUT) await adm.screenshot({ path: OUT + "/08-admin-dialogo.png" });
-  await dlg.getByLabel("ID de cuenta de Zernio").fill("acc_norte");
+  await dlg.getByLabel("ID de conexión de Hades").fill("acc_norte");
   await dlg.getByRole("button", { name: "Guardar" }).click();
   await dlg.waitFor({ state: "detached" });
   const puts = pedidos.filter((x) => x.metodo === "PUT" && x.ruta.startsWith("/admin/"));
@@ -1208,9 +1208,9 @@ try {
   await r3.waitForFunction(() => document.activeElement?.getAttribute("aria-invalid") === "true");
   assert.equal(cuenta((x) => x.ruta === "/agenda/empresa" && x.metodo === "PUT"), 0, "no manda con errores");
   await pan.getByLabel("Plantilla de recordatorio").fill("recordatorio_entrevista");
-  S.errores400.push("La plantilla de recordatorio no existe en Zernio.");
+  S.errores400.push("La plantilla de recordatorio no existe en Hades.");
   await pan.getByRole("button", { name: "Guardar agenda" }).click();
-  await pan.getByRole("alert").filter({ hasText: "La plantilla de recordatorio no existe en Zernio." }).waitFor();
+  await pan.getByRole("alert").filter({ hasText: "La plantilla de recordatorio no existe en Hades." }).waitFor();
   if (OUT) await r3.screenshot({ path: OUT + "/r3-01-agenda-empresa.png" });
   await pan.getByRole("button", { name: "Guardar agenda" }).click();
   await dlgR3.waitFor({ state: "detached" });
@@ -1402,7 +1402,7 @@ try {
   assert.match(await seg.innerText(), /Se envía la plantilla de seguimiento y cuenta en las plantillas del mes\./);
   assert.equal(cuenta((x) => /\/seguimiento$/.test(x.ruta)), 0, "pide confirmación antes de gastar una plantilla");
   await seg.getByRole("button", { name: "Enviar plantilla" }).click();
-  await seg.getByRole("alert").filter({ hasText: "No hay plantilla de seguimiento configurada. Escribe su nombre en «Agente → Agenda y recordatorios»; debe estar aprobada en Zernio/Meta." }).waitFor();
+  await seg.getByRole("alert").filter({ hasText: "No hay plantilla de seguimiento configurada. Escribe su nombre en «Agente → Agenda y recordatorios»; debe estar aprobada por Meta." }).waitFor();
   await seg.getByRole("button", { name: "Enviar seguimiento" }).click();
   await seg.getByRole("button", { name: "Enviar plantilla" }).click();
   await seg.getByRole("alert").filter({ hasText: "El chat sigue abierto (el candidato escribió en las últimas 24 h): escríbele directamente, no hace falta plantilla." }).waitFor();

@@ -9,12 +9,12 @@ export const MENSAJE_VENTANA =
 export const MENSAJE_APAGADO = "WhatsApp no está activado para tu empresa. Pídele a ADAMIA que lo active.";
 export const MENSAJE_SIN_NUMERO = "Tu empresa todavía no tiene un número de WhatsApp listo. Pídele a ADAMIA que lo configure.";
 export const MENSAJE_NO_REINTENTABLE = "Este mensaje ya no se puede reintentar. Escribe uno nuevo si hace falta.";
-export const MENSAJE_CUENTA_DUPLICADA = "Esa cuenta de Zernio ya la usa otra empresa.";
+export const MENSAJE_CUENTA_DUPLICADA = "Esa conexión de Hades ya la usa otra empresa.";
 // R3: agenda y seguimiento.
 export const MENSAJE_SIN_CUPO = "Ese horario ya se llenó. Elige otro de la lista.";
 export const MENSAJE_VENTANA_ABIERTA = "El chat sigue abierto (el candidato escribió en las últimas 24 h): escríbele directamente, no hace falta plantilla.";
 export const MENSAJE_SIN_PLANTILLA =
-  "No hay plantilla de seguimiento configurada. Escribe su nombre en «Agente → Agenda y recordatorios»; debe estar aprobada en Zernio/Meta.";
+  "No hay plantilla de seguimiento configurada. Escribe su nombre en «Agente → Agenda y recordatorios»; debe estar aprobada por Meta.";
 // Chat todo-en-uno: «Ofrecer horarios».
 export const MENSAJE_AGENDA_INACTIVA = "La vacante no tiene la agenda de entrevistas activa. Actívala en «Enlaces de vacantes → Agenda» para ofrecer horarios.";
 export const MENSAJE_SIN_HORARIOS = "No hay horarios libres en los próximos días. Revisa la agenda de la vacante (horario, bloqueos y cupo).";
@@ -152,7 +152,7 @@ export function validarConfigEmpresa(form) {
   if (incluidas.error) errores.entrevistas_incluidas = incluidas.error;
   if (!MODOS.some((m) => m.valor === cuerpo.modo)) errores.modo = "Elige cómo funciona WhatsApp para esta empresa.";
   if (cuerpo.modo === "propio") {
-    if (!cuerpo.zernio_account_id) errores.zernio_account_id = "Con número propio, escribe el ID de la cuenta de Zernio.";
+    if (!cuerpo.zernio_account_id) errores.zernio_account_id = "Con número propio, escribe el ID de la conexión de Hades.";
     if (!cuerpo.numero_whatsapp) errores.numero_whatsapp = "Con número propio, escribe el número de WhatsApp.";
   }
   if (cuerpo.numero_whatsapp && !/^\d{10,15}$/.test(cuerpo.numero_whatsapp)) errores.numero_whatsapp = "Escribe el número con lada, de 10 a 15 dígitos.";

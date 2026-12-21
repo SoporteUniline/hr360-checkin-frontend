@@ -1,8 +1,8 @@
 "use client";
 
-// Plantillas de WhatsApp (26/11/2026) · panel del administrador de ADAMIA. Lista las plantillas de Meta en Zernio con su
+// Plantillas de WhatsApp (26/11/2026) · panel del administrador de ADAMIA. Lista las plantillas de Meta en Hades con su
 // estado, deja crearlas/editarlas/borrarlas y compara con el catálogo del sistema. Backend: /api/checador/whatsapp-plantillas
-// (solo Admin de ADAMIA; la llave de Zernio nunca llega al navegador). Ver docs/plantillas-whatsapp.md del backend.
+// (solo Admin de ADAMIA; la llave de Hades nunca llega al navegador). Ver docs/plantillas-whatsapp.md del backend.
 import { useMemo, useState } from "react";
 import useSWR from "swr";
 import { useSnackbar } from "notistack";
@@ -43,7 +43,7 @@ function Tarjeta({ p, alVer }) {
 
 export default function PanelPlantillas() {
   const { enqueueSnackbar } = useSnackbar();
-  const [vista, setVista] = useState("zernio");
+  const [vista, setVista] = useState("proveedor");
   const [cuenta, setCuenta] = useState("notificaciones");
   const [filtro, setFiltro] = useState({ categoria: "", estado: "", texto: "" });
   const [viendo, setViendo] = useState(null);
@@ -119,11 +119,11 @@ export default function PanelPlantillas() {
   return (
     <div data-panel-plantillas className="mx-auto w-full min-w-0 max-w-6xl space-y-4">
       <EncabezadoPagina icono={MessageSquareText} titulo="Plantillas de WhatsApp" />
-      <p className="text-[13px] text-slate-600">Mensajes aprobados por Meta que ADAMIA manda por Zernio. Solo las aprobadas se pueden enviar; Meta revisa cada una en hasta 24 h.</p>
+      <p className="text-[13px] text-slate-600">Mensajes aprobados por Meta que ADAMIA manda por Hades. Solo las aprobadas se pueden enviar; Meta revisa cada una en hasta 24 h.</p>
 
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
         <div role="tablist" aria-label="Sección" className="grid w-full grid-cols-3 gap-1 rounded-xl border border-slate-200 bg-white p-1 sm:flex sm:w-auto">
-          {pestana("zernio", "En Zernio")}{pestana("catalogo", "Catálogo del sistema", "Catálogo")}{pestana("bitacora", "Bitácora")}
+          {pestana("proveedor", "En Hades")}{pestana("catalogo", "Catálogo del sistema", "Catálogo")}{pestana("bitacora", "Bitácora")}
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" className={botonSec} onClick={actualizar}><RefreshCw className="size-4" /> Actualizar</button>
@@ -131,8 +131,8 @@ export default function PanelPlantillas() {
         </div>
       </div>
 
-      {vista === "zernio" ? (
-        <section aria-label="Plantillas en Zernio" className={`${caja} grid min-w-0 gap-3`}>
+      {vista === "proveedor" ? (
+        <section aria-label="Plantillas en Hades" className={`${caja} grid min-w-0 gap-3`}>
           <div className="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_12rem_minmax(0,1fr)]">
             <label className="grid min-w-0 gap-1">
               <span className="text-[13px] font-semibold text-slate-700">Número</span>
@@ -160,8 +160,8 @@ export default function PanelPlantillas() {
             {["aprobada", "pendiente", "rechazada", "pausada", "desactivada"].filter((k) => conteo[k] || k === "aprobada" || k === "pendiente" || k === "rechazada").map((k) => chipFiltro(k, chipEstado(k).texto, conteo[k] ?? 0))}
           </div>
           {cuentaActual?.configurada === false ? <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-[13px] text-amber-800">{cuentaActual.etiqueta}: {cuentaActual.motivo}</p> : null}
-          {lista.isLoading ? <p role="status" className="text-sm text-slate-500">Leyendo plantillas de Zernio…</p> : null}
-          {lista.error && cuentaActual?.configurada !== false ? <p role="alert" data-error-lista className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{errorDe(lista.error, "No se pudieron leer las plantillas de Zernio.")}</p> : null}
+          {lista.isLoading ? <p role="status" className="text-sm text-slate-500">Leyendo plantillas de Hades…</p> : null}
+          {lista.error && cuentaActual?.configurada !== false ? <p role="alert" data-error-lista className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{errorDe(lista.error, "No se pudieron leer las plantillas de Hades.")}</p> : null}
           {lista.data && !visibles.length ? (
             <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center">
               <p className="font-semibold text-slate-800">{plantillas.length ? "Ninguna plantilla con ese filtro." : "Aún no hay plantillas en este número."}</p>

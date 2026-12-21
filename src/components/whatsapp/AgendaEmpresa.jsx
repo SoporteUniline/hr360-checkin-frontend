@@ -256,7 +256,7 @@ export default function AgendaEmpresa({ abierto, idEmpresa, nombreEmpresa, onSuc
           </div>
         </Seccion>
         <Seccion id={id("plantillas")} titulo="Plantillas de WhatsApp"
-          ayuda="Pasadas 24 h desde el último mensaje del candidato, WhatsApp solo permite escribirle con una plantilla aprobada. Créalas en Zernio y espera a que Meta las apruebe; luego escribe aquí su nombre exacto.">
+          ayuda="Pasadas 24 h desde el último mensaje del candidato, WhatsApp solo permite escribirle con una plantilla aprobada. Créalas en «Plantillas de WhatsApp» y espera a que Meta las apruebe; luego escribe aquí su nombre exacto.">
           <p className="rounded-lg bg-blue-50 p-2.5 text-[12.5px] text-blue-900" data-plantillas-sugeridas>
             Nombres sugeridos: {PLANTILLAS_SUGERIDAS.map((n, i) => (
               <span key={n}><code className="rounded bg-white px-1 font-mono text-[12px]">{n}</code>{i < PLANTILLAS_SUGERIDAS.length - 1 ? ", " : "."}</span>

@@ -144,7 +144,7 @@ function EmpresasAdmin() {
                 <TableRow>
                   <TableHead>Empresa</TableHead>
                   <TableHead>Modo</TableHead>
-                  <TableHead>Número y cuenta de Zernio</TableHead>
+                  <TableHead>Número y conexión de Hades</TableHead>
                   <TableHead className={ENCABEZADO_LARGO}>Paquete mensual</TableHead>
                   <TableHead className={ENCABEZADO_LARGO}>Por entrevista extra</TableHead>
                   <TableHead className={ENCABEZADO_LARGO}>Entrevistas este mes / incluidas</TableHead>

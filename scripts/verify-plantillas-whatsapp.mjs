@@ -1,7 +1,7 @@
 // Verificación en navegador del panel «Plantillas de WhatsApp» (administrador de ADAMIA, 26/11/2026) con el backend
-// simulado (nada sale a internet ni a Zernio): lista con chips de estado y filtros, detalle con motivo de rechazo y vista
+// simulado (nada sale a internet ni a Hades): lista con chips de estado y filtros, detalle con motivo de rechazo y vista
 // previa tipo burbuja, editar (vuelve a revisión), crear con validación local (no manda lo que Meta rechazaría), error de
-// Zernio mostrado tal cual, catálogo del sistema con «Enviar a aprobación las que faltan» (una sola vez), bitácora y borrar
+// Hades mostrado tal cual, catálogo del sistema con «Enviar a aprobación las que faltan» (una sola vez), bitácora y borrar
 // con confirmación. Escritorio (1440) y teléfono (390): sin scroll horizontal, objetivos táctiles ≥ 44 px y texto ≥ 13 px.
 // Uso: NEXT_PUBLIC_RUTA_BACKEND=https://api.prueba.invalid/api npx next build
 //      CAPTURAS=/ruta/capturas PLAYWRIGHT_MODULE_PATH=… node scripts/verify-plantillas-whatsapp.mjs
@@ -68,12 +68,12 @@ function catalogo() {
     const mismas = lista.filter((p) => p.nombre === c.nombre);
     const exacta = mismas.find((p) => p.idioma === c.idioma);
     const fila = { nombre: c.nombre, idioma: c.idioma, categoria: c.categoria, cuenta: c.cuenta, diferencias: [], avisos: [], catalogo: c };
-    if (!mismas.length) return { ...fila, situacion: "falta", zernio: null };
-    if (!exacta) return { ...fila, situacion: "difiere", zernio: mismas[0], diferencias: [{ campo: "idioma", esperado: c.idioma, en_zernio: mismas[0].idioma, mensaje: `Existe en ${mismas[0].idioma} y el código la manda en ${c.idioma}: Meta no la encuentra.` }] };
-    return { ...fila, situacion: "coincide", zernio: exacta, avisos: exacta.categoria !== c.categoria ? [`Meta la tiene como ${exacta.categoria}.`] : [] };
+    if (!mismas.length) return { ...fila, situacion: "falta", proveedor: null };
+    if (!exacta) return { ...fila, situacion: "difiere", proveedor: mismas[0], diferencias: [{ campo: "idioma", esperado: c.idioma, en_proveedor: mismas[0].idioma, mensaje: `Existe en ${mismas[0].idioma} y el código la manda en ${c.idioma}: Meta no la encuentra.` }] };
+    return { ...fila, situacion: "coincide", proveedor: exacta, avisos: exacta.categoria !== c.categoria ? [`Meta la tiene como ${exacta.categoria}.`] : [] };
   });
   const n = (s) => filas.filter((f) => f.situacion === s).length;
-  return { filas, resumen: { total: filas.length, faltan: n("falta"), difieren: n("difiere"), coinciden: n("coincide"), sin_cuenta: 0, aprobadas: filas.filter((f) => f.situacion === "coincide" && f.zernio.estado === "aprobada").length },
+  return { filas, resumen: { total: filas.length, faltan: n("falta"), difieren: n("difiere"), coinciden: n("coincide"), sin_cuenta: 0, aprobadas: filas.filter((f) => f.situacion === "coincide" && f.proveedor.estado === "aprobada").length },
     errores_cuenta: {}, cuentas: [{ clave: "notificaciones", etiqueta: "Número de notificaciones de ADAMIA", configurada: true }, { clave: "reclutamiento", etiqueta: "Número del agente de reclutamiento", configurada: true }] };
 }
 
@@ -111,14 +111,14 @@ async function instalarMocks(ctx) {
     }
     if (r === "" && req.method() === "GET") return json({ cuenta, plantillas: S[cuenta] });
     if (r === "" && req.method() === "POST") {
-      if (cuerpo.nombre === "adamia_error_meta") return json({ ok: false, codigo: "platform_api_error", error: "Zernio/Meta rechazó la plantilla: El cuerpo tiene demasiadas variables para su longitud" }, 400);
+      if (cuerpo.nombre === "adamia_error_meta") return json({ ok: false, codigo: "platform_api_error", error: "Hades/Meta rechazó la plantilla: El cuerpo tiene demasiadas variables para su longitud" }, 400);
       const nueva = plantilla({ id: "200", ...cuerpo, estado: "pendiente", estado_meta: "PENDING", editable: false, variables: cuerpo.ejemplos.length });
       S[cuenta].push(nueva);
       return json({ plantilla: nueva, bitacora: true }, 201);
     }
     const nombre = decodeURIComponent(r.slice(1));
     const t = S[cuenta].find((x) => x.nombre === nombre && (!url.searchParams.get("idioma") || x.idioma === url.searchParams.get("idioma")));
-    if (req.method() === "GET") return t ? json({ cuenta, plantilla: t, catalogo: CATALOGO.find((c) => c.nombre === nombre) ?? null }) : json({ ok: false, error: "Zernio no encontró la plantilla o la cuenta." }, 404);
+    if (req.method() === "GET") return t ? json({ cuenta, plantilla: t, catalogo: CATALOGO.find((c) => c.nombre === nombre) ?? null }) : json({ ok: false, error: "Hades no encontró la plantilla o la cuenta." }, 404);
     if (req.method() === "PUT") { Object.assign(t, cuerpo, { estado: "pendiente", estado_meta: "PENDING", editable: false }); return json({ plantilla: t, bitacora: true }); }
     if (req.method() === "DELETE") { S[cuenta] = S[cuenta].filter((x) => x !== t); return json({ borrada: true, en_catalogo: false, bitacora: true }); }
     return json({});
@@ -210,7 +210,7 @@ async function recorrido(browser, { ancho, alto, sufijo }) {
   assert.deepEqual(put.cuerpo, { nombre: "adamia_promo_buen_fin_con_un_nombre_muy_largo_para_probar_el_corte", categoria: "MARKETING", idioma: "es_MX", cuerpo: "Hola {{1}}, en ADAMIA tenemos {{2}} para tu empresa este mes.", ejemplos: ["Ana", "el Buen Fin"], pie: "ADAMIA", encabezado: { texto: "Oferta para {{1}}", ejemplo: "Ana" }, botones: [{ tipo: "URL", texto: "Ver oferta", url: "https://adamia.com.mx/promo", ejemplo: "" }] });
   await page.getByText("Plantilla editada: volvió a revisión de Meta.").waitFor();
 
-  // ——— 3. Crear: validación local, error de Zernio, éxito ———
+  // ——— 3. Crear: validación local, error de Hades, éxito ———
   await page.getByRole("button", { name: "Nueva plantilla" }).click();
   await form.waitFor();
   await form.getByLabel("Nombre").fill("Aviso Nuevo");
@@ -234,9 +234,9 @@ async function recorrido(browser, { ancho, alto, sufijo }) {
   assert.match(await form.locator("[data-burbuja]").innerText(), /Hola Ana, tu trámite en Uniline está listo\. Entra a ADAMIA\.[\s\S]*Enterado/);
   await form.getByRole("button", { name: "Crear y enviar a aprobación" }).click();
   await form.locator("[data-error-servidor]").waitFor();
-  assert.equal(await form.locator("[data-error-servidor]").innerText(), "Zernio/Meta rechazó la plantilla: El cuerpo tiene demasiadas variables para su longitud");
+  assert.equal(await form.locator("[data-error-servidor]").innerText(), "Hades/Meta rechazó la plantilla: El cuerpo tiene demasiadas variables para su longitud");
   await revisar(page, "[role=dialog]", { movil });
-  await captura(page, `04-crear-error-zernio-${sufijo}`);
+  await captura(page, `04-crear-error-hades-${sufijo}`);
   await form.getByLabel("Nombre").fill("adamia_aviso_nuevo");
   await form.getByRole("button", { name: "Crear y enviar a aprobación" }).click();
   await form.waitFor({ state: "detached" });
@@ -275,7 +275,7 @@ async function recorrido(browser, { ancho, alto, sufijo }) {
   await captura(page, `07-bitacora-${sufijo}`);
 
   // ——— 6. Borrar con confirmación ———
-  await page.getByRole("tab", { name: "En Zernio" }).click();
+  await page.getByRole("tab", { name: "En Hades" }).click();
   await page.locator("[data-plantilla='adamia_aviso_pendiente'] button").click();
   await det.waitFor();
   assert.match(await det.innerText(), /Meta la está revisando/);
@@ -292,8 +292,8 @@ async function recorrido(browser, { ancho, alto, sufijo }) {
   assert.deepEqual(del.query, { cuenta: "notificaciones", idioma: "es_MX", confirmar: "adamia_aviso_pendiente" });
   await page.locator("[data-plantilla='adamia_aviso_pendiente']").waitFor({ state: "detached" });
 
-  // La llave nunca pasa por el navegador: ninguna petición va a Zernio.
-  assert.equal(S.pedidos.some((x) => /zernio/i.test(x.ruta)), false);
+  // La llave nunca pasa por el navegador: ninguna petición va a Hades (ni a Zernio).
+  assert.equal(S.pedidos.some((x) => /hades|zernio/i.test(x.ruta)), false);
   assert.deepEqual(errores, [], "sin errores en la página");
   await ctx.close();
 }

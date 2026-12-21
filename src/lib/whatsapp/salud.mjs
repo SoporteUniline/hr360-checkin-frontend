@@ -75,7 +75,7 @@ export function textoError(evento) {
     return HERRAMIENTA[nombre] ? `El agente no pudo ${HERRAMIENTA[nombre]}` : TITULO_TIPO.herramienta_fallida;
   }
   if (tipo === "envio_fallido") {
-    const detalle = msg.replace(/^Zernio no entregó (el mensaje|la plantilla|el archivo):\s*/, "");
+    const detalle = msg.replace(/^(?:Zernio|WhatsApp) no entregó (el mensaje|la plantilla|el archivo):\s*/, "");
     const que = /la plantilla/.test(msg) ? "una plantilla" : /el archivo/.test(msg) ? "un archivo" : "un mensaje";
     return detalle && detalle !== msg ? `WhatsApp no entregó ${que} (respuesta: ${limpio(detalle, 140)})` : `WhatsApp no entregó ${que}`;
   }

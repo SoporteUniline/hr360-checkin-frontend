@@ -82,12 +82,12 @@ export default function DialogoEmpresaWhatsapp({ empresa, onCerrar, onGuardado }
             <DialogTitle>WhatsApp de {empresa?.nombre_empresa}</DialogTitle>
             <DialogDescription>Define cómo recibe esta empresa los chats de candidatos y cuánto se le cobra.</DialogDescription>
           </DialogHeader>
-          <Campo id="wa-modo" etiqueta="Modo" error={errores.modo} ayuda={form.modo === "compartido" ? "Usa el número de ADAMIA; el ID y número propios son opcionales." : form.modo === "apagado" ? "La empresa no ve la bandeja ni puede generar enlaces." : "La empresa usa su propio número conectado en Zernio."}>
+          <Campo id="wa-modo" etiqueta="Modo" error={errores.modo} ayuda={form.modo === "compartido" ? "Usa el número de ADAMIA; el ID y número propios son opcionales." : form.modo === "apagado" ? "La empresa no ve la bandeja ni puede generar enlaces." : "La empresa usa su propio número conectado en Hades."}>
             <select {...props("modo")}>
               {MODOS.map((m) => <option key={m.valor} value={m.valor}>{m.texto}</option>)}
             </select>
           </Campo>
-          <Campo id="wa-zernio_account_id" etiqueta={`ID de cuenta de Zernio${propio ? "" : " (opcional)"}`} error={errores.zernio_account_id}>
+          <Campo id="wa-zernio_account_id" etiqueta={`ID de conexión de Hades${propio ? "" : " (opcional)"}`} error={errores.zernio_account_id}>
             <input {...props("zernio_account_id")} autoComplete="off" spellCheck={false} />
           </Campo>
           <Campo id="wa-numero_whatsapp" etiqueta={`Número de WhatsApp${propio ? "" : " (opcional)"}`} error={errores.numero_whatsapp} ayuda="Con lada de país, por ejemplo +52 55 1234 5678.">
