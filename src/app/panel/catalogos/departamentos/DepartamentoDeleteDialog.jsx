@@ -30,7 +30,7 @@ export default function DepartamentoDeleteDialog({
       );
     } catch (err) {
       console.error("Error al eliminar departamento", err);
-      enqueueSnackbar("Error al eliminar departamento", { variant: "error" });
+      enqueueSnackbar(err?.response?.data?.message || "Error al eliminar departamento", { variant: "error" });
     } finally {
       setOpen(false);
     }
