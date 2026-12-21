@@ -759,7 +759,7 @@ try {
   await adm.goto(base + "/dashboard/whatsapp", { waitUntil: "domcontentloaded" });
   await adm.getByRole("heading", { name: "WhatsApp (reclutamiento)" }).waitFor({ timeout: 30000 });
   await adm.getByRole("cell", { name: "Transportes Sur", exact: true }).waitFor();
-  assert.equal(await adm.getByRole("button", { name: "WhatsApp (reclutamiento)" }).count(), 1, "entrada en el menú de administración");
+  assert.equal(await adm.locator('a[href="/dashboard/whatsapp"]').count(), 1, "entrada en el menú de administración");
   assert.match(await adm.getByRole("row").filter({ hasText: "Transportes Sur" }).innerText(), /Número propio[\s\S]*\+52 33 1234 5678[\s\S]*acc_sur[\s\S]*\$499\.00[\s\S]*\$1\.00[\s\S]*212 \/ 200[\s\S]*12[\s\S]*\$511\.00[\s\S]*87/);
   assert.match(await adm.getByRole("row").filter({ hasText: "Uniline Norte" }).innerText(), /0 \/ sin paquete/);
   assert.ok(await sinScrollHorizontal(adm), "administración sin scroll horizontal de la página en escritorio");
