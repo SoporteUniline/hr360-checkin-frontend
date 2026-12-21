@@ -23,6 +23,7 @@ import { useSearchParams } from "next/navigation";
 // (03/12/2026) Precios de la lista del Dashboard (con $60 / $15 si el servidor no responde) y textos de los cupones nuevos.
 import usePreciosPublicos from "@/lib/precios/usePreciosPublicos";
 import { describirCupon, dinero } from "@/lib/precios/precios.mjs";
+import CuponStep from "./CuponStep";
 
 const COUNTRY_CODES = [
   { code: "+52", label: "MX (+52)" },
@@ -82,7 +83,6 @@ export default function ContratarPlanContent() {
     confirmar_contrasenia: "",
   };
 
-
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [submitSuccess, setSubmitSuccess] = useState("");
@@ -98,6 +98,7 @@ export default function ContratarPlanContent() {
     correo: "",
     contrasenia: "",
   });
+  const [paso, setPaso] = useState(1);
 
   const searchParams = useSearchParams();
   const { precios } = usePreciosPublicos();
@@ -122,8 +123,11 @@ export default function ContratarPlanContent() {
 
   // Cupón que llega desde un pop-up de la página (?cupon=BUENFIN2026): queda escrito, listo para «Aplicar».
   useEffect(() => {
-    const cupon = String(searchParams.get("cupon") ?? "").trim().toUpperCase();
-    if (/^[A-Z0-9_-]{3,40}$/.test(cupon)) setForm((f) => (f.codigo_cupon ? f : { ...f, codigo_cupon: cupon }));
+    const cupon = String(searchParams.get("cupon") ?? "")
+      .trim()
+      .toUpperCase();
+    if (/^[A-Z0-9_-]{3,40}$/.test(cupon))
+      setForm((f) => (f.codigo_cupon ? f : { ...f, codigo_cupon: cupon }));
   }, [searchParams]);
   const [otpCode, setOtpCode] = useState("");
   const [otpSending, setOtpSending] = useState(false);
@@ -141,7 +145,6 @@ export default function ContratarPlanContent() {
     }, 1000);
     return () => window.clearInterval(interval);
   }, [otpCountdown]);
-
 
   const onChange = (event) => {
     const { name, value } = event.target;
@@ -166,6 +169,16 @@ export default function ContratarPlanContent() {
     () => buildInternationalPhone(form.codigo_pais, form.telefono),
     [form.codigo_pais, form.telefono],
   );
+
+  const cambiarPaso = (nuevoPaso) => {
+    setSubmitError("");
+    setPaso(nuevoPaso);
+
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth",
+    });
+  };
 
   const sendOtpByWhatsApp = async () => {
     setSubmitError("");
@@ -247,7 +260,9 @@ export default function ContratarPlanContent() {
   };
 
   const validarCupon = async () => {
-    const codigo = String(form.codigo_cupon || "").trim();
+    const codigo = String(form.codigo_cupon || "")
+      .trim()
+      .toUpperCase();
 
     setCuponMensaje("");
     setCuponAplicado(null);
@@ -279,21 +294,29 @@ export default function ContratarPlanContent() {
 
       const tipo = data.tipo || "precio_por_empleado";
       setCuponAplicado({
-        codigo: data.codigo,
+        codigo: data.codigo || codigo,
         tipo,
         precio_por_empleado: Number(data.precio_por_empleado),
         meses_duracion: Number(data.meses_duracion),
-        descripcion: describirCupon({ ...data, tipo, meses: data.meses_duracion }),
+        descripcion: describirCupon({
+          ...data,
+          tipo,
+          meses: data.meses_duracion,
+        }),
       });
 
       setCuponMensaje(
         tipo === "precio_por_empleado"
           ? `Cupón aplicado: ${formatCurrencyMXN(
-            Number(data.precio_por_empleado),
-          )} por empleado durante ${Number(data.meses_duracion)} ${
-            Number(data.meses_duracion) === 1 ? "mes" : "meses"
-          }.`
-          : `Cupón aplicado: ${describirCupon({ ...data, tipo, meses: data.meses_duracion })}.`,
+              Number(data.precio_por_empleado),
+            )} por empleado durante ${Number(data.meses_duracion)} ${
+              Number(data.meses_duracion) === 1 ? "mes" : "meses"
+            }.`
+          : `Cupón aplicado: ${describirCupon({
+              ...data,
+              tipo,
+              meses: data.meses_duracion,
+            })}.`,
       );
     } catch (error) {
       setCuponMensaje(
@@ -304,8 +327,9 @@ export default function ContratarPlanContent() {
     }
   };
 
-  const onSubmit = async (event) => {
+  const onSubmit = async (event, omitirCupon = false) => {
     event.preventDefault();
+    if (submitting || cuponValidando || otpSending || otpVerifying) return;
     setSubmitError("");
     setSubmitSuccess("");
     setStripeLink("");
@@ -347,11 +371,27 @@ export default function ContratarPlanContent() {
       return;
     }
     if (!aceptaLegal) {
-      setSubmitError("Para crear tu cuenta, acepta el Aviso de privacidad y los Términos y condiciones.");
+      setSubmitError(
+        "Para crear tu cuenta, acepta el Aviso de privacidad y los Términos y condiciones.",
+      );
       return;
     }
-    // Constancia de la aceptación (versión, fecha e IP). No detiene la contratación si falla.
-    registrarAceptacion({ contexto: "contratar", documentos: DOCS_CUENTA, nombre: form.nombre_cliente, correo: form.correo, telefono: fullPhone });
+    if (paso === 1) {
+      cambiarPaso(2);
+      return;
+    }
+
+    if (!omitirCupon && !cuponAplicado) {
+      setSubmitError("Aplica tu cupón o selecciona continuar sin cupón.");
+      return;
+    }
+    registrarAceptacion({
+      contexto: "contratar",
+      documentos: DOCS_CUENTA,
+      nombre: form.nombre_cliente,
+      correo: form.correo,
+      telefono: fullPhone,
+    });
 
     try {
       setSubmitting(true);
@@ -361,7 +401,8 @@ export default function ContratarPlanContent() {
       };
       const payload = {
         ...form,
-        codigo_cupon: cuponAplicado ? cuponAplicado.codigo : null,
+        codigo_cupon:
+          !omitirCupon && cuponAplicado ? cuponAplicado.codigo : null,
         telefono: fullPhone,
         telefono_verificacion_token: phoneVerificationToken,
         tipo_plan_id: null,
@@ -389,6 +430,8 @@ export default function ContratarPlanContent() {
       });
       setSuccessModalOpen(true);
       setForm(initialForm);
+      setPaso(1);
+      setAceptaLegal(false);
       setCuponAplicado(null);
       setCuponMensaje("");
       setOtpCode("");
@@ -408,7 +451,6 @@ export default function ContratarPlanContent() {
   };
 
   return (
-    // Mismo estilo que el inicio. La lógica de registro, verificación y pago no cambió.
     <main className="lh ct">
       <Dialog open={successModalOpen} onOpenChange={setSuccessModalOpen}>
         <DialogContent className="sm:max-w-lg">
@@ -448,331 +490,327 @@ export default function ContratarPlanContent() {
         </DialogContent>
       </Dialog>
 
-      <section className="ct-hero">
+      <section className={`ct-hero ${paso === 2 ? "is-coupon" : ""}`}>
         <div className="wrap ct-hero-grid">
           <div className="ct-hero-txt">
-            <span className="eyebrow">Contratar</span>
-            <h1>Activa ADAMIA hoy.</h1>
-            <p className="lead">Crea tu cuenta, verifica tu WhatsApp y paga en línea. Solo pagas por las personas que registras.</p>
+            <span className="eyebrow">Contratar · Paso {paso} de 2</span>
+
+            <h1>
+              {paso === 1
+                ? "Activa ADAMIA hoy."
+                : "¡Estás a un paso de comenzar!"}
+            </h1>
+            <p className="lead">
+              {paso === 1
+                ? "Crea tu cuenta, verifica tu WhatsApp y paga en línea. Solo pagas por las personas que registras."
+                : "Aprovecha tus beneficios antes de finalizar tu contratación."}
+            </p>
           </div>
           <div className="ct-tarifas" aria-label="Tarifas mensuales">
             <h2>Tarifas mensuales</h2>
-            <SummaryRow label="Empleado activo" value={`${dinero(precios.precio_activo, { decimales: false })} MXN / mes`} />
-            <SummaryRow label="Empleado inactivo o de baja" value={`${dinero(precios.precio_archivado, { decimales: false })} MXN / mes`} />
+            <SummaryRow
+              label="Empleado activo"
+              value={`${dinero(precios.precio_activo, {
+                decimales: false,
+              })} MXN / mes`}
+            />
+            <SummaryRow
+              label="Empleado inactivo o de baja"
+              value={`${dinero(precios.precio_archivado, {
+                decimales: false,
+              })} MXN / mes`}
+            />
             <p>
-              Sin cuota base. Se cobra solo por los empleados registrados, con ajustes proporcionales del periodo. Sin empleados
-              registrados, el importe es $0.
+              Sin cuota base. Se cobra solo por los empleados registrados, con
+              ajustes proporcionales del periodo. Sin empleados registrados, el
+              importe es $0.
             </p>
           </div>
         </div>
       </section>
 
       <section className="wrap ct-cuerpo">
-        <div className="ct-grid">
-          <form
-            onSubmit={onSubmit}
-            className="ct-form"
-          >
-            <h2 className="text-2xl font-black">Crea tu cuenta</h2>
-            <p className="mt-1 text-sm text-[var(--adamia-text-secondary)]">
-              Ingresa tus datos para comenzar con ADAMIA.
-            </p>
-
-            <div className="mt-6 grid gap-4 md:grid-cols-2">
-              <Field
-                label="Nombre completo"
-                name="nombre_cliente"
-                value={form.nombre_cliente}
-                onChange={onChange}
-                placeholder="Ingresa tu nombre completo"
-                autoComplete="name"
-                required
-              />
-              <Field
-                label="Empresa / razón social"
-                name="empresa_nombre"
-                value={form.empresa_nombre}
-                onChange={onChange}
-                placeholder="Ingresa el nombre de tu empresa"
-                autoComplete="organization"
-              />
-              <div>
-                <label className="mb-2 block text-sm font-semibold">
-                  Teléfono (verificación por WhatsApp)
-                </label>
-                <div className="flex gap-2">
-                  <select
-                    name="codigo_pais"
-                    value={form.codigo_pais}
-                    onChange={onChange}
-                    className="w-36 rounded-xl border border-slate-300 bg-white px-3 py-2.5 outline-none ring-[var(--adamia-blue)]/20 focus:ring-2"
-                    aria-label="Código de país"
-                  >
-                    {COUNTRY_CODES.map((country) => (
-                      <option key={country.code} value={country.code}>
-                        {country.label}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    name="telefono"
-                    value={form.telefono}
-                    onChange={onChange}
-                    required
-                    inputMode="tel"
-                    autoComplete="tel-national"
-                    placeholder="Ingresa tu número de WhatsApp"
-                    className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 outline-none ring-[var(--adamia-blue)]/20 focus:ring-2"
-                  />
-                </div>
-                <p className="mt-2 text-xs text-[var(--adamia-text-secondary)]">
-                  Número internacional: <strong>{fullPhone || "—"}</strong>
+        <div className={`ct-grid ${paso === 2 ? "is-coupon" : ""}`}>
+          <form onSubmit={onSubmit} className="ct-form">
+            {paso === 1 && (
+              <>
+                <h2 className="text-2xl font-black">Crea tu cuenta</h2>
+                <p className="mt-1 text-sm text-[var(--adamia-text-secondary)]">
+                  Ingresa tus datos para comenzar con ADAMIA.
                 </p>
 
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={sendOtpByWhatsApp}
-                    disabled={otpSending || otpCountdown > 0}
-                    className="rounded-xl border border-[var(--adamia-blue)]/25 bg-white px-4 py-2 text-xs font-bold text-[var(--adamia-blue)] disabled:opacity-60"
-                  >
-                    {otpSending
-                      ? "Enviando..."
-                      : otpCountdown > 0
-                      ? `Reenviar en ${otpCountdown}s`
-                      : otpSent
-                      ? "Reenviar código WhatsApp"
-                      : "Enviar código por WhatsApp"}
-                  </button>
-                  <span
-                    className={`inline-flex items-center rounded-xl px-3 py-2 text-xs font-semibold ${
-                      otpVerified
-                        ? "bg-emerald-50 text-emerald-700"
-                        : "bg-slate-100 text-slate-600"
-                    }`}
-                  >
-                    {otpVerified
-                      ? "Teléfono verificado"
-                      : "Pendiente de verificar"}
-                  </span>
-                </div>
-
-                {otpSent ? (
-                  <div className="mt-3 rounded-xl border border-slate-200 bg-[var(--adamia-bg-light)] p-3">
-                    <p className="mb-2 text-xs font-semibold text-[var(--adamia-text-secondary)]">
-                      Ingresa el código de 6 dígitos enviado por WhatsApp
-                    </p>
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                      <InputOTP
-                        maxLength={6}
-                        value={otpCode}
-                        onChange={setOtpCode}
+                <div className="mt-6 grid gap-4 md:grid-cols-2">
+                  <Field
+                    label="Nombre completo"
+                    name="nombre_cliente"
+                    value={form.nombre_cliente}
+                    onChange={onChange}
+                    placeholder="Ingresa tu nombre completo"
+                    autoComplete="name"
+                    required
+                  />
+                  <Field
+                    label="Empresa / razón social"
+                    name="empresa_nombre"
+                    value={form.empresa_nombre}
+                    onChange={onChange}
+                    placeholder="Ingresa el nombre de tu empresa"
+                    autoComplete="organization"
+                  />
+                  <div>
+                    <label className="mb-2 block text-sm font-semibold">
+                      Teléfono (verificación por WhatsApp)
+                    </label>
+                    <div className="flex gap-2">
+                      <select
+                        name="codigo_pais"
+                        value={form.codigo_pais}
+                        onChange={onChange}
+                        className="w-36 rounded-xl border border-slate-300 bg-white px-3 py-2.5 outline-none ring-[var(--adamia-blue)]/20 focus:ring-2"
+                        aria-label="Código de país"
                       >
-                        <InputOTPGroup>
-                          <InputOTPSlot index={0} />
-                          <InputOTPSlot index={1} />
-                          <InputOTPSlot index={2} />
-                          <InputOTPSlot index={3} />
-                          <InputOTPSlot index={4} />
-                          <InputOTPSlot index={5} />
-                        </InputOTPGroup>
-                      </InputOTP>
+                        {COUNTRY_CODES.map((country) => (
+                          <option key={country.code} value={country.code}>
+                            {country.label}
+                          </option>
+                        ))}
+                      </select>
+                      <input
+                        name="telefono"
+                        value={form.telefono}
+                        onChange={onChange}
+                        required
+                        inputMode="tel"
+                        autoComplete="tel-national"
+                        placeholder="Ingresa tu número de WhatsApp"
+                        className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 outline-none ring-[var(--adamia-blue)]/20 focus:ring-2"
+                      />
+                    </div>
+                    <p className="mt-2 text-xs text-[var(--adamia-text-secondary)]">
+                      Número internacional: <strong>{fullPhone || "—"}</strong>
+                    </p>
+
+                    <div className="mt-3 flex flex-wrap gap-2">
                       <button
                         type="button"
-                        onClick={verifyOtp}
-                        disabled={otpVerifying || otpCode.length !== 6}
-                        className="rounded-xl bg-[var(--adamia-blue)] px-4 py-2 text-xs font-bold text-white disabled:opacity-60"
+                        onClick={sendOtpByWhatsApp}
+                        disabled={otpSending || otpCountdown > 0}
+                        className="rounded-xl border border-[var(--adamia-blue)]/25 bg-white px-4 py-2 text-xs font-bold text-[var(--adamia-blue)] disabled:opacity-60"
                       >
-                        {otpVerifying ? "Validando..." : "Validar código"}
+                        {otpSending
+                          ? "Enviando..."
+                          : otpCountdown > 0
+                          ? `Reenviar en ${otpCountdown}s`
+                          : otpSent
+                          ? "Reenviar código WhatsApp"
+                          : "Enviar código por WhatsApp"}
                       </button>
+                      <span
+                        className={`inline-flex items-center rounded-xl px-3 py-2 text-xs font-semibold ${
+                          otpVerified
+                            ? "bg-emerald-50 text-emerald-700"
+                            : "bg-slate-100 text-slate-600"
+                        }`}
+                      >
+                        {otpVerified
+                          ? "Teléfono verificado"
+                          : "Pendiente de verificar"}
+                      </span>
                     </div>
+
+                    {otpSent ? (
+                      <div className="mt-3 rounded-xl border border-slate-200 bg-[var(--adamia-bg-light)] p-3">
+                        <p className="mb-2 text-xs font-semibold text-[var(--adamia-text-secondary)]">
+                          Ingresa el código de 6 dígitos enviado por WhatsApp
+                        </p>
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                          <InputOTP
+                            maxLength={6}
+                            value={otpCode}
+                            onChange={setOtpCode}
+                          >
+                            <InputOTPGroup>
+                              <InputOTPSlot index={0} />
+                              <InputOTPSlot index={1} />
+                              <InputOTPSlot index={2} />
+                              <InputOTPSlot index={3} />
+                              <InputOTPSlot index={4} />
+                              <InputOTPSlot index={5} />
+                            </InputOTPGroup>
+                          </InputOTP>
+                          <button
+                            type="button"
+                            onClick={verifyOtp}
+                            disabled={otpVerifying || otpCode.length !== 6}
+                            className="rounded-xl bg-[var(--adamia-blue)] px-4 py-2 text-xs font-bold text-white disabled:opacity-60"
+                          >
+                            {otpVerifying ? "Validando..." : "Validar código"}
+                          </button>
+                        </div>
+                      </div>
+                    ) : null}
+
+                    {otpMessage ? (
+                      <p className="mt-2 text-xs font-semibold text-[var(--adamia-blue)]">
+                        {otpMessage}
+                      </p>
+                    ) : null}
                   </div>
-                ) : null}
-
-                {otpMessage ? (
-                  <p className="mt-2 text-xs font-semibold text-[var(--adamia-blue)]">
-                    {otpMessage}
-                  </p>
-                ) : null}
-              </div>
-              <Field
-                label="Correo electrónico"
-                name="correo"
-                type="email"
-                value={form.correo}
-                onChange={onChange}
-                placeholder="Ingresa tu correo electrónico"
-                autoComplete="email"
-                required
-              />
-              <div className="md:col-span-2">
-                <Field
-                  label="RFC (opcional)"
-                  name="rfc"
-                  value={form.rfc}
-                  onChange={onChange}
-                  placeholder="Ingresa el RFC de tu empresa"
-                  autoComplete="off"
-                  spellCheck={false}
-                />
-              </div>
-              <PasswordField
-                label="Contraseña"
-                name="contrasenia"
-                value={form.contrasenia}
-                onChange={onChange}
-                visible={mostrarContrasenia}
-                onToggle={() => setMostrarContrasenia((prev) => !prev)}
-                placeholder="Al menos 8 caracteres"
-                autoComplete="new-password"
-                required
-              />
-              <PasswordField
-                label="Confirmar contraseña"
-                name="confirmar_contrasenia"
-                value={form.confirmar_contrasenia}
-                onChange={onChange}
-                visible={mostrarConfirmacion}
-                onToggle={() => setMostrarConfirmacion((prev) => !prev)}
-                placeholder="Vuelve a ingresar tu contraseña"
-                autoComplete="new-password"
-                required
-              />
-
-              <div className="md:col-span-2">
-                <label className="mb-2 block text-sm font-semibold">
-                  Código de cupón (opcional)
-                </label>
-
-                <div className="flex flex-col gap-2 sm:flex-row">
-                  <input
-                    name="codigo_cupon"
-                    value={form.codigo_cupon}
+                  <Field
+                    label="Correo electrónico"
+                    name="correo"
+                    type="email"
+                    value={form.correo}
                     onChange={onChange}
-                    placeholder="Ingresa tu código de cupón"
-                    autoComplete="off"
-                    spellCheck={false}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 outline-none ring-[var(--adamia-blue)]/20 focus:ring-2"
+                    placeholder="Ingresa tu correo electrónico"
+                    autoComplete="email"
+                    required
+                  />
+                  <div className="md:col-span-2">
+                    <Field
+                      label="RFC (opcional)"
+                      name="rfc"
+                      value={form.rfc}
+                      onChange={onChange}
+                      placeholder="Ingresa el RFC de tu empresa"
+                      autoComplete="off"
+                      spellCheck={false}
+                    />
+                  </div>
+                  <PasswordField
+                    label="Contraseña"
+                    name="contrasenia"
+                    value={form.contrasenia}
+                    onChange={onChange}
+                    visible={mostrarContrasenia}
+                    onToggle={() => setMostrarContrasenia((prev) => !prev)}
+                    placeholder="Al menos 8 caracteres"
+                    autoComplete="new-password"
+                    required
+                  />
+                  <PasswordField
+                    label="Confirmar contraseña"
+                    name="confirmar_contrasenia"
+                    value={form.confirmar_contrasenia}
+                    onChange={onChange}
+                    visible={mostrarConfirmacion}
+                    onToggle={() => setMostrarConfirmacion((prev) => !prev)}
+                    placeholder="Vuelve a ingresar tu contraseña"
+                    autoComplete="new-password"
+                    required
                   />
 
-                  <button
-                    type="button"
-                    onClick={validarCupon}
-                    disabled={cuponValidando || !form.codigo_cupon.trim()}
-                    className="rounded-xl border border-[var(--adamia-blue)]/30 bg-white px-5 py-2.5 text-sm font-bold text-[var(--adamia-blue)] disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {cuponValidando ? "Validando..." : "Aplicar cupón"}
-                  </button>
+                  <div className="md:col-span-2">
+                    <label className="mb-2 block text-sm font-semibold">
+                      Notas (opcional)
+                    </label>
+                    <textarea
+                      name="notas"
+                      value={form.notas}
+                      onChange={onChange}
+                      rows={3}
+                      placeholder="Agrega información adicional"
+                      className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 outline-none ring-[var(--adamia-blue)]/20 focus:ring-2"
+                    />
+                  </div>
                 </div>
 
-                {cuponMensaje ? (
-                  <p
-                    className={`mt-2 rounded-lg px-3 py-2 text-sm font-semibold ${
-                      cuponAplicado
-                        ? "bg-emerald-50 text-emerald-700"
-                        : "bg-red-50 text-red-700"
-                    }`}
-                  >
-                    {cuponMensaje}
+                {submitError ? (
+                  <p className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">
+                    {submitError}
+                  </p>
+                ) : null}
+                {submitSuccess ? (
+                  <p className="mt-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-700">
+                    {submitSuccess}
                   </p>
                 ) : null}
 
-                {cuponAplicado && cuponAplicado.tipo !== "precio_por_empleado" ? (
-                  <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4" data-cupon-aplicado={cuponAplicado.codigo}>
-                    <p className="text-sm font-black text-emerald-800">Promoción aplicada</p>
-                    <p className="mt-1 text-lg font-black text-emerald-700">{cuponAplicado.descripcion}</p>
-                    <p className="mt-1 text-sm text-emerald-700">Después se aplicará el precio normal de tu contratación.</p>
-                  </div>
+                {stripeLink ? (
+                  <a
+                    href={stripeLink}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-4 inline-flex rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white"
+                  >
+                    Ir a pagar con Stripe
+                  </a>
                 ) : null}
 
-                {cuponAplicado && cuponAplicado.tipo === "precio_por_empleado" ? (
-                  <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
-                    <p className="text-sm font-black text-emerald-800">
-                      Promoción aplicada
-                    </p>
-                    <p className="mt-1 text-2xl font-black text-emerald-700">
-                      {formatCurrencyMXN(cuponAplicado.precio_por_empleado)}
-                      <span className="text-sm font-semibold">
-                        {" "}
-                        / empleado / mes
-                      </span>
-                    </p>
-                    <p className="mt-1 text-sm text-emerald-700">
-                      Durante {cuponAplicado.meses_duracion}{" "}
-                      {cuponAplicado.meses_duracion === 1 ? "mes" : "meses"}.
-                      Después se aplicará el precio normal de tu contratación.
-                    </p>
-                  </div>
-                ) : null}
-              </div>
-
-              <div className="md:col-span-2">
-                <label className="mb-2 block text-sm font-semibold">
-                  Notas (opcional)
-                </label>
-                <textarea
-                  name="notas"
-                  value={form.notas}
-                  onChange={onChange}
-                  rows={3}
-                  placeholder="Agrega información adicional"
-                  className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 outline-none ring-[var(--adamia-blue)]/20 focus:ring-2"
+                <AceptoLegal
+                  id="ct-acepto"
+                  className="mt-5"
+                  conTerminos
+                  checked={aceptaLegal}
+                  onChange={setAceptaLegal}
                 />
-              </div>
-            </div>
 
-            {submitError ? (
-              <p className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">
-                {submitError}
-              </p>
-            ) : null}
-            {submitSuccess ? (
-              <p className="mt-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-700">
-                {submitSuccess}
-              </p>
-            ) : null}
+                <div className="mt-5 flex flex-wrap gap-3">
+                  <button
+                    type="submit"
+                    disabled={submitting || otpSending || otpVerifying}
+                    className="btn btn-primary disabled:opacity-60"
+                  >
+                    Continuar →
+                  </button>
+                  <Link href="/cotiza" className="btn btn-line">
+                    Cotizar por plan
+                  </Link>
+                </div>
+              </>
+            )}
 
-            {stripeLink ? (
-              <a
-                href={stripeLink}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-4 inline-flex rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white"
-              >
-                Ir a pagar con Stripe
-              </a>
-            ) : null}
+            {paso === 2 && (
+              <>
+                <CuponStep
+                  codigo={form.codigo_cupon}
+                  onChange={onChange}
+                  validarCupon={validarCupon}
+                  cuponValidando={cuponValidando}
+                  cuponAplicado={cuponAplicado}
+                  cuponMensaje={cuponMensaje}
+                  submitting={submitting}
+                  onBack={() => cambiarPaso(1)}
+                  onSkip={(event) => onSubmit(event, true)}
+                />
 
-            <AceptoLegal id="ct-acepto" className="mt-5" conTerminos checked={aceptaLegal} onChange={setAceptaLegal} />
-
-            <div className="mt-5 flex flex-wrap gap-3">
-              <button type="submit" disabled={submitting} className="btn btn-primary disabled:opacity-60">
-                {submitting ? "Procesando..." : "Continuar al pago"}
-              </button>
-              <Link href="/cotiza" className="btn btn-line">
-                Cotizar por plan
-              </Link>
-            </div>
+                {submitError && (
+                  <p
+                    role="alert"
+                    className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-red-700"
+                  >
+                    {submitError}
+                  </p>
+                )}
+              </>
+            )}
           </form>
 
-          <aside className="ct-aside">
-            <div className="ct-incluye">
-              <h3>Incluye</h3>
-              <ul>
-                <li>Reloj checador con rostro y GPS, desde el celular o una tableta.</li>
-                <li>Vacaciones, permisos y aprobaciones por WhatsApp.</li>
-                <li>Contratos, expedientes y firma en línea.</li>
-                <li>Reportes de horas y asistencia listos para pagar.</li>
-              </ul>
-            </div>
-            <div className="ct-ayuda">
-              <h3>¿Prefieres que te lo mostremos?</h3>
-              <p>Agenda una demostración con tu información, sin compromiso.</p>
-              <Link className="btn btn-line" href="/contacto">
-                Solicitar demo
-              </Link>
-            </div>
-          </aside>
+          {paso === 1 && (
+            <aside className="ct-aside">
+              <div className="ct-incluye">
+                <h3>Incluye</h3>
+                <ul>
+                  <li>
+                    Reloj checador con rostro y GPS, desde el celular o una
+                    tableta.
+                  </li>
+                  <li>Vacaciones, permisos y aprobaciones por WhatsApp.</li>
+                  <li>Contratos, expedientes y firma en línea.</li>
+                  <li>Reportes de horas y asistencia listos para pagar.</li>
+                </ul>
+              </div>
+              <div className="ct-ayuda">
+                <h3>¿Prefieres que te lo mostremos?</h3>
+                <p>
+                  Agenda una demostración con tu información, sin compromiso.
+                </p>
+                <Link className="btn btn-line" href="/contacto">
+                  Solicitar demo
+                </Link>
+              </div>
+            </aside>
+          )}
         </div>
       </section>
     </main>

@@ -1,31 +1,575 @@
-/* Contratar: estilo del inicio (.lh). Colores sólidos, sin degradados. */
-.lh.ct { background: #f3f5f9; color: var(--body); }
-.lh .ct-hero { background: var(--blue); color: #fff; padding-block: 72px 96px; }
-.lh .ct-hero-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 48px; align-items: center; }
-.lh .ct-hero-txt { display: grid; gap: 16px; }
-.lh .ct-hero h1 { color: #fff; font-size: clamp(2.4rem, 5vw, 4rem); line-height: 1.02; font-weight: 800; }
-.lh .ct-hero .eyebrow { color: rgba(255, 255, 255, .8); }
-.lh .ct-hero .lead { color: rgba(255, 255, 255, .9); font-size: 1.12rem; margin: 0; max-width: 46ch; }
-.lh .ct-tarifas { display: grid; gap: 10px; background: #fff; color: var(--ink); border-radius: 24px; padding: 26px; box-shadow: var(--shadow); font-size: .98rem; }
-.lh .ct-tarifas h2 { font-size: 1.3rem; font-weight: 800; }
-.lh .ct-tarifas p { margin: 4px 0 0; color: var(--body); font-size: .88rem; line-height: 1.5; }
-.lh .ct-cuerpo { padding-block: 0 96px; }
-.lh .ct-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, .7fr); gap: 28px; align-items: start; margin-top: -48px; position: relative; }
-.lh .ct-form { background: #fff; border-radius: 24px; padding: clamp(20px, 3vw, 32px); box-shadow: var(--shadow); color: var(--ink); }
-.lh .ct-form h2 { font-size: 1.8rem; font-weight: 800; }
-.lh .ct-form .btn { min-height: 50px; }
-.lh .ct-aside { display: grid; gap: 18px; position: sticky; top: 110px; }
-.lh .ct-incluye { background: var(--violet); color: rgba(255, 255, 255, .9); border-radius: 24px; padding: 26px; }
-.lh .ct-incluye h3, .lh .ct-ayuda h3 { font-size: 1.3rem; font-weight: 800; margin-bottom: 12px; }
-.lh .ct-incluye h3 { color: #fff; }
-.lh .ct-incluye ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
-.lh .ct-incluye li { position: relative; padding-left: 28px; line-height: 1.45; }
-.lh .ct-incluye li::before { content: "✓"; position: absolute; left: 0; top: 0; width: 20px; height: 20px; border-radius: 50%; background: #fff; color: var(--violet); display: grid; place-items: center; font-size: .75rem; font-weight: 800; }
-.lh .ct-ayuda { background: #fff; border-radius: 24px; padding: 26px; display: grid; gap: 10px; justify-items: start; }
-.lh .ct-ayuda p { margin: 0; }
-.lh .ct-ayuda .btn { min-height: 46px; }
+.lh.ct {
+  background: #f3f5f9;
+  color: var(--body);
+}
+.lh .ct-hero {
+  background: var(--blue);
+  color: #fff;
+  padding-block: 72px 96px;
+}
+.lh .ct-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: 48px;
+  align-items: center;
+}
+.lh .ct-hero-txt {
+  display: grid;
+  gap: 16px;
+}
+.lh .ct-hero h1 {
+  color: #fff;
+  font-size: clamp(2.4rem, 5vw, 4rem);
+  line-height: 1.02;
+  font-weight: 800;
+}
+.lh .ct-hero .eyebrow {
+  color: rgba(255, 255, 255, 0.8);
+}
+.lh .ct-hero .lead {
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 1.12rem;
+  margin: 0;
+  max-width: 46ch;
+}
+.lh .ct-tarifas {
+  display: grid;
+  gap: 10px;
+  background: #fff;
+  color: var(--ink);
+  border-radius: 24px;
+  padding: 26px;
+  box-shadow: var(--shadow);
+  font-size: 0.98rem;
+}
+.lh .ct-tarifas h2 {
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+.lh .ct-tarifas p {
+  margin: 4px 0 0;
+  color: var(--body);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+.lh .ct-cuerpo {
+  padding-block: 0 96px;
+}
+.lh .ct-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
+  gap: 28px;
+  align-items: start;
+  margin-top: -48px;
+  position: relative;
+}
+.lh .ct-form {
+  background: #fff;
+  border-radius: 24px;
+  padding: clamp(20px, 3vw, 32px);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+}
+.lh .ct-form h2 {
+  font-size: 1.8rem;
+  font-weight: 800;
+}
+.lh .ct-form .btn {
+  min-height: 50px;
+}
+.lh .ct-aside {
+  display: grid;
+  gap: 18px;
+  position: sticky;
+  top: 110px;
+}
+.lh .ct-incluye {
+  background: var(--violet);
+  color: rgba(255, 255, 255, 0.9);
+  border-radius: 24px;
+  padding: 26px;
+}
+.lh .ct-incluye h3,
+.lh .ct-ayuda h3 {
+  font-size: 1.3rem;
+  font-weight: 800;
+  margin-bottom: 12px;
+}
+.lh .ct-incluye h3 {
+  color: #fff;
+}
+.lh .ct-incluye ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 12px;
+}
+.lh .ct-incluye li {
+  position: relative;
+  padding-left: 28px;
+  line-height: 1.45;
+}
+.lh .ct-incluye li::before {
+  content: "✓";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--violet);
+  display: grid;
+  place-items: center;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+.lh .ct-ayuda {
+  background: #fff;
+  border-radius: 24px;
+  padding: 26px;
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+.lh .ct-ayuda p {
+  margin: 0;
+}
+.lh .ct-ayuda .btn {
+  min-height: 46px;
+}
 @media (max-width: 980px) {
-  .lh .ct-hero { padding-block: 48px 80px; }
-  .lh .ct-hero-grid, .lh .ct-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-  .lh .ct-aside { position: static; }
+  .lh .ct-hero {
+    padding-block: 48px 80px;
+  }
+  .lh .ct-hero-grid,
+  .lh .ct-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .lh .ct-aside {
+    position: static;
+  }
+}
+
+.lh .ct-grid.is-coupon {
+  grid-template-columns: minmax(0, 560px);
+  justify-content: center;
+}
+
+.lh .ct-coupon {
+  display: grid;
+  gap: 24px;
+}
+
+.lh .ct-steps {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.lh .ct-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--body);
+  white-space: nowrap;
+}
+
+.lh .ct-step b {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #eef1f6;
+}
+
+.lh .ct-step.is-active,
+.lh .ct-step.is-complete {
+  color: var(--blue);
+}
+
+.lh .ct-step.is-active b {
+  background: var(--blue);
+  color: #fff;
+}
+
+.lh .ct-step.is-complete b {
+  background: #edf3ff;
+  color: var(--blue);
+}
+
+.lh .ct-step-line {
+  flex: 1;
+  height: 2px;
+  background: var(--blue);
+  border-radius: 2px;
+}
+
+.lh .ct-coupon-header {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+  padding-block: 8px;
+}
+
+.lh .ct-coupon-icon {
+  display: grid;
+  place-items: center;
+  width: 94px;
+  height: 94px;
+  background: #f2effa;
+  color: var(--violet);
+  border-radius: 26px;
+  margin-bottom: 6px;
+}
+
+.lh .ct-coupon-icon svg {
+  transform: rotate(-12deg);
+}
+
+.lh .ct-coupon-eyebrow {
+  color: var(--violet);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.lh .ct-coupon-header h2 {
+  margin: 0;
+  font-size: clamp(1.8rem, 4vw, 2.3rem);
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.lh .ct-coupon-header p {
+  margin: 0;
+  color: var(--body);
+  line-height: 1.6;
+  max-width: 36ch;
+  font-size: 0.95rem;
+}
+
+.lh .ct-coupon-field {
+  display: grid;
+  gap: 8px;
+}
+
+.lh .ct-coupon-field label {
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.lh .ct-coupon-field input {
+  width: 100%;
+  min-height: 56px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 14px;
+  background: #fff;
+  padding: 14px 16px;
+  font-size: 1rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.lh .ct-coupon-field input::placeholder {
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.lh .ct-coupon-field input:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px #e5edff;
+}
+
+.lh .ct-coupon-actions {
+  display: grid;
+  gap: 12px;
+}
+
+.lh .ct-coupon-actions .btn {
+  width: 100%;
+  justify-content: center;
+  min-height: 54px;
+}
+
+.lh .ct-coupon button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.lh .ct-coupon-message {
+  border-radius: 12px;
+  padding: 12px 16px;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.lh .ct-coupon-message.is-success {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.lh .ct-coupon-message.is-error {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.lh .ct-coupon-benefit {
+  display: grid;
+  gap: 8px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 16px;
+  padding: 20px;
+  color: #166534;
+}
+
+.lh .ct-coupon-benefit span {
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.lh .ct-coupon-benefit strong {
+  font-size: 1.5rem;
+  line-height: 1.3;
+}
+
+.lh .ct-coupon-benefit p {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.lh .ct-coupon-footer {
+  display: flex;
+  justify-content: center;
+  padding-top: 20px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.lh .ct-coupon-footer button {
+  background: transparent;
+  border: none;
+  color: var(--body);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lh .ct-coupon-footer button:hover {
+  color: var(--blue);
+}
+
+@media (max-width: 600px) {
+  .lh .ct-coupon {
+    gap: 20px;
+  }
+
+  .lh .ct-steps {
+    gap: 8px;
+  }
+
+  .lh .ct-step {
+    font-size: 0.78rem;
+  }
+
+  .lh .ct-coupon-icon {
+    width: 80px;
+    height: 80px;
+  }
+}
+
+.lh .ct-hero.is-coupon {
+  padding-block: 36px 84px;
+}
+
+.lh .ct-hero.is-coupon .ct-hero-grid {
+  grid-template-columns: minmax(0, 1fr);
+  text-align: center;
+}
+
+.lh .ct-hero.is-coupon .ct-hero-txt {
+  justify-items: center;
+  gap: 10px;
+}
+
+.lh .ct-hero.is-coupon h1 {
+  font-size: clamp(1.8rem, 4vw, 2.6rem);
+}
+
+.lh .ct-hero.is-coupon .ct-tarifas {
+  display: none;
+}
+
+.lh .ct-hero.is-coupon .lead {
+  font-size: 1rem;
+}
+
+.lh .ct-form .ct-coupon-header h2 {
+  font-size: clamp(1.8rem, 4vw, 2.3rem);
+}
+
+.lh .ct-coupon-field input {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.ct-skip-dialog {
+  width: calc(100% - 32px);
+  max-width: 440px;
+  padding: 32px;
+  border: none;
+  border-radius: 26px;
+  background: #fff;
+  gap: 22px;
+  box-shadow: 0 24px 80px rgba(15, 23, 42, 0.2);
+}
+
+.ct-skip-dialog .ct-skip-header {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 12px;
+}
+
+.ct-skip-icon {
+  display: grid;
+  place-items: center;
+  width: 82px;
+  height: 82px;
+  border-radius: 24px;
+  background: #fff4df;
+  color: #b7791f;
+  margin-bottom: 4px;
+}
+
+.ct-skip-icon svg {
+  transform: rotate(-12deg);
+  width: 46px;
+  height: 46px;
+}
+
+.ct-skip-dialog .ct-skip-title {
+  font-size: 1.65rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #172b4d;
+  text-align: center;
+}
+
+.ct-skip-dialog .ct-skip-description {
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: #64748b;
+  text-align: center;
+}
+
+.ct-skip-code {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  background: #f3f5f9;
+  border: 1px dashed #cbd5e1;
+  border-radius: 14px;
+  padding: 18px;
+  text-align: center;
+}
+
+.ct-skip-code span {
+  color: #64748b;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.ct-skip-code strong {
+  color: #334155;
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  overflow-wrap: anywhere;
+}
+
+.ct-skip-notice {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: #64748b;
+  text-align: center;
+}
+
+.ct-skip-actions {
+  display: grid;
+  gap: 10px;
+}
+
+.ct-skip-primary,
+.ct-skip-secondary {
+  width: 100%;
+  min-height: 52px;
+  border-radius: 12px;
+  padding: 12px 18px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.ct-skip-primary {
+  background: var(--adamia-blue, #234b91);
+  border: 1px solid transparent;
+  color: #fff;
+}
+
+.ct-skip-primary:hover {
+  filter: brightness(0.93);
+}
+
+.ct-skip-secondary {
+  background: #fff;
+  color: #475569;
+  border: 1px solid #dce1e8;
+}
+
+.ct-skip-secondary:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+}
+
+.ct-skip-actions button:focus-visible {
+  outline: 3px solid #93b4ef;
+  outline-offset: 3px;
+}
+
+.ct-skip-actions button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .ct-skip-dialog {
+    padding: 24px;
+    gap: 18px;
+    border-radius: 22px;
+  }
+
+  .ct-skip-dialog .ct-skip-title {
+    font-size: 1.45rem;
+  }
+
+  .ct-skip-icon {
+    width: 72px;
+    height: 72px;
+  }
 }
