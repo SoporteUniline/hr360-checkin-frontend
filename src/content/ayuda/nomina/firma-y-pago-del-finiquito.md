@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/finiquitos-y-liquidaciones]
 palabras: [firma finiquito, enlace de firma, pdf finiquito, imprimir finiquito, pagado, marcar como pagado, documento firmado, evidencia]
 orden: 95
-actualizado: 2026-11-27
+actualizado: 2026-12-19
 fuentes: [src/app/panel/finiquitos-y-liquidaciones/FiniquitoViewDialog.jsx, src/app/panel/finiquitos-y-liquidaciones/page.jsx, src/lib/firmaDigitalApi.js]
 ---
 
@@ -62,6 +62,7 @@ En el detalle presiona **Descargar PDF** o **Imprimir**. Estas opciones generan 
 1. Cuando ya le pagaste, en **Estado del pago** presiona **Marcar como pagado**.
 2. Confirma con **Confirmar pago** («¿Confirmas que se realizó el pago de $…?»).
 3. El estado cambia a **Pagado** y dice «El pago está registrado.».
+4. En el detalle, la sección **Historial** muestra «Se marcó como pagado», con la fecha y quién lo registró.
 
 ## Preguntas frecuentes
 
@@ -75,7 +76,7 @@ Puedes editarlo desde la lista, pero una firma ya hecha corresponde al documento
 
 ### ¿Se puede desmarcar un pago?
 
-Desde esta ventana no hay opción para regresar a Pendiente. Revisa bien antes de confirmar.
+No. Un pago registrado no regresa a Pendiente ni se elimina, para que quede su registro. Si hubo un error en los importes, corrígelo con **Editar** y escribe el motivo: la corrección queda en el **Historial**.
 
 ## Qué pasa si…
 

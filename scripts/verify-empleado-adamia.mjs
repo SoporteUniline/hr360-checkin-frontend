@@ -391,6 +391,11 @@ try {
       await page.getByRole("dialog").waitFor({ state: "detached" });
       await accionesFila.getByRole("button", { name: "Dar de baja", exact: true }).click();
       await page.getByRole("dialog", { name: /dar de baja a este empleado/ }).waitFor();
+      // (19/12/2026) Avisa del préstamo con saldo y lleva a él.
+      const avisoPrestamo = page.getByRole("dialog").locator("[data-aviso-prestamo]");
+      await avisoPrestamo.waitFor({ timeout: 15000 });
+      assert.match(await avisoPrestamo.innerText(), /Tiene un préstamo con saldo de \$750\.00/, `lista ${sufijo}: aviso del préstamo`);
+      assert.equal(await avisoPrestamo.getByRole("link", { name: "Ver préstamo P-5" }).getAttribute("href"), "/panel/nomina/prestamos/5");
       await page.getByRole("dialog").getByRole("button", { name: "Cancelar" }).click();
       await page.getByRole("dialog").waitFor({ state: "detached" });
       assert.equal(new URL(page.url()).pathname, "/panel/empleados", `lista ${sufijo}: las ventanas no abren la ficha`);

@@ -6,7 +6,7 @@ audiencia: [empleado]
 pantallas: [/empleado/panel/mis-prestamos]
 palabras: [mis préstamos, pedir préstamo, solicitar préstamo, adelanto, firmar acuerdo, saldo, abonos, mi espacio, cuántas quincenas, calendario de pagos]
 orden: 75
-actualizado: 2026-11-27
+actualizado: 2026-12-19
 fuentes: [src/app/empleado/panel/mis-prestamos/page.jsx, src/app/empleado/panel/mi-espacio/page.jsx, src/components/nomina/PlanPrestamo.jsx, src/lib/nomina/nomina.mjs]
 ---
 
@@ -60,7 +60,7 @@ En cada préstamo ves:
 - tu **saldo** por pagar y el abono por quincena (o por semana, por mes);
 - cuántos pagos te faltan («Te faltan 4 quincenas») y el calendario con tu **último descuento**;
 - una barra con el avance del pago;
-- **Abonos** (toca para ver la lista): cada «Descuento en nómina», «Abono en efectivo» o «Regresado (nómina cancelada)» con su fecha.
+- **Abonos** (toca para ver la lista): cada «Descuento en nómina», «Abono en efectivo», «Descontado del finiquito» o «Regresado (nómina cancelada)» con su fecha.
 
 Cuando terminas de pagar, el préstamo dice **Pagado** y puedes pedir otro.
 

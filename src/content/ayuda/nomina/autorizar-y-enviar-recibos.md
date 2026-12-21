@@ -4,10 +4,10 @@ resumen: Envía la nómina al dueño, autorízala, manda los recibos en PDF por 
 modulo: nomina
 audiencia: [rh, dueno]
 pantallas: [/panel/nomina, /panel/nomina/nominas]
-palabras: [autorizar nómina, enviar a autorizar, regresar a borrador, recibos por correo, firma del recibo, reintentar envíos, excel de pagos, cancelar nómina, candado, checadas bloqueadas]
+palabras: [autorizar nómina, enviar a autorizar, regresar a borrador, recibos por correo, firma del recibo, reintentar envíos, excel de pagos, cancelar nómina, candado, checadas bloqueadas, no puedes cancelar esta nómina, recibos fiscales, CFDI vigentes, cancelación en proceso, ya está en la nómina, nómina duplicada]
 orden: 40
-actualizado: 2026-12-02
-fuentes: [src/app/panel/nomina/[id]/page.jsx, src/lib/nomina/nomina.mjs, src/components/nomina/comun.jsx, src/components/nomina/EditorRecibo.jsx]
+actualizado: 2026-12-19
+fuentes: [src/app/panel/nomina/[id]/page.jsx, src/lib/nomina/nomina.mjs, src/components/nomina/comun.jsx, src/components/nomina/EditorRecibo.jsx, src/components/nomina/AvisoCfdiVigentes.jsx]
 ---
 
 ## Para qué sirve
@@ -96,11 +96,28 @@ Según el estado:
 
 La nómina cancelada se queda en la lista con estado **Cancelada** y el letrero «Cancelada por … : motivo».
 
+### Si ya timbraste los recibos (CFDI)
+
+Una nómina con recibos fiscales **no se cancela** mientras alguno siga vivo ante el SAT. Al presionar **Cancelar nómina** verás la ventana **«No puedes cancelar esta nómina»** con «Esta nómina tiene recibos fiscales pendientes de cancelación ante el SAT.» y cuántos hay en cada estado:
+
+| Estado | Qué significa |
+|---|---|
+| Vigentes | Timbrados y activos en el SAT. |
+| Cancelación en proceso | Ya pediste cancelarlos y el SAT aún no lo confirma. |
+| Cancelados | Ya cancelados ante el SAT (estos no estorban). |
+| Sin confirmar | Solo aparece si hay: se están timbrando o no se pudo saber su estado con el SAT. |
+
+Presiona **Revisar recibos fiscales** para ir a **Timbrado** de esa misma nómina, o **Cerrar** para volver. Mientras esté bloqueada **no cambia nada**: ni los recibos, ni los préstamos, ni las firmas.
+
+Solo se puede cancelar cuando **todos** sus recibos fiscales están **cancelados** o **nunca se timbraron**. Cada intento (bloqueado o no) queda registrado con quién, cuándo, el motivo y el resultado.
+
+> **Ojo:** Para corregir a **una sola persona** no hace falta cancelar la nómina: en Timbrado usa **Sustituir** en su recibo (se timbra el correcto y se cancela el anterior), o haz un ajuste en la nómina siguiente. Si **toda** la nómina estaba mal, primero cancela sus recibos fiscales en Timbrado, espera a que el SAT los confirme y luego cancela la nómina.
+
 ## Preguntas frecuentes
 
 ### ¿Puedo editar una nómina autorizada?
 
-No. Para corregirla, el dueño la cancela, se corrige lo necesario y se crea una nueva nómina de esas fechas.
+No. Para corregirla, el dueño la cancela, se corrige lo necesario y se crea una nueva nómina de esas fechas. Si ya está timbrada, primero cancela o sustituye sus recibos fiscales (ver «Si ya timbraste los recibos (CFDI)»).
 
 ### ¿Qué recibe el empleado por correo?
 
@@ -112,12 +129,15 @@ El enlace de firma del recibo dura 30 días. Después, la persona verá que ya n
 
 ### ¿Se puede autorizar si hay préstamos que cambiaron?
 
-ADAMIA revisa antes de autorizar que cada descuento de préstamo siga vigente y no pase del saldo. Si algo cambió verás, por ejemplo, «El préstamo #2 ya no está vigente: recalcula la nómina.». Regresa la nómina a borrador, elige **Recalcular** en el menú **⋯** y vuelve a enviarla.
+ADAMIA revisa antes de autorizar que cada descuento de préstamo siga vigente y no pase del saldo. Si algo cambió verás, por ejemplo, «El préstamo #2 ya no está vigente: recalcula la nómina.». Regresa la nómina a borrador, elige **Recalcular** en el menú **⋯** y vuelve a enviarla. Si alguien registró un abono en efectivo o canceló el préstamo justo mientras autorizabas, verás «El préstamo #N cambió mientras se autorizaba: recalcula la nómina.»: no se autorizó nada y el préstamo quedó como estaba; haz lo mismo.
 
 ## Qué pasa si…
 
 - **…un usuario con acceso intenta autorizar.** No ve el botón; si llegara a intentarlo, el servidor responde «Solo el dueño de la cuenta puede hacer esto.».
 - **…hay recibos con neto negativo.** No se puede enviar ni autorizar: «Hay recibos con neto negativo: corrígelos antes de continuar.».
+- **…alguien de esta nómina también está en otra nómina de fechas que se cruzan.** No se puede enviar ni autorizar ninguna de las dos. Verás, por ejemplo, «Ana Torres ya está en la nómina del 04/01/2027 al 10/01/2027…». Cancela la nómina que sobra (o la que tenga menos avance) y luego envía o autoriza la otra.
+- **…presionas «Reintentar envíos» mientras los recibos todavía se están enviando.** Verás «Los recibos de esta nómina ya se están enviando. Espera a que terminen y revisa los envíos.»: nadie recibe el correo dos veces.
+- **…cancelas la nómina mientras se envían los recibos.** Los recibos que faltaban ya no se envían; los que ya salieron quedan cancelados y su firma se anula.
 - **…alguien más cambió la nómina mientras la veías.** Verás «Alguien más cambió esta nómina. Recarga para ver la versión actual.».
 - **…cancelas una nómina autorizada después de que alguien firmó.** Su recibo queda cancelado; las firmas que estaban pendientes se anulan.
 

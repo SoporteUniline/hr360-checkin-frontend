@@ -40,7 +40,8 @@ export default function TipoRegistroDeleteDialog({
       );
     } catch (err) {
       console.error("Error al eliminar tipo de registro", err);
-      enqueueSnackbar("Error al eliminar tipo de registro", {
+      // (21/12/2026, INC-TIPOS-001) Se muestra el motivo del servidor (tipo general, otra empresa…).
+      enqueueSnackbar(err?.response?.data?.error || "Error al eliminar tipo de registro", {
         variant: "error",
       });
     } finally {

@@ -28,7 +28,10 @@ const SUBTOTAL = "border-b border-slate-200 bg-slate-50 text-[13px] font-semibol
 // Concepto · Cálculo (fórmula del servidor y su nota) · Importe a la derecha con cifras tabulares; subtotales en gris
 // claro y el renglón del total en negritas. Avisos en AvisoFicha y el detalle del cálculo con Campos/Campo de la ficha.
 // Mismos conceptos, fórmulas, notas e importes que antes (solo cambia cómo se ven).
-export default function FiniquitoResumen({ data, showDetails = true }) {
+// (19/12/2026, decisión del dueño) Préstamo vigente: «Total del cálculo», el renglón «Descuento préstamo P-…» y el total a
+// pagar. Con `onDescontarPrestamo` (al calcular) se muestra la casilla «Descontar del finiquito»; al cambiarla se
+// vuelve a calcular. Los avisos del préstamo vienen del servidor junto con los demás.
+export default function FiniquitoResumen({ data, showDetails = true, onDescontarPrestamo = null, ocupado = false }) {
   const r = resumenFiniquito(data);
   const finiquito = r ? r.filas.filter((f) => f.grupo === "finiquito") : [];
   const extras = r ? r.filas.filter((f) => f.grupo !== "finiquito") : [];
@@ -124,11 +127,33 @@ export default function FiniquitoResumen({ data, showDetails = true }) {
                 </>
               )}
             </tbody>
-            <tfoot>{renglonTotal(<span data-total>{money(r.total)}</span>)}</tfoot>
+            <tfoot>
+              {r.prestamo?.descuento > 0 ? (
+                <>
+                  <tr className={SUBTOTAL}>
+                    <td colSpan={2}>Total del cálculo</td>
+                    <td className={IMPORTE} data-total-bruto>{money(r.totalBruto)}</td>
+                  </tr>
+                  <tr className={RENGLON} data-descuento-prestamo>
+                    <td className="font-semibold text-slate-800">Descuento préstamo {r.prestamo.folios}</td>
+                    <td>Saldo del préstamo {money(r.prestamo.saldo)}{r.prestamo.queda > 0 ? ` · quedan ${money(r.prestamo.queda)} por cobrar` : ""}</td>
+                    <td className={cn(IMPORTE, "font-semibold text-red-700")}>−{money(r.prestamo.descuento)}</td>
+                  </tr>
+                </>
+              ) : null}
+              {renglonTotal(<span data-total>{money(r.total)}</span>)}
+            </tfoot>
           </table>
         </div>
       </div>
       <p className="m-0 text-[12.5px] text-slate-500">{r.notaBruto}</p>
+      {onDescontarPrestamo && r.prestamo?.listo ? (
+        <label className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-[13px] font-semibold text-slate-800" data-casilla-prestamo>
+          <input type="checkbox" className="size-4 accent-[#2563eb]" checked={r.prestamo.descontar !== false} disabled={ocupado}
+            onChange={(e) => onDescontarPrestamo(e.target.checked)} />
+          Descontar del finiquito el saldo del préstamo {r.prestamo.folios} ({money(r.prestamo.saldo)})
+        </label>
+      ) : null}
       {r.avisos.map((a) => (
         <AvisoFicha key={a}>{a}</AvisoFicha>
       ))}

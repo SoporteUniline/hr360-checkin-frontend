@@ -98,7 +98,12 @@ export default function RegistrarPrestamo() {
             ? <SelectorEmpleado idEmpresa={empresa.idEmpresa} value={f.id_empleado} onChange={(v) => setF({ ...f, id_empleado: v })} requerido linea className="md:col-span-2" />
             : <div className="md:col-span-2" />}
           <CampoFormulario id="prestamo-monto" etiqueta="Monto prestado">
-            {(p) => <input {...p} inputMode="decimal" type="number" min="0.01" step="0.01" required value={f.monto} onChange={(e) => setF({ ...f, monto: e.target.value })} />}
+            {(p) => (
+              <span className="relative block" data-monto-pesos>
+                <span aria-hidden="true" className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[13px] text-slate-500">$</span>
+                <input {...p} className={`${p.className} !pl-6`} inputMode="decimal" type="number" min="0.01" step="0.01" required value={f.monto} onChange={(e) => setF({ ...f, monto: e.target.value })} />
+              </span>
+            )}
           </CampoFormulario>
           <CamposPlan valor={f} onCambio={(v) => setF({ ...f, ...v })} periodo={periodo} idBase="rh-prestamo" estandar />
           <CampoFormulario id="prestamo-motivo" etiqueta="Motivo (opcional)" className={variasEmpresas ? "" : "md:col-span-2"}>

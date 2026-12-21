@@ -6,7 +6,7 @@ audiencia: [rh, dueno]
 pantallas: [/panel/nomina]
 palabras: [revisar nómina, recibo, ajustar importe, motivo, volver al sugerido, agregar bono, quitar bono, corregir asistencia, recalcular, transferencia, avisos, pdf, horas extra por autorizar, puesto, tus días del periodo, se descuenta, debía]
 orden: 30
-actualizado: 2026-12-05
+actualizado: 2026-12-19
 fuentes: [src/components/nomina/AvisoFueraDelPeriodo.jsx, src/components/nomina/AvisoExtraPorAutorizar.jsx, src/components/nomina/EditorRecibo.jsx, src/components/nomina/AsistenciaRecibo.jsx, src/components/nomina/FormConcepto.jsx, src/components/nomina/DiasDelRecibo.jsx, src/lib/nomina/nomina.mjs]
 ---
 
@@ -141,6 +141,9 @@ La nómina ya no está en borrador (está por autorizar, autorizada o cancelada)
 ## Qué pasa si…
 
 - **…un recibo queda con neto negativo.** Se marca en rojo y aparece «Hay 1 recibo(s) con neto negativo: corrígelos antes de enviar.». El botón **Enviar a autorizar** se desactiva hasta corregirlo.
+- **…un importe pasa de $10,000,000 o es negativo.** Verás «Revisa los importes: cada uno debe ser de $0 a $10,000,000.» y no se guarda nada. Para la transferencia: «Revisa el monto por transferencia: debe ser de $0 a $10,000,000.».
+- **…algo de lo que guardas está mal.** Se guarda **todo o nada**: si un renglón no es válido no se guarda ninguno, y los totales del recibo y de la nómina siempre cuadran con sus renglones.
+- **…el renglón que editabas ya no existe** (alguien recalculó mientras lo tenías abierto). Verás «La nómina cambió mientras la tenías abierta. Recarga la página e inténtalo de nuevo.» y la pantalla se actualiza.
 - **…otra persona cambió la nómina al mismo tiempo.** Verás «Alguien más cambió esta nómina. Recarga para ver la versión actual.» y la pantalla se actualiza. Vuelve a hacer tu cambio.
 - **…un recibo dice «Presiona «Recalcular» para ver la asistencia de este recibo.».** Ese recibo todavía no tiene el detalle de asistencia: presiona **Recalcular** (con la nómina en borrador).
 - **…aparece «Hay … de horas extra por autorizar».** Esas horas no se pagan hasta que las autorices. Presiona **Revisar horas extra**: se abre Asistencias con las fechas de la nómina para autorizarlas o no; luego regresa y presiona **Recalcular**. Si la nómina ya está **Por autorizar**, primero regrésala a borrador. Ve [Horas extra por autorizar](/ayuda/nomina/crear-y-calcular-nomina#horas-extra-por-autorizar).

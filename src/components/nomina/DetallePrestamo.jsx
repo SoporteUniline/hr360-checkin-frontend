@@ -1,7 +1,8 @@
 "use client";
 
 // Detalle de un préstamo (Nómina R2): saldo, avance, historial de abonos y las acciones según su estado.
-// D-9: RH o el dueño aprueba; cancelar uno vigente con saldo solo el dueño. El backend vuelve a validar todo.
+// D-9: RH o el dueño aprueba. (19/12/2026, decisión del dueño) Cancelar uno vigente con saldo: RH o el dueño, con motivo y
+// una casilla obligatoria «Entiendo que el saldo de $X ya no se cobrará». El backend vuelve a validar todo.
 // (27/11/2026) Plan «6 quincenas de $833.33 · la última de $833.35» y calendario «Primer descuento · Último» (del
 // servidor); al aprobar se ajusta en cuántos pagos (o el abono, como opción).
 // (01/12/2026, homologación: docs/estandar-fichas.md) La página es una ficha del estándar: EncabezadoFicha con las
@@ -18,7 +19,7 @@ import useSWR from "swr";
 import axios from "@/lib/axios";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { MOVIMIENTO, PRESTAMO, abonoPor, avancePrestamo, dinero, fechaCorta, palabraPeriodo, resumenPlan } from "@/lib/nomina/nomina.mjs";
+import { textoMovimiento, PRESTAMO, abonoPor, avancePrestamo, dinero, fechaCorta, palabraPeriodo, resumenPlan } from "@/lib/nomina/nomina.mjs";
 import { FileSignature, HandCoins, X } from "lucide-react";
 import { BOTON_NOMINA, Chip, mensajeError } from "./comun";
 import { CAMPO, CAMPO_LINEA, ETIQUETA, ETIQUETA_ESTANDAR, CalendarioPagos, CamposPlan, ResumenSimulacion, cuerpoPlan, useSimulacionPrestamo } from "./PlanPrestamo";
@@ -125,7 +126,12 @@ export default function DetallePrestamo({ id, onCerrar, onCambio = () => {}, pag
       <label className={etiqueta}>
         Motivo
         <input className={campo} required maxLength={300} value={f.motivo ?? ""} onChange={(e) => setF({ ...f, motivo: e.target.value })} />
-        {accion === "cancelar" && p.estado === "vigente" ? <span className={pagina ? "text-[12.5px] font-normal text-amber-700" : "font-normal text-[#9A3412]"}>El saldo de {dinero(p.saldo)} ya no se cobrará.</span> : null}
+      </label>
+    ) : null}
+    {accion === "cancelar" && p.estado === "vigente" ? (
+      <label className={`flex items-start gap-2 text-[13px] font-semibold ${pagina ? "text-amber-800" : "text-[#9A3412]"}`} data-confirmar-cancelar>
+        <input type="checkbox" required className="mt-0.5 h-4 w-4 shrink-0" checked={Boolean(f.confirmo)} onChange={(e) => setF({ ...f, confirmo: e.target.checked })} />
+        <span>Entiendo que el saldo de {dinero(p.saldo)} ya no se cobrará. Queda registrado quién lo canceló y por qué.</span>
       </label>
     ) : null}
     <div className="flex flex-wrap gap-2">
@@ -147,10 +153,10 @@ export default function DetallePrestamo({ id, onCerrar, onCambio = () => {}, pag
             {data.movimientos.map((m) => (
               <tr key={m.id} className={FILA}>
                 <td>{fechaHora(m.creado_en)}</td>
-                <td>{MOVIMIENTO[m.tipo] ?? m.tipo}</td>
+                <td>{textoMovimiento(m)}</td>
                 <td className={`font-semibold ${m.tipo === "reverso" ? "text-amber-700" : "text-emerald-700"}`}>{m.tipo === "reverso" ? "+" : "−"}{dinero(m.importe)}</td>
                 <td>{dinero(m.saldo_despues)}</td>
-                <td className="text-slate-500">{m.periodo_inicio ? `Nómina ${fechaCorta(m.periodo_inicio)} – ${fechaCorta(m.periodo_fin)}` : m.nota ?? ""}{m.registrado_por_nombre ? ` · ${m.registrado_por_nombre}` : ""}</td>
+                <td className="text-slate-500">{[m.periodo_inicio ? `Nómina ${fechaCorta(m.periodo_inicio)} – ${fechaCorta(m.periodo_fin)}` : m.nota, m.registrado_por_nombre].filter(Boolean).join(" · ")}</td>
               </tr>
             ))}
           </tbody>
@@ -233,7 +239,8 @@ export default function DetallePrestamo({ id, onCerrar, onCambio = () => {}, pag
             <FranjaDatos datos={[
               { etiqueta: "Prestado", valor: dinero(p.monto), destacado: true },
               { etiqueta: abonoPor(periodo), valor: dinero(p.abono), destacado: true },
-              { etiqueta: "Saldo", valor: dinero(p.saldo), destacado: true, dato: "saldo" },
+              // (19/12/2026) Lo que no se ha entregado (por aprobar) o se rechazó no es deuda: sin saldo.
+              { etiqueta: "Saldo", valor: ["solicitado", "rechazado"].includes(p.estado) ? null : dinero(p.saldo), destacado: true, dato: "saldo" },
               { etiqueta: "Pagos restantes", valor: av.pagosRestantes != null ? (periodo ? palabraPeriodo(periodo, av.pagosRestantes) : av.pagosRestantes) : null },
               { etiqueta: "Pagado", valor: `${dinero(av.pagado)} · ${av.porcentaje} %` },
             ]} />
@@ -263,9 +270,9 @@ export default function DetallePrestamo({ id, onCerrar, onCambio = () => {}, pag
                     </div>
                   </>
                 ) : <p className="m-0 text-slate-500">Sin plan acordado todavía.</p>}
+                {/* (19/12/2026) «Pagado $X · N %» ya está en la franja de arriba: aquí solo la barra, sin repetir la cifra. */}
                 <div className="max-w-xl">
-                  <div className="flex justify-between text-slate-500"><span>Pagado {dinero(av.pagado)}</span><span>{av.porcentaje} %</span></div>
-                  <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuenow={av.porcentaje} aria-valuemin={0} aria-valuemax={100} aria-label="Avance del pago">
+                  <div className="h-2 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuenow={av.porcentaje} aria-valuemin={0} aria-valuemax={100} aria-label="Avance del pago">
                     <div className="h-full rounded-full bg-[#2563eb]" style={{ width: `${av.porcentaje}%` }} />
                   </div>
                 </div>

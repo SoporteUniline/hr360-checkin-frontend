@@ -32,6 +32,8 @@ import {
 } from "@/lib/pdfAdamiaTheme";
 import { nombreArchivoPdf } from "@/lib/nombreArchivo.mjs";
 import { ArrowLeft, Download } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
 
 // (16/12/2026, INC descargas cortadas) jsPDF se descarga al pedir el PDF, no al abrir la pantalla; si no llega, ErrorCarga
 // con «No se pudo preparar el PDF…» (lo muestra la acción o, si no lo atrapa, components/carga/AvisoCargaFallida).
@@ -44,6 +46,14 @@ export default function AguinaldoViewDialog({
   onEstadoActualizado,
 }) {
   const { dataUser } = useAuth();
+  const usuarioActual = () => dataUser?.nombre || dataUser?.correo || "";
+  // (19/12/2026) Ventana «Regresar aguinaldo pagado»: { ag, estado }, motivo y casilla.
+  const [regresar, setRegresar] = useState(null); // { ag, estado }
+  const [motivoRegreso, setMotivoRegreso] = useState("");
+  const [confirmaRegreso, setConfirmaRegreso] = useState(false);
+  const [errorRegreso, setErrorRegreso] = useState("");
+  const [errorEstado, setErrorEstado] = useState("");
+
   const idEmpresa = dataUser?.id_empresa;
 
   /**
@@ -995,12 +1005,27 @@ export default function AguinaldoViewDialog({
 
   // Función para actualizar el estado individual de un aguinaldo
   // - Relación: actualiza el estado de un empleado específico sin afectar a los demás
-  const actualizarEstadoIndividual = async (idAguinaldo, nuevoEstado) => {
-    if (!idAguinaldo || !nuevoEstado) return;
+  // (19/12/2026, OT aprobada) Regresar uno PAGADO (a Pendiente o Cancelado) pide motivo y confirmación: abre la ventana.
 
+  const pedirCambioEstado = (ag, nuevoEstado) => {
+    if ((ag.estado || "Pendiente") === nuevoEstado) return;
+    if (ag.estado === "Pagado") {
+      setMotivoRegreso("");
+      setConfirmaRegreso(false);
+      setErrorRegreso("");
+      setRegresar({ ag, estado: nuevoEstado });
+      return;
+    }
+    actualizarEstadoIndividual(ag.id_aguinaldo, nuevoEstado);
+  };
+
+  const actualizarEstadoIndividual = async (idAguinaldo, nuevoEstado, extra = null) => {
+    if (!idAguinaldo || !nuevoEstado) return false;
+
+    setErrorEstado("");
     setActualizandoEstados((prev) => ({ ...prev, [idAguinaldo]: true }));
     try {
-      await aguinaldosApi.actualizarEstadoIndividual(idAguinaldo, nuevoEstado);
+      await aguinaldosApi.actualizarEstadoIndividual(idAguinaldo, nuevoEstado, extra ?? {});
 
       // Actualizar el estado en el detalle local
       setDetalle((prev) => {
@@ -1009,19 +1034,30 @@ export default function AguinaldoViewDialog({
           ...prev,
           aguinaldos: prev.aguinaldos.map((ag) =>
             ag.id_aguinaldo === idAguinaldo
-              ? { ...ag, estado: nuevoEstado }
+              ? {
+                ...ag,
+                estado: nuevoEstado,
+                ...(extra ? { motivo_cambio: extra.motivo, cambiado_por: usuarioActual(), cambiado_en: new Date().toISOString() } : {}),
+              }
               : ag,
           ),
         };
       });
 
+      // (19/12/2026, regla de trazabilidad) El historial lo escribe el servidor: se vuelve a leer sin bloquear.
+      aguinaldosApi.detalle(id).then((d) => d && setDetalle(d)).catch(() => {});
+
       // Notificar al componente padre si hay callback
       if (onEstadoActualizado) {
         onEstadoActualizado();
       }
+      return true;
     } catch (error) {
       console.error("Error al actualizar estado individual:", error);
-      alert("Error al actualizar el estado. Por favor, intenta de nuevo.");
+      const texto = error?.response?.data?.error || "No se pudo actualizar el estado. Intenta de nuevo.";
+      if (extra) setErrorRegreso(texto);
+      else setErrorEstado(texto);
+      return false;
     } finally {
       setActualizandoEstados((prev) => {
         const nuevo = { ...prev };
@@ -1035,6 +1071,36 @@ export default function AguinaldoViewDialog({
   // visible), estilo ADAMIA como Permisos. «Volver» regresa al listado.
   return (
     <div className="space-y-5" data-vista="aguinaldo-detalle" data-estilo="adamia">
+      <Dialog open={!!regresar} onOpenChange={(o) => !o && setRegresar(null)}>
+        <DialogContent className="sm:max-w-md" data-regresar-pagado>
+          <DialogHeader>
+            <DialogTitle>Regresar aguinaldo pagado</DialogTitle>
+            <DialogDescription>
+              {regresar
+                ? `${regresar.ag.nombre_completo} está como Pagado. Pasará a ${regresar.estado} y se borrará su fecha de pago. Quedan registrados el motivo, quién y cuándo.`
+                : ""}
+            </DialogDescription>
+          </DialogHeader>
+          <label htmlFor="motivo-regreso" className="text-sm font-semibold text-slate-700">Motivo</label>
+          <Textarea id="motivo-regreso" rows={3} maxLength={300} value={motivoRegreso} onChange={(e) => setMotivoRegreso(e.target.value)}
+            placeholder="Ej. Se marcó como pagado por error" />
+          <label className="flex items-start gap-2 text-sm text-slate-700">
+            <input type="checkbox" className="mt-0.5 size-4 accent-red-600" checked={confirmaRegreso} onChange={(e) => setConfirmaRegreso(e.target.checked)} data-confirmar-regreso />
+            Confirmo que este aguinaldo no se pagó o se marcó por error.
+          </label>
+          {errorRegreso ? <p role="alert" className="m-0 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{errorRegreso}</p> : null}
+          <DialogFooter className="gap-2">
+            <Button variant="ghost" onClick={() => setRegresar(null)}>Cancelar</Button>
+            <Button variant="destructive" disabled={!motivoRegreso.trim() || !confirmaRegreso || !!actualizandoEstados[regresar?.ag.id_aguinaldo]}
+              onClick={async () => {
+                const ok = await actualizarEstadoIndividual(regresar.ag.id_aguinaldo, regresar.estado, { motivo: motivoRegreso.trim(), confirmar: true });
+                if (ok) setRegresar(null);
+              }}>
+              {regresar ? `Regresar a ${regresar.estado}` : "Regresar"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       {/* Encabezado estilo ADAMIA */}
       <div className="flex min-w-0 flex-col gap-1.5">
         <button
@@ -1247,12 +1313,7 @@ export default function AguinaldoViewDialog({
                             <td className="p-1.5 sm:p-2 whitespace-nowrap">
                               <Select
                                 value={ag.estado || "Pendiente"}
-                                onValueChange={(nuevoEstado) => {
-                                  actualizarEstadoIndividual(
-                                    ag.id_aguinaldo,
-                                    nuevoEstado,
-                                  );
-                                }}
+                                onValueChange={(nuevoEstado) => pedirCambioEstado(ag, nuevoEstado)}
                                 disabled={actualizandoEstados[ag.id_aguinaldo]}
                               >
                                 <SelectTrigger className="h-7 sm:h-8 text-[9px] sm:text-xs w-20 sm:w-24">
@@ -1268,6 +1329,32 @@ export default function AguinaldoViewDialog({
                                   </SelectItem>
                                 </SelectContent>
                               </Select>
+                              {ag.motivo_cambio ? (
+                                <span data-motivo-cambio className="mt-1 block max-w-[220px] whitespace-normal text-[10px] sm:text-[11px] text-gray-600">
+                                  Regresado de Pagado{ag.cambiado_por ? ` por ${ag.cambiado_por}` : ""}: {ag.motivo_cambio}
+                                </span>
+                              ) : null}
+                              {/* (19/12/2026, regla de trazabilidad) Todos los cambios de estado, sin sobrescribir. */}
+                              {Array.isArray(ag.historial) && ag.historial.length > 0 && (
+                                <details data-historial-aguinaldo className="mt-1 max-w-[260px] whitespace-normal text-[11px] text-gray-600">
+                                  <summary className="min-h-[32px] cursor-pointer py-1 font-medium text-gray-700">
+                                    Historial ({ag.historial.length})
+                                  </summary>
+                                  <ol className="space-y-1.5 pb-1">
+                                    {ag.historial.map((h) => (
+                                      <li key={h.id}>
+                                        <span className="block text-gray-800">
+                                          {h.estado_antes ? `${h.estado_antes} → ` : ""}{h.estado_despues}
+                                          {" · "}
+                                          {dayjs(h.registrado_en).format("DD/MM/YYYY HH:mm")}
+                                        </span>
+                                        <span className="block">{h.registrado_por || "—"}</span>
+                                        {h.motivo ? <span className="block">Motivo: {h.motivo}</span> : null}
+                                      </li>
+                                    ))}
+                                  </ol>
+                                </details>
+                              )}
                             </td>
                             <td className="p-1.5 sm:p-2 whitespace-nowrap">
                               <Button
@@ -1288,6 +1375,9 @@ export default function AguinaldoViewDialog({
                       </tbody>
                     </table>
                   </div>
+                  {errorEstado ? (
+                    <p role="alert" data-error-estado className="mt-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-[13px] text-red-800">{errorEstado}</p>
+                  ) : null}
                   <p className="mt-2 text-[11px] text-gray-500">{NOTA_BRUTO}</p>
                 </div>
               </div>

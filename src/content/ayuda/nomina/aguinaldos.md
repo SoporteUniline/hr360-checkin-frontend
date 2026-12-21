@@ -4,9 +4,9 @@ resumen: Calcula el aguinaldo de varias personas a la vez, revisa quién lo reci
 modulo: nomina
 audiencia: [rh, dueno]
 pantallas: [/panel/aguinaldos]
-palabras: [aguinaldo, aguinaldos, 15 días, proporcional, completo, fecha de corte, 31 de diciembre, año fiscal, días no trabajados, bisiesto, pdf aguinaldo, pagado, ISR]
+palabras: [aguinaldo, aguinaldos, 15 días, proporcional, completo, fecha de corte, 31 de diciembre, año fiscal, días no trabajados, bisiesto, pdf aguinaldo, pagado, ISR, duplicado, ya tiene aguinaldo]
 orden: 80
-actualizado: 2026-12-02
+actualizado: 2026-12-19
 fuentes: [src/app/panel/aguinaldos/page.jsx, src/app/panel/aguinaldos/AguinaldoViewDialog.jsx, src/app/panel/aguinaldos/CambiarEstadoDialog.jsx, src/lib/aguinaldosApi.js, src/lib/calculos/calculosLft.mjs]
 ---
 
@@ -70,7 +70,7 @@ Ejemplos con la fórmula tal como la muestra ADAMIA:
 2. En la tabla ves por persona: F. Ingreso, Años, Faltas (días no trabajados), Salario, Días Aguin., Tipo (**Completo** o **Proporcional**) y **Monto**, con la fórmula debajo.
 3. Si ya sabes quién está pagado, cambia su **Estado** a **Pagado** (o **Cancelado**). Por omisión todos quedan **Pendiente**.
 4. Presiona **PDF** en un renglón para el recibo individual de esa persona (incluye la fórmula y la nota de importes brutos), o **Descargar PDF** para el reporte de todos.
-5. Presiona **Guardar**. ADAMIA vuelve a calcular cada aguinaldo en el servidor con los mismos datos y guarda ese resultado. El cálculo aparece en la pestaña **Guardados**.
+5. Presiona **Guardar**. ADAMIA vuelve a calcular cada aguinaldo en el servidor con los mismos datos y guarda ese resultado. El cálculo aparece en la pestaña **Guardados**. En **Calculado por** queda el nombre de quien inició sesión.
 
 > **Importante:** Si no presionas **Guardar**, el cálculo se pierde al salir de la página.
 
@@ -80,9 +80,22 @@ Ejemplos con la fórmula tal como la muestra ADAMIA:
 
 En la pestaña **Guardados** cada renglón es un cálculo con su **ID**, **Unidad de negocio**, **Año**, **Fecha cálculo**, **Fecha corte**, **Empleados**, **Total** y **Estado**. Puedes filtrar por ID, unidad, año o estado desde los encabezados.
 
-- **Editar** (lápiz): cambia el estado general del cálculo (Pendiente, Pagado o Cancelado).
+- **Editar** (lápiz): cambia el estado general del cálculo (Pendiente, Pagado o Cancelado). Las personas que ya están **Pagado** se quedan como pagadas y conservan su fecha de pago; verás «1 aguinaldo ya pagado se queda como pagado…». El correo «tu aguinaldo fue pagado» solo les llega a quienes pasan a Pagado en ese momento.
 - **Ver** (ojo): abre el detalle por persona, con la fórmula de cada una, donde puedes cambiar su estado y descargar su PDF individual con espacio para la firma del trabajador. Los cálculos guardados antes de esta actualización se muestran tal como se guardaron, con la nota «Versión anterior».
-- **Eliminar** (bote): borra el cálculo. Pide confirmación y no se puede deshacer.
+- **Eliminar** (bote): borra el cálculo. Pide confirmación y no se puede deshacer. **Si tiene aguinaldos pagados no se puede eliminar**: verás «Tiene 1 aguinaldo pagado: no se puede eliminar…». Tampoco se elimina si **alguna vez** tuvo un pago registrado, aunque después se haya regresado: verás «Este cálculo tuvo pagos registrados: no se elimina para conservar su historial. Si ya no aplica, cámbialo a Cancelado.».
+
+### Cómo regresar un aguinaldo marcado como pagado por error
+
+1. Abre el cálculo con **Ver** (ojo).
+2. En el renglón de la persona, cambia su **Estado** de **Pagado** a **Pendiente** o **Cancelado**.
+3. Se abre **Regresar aguinaldo pagado**: escribe el **Motivo** y marca «Confirmo que este aguinaldo no se pagó o se marcó por error».
+4. Presiona **Regresar a Pendiente** (o **Regresar a Cancelado**). Se borra su fecha de pago y debajo del estado queda «Regresado de Pagado por … : motivo».
+
+Es de una persona a la vez. Si la base de datos todavía no está preparada verás «Todavía no se puede regresar un aguinaldo pagado: falta preparar la base de datos».
+
+### Historial de cada aguinaldo
+
+Debajo del estado de cada persona aparece **Historial (n)**. Ábrelo para ver cada cambio de estado (por ejemplo «Pendiente → Pagado» o «Pagado → Pendiente»), con la fecha, quién lo hizo y, si se regresó un pago, el motivo. Cada cambio se suma; ninguno borra al anterior.
 
 ## Preguntas frecuentes
 
@@ -107,6 +120,8 @@ Porque la fecha de corte es anterior al 31 de diciembre o porque tiene días no 
 - **…no eliges a nadie.** Verás «⚠️ Debes seleccionar al menos un empleado».
 - **…ninguna persona trabajó en ese año fiscal.** Verás «Ninguno de los empleados seleccionados trabajó durante el año fiscal…». Revisa las fechas de ingreso.
 - **…el salario diario de alguien es cero.** Esa persona no aparece en el resultado. Corrige su salario en la tabla y vuelve a calcular.
+- **…alguien ya tiene aguinaldo de ese año en otro cálculo guardado.** Al calcular verás, bajo su nombre, «Ya tiene aguinaldo 2026 en el cálculo #5 (Pendiente)…». Si presionas **Guardar**, ADAMIA no lo guarda y te dice quién y en qué cálculo. Cancela ese aguinaldo o elimina ese cálculo, o quita a la persona, y vuelve a guardar. Un aguinaldo **Cancelado** no cuenta.
+- **…quieres reactivar un aguinaldo cancelado (o un cálculo cancelado) y la persona ya tiene otro aguinaldo vigente de ese año.** ADAMIA no lo reactiva y verás «Ana Demo ya tiene aguinaldo 2026 en el cálculo #7. Cancélalo antes de reactivar este.». Así nunca quedan dos aguinaldos por pagar del mismo año.
 - **…cambias la fecha de corte después de elegir personas.** Los días no trabajados se vuelven a consultar solos.
 
 ## Relacionado
