@@ -14,6 +14,7 @@ import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { pedir, lector } from "@/lib/ventas/api";
 import { calcularTotales, dinero } from "@/lib/cotizaciones/totales.mjs";
+import { cuerpoCotizacion } from "@/lib/cotizaciones/cuerpo.mjs";
 import { generarPdfCotizacion } from "@/lib/cotizaciones/pdf.mjs";
 import VistaPrevia from "../../../dashboard/correos-reuniones/VistaPrevia";
 import SelectorTipo from "../SelectorTipo";
@@ -80,10 +81,11 @@ function EditorCotizacion() {
     setAdjuntos(Array.isArray(c.adjuntos) ? c.adjuntos : []);
   }, [previa, cargada]);
 
-  // «Así le llega»: el mismo cuerpo que /enviar (sin el PDF), armado por el servidor.
-  const cuerpoPrevia = useMemo(() => ({
-    cliente, conceptos: t.items, asunto, mensaje, boton, vence: vence || null, con_iva: conIva, descuento_general: Number(descGeneral) || 0, adjuntos,
-  }), [cliente, t.items, asunto, mensaje, boton, vence, conIva, descGeneral, adjuntos]);
+  // Un solo cuerpo para borrador, «Así le llega» y envío (INC-016: el borrador perdía «Con IVA» y el descuento general).
+  const moneda = emisor?.banco?.moneda || "MXN";
+  const cuerpoPrevia = useMemo(() => cuerpoCotizacion({
+    cliente, items: t.items, estilo, asunto, mensaje, boton, vence, moneda, asesor: dataUser?.nombre, adjuntos, conIva, descuentoGeneral: descGeneral,
+  }), [cliente, t.items, estilo, asunto, mensaje, boton, vence, moneda, dataUser?.nombre, adjuntos, conIva, descGeneral]);
 
   const setC = (i, campo, val) => setConceptos((cs) => cs.map((c, j) => (j === i ? { ...c, [campo]: val } : c)));
   const quitar = (i) => setConceptos((cs) => (cs.length > 1 ? cs.filter((_, j) => j !== i) : cs));
@@ -110,11 +112,7 @@ function EditorCotizacion() {
       cliente, conceptos: t.items, subtotal: t.subtotal, descuento: t.descuento, iva: t.iva, total: t.total, moneda: emisor?.banco?.moneda || "MXN",
     };
     const pdfDataUri = await generarPdfCotizacion({ emisor: emisor || {}, cotizacion: cot });
-    const cuerpo = {
-      cliente, conceptos: t.items, estilo_correo: estilo, asunto, mensaje, boton, vence: vence || null,
-      moneda: cot.moneda, asesor: dataUser?.nombre || "", adjuntos, con_iva: conIva, descuento_general: Number(descGeneral) || 0,
-    };
-    return { cuerpo, pdfDataUri };
+    return { cuerpo: cuerpoPrevia, pdfDataUri };
   };
 
   // El PDF va como archivo (multipart) y el resto en el campo "datos", para no rebasar el límite de JSON del servidor.
@@ -168,7 +166,7 @@ function EditorCotizacion() {
 
   const guardarBorrador = async () => {
     try {
-      const r = await pedir("/checador/cotizaciones", { metodo: "POST", cuerpo: { cliente, conceptos: t.items, estilo_correo: estilo, asunto, mensaje, boton, vence: vence || null, adjuntos, asesor: dataUser?.nombre } });
+      const r = await pedir("/checador/cotizaciones", { metodo: "POST", cuerpo: cuerpoPrevia });
       enqueueSnackbar(`Borrador guardado (folio ${r.folio}).`, { variant: "success" });
     } catch (e) { enqueueSnackbar(e.message || "No se pudo guardar.", { variant: "error" }); }
   };
