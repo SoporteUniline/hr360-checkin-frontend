@@ -7,4 +7,5 @@ active=$(docker inspect --format='{{index .Config.Labels "org.opencontainers.ima
 [[ "$active" =~ ^[0-9a-f]{40}$ ]] || { echo 'Revision de dev desconocida.' >&2; exit 1; }
 bash "$root/retencion-frontend.sh" "$env" "$active" --mantener
 bash "$root/mantenimiento-frontend.sh" "$env"
+python3 "$root/retencion-imagenes-frontend.py" "$env"
 done

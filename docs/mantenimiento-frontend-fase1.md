@@ -17,3 +17,20 @@ Todos los despliegues, rollbacks manuales y tareas de limpieza deben usar ~/adam
 `deploy/docker/daemon-logging.json` es un ejemplo para el daemon, no un archivo para sobrescribir configuraciones existentes. Los valores predeterminados solo afectan contenedores nuevos y aplicar cambios del daemon puede requerir reiniciar Docker: programarlo separadamente, nunca como parte de la limpieza. No asegura limites para contenedores ya existentes.
 
 `deploy/journald/adamia-limits.conf` limita el journal persistente a 500M y el journal de runtime a 100M. Instalarlo como drop-in de journald y reiniciar solo systemd-journald cuando sea apropiado. Los limites no garantizan reduccion inmediata de archivos existentes; no ejecutar vacuum automaticamente.
+
+## Retencion de imagenes frontend
+
+La retencion conserva las seis imagenes distintas mas recientes por fecha de creacion y tambien las usadas por cualquier contenedor, latest, el rollback de la revision activa y los asociados a las releases presentes o a los commits de checkout y rollback de dev. Si una imagen tiene etiquetas de otro repositorio, se conserva. Las etiquetas SHA y rollback-SHA obsoletas de imagenes elegibles se eliminan individualmente sin `--force`; Docker decide si puede liberar sus capas. Se registran en la salida del workflow o en el journal de systemd. El interruptor independiente `.frontend-image-retention-enabled` controla la limpieza de imagenes; el interruptor existente de releases no la activa. Se usa el mismo flock en cada ejecucion, sin adquirirlo de forma recursiva.
+
+Instalacion para revision posterior, sin ejecutar todavia: distribuir desde la revision revisada `scripts/retencion-imagenes-frontend.py` y la nueva version de `scripts/mantenimiento-dev-diario.sh` a `~/adamia/mantenimiento-dev/`, junto con los scripts existentes. Se requiere Python 3, Docker y acceso a los checkouts. Las versiones modificadas de los workflows deben estar disponibles en GitHub para ejecutar la limpieza despues de un despliegue exitoso. No se requiere reiniciar servicios ni cambiar el timer existente. Antes de activar la version instalada, ejecutar y revisar:
+
+```sh
+python3 ~/adamia/mantenimiento-dev/retencion-imagenes-frontend.py dev --simular
+python3 ~/adamia/mantenimiento-dev/retencion-imagenes-frontend.py prod --simular
+journalctl -u adamia-mantenimiento-dev.service --since '1 day ago'
+docker system df -v
+```
+
+El timer existente puede ejecutar la nueva version en cuanto se copien los archivos, pero sin `.frontend-image-retention-enabled` no eliminara imagenes. El registro de simulacion enumera las releases sin `.deploy-success`: no se borran por carecer de health check, y sus imagenes permanecen protegidas. Revisar manualmente su fecha, contenido, imagen y posible necesidad de rollback antes de decidir acciones separadas. La etiqueta `.verificada` historica no se convierte automaticamente en `.deploy-success`.
+
+La cache de compilacion no se borra automaticamente: `docker system df -v` permite medirla y determinar su constructor y uso. `docker builder prune` puede afectar compilaciones de otros servicios, por lo que necesita una politica y alcance comprobados por separado; no se ejecuta en este cambio. Tampoco se borran imagenes sin etiqueta cuya procedencia no puede identificarse. Los nombres de etiquetas desconocidos se conservan; las etiquetas rollback-SHA no asociadas a revisiones protegidas se eliminan si la imagen completa es elegible.
