@@ -15,8 +15,8 @@ import {
 // (15/12/2026, docs/correos-reuniones.md) Correos y reuniones: invitaciones con .ics y correos con documentos por Gmail.
 // (03/12/2026) Una sola lista de precios: la usan la facturación, Contratar plan, el cotizador y la página /precios.
 // (04/12/2026) Blog automático: un artículo cada lunes con fuentes verificadas (docs/blog-automatico.md).
-// (15/01/2027) Redes sociales: el blog y los ebooks salen solos en Facebook (Adamia.oficial) por Zernio.
-// (26/11/2026) Plantillas de WhatsApp de Meta (Zernio): crear, editar, enviar a aprobación y comparar con el sistema.
+// (15/01/2027) Redes sociales: el blog y los ebooks salen solos en Facebook (Adamia.oficial) por Hades (antes Zernio).
+// (26/11/2026) Plantillas de WhatsApp de Meta (Hades): crear, editar, enviar a aprobación y comparar con el sistema.
 // (25/11/2026) Créditos de Adamia AI: costo, cobro y ganancia por empresa; tipo de cambio, margen, regalos y paquetes.
 // (28/11/2026) Timbres de nómina por empresa y mes (CFDI con Facturama): dato para cobrar, sin cobro todavía.
 // Módulos por plan: qué incluye cada plan (los extras de una empresa, en su detalle).

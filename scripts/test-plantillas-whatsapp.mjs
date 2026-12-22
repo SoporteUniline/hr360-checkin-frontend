@@ -81,7 +81,7 @@ test("filtro por categoría, estado y texto; conteo por estado", () => {
 test("chips y resumen del envío de faltantes", () => {
   assert.equal(P.chipEstado("pendiente").texto, "En revisión");
   assert.equal(P.chipEstado("raro").texto, "Sin estado");
-  assert.equal(P.chipSituacion("falta").texto, "Falta en Zernio");
+  assert.equal(P.chipSituacion("falta").texto, "Falta en Hades");
   assert.equal(P.textoCategoria("MARKETING"), "Marketing");
   assert.equal(P.resumenEnvio({ creadas: [1, 2], ya_existian: [1], difieren: [1], errores: [], sin_cuenta: [] }), "2 enviada(s) a aprobación de Meta · 1 ya existía(n) · 1 difiere(n) (revísalas a mano).");
   assert.equal(P.resumenEnvio({ creadas: [], ya_existian: [], difieren: [], errores: [], sin_cuenta: [] }), "No había nada que enviar.");

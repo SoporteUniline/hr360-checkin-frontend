@@ -205,7 +205,7 @@ try {
   const idMario = resumenWa.candidatos.find((c) => c.nombre === "Mario Soto Ruiz" && c.origen === "whatsapp")?.id;
   const idLucia = resumenWa.candidatos.find((c) => c.nombre === "Lucía Mora Peña" && c.origen === "whatsapp")?.id;
   assert.ok(idMario && idLucia, "los candidatos de WhatsApp que aceptaron el aviso ya son postulaciones");
-  const zernio = async () => (await (await fetch(API.replace("/api", "") + "/__zernio")).json());
+  const enviosHades = async () => (await (await fetch(API.replace("/api", "") + "/__hades")).json());
   await pg.goto(base + "/panel/whatsapp?c=2", { waitUntil: "domcontentloaded" });
   const aside = pg.getByRole("complementary", { name: "Candidato" });
   const proceso = aside.locator("[data-proceso-chat]");
@@ -254,12 +254,12 @@ try {
   const textoAlta = await avisoAlta.getByLabel("Mensaje (puedes editarlo)").inputValue();
   assert.match(textoAlta, /¡Hola, Mario!.*«Chofer»/s, "texto prellenado");
   await avisoAlta.getByLabel("Mensaje (puedes editarlo)").fill(`${textoAlta}\n\nPreséntate a las 8:00 con tu INE.`);
-  const antesAviso = (await zernio()).length;
-  assert.equal(antesAviso, (await zernio()).length, "nada se manda sin confirmar");
+  const antesAviso = (await enviosHades()).length;
+  assert.equal(antesAviso, (await enviosHades()).length, "nada se manda sin confirmar");
   await captura(pg, "wa-chat-aviso");
   await avisoAlta.getByRole("button", { name: "Enviar aviso" }).click();
   await aside.locator('[data-aviso-enviado="contratado"]').waitFor({ timeout: 15000 });
-  const enviado = (await zernio()).slice(antesAviso);
+  const enviado = (await enviosHades()).slice(antesAviso);
   assert.equal(enviado.length, 1);
   assert.match(JSON.stringify(enviado[0].cuerpo), /Preséntate a las 8:00 con tu INE/, "se mandó el texto que editó RH");
   // 6. ver al empleado.
@@ -301,10 +301,10 @@ try {
   await pg.getByText(/Contratación completada\. Se creó su ficha de empleado/).first().waitFor({ timeout: 20000 });
   const avisoRec = exp.locator('[data-aviso-whatsapp="contratado"]');
   await avisoRec.waitFor({ timeout: 15000 });
-  const antesRec = (await zernio()).length;
+  const antesRec = (await enviosHades()).length;
   await avisoRec.getByRole("button", { name: "Enviar aviso" }).click();
   await exp.locator('[data-aviso-enviado="contratado"]').waitFor({ timeout: 15000 });
-  assert.equal((await zernio()).length, antesRec + 1);
+  assert.equal((await enviosHades()).length, antesRec + 1);
   await pg.getByRole("link", { name: "Ver ficha del empleado" }).waitFor();
   await captura(pg, "wa-reclutamiento-contratado");
 

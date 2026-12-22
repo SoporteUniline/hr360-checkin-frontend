@@ -2,7 +2,7 @@
 
 // Redes sociales (solo administradores de ADAMIA). Backend: /api/checador/redes (modules/redes del backend).
 // Los artículos del blog automático (y los ebooks, si se encienden) se publican solos en la página de Facebook
-// «Adamia.oficial» por Zernio: uno al día como máximo, sin aprobación previa. Si falla se reintenta al día siguiente (3
+// «Adamia.oficial» por Hades: uno al día como máximo, sin aprobación previa. Si falla se reintenta al día siguiente (3
 // veces). Aquí: interruptores, «Publicar el siguiente ahora», la lista con su estado y el enlace a cada post, y reintentar.
 // Estándar de listas (docs/estandar-listas.md): encabezado, franja de indicadores, filtros, tabla con su barra arriba.
 import { useMemo, useState } from "react";
@@ -84,7 +84,7 @@ export default function RedesPanelPage() {
     try {
       const r = await pedir("/publicar-siguiente", { method: "POST" });
       const res = r.resultado ?? {};
-      enqueueSnackbar(res.estado === "publicado" ? "Se publicó en Facebook." : "Zernio lo está publicando; el estado se actualiza solo.", { variant: res.estado === "publicado" ? "success" : "info" });
+      enqueueSnackbar(res.estado === "publicado" ? "Se publicó en Facebook." : "Hades lo está publicando; el estado se actualiza solo.", { variant: res.estado === "publicado" ? "success" : "info" });
       setConfirmar(false);
     } catch (e) {
       enqueueSnackbar(e.message, { variant: e.estado === 409 ? "warning" : "error" });
@@ -126,9 +126,9 @@ export default function RedesPanelPage() {
         )}
       />
 
-      {sinLlave ? <AvisoFicha tono="error">Falta la llave de Zernio (ZERNIO_API_KEY) en el servidor: no se publica nada.</AvisoFicha> : null}
+      {sinLlave ? <AvisoFicha tono="error">Falta la llave de Hades (HADES_API_KEY) en el servidor: no se publica nada.</AvisoFicha> : null}
       {cfg && !cfg.cron ? <AvisoFicha>El horario automático está apagado en este servidor (ENABLE_REDES_CRON). Puedes publicar desde aquí.</AvisoFicha> : null}
-      {cfg && cfg.cuenta && !cfg.cuenta.es_adamia ? <AvisoFicha tono="error">La cuenta configurada (ZERNIO_ACCOUNT_ID_FACEBOOK) no es la de ADAMIA. Revisa la variable antes de publicar.</AvisoFicha> : null}
+      {cfg && cfg.cuenta && !cfg.cuenta.es_adamia ? <AvisoFicha tono="error">Falta la conexión de Facebook en Hades (HADES_CONEXION_FACEBOOK). Configúrala antes de publicar.</AvisoFicha> : null}
       {data && data.disponible === false ? <AvisoFicha>{data.aviso || "Falta correr la migración 20270115_redes_publicaciones.sql."} Mientras, no se publica nada.</AvisoFicha> : null}
       {ajustes && ajustes.disponible === false ? <AvisoFicha>Falta la migración de ajustes del sistema: se usan los ajustes por omisión y no se pueden cambiar.</AvisoFicha> : null}
 

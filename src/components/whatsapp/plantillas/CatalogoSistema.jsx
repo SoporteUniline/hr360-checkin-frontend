@@ -1,7 +1,7 @@
 "use client";
 
-// Catálogo del sistema: las plantillas que el código de ADAMIA manda, comparadas con Zernio (falta / difiere / coincide)
-// y el botón «Enviar a aprobación las que faltan» (el servidor vuelve a revisar Zernio: no duplica).
+// Catálogo del sistema: las plantillas que el código de ADAMIA manda, comparadas con Hades (falta / difiere / coincide)
+// y el botón «Enviar a aprobación las que faltan» (el servidor vuelve a revisar Hades: no duplica).
 import { useState } from "react";
 import { ChevronDown, Loader2, Plus, Send, TriangleAlert } from "lucide-react";
 import { chipEstado, chipSituacion, faltantes, resumenEnvio, textoCategoria } from "@/lib/whatsapp/plantillasMeta.mjs";
@@ -20,7 +20,7 @@ function Kpi({ titulo, valor, tono = "text-slate-900" }) {
 function Fila({ f, alCrear }) {
   const [abierta, setAbierta] = useState(false);
   const s = chipSituacion(f.situacion);
-  const e = f.zernio ? chipEstado(f.zernio.estado) : null;
+  const e = f.proveedor ? chipEstado(f.proveedor.estado) : null;
   const c = f.catalogo;
   return (
     <li data-fila-catalogo={f.nombre} data-situacion={f.situacion} className="min-w-0 rounded-xl border border-slate-200 p-3">
@@ -36,7 +36,7 @@ function Fila({ f, alCrear }) {
       </div>
       {f.diferencias.length ? <ul className="mt-2 grid gap-1 text-[13px] text-amber-800">{f.diferencias.map((d) => <li key={d.campo} className="flex gap-1.5"><TriangleAlert className="mt-0.5 size-4 shrink-0" />{d.mensaje}</li>)}</ul> : null}
       {f.avisos.length ? <ul className="mt-2 grid gap-1 text-[13px] text-slate-600">{f.avisos.map((a) => <li key={a}>{a}</li>)}</ul> : null}
-      {f.zernio?.motivo_rechazo ? <p className="mt-2 text-[13px] text-red-700">Motivo de Meta: {f.zernio.motivo_rechazo}</p> : null}
+      {f.proveedor?.motivo_rechazo ? <p className="mt-2 text-[13px] text-red-700">Motivo de Meta: {f.proveedor.motivo_rechazo}</p> : null}
       <div className="mt-2 flex flex-wrap gap-2">
         <button type="button" className={botonSec} aria-expanded={abierta} onClick={() => setAbierta((v) => !v)}>
           <ChevronDown className={`size-4 transition-transform ${abierta ? "rotate-180" : ""}`} /> {abierta ? "Ocultar texto" : "Ver texto y variables"}
@@ -49,7 +49,7 @@ function Fila({ f, alCrear }) {
             <p className="font-semibold">Variables que manda el código (en orden)</p>
             <ol className="mt-1 grid gap-0.5">{c.variables.map((v, i) => <li key={i} className="break-words"><span className="font-semibold tabular-nums">{`{{${i + 1}}}`}</span> {v} · ej. «{c.ejemplos[i]}»</li>)}</ol>
             <p className="mt-2">Módulo: {c.modulo}{c.version ? ` · versión ${c.version}` : ""} · {c.doc}</p>
-            {f.diferencias.some((d) => d.campo === "texto") ? <p className="mt-2 whitespace-pre-wrap break-words rounded-lg bg-amber-50 p-2">En Zernio: {f.zernio.cuerpo}</p> : null}
+            {f.diferencias.some((d) => d.campo === "texto") ? <p className="mt-2 whitespace-pre-wrap break-words rounded-lg bg-amber-50 p-2">En Hades: {f.proveedor.cuerpo}</p> : null}
           </div>
           <BurbujaWhatsapp plantilla={{ ...c }} titulo="Texto del sistema" />
         </div>
@@ -59,7 +59,7 @@ function Fila({ f, alCrear }) {
 }
 
 export default function CatalogoSistema({ data, error, cargando, enviando, resultado, alEnviarFaltantes, alCrear }) {
-  if (cargando) return <p role="status" className="text-sm text-slate-500">Revisando el catálogo contra Zernio…</p>;
+  if (cargando) return <p role="status" className="text-sm text-slate-500">Revisando el catálogo contra Hades…</p>;
   if (error) return <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>;
   if (!data) return null;
   const r = data.resumen;

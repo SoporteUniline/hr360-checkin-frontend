@@ -64,7 +64,7 @@ export default function SaludAdmin() {
       </section>
       {data?.globales?.eventos_24h ? (
         <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" data-globales>
-          {data.globales.eventos_24h === 1 ? "Llegó 1 aviso" : `Llegaron ${data.globales.eventos_24h} avisos`} de WhatsApp con firma inválida en las últimas 24 h (revisa el secreto del webhook en Zernio).
+          {data.globales.eventos_24h === 1 ? "Llegó 1 aviso" : `Llegaron ${data.globales.eventos_24h} avisos`} de WhatsApp con firma inválida en las últimas 24 h (revisa el secreto del webhook en Hades).
         </p>
       ) : null}
 

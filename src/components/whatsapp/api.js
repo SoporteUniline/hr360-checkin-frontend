@@ -116,3 +116,11 @@ export const guardarSucursalesVacante = (idVacante, ids) => axios.put(rutaSucurs
 
 // ——— Lumo fase B2: enlace del formulario de la entrevista y documentos que subió el candidato ———
 export const crearFormularioEntrevista = (id) => axios.post(`${rutaConversacion(id)}/formulario`).then((r) => r.data);
+
+// ——— OT-006: la empresa conecta su propio WhatsApp con el enlace de Hades ———
+export const rutaConexion = (empresa) => (empresa ? `${RUTA_WA}/conexion${consulta({ empresa })}` : null);
+const rutaAccionConexion = (empresa, accion) => `${RUTA_WA}/conexion/${accion}${consulta({ empresa })}`;
+export const pedirEnlaceConexion = (empresa) => axios.post(rutaAccionConexion(empresa, "enlace"), {}).then((r) => r.data);
+export const confirmarConexion = (empresa, conexionId) =>
+  axios.post(rutaAccionConexion(empresa, "confirmar"), { conexion_id: conexionId }).then((r) => r.data);
+export const desconectarWhatsapp = (empresa) => axios.post(rutaAccionConexion(empresa, "desconectar"), { confirmar: true }).then((r) => r.data);

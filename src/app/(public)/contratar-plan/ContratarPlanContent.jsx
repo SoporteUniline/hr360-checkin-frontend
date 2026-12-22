@@ -385,13 +385,7 @@ export default function ContratarPlanContent() {
       setSubmitError("Aplica tu cupón o selecciona continuar sin cupón.");
       return;
     }
-    registrarAceptacion({
-      contexto: "contratar",
-      documentos: DOCS_CUENTA,
-      nombre: form.nombre_cliente,
-      correo: form.correo,
-      telefono: fullPhone,
-    });
+    registrarAceptacion({ contexto: "contratar", documentos: DOCS_CUENTA, nombre: form.nombre_cliente, correo: form.correo, telefono: fullPhone });
 
     try {
       setSubmitting(true);
