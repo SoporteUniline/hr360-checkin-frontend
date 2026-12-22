@@ -105,7 +105,7 @@ export default function EnlacesVacantes({ abierto, onCambiar, idEmpresa, whatsap
           <DialogDescription>
             {whatsappActivo
               ? "Comparte el enlace de una vacante: la página con su formulario o el de WhatsApp, que abre un chat que llega a esta bandeja."
-              : "Comparte la página de una vacante con su formulario para postularse. Los enlaces de WhatsApp funcionan cuando ADAMIA active WhatsApp para tu empresa."}
+              : "Comparte la página de una vacante con su formulario para postularse. Los enlaces de WhatsApp funcionan cuando conectes el WhatsApp de tu empresa."}
           </DialogDescription>
         </DialogHeader>
         <InterruptorBolsa idEmpresa={idEmpresa} abierto={abierto} />

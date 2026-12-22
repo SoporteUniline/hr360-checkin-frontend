@@ -23,7 +23,6 @@ import SaludAdmin from "./SaludAdmin";
 
 const ESTILO_MODO = {
   apagado: "bg-slate-100 text-slate-700",
-  compartido: "bg-blue-50 text-blue-700",
   propio: "bg-emerald-50 text-emerald-800",
 };
 const normalizar = (s) => String(s ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -31,7 +30,7 @@ const normalizar = (s) => String(s ?? "").toLowerCase().normalize("NFD").replace
 // Encabezados largos en dos líneas para que la tabla quepa en escritorio sin desplazarse.
 const ENCABEZADO_LARGO = "max-w-28 whitespace-normal text-right leading-tight";
 
-const MODO_CORTO = { apagado: "Apagado", compartido: "Compartido", propio: "Número propio" };
+const MODO_CORTO = { apagado: "Apagado", propio: "Encendido" };
 
 function ChipModo({ modo }) {
   return (
@@ -70,7 +69,7 @@ function PaginaAdmin() {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold"><MessageCircle className="size-6" /> WhatsApp (reclutamiento)</h1>
-          <p className="text-sm text-muted-foreground">Activa WhatsApp por empresa, con el número compartido de ADAMIA o con el suyo, define su paquete de entrevistas y revisa la salud del agente.</p>
+          <p className="text-sm text-muted-foreground">Cada empresa conecta su propio número de WhatsApp desde su bandeja. Aquí lo enciendes o apagas, defines su paquete de entrevistas y revisas la salud del agente.</p>
         </div>
       </header>
       <Pestanas vista={vista} pathname={pathname} />
@@ -144,7 +143,7 @@ function EmpresasAdmin() {
                 <TableRow>
                   <TableHead>Empresa</TableHead>
                   <TableHead>Modo</TableHead>
-                  <TableHead>Número y cuenta de Zernio</TableHead>
+                  <TableHead>Número de la empresa</TableHead>
                   <TableHead className={ENCABEZADO_LARGO}>Paquete mensual</TableHead>
                   <TableHead className={ENCABEZADO_LARGO}>Por entrevista extra</TableHead>
                   <TableHead className={ENCABEZADO_LARGO}>Entrevistas este mes / incluidas</TableHead>

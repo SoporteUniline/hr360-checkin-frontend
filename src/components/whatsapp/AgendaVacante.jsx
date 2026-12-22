@@ -215,7 +215,7 @@ export default function AgendaVacante({ abierto, onCambiar, idVacante, titulo, i
           <p className="flex items-center gap-2 p-5 text-sm text-gray-500" aria-busy={isLoading}><Loader2 className="size-4 animate-spin" /> Cargando agenda…</p>
         ) : (
           <form onSubmit={guardar} noValidate data-agenda-vacante className="flex min-h-0 flex-1 flex-col">
-            <div className="relative grid min-h-0 flex-1 content-start gap-3 overflow-y-auto bg-gray-50 px-4 py-4 sm:px-5">
+            <div className="relative grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-3 overflow-y-auto bg-gray-50 px-4 py-4 sm:px-5">
               <div className="grid gap-1 rounded-xl border border-gray-200 bg-white p-3">
                 <Interruptor activo={form.activa} onCambiar={(v) => actualizar("activa", v)}>Agenda activa</Interruptor>
                 <p className="text-[12.5px] text-gray-600">

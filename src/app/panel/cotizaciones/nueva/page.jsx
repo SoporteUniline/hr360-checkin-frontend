@@ -14,6 +14,7 @@ import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { pedir, lector } from "@/lib/ventas/api";
 import { calcularTotales, dinero } from "@/lib/cotizaciones/totales.mjs";
+import { cuerpoCotizacion } from "@/lib/cotizaciones/cuerpo.mjs";
 import { generarPdfCotizacion } from "@/lib/cotizaciones/pdf.mjs";
 import VistaPrevia from "../../../dashboard/correos-reuniones/VistaPrevia";
 import SelectorTipo from "../SelectorTipo";
@@ -62,10 +63,14 @@ function EditorCotizacion() {
 
   // Cargar una cotización existente (al abrir desde el listado).
   const [cargada, setCargada] = useState(false);
+  // Borrador que se está editando: «Guardar» lo actualiza y «Enviar» lo convierte en enviada (INC-COTIZACION-002).
+  // Una cotización ya enviada no se modifica: al reusarla se crea otra.
+  const [idBorrador, setIdBorrador] = useState(null);
   useEffect(() => {
     const c = previa?.cotizacion;
     if (!c || cargada) return;
     setCargada(true);
+    setIdBorrador(c.estado === "borrador" ? Number(c.id) : null);
     setCliente({ nombre: c.cliente_nombre || "", empresa: c.cliente_empresa || "", correo: c.cliente_correo || "", telefono: c.cliente_telefono || "" });
     const items = (Array.isArray(c.conceptos) ? c.conceptos : []).map((x) => ({ concepto: x.concepto || "", descripcion: x.descripcion || "", cantidad: x.cantidad ?? 1, precio: x.precio ?? 0, descuento: x.descuento ?? 0 }));
     setConceptos(items.length ? items : [conceptoVacio()]);
@@ -80,10 +85,11 @@ function EditorCotizacion() {
     setAdjuntos(Array.isArray(c.adjuntos) ? c.adjuntos : []);
   }, [previa, cargada]);
 
-  // «Así le llega»: el mismo cuerpo que /enviar (sin el PDF), armado por el servidor.
-  const cuerpoPrevia = useMemo(() => ({
-    cliente, conceptos: t.items, asunto, mensaje, boton, vence: vence || null, con_iva: conIva, descuento_general: Number(descGeneral) || 0, adjuntos,
-  }), [cliente, t.items, asunto, mensaje, boton, vence, conIva, descGeneral, adjuntos]);
+  // Un solo cuerpo para borrador, «Así le llega» y envío (INC-016: el borrador perdía «Con IVA» y el descuento general).
+  const moneda = emisor?.banco?.moneda || "MXN";
+  const cuerpoPrevia = useMemo(() => cuerpoCotizacion({
+    id: idBorrador, cliente, items: t.items, estilo, asunto, mensaje, boton, vence, moneda, asesor: dataUser?.nombre, adjuntos, conIva, descuentoGeneral: descGeneral,
+  }), [cliente, t.items, estilo, asunto, mensaje, boton, vence, moneda, dataUser?.nombre, adjuntos, conIva, descGeneral, idBorrador]);
 
   const setC = (i, campo, val) => setConceptos((cs) => cs.map((c, j) => (j === i ? { ...c, [campo]: val } : c)));
   const quitar = (i) => setConceptos((cs) => (cs.length > 1 ? cs.filter((_, j) => j !== i) : cs));
@@ -110,11 +116,7 @@ function EditorCotizacion() {
       cliente, conceptos: t.items, subtotal: t.subtotal, descuento: t.descuento, iva: t.iva, total: t.total, moneda: emisor?.banco?.moneda || "MXN",
     };
     const pdfDataUri = await generarPdfCotizacion({ emisor: emisor || {}, cotizacion: cot });
-    const cuerpo = {
-      cliente, conceptos: t.items, estilo_correo: estilo, asunto, mensaje, boton, vence: vence || null,
-      moneda: cot.moneda, asesor: dataUser?.nombre || "", adjuntos, con_iva: conIva, descuento_general: Number(descGeneral) || 0,
-    };
-    return { cuerpo, pdfDataUri };
+    return { cuerpo: cuerpoPrevia, pdfDataUri };
   };
 
   // El PDF va como archivo (multipart) y el resto en el campo "datos", para no rebasar el límite de JSON del servidor.
@@ -161,14 +163,26 @@ function EditorCotizacion() {
     try {
       const { cuerpo, pdfDataUri } = await construirCuerpo();
       const r = await enviarFormData("/checador/cotizaciones/enviar", cuerpo, pdfDataUri);
-      enqueueSnackbar(`Cotización enviada a ${r.correo} (folio ${r.folio}).`, { variant: "success" });
-    } catch (e) { enqueueSnackbar(e.message || "No se pudo enviar.", { variant: "error" }); }
+      // INC-COTIZACION-003: el correo salió pero no se pudo marcar «enviada»: queda como borrador con su folio y se avisa.
+      if (r.registrado === false) {
+        setIdBorrador(Number(r.id) || null);
+        enqueueSnackbar(r.aviso || `La cotización se envió a ${r.correo}, pero no quedó marcada como enviada.`, { variant: "warning", autoHideDuration: 12000 });
+        return;
+      }
+      setIdBorrador(null);
+      enqueueSnackbar(r.folio ? `Cotización enviada a ${r.correo} (folio ${r.folio}).` : `Cotización enviada a ${r.correo}.`, { variant: "success" });
+    } catch (e) {
+      // Si no salió el correo pero el servidor ya guardó el borrador, reintentar usa ese mismo (no duplica).
+      if (Number(e?.datos?.id) > 0) setIdBorrador(Number(e.datos.id));
+      enqueueSnackbar(e.message || "No se pudo enviar.", { variant: "error" });
+    }
     finally { setEnviando(false); }
   };
 
   const guardarBorrador = async () => {
     try {
-      const r = await pedir("/checador/cotizaciones", { metodo: "POST", cuerpo: { cliente, conceptos: t.items, estilo_correo: estilo, asunto, mensaje, boton, vence: vence || null, adjuntos, asesor: dataUser?.nombre } });
+      const r = await pedir("/checador/cotizaciones", { metodo: "POST", cuerpo: cuerpoPrevia });
+      if (r.id) setIdBorrador(Number(r.id));
       enqueueSnackbar(`Borrador guardado (folio ${r.folio}).`, { variant: "success" });
     } catch (e) { enqueueSnackbar(e.message || "No se pudo guardar.", { variant: "error" }); }
   };

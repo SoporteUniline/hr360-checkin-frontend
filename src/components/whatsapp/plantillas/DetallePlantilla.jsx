@@ -1,7 +1,7 @@
 "use client";
 
-// Detalle de una plantilla de Zernio: estado de Meta (con motivo si la rechazaron), vista previa y acciones. Lee el
-// detalle (GET /:nombre) porque la lista de Zernio no siempre trae el motivo de rechazo.
+// Detalle de una plantilla en Hades: estado de Meta (con motivo si la rechazaron), vista previa y acciones. Lee el
+// detalle (GET /:nombre) porque la lista no siempre trae el motivo de rechazo.
 import { useState } from "react";
 import useSWR from "swr";
 import { Copy, Loader2, Pencil, Trash2, TriangleAlert } from "lucide-react";

@@ -132,10 +132,19 @@ async function contexto(browser, opciones, { tipo = "Recruiter", acceso = false 
       const filas = situacion ? CARTERA.filas.filter((f) => (situacion === "comprobante" ? f.comprobantes.length : f.situacion_base === situacion)) : CARTERA.filas;
       return responde({ json: { ...CARTERA, filas, total: filas.length } });
     }
-    if (p === "/cobranza/admin/comprobantes/77") return responde({ json: COMPROBANTE });
+    // (22/12/2026, INC-COBRANZA-001) Ya pagada la 91, el detalle la trae en facturas_pagadas y no en las pendientes.
+    if (p === "/cobranza/admin/comprobantes/77") {
+      const pagada = registro.pagosExternos.some((x) => x.id === 91);
+      return responde({ json: pagada ? { ...COMPROBANTE, facturas: [], facturas_pagadas: [{ id: 91, periodo: "Diciembre 2026", total: 1260, estado: "Pagada Externa" }] } : COMPROBANTE });
+    }
     const ext = /^\/stripe\/facturas\/(\d+)\/pago-externo$/.exec(p);
     if (ext) { registro.pagosExternos.push({ id: Number(ext[1]), ...req.postDataJSON() }); return responde({ json: { message: "ok" } }); }
-    if (p === "/cobranza/admin/comprobantes/77/confirmar") { registro.confirmados.push(req.postDataJSON()); return responde({ json: { ok: true } }); }
+    if (p === "/cobranza/admin/comprobantes/77/confirmar") {
+      // La primera vez falla la red DESPUÉS de registrar el pago: al reintentar no se paga otra vez y sí se confirma.
+      if (!registro.confirmarFallo) { registro.confirmarFallo = true; return responde({ status: 500, json: { error: "No se pudo confirmar el comprobante." } }); }
+      registro.confirmados.push(req.postDataJSON());
+      return responde({ json: { ok: true } });
+    }
     if (p === "/auth/autenticador") return responde({ json: { disponible: true, activo: true, codigos_restantes: 7 } });
     return responde({ json: [] });
   });
@@ -160,7 +169,7 @@ try {
   for (const [ancho, alto, nombre] of [[1440, 900, "1440"], [390, 844, "390"]]) {
     const movil = ancho < 500;
     const opciones = { viewport: { width: ancho, height: alto }, ...(movil ? { isMobile: true, hasTouch: true } : {}) };
-    Object.assign(registro, { comprobantes: [], pagosExternos: [], confirmados: [], porCobrar: [], reanudar: 0, estadosSuspendida: 0 });
+    Object.assign(registro, { comprobantes: [], pagosExternos: [], confirmados: [], porCobrar: [], reanudar: 0, estadosSuspendida: 0, confirmarFallo: false });
 
     // 1) Franja ámbar.
     estadoCobro = AMBAR;
@@ -331,6 +340,10 @@ try {
     assert.equal(await v.locator("[data-cep]").getAttribute("href"), "https://www.banxico.org.mx/cep/");
     await dormir(400); // termina la animación de la ventana
     await capturar(pd, `confirmar-comprobante-${nombre}`);
+    await v.locator("[data-accion=confirmar]").click();
+    await v.getByText("No se pudo confirmar el comprobante.").waitFor({ timeout: 10000 });
+    // Reintento: la factura ya pagada queda elegida (marcada «ya registrada») y el botón sigue disponible.
+    await v.locator("[data-factura-pagada='91']").waitFor({ timeout: 10000 });
     await v.locator("[data-accion=confirmar]").click();
     for (let i = 0; i < 50 && !registro.confirmados.length; i++) await dormir(100);
     assert.deepEqual(registro.pagosExternos.map((x) => [x.id, x.metodo_pago, x.referencia_pago, x.fecha_pago]), [[91, "Transferencia", "MBAN01002612100012345", "2026-12-09"]]);

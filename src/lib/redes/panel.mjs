@@ -1,4 +1,4 @@
-// Redes sociales · reglas puras del panel /dashboard/redes (publicación automática en Facebook por Zernio).
+// Redes sociales · reglas puras del panel /dashboard/redes (publicación automática en Facebook por Hades).
 // Backend: /api/checador/redes (modules/redes del backend). Sin navegador ni red: las prueba scripts/test-redes.mjs.
 export const CUENTA_TEXTO = "Facebook · Adamia.oficial";
 export const ORDEN_ESTADOS = ["publicado", "pendiente", "fallido"];

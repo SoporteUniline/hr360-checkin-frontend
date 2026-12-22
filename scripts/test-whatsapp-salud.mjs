@@ -17,6 +17,8 @@ test("errores en lenguaje claro, sin códigos crudos", () => {
   assert.equal(textoError({ tipo: "herramienta_fallida", mensaje: "La herramienta agendar_entrevista falló: ER_LOCK_WAIT" }), "El agente no pudo agendar la entrevista");
   assert.equal(textoError({ tipo: "herramienta_fallida", mensaje: "La herramienta rara falló: x" }), TITULO_TIPO.herramienta_fallida);
   assert.equal(textoError({ tipo: "envio_fallido", mensaje: "Zernio no entregó el archivo: Zernio respondió 400: número no válido" }), "WhatsApp no entregó un archivo (respuesta: Zernio respondió 400: número no válido)");
+  // Desde Hades (E6) el servidor escribe «WhatsApp no entregó…»; las filas viejas siguen con «Zernio…».
+  assert.equal(textoError({ tipo: "envio_fallido", mensaje: "WhatsApp no entregó el archivo: Hades respondió 400: número no válido" }), "WhatsApp no entregó un archivo (respuesta: Hades respondió 400: número no válido)");
   assert.equal(textoError({ tipo: "modelo_respaldo", mensaje: "Se usó el modelo de respaldo gemini-2.5-flash (gemini-3 respondió 404 not found)." }), "La IA principal falló y contestó la de respaldo (gemini-2.5-flash)");
   assert.equal(textoError({ tipo: "tope_mes", mensaje: "x" }), "Se alcanzó el tope mensual de gasto de IA");
   assert.equal(textoError({ tipo: "desconocido", mensaje: "" }), "Algo falló en el agente");

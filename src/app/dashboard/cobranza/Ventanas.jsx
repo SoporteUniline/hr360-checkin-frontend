@@ -41,6 +41,9 @@ function Fila({ etiqueta: e, children }) {
 export function RevisarComprobante({ id, alCerrar, alCambiar }) {
   const { data, error, mutate } = useSWR(`/cobranza/admin/comprobantes/${id}`, lector);
   const [elegidas, setElegidas] = useState([]);
+  // INC-COBRANZA-001: facturas cuyo pago ya se registró en esta ventana. Si «confirmar» falla después, al reintentar no
+  // se vuelven a pagar y siguen elegidas aunque ya no aparezcan como pendientes.
+  const [pagadas, setPagadas] = useState([]);
   const [referencia, setReferencia] = useState("");
   const [fecha, setFecha] = useState(hoyCDMX());
   const [rechazando, setRechazando] = useState(false);
@@ -53,6 +56,7 @@ export function RevisarComprobante({ id, alCerrar, alCambiar }) {
   useEffect(() => {
     if (!data) return;
     const facturas = data.facturas ?? [];
+    if (pagadas.length) { setElegidas((v) => [...new Set([...pagadas, ...v.filter((x) => facturas.some((f) => f.id === x))])]); return; }
     const monto = Number(d.monto ?? c.monto_declarado ?? 0);
     const saldo = facturas.reduce((t, f) => t + Number(f.total || 0), 0);
     const exacta = facturas.find((f) => Math.abs(Number(f.total) - monto) <= 1);
@@ -66,7 +70,12 @@ export function RevisarComprobante({ id, alCerrar, alCambiar }) {
     setOcupado(true);
     setFalla(null);
     try {
-      for (const fid of elegidas) await pagoExterno(fid, { referencia, fecha });
+      const yaPagadas = new Set([...pagadas, ...(data?.facturas_pagadas ?? []).map((f) => f.id)]);
+      for (const fid of elegidas) {
+        if (yaPagadas.has(fid)) continue;
+        await pagoExterno(fid, { referencia, fecha });
+        setPagadas((v) => [...v, fid]);
+      }
       await pedir(`/cobranza/admin/comprobantes/${id}/confirmar`, { metodo: "POST", cuerpo: { facturas: elegidas } });
       enqueueSnackbar("Pago registrado. Le llega el «pago recibido» al cliente.", { variant: "success" });
       alCambiar?.();
@@ -143,7 +152,14 @@ export function RevisarComprobante({ id, alCerrar, alCambiar }) {
                       {`${f.periodo} · ${dinero(f.total)}`}
                     </label>
                   ))}
-                  {!(data.facturas ?? []).length ? <span className="text-[13px] text-slate-500">La empresa ya no tiene facturas pendientes.</span> : null}
+                  {(data.facturas_pagadas ?? []).map((f) => (
+                    <label key={`p${f.id}`} className="inline-flex items-center gap-2 text-[13px]" data-factura-pagada={f.id}>
+                      <input type="checkbox" className="h-4 w-4 accent-brand" checked={elegidas.includes(f.id)}
+                        onChange={(e) => setElegidas((v) => (e.target.checked ? [...v, f.id] : v.filter((x) => x !== f.id)))} />
+                      {`${f.periodo} · ${dinero(f.total)} · ya registrada`}
+                    </label>
+                  ))}
+                  {!(data.facturas ?? []).length && !(data.facturas_pagadas ?? []).length ? <span className="text-[13px] text-slate-500">La empresa ya no tiene facturas pendientes.</span> : null}
                 </div>
                 <div className="mt-3 grid gap-4 sm:grid-cols-2">
                   <CampoFormulario id="conf-referencia" etiqueta="Referencia del pago" variante="linea">

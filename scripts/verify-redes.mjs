@@ -1,5 +1,5 @@
-// Verificación en navegador de Redes sociales (/dashboard/redes, publicación automática en Facebook por Zernio), con el
-// backend SIMULADO (nunca se llama a Zernio ni a Facebook), a 1440 y 390:
+// Verificación en navegador de Redes sociales (/dashboard/redes, publicación automática en Facebook por Hades), con el
+// backend SIMULADO (nunca se llama a Hades ni a Facebook), a 1440 y 390:
 //  1) Un Recruiter no entra.
 //  2) Admin: encabezado, «Facebook · Adamia.oficial», interruptores («Publicación automática en Facebook» encendido y
 //     «Publicar ebooks automáticamente» apagado por omisión; cada clic manda solo lo que cambió), franja con publicados,
@@ -41,11 +41,11 @@ function reiniciar() {
   Object.assign(estado, {
     ajustes: { disponible: true, activo: true, ebooks: false, dias: [1, 2, 3, 4, 5], hora_inicio: 9, hora_fin: 10 },
     publicaciones: [
-      { id: 6, tipo: "otro", referencia: "zernio-g1", titulo: "Tip de ley: ¿cuándo se paga el aguinaldo?", plataforma: "facebook", origen: "gestor", estado: "publicado", url_post: "https://www.facebook.com/adamia.oficial/posts/g1", error: null, intentos: 0, agotada: false, fecha: "2027-01-19 08:00:00" },
+      { id: 6, tipo: "otro", referencia: "hades-g1", titulo: "Tip de ley: ¿cuándo se paga el aguinaldo?", plataforma: "facebook", origen: "gestor", estado: "publicado", url_post: "https://www.facebook.com/adamia.oficial/posts/g1", error: null, intentos: 0, agotada: false, fecha: "2027-01-19 08:00:00" },
       { id: 5, tipo: "ebook", referencia: "nom-035", titulo: "NOM-035 en pymes", plataforma: "facebook", origen: "auto", estado: "fallido", url_post: null, error: "Facebook needs you to confirm your identity before you can publish as this Page.", intentos: 1, agotada: false, fecha: "2027-01-18 09:10:00" },
       { id: 4, tipo: "blog", referencia: "8", titulo: "Vacaciones dignas: cuántos días te tocan por antigüedad en 2027 y cómo calcularlos sin errores", plataforma: "facebook", origen: "auto", estado: "publicado", url_post: "https://www.facebook.com/adamia.oficial/posts/p4", error: null, intentos: 1, agotada: false, fecha: "2027-01-15 09:10:00" },
       { id: 3, tipo: "ebook", referencia: "aguinaldo-ptu", titulo: "Aguinaldo y PTU", plataforma: "facebook", origen: "auto", estado: "pendiente", url_post: null, error: null, intentos: 1, agotada: false, fecha: "2027-01-14 09:10:00" },
-      { id: 2, tipo: "ebook", referencia: "vacaciones-dignas", titulo: "Vacaciones dignas", plataforma: "facebook", origen: "auto", estado: "fallido", url_post: null, error: "Zernio respondió 500.", intentos: 3, agotada: true, fecha: "2027-01-13 09:10:00" },
+      { id: 2, tipo: "ebook", referencia: "vacaciones-dignas", titulo: "Vacaciones dignas", plataforma: "facebook", origen: "auto", estado: "fallido", url_post: null, error: "Hades respondió 500.", intentos: 3, agotada: true, fecha: "2027-01-13 09:10:00" },
       { id: 1, tipo: "ebook", referencia: "ley-2027", titulo: "Ley 2027 sin sustos", plataforma: "facebook", origen: "auto", estado: "publicado", url_post: "https://www.facebook.com/adamia.oficial/posts/p1", error: null, intentos: 1, agotada: false, fecha: "2027-01-12 09:10:00" },
     ],
     siguiente: { tipo: "blog", reintento: false, referencia: "9", titulo: "Aguinaldo 2026: cómo calcularlo" },

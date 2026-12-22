@@ -30,8 +30,7 @@ import { paramsEtapa } from "@/lib/reclutamiento/procesoWhatsapp.mjs";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import {
   aprobarAgenda, devolverAIa, enviarAdjunto, enviarMensaje, enviarSeguimiento, marcarAtendido, obtener, ofrecerHorarios, reintentarMensaje, rutaAgendaEmpresa, rutaAgente, rutaConversacion,
-  rutaConversaciones, rutaEstado, tomarControl,
-} from "./api";
+  rutaConversaciones, rutaEstado, tomarControl, rutaConexion } from "./api";
 import ListaConversaciones from "./ListaConversaciones";
 import FranjaAtencion from "./FranjaAtencion";
 import HiloConversacion from "./HiloConversacion";
@@ -46,6 +45,7 @@ import SaludAgente from "./SaludAgente";
 import BaseConocimiento from "./BaseConocimiento";
 import ProcesoChat, { BannerSugerencia } from "./ProcesoChat";
 import useMenuColapsado from "./useMenuColapsado";
+import { BotonNumero, PanelConectar, useRegresoConexion } from "./ConexionWhatsapp";
 
 const POR_PAGINA = 30;
 
@@ -77,15 +77,16 @@ function SelectorEmpresa({ empresas, idEmpresa, onCambiar }) {
 }
 
 // Pie de la columna de chats: número y modo, conversaciones, entrevistas y plantillas del mes.
-function PieEstado({ estado }) {
-  if (!estado || estado.modo === "apagado") return null;
+function PieEstado({ estado, idEmpresa, onCambio }) {
+  if (!estado || estado.modo !== "propio") return null;
   const numero = estado.numero_whatsapp ? formatearTelefono(estado.numero_whatsapp) : null;
   const plantillas = textoPlantillasMes(estado);
   return (
     <p className="text-[12.5px] leading-snug text-[#54656F]" data-estado-wa={estado.modo}>
       <span className={`mr-1 inline-block size-2 rounded-full align-middle ${estado.puede_usar ? "bg-emerald-600" : "bg-amber-500"}`} aria-hidden="true" />
-      <span className={`font-semibold ${estado.puede_usar ? "text-emerald-800" : "text-amber-900"}`}>{estado.puede_usar ? "Activo" : "En pausa"} · {estado.modo === "propio" ? "número propio" : "número compartido de ADAMIA"}</span>
+      <span className={`font-semibold ${estado.puede_usar ? "text-emerald-800" : "text-amber-900"}`}>{estado.puede_usar ? "Activo" : "En pausa"} · número de tu empresa</span>
       {numero ? <> · <span className="whitespace-nowrap">{numero}</span></> : null}
+      {" · "}<BotonNumero numero={estado.numero_whatsapp} idEmpresa={idEmpresa} onCambio={onCambio} />
       {" · "}{Number(estado.conversaciones_mes) || 0} conversaciones este mes
       {" · "}<span data-entrevistas-mes>{textoEntrevistasMes(estado)}</span>
       {plantillas ? <>{" · "}<span data-plantillas-mes>{plantillas}</span></> : null}
@@ -179,7 +180,16 @@ export default function BandejaWhatsapp() {
   const { data: estado, error: errorEstado, isLoading: cargandoEstado, mutate: recargarEstado } = useSWR(
     permitido ? rutaEstado(idEmpresa) : null, obtener, { refreshInterval: 60000, refreshWhenHidden: false },
   );
-  const activo = estado && estado.modo !== "apagado";
+  // OT-006: activo = la empresa tiene su propio número conectado (ya no hay número compartido de ADAMIA).
+  const activo = estado && estado.modo === "propio";
+  const { data: conexion, mutate: recargarConexion } = useSWR(
+    permitido && estado && !activo ? rutaConexion(idEmpresa) : null, obtener, { revalidateOnFocus: false, shouldRetryOnError: false },
+  );
+  const alConectar = useCallback(async (empresa) => {
+    if (empresa && empresas.some((e) => e.id === empresa)) setIdEmpresa(empresa);
+    await Promise.all([recargarEstado(), recargarConexion()]);
+  }, [empresas, setIdEmpresa, recargarEstado, recargarConexion]);
+  const confirmandoConexion = useRegresoConexion({ onListo: alConectar });
   // «Enlaces de vacantes» también con WhatsApp apagado: página de la vacante y bolsa de trabajo no dependen de él.
   const conEnlaces = !!estado && !errorEstado;
 
@@ -532,7 +542,7 @@ export default function BandejaWhatsapp() {
   );
 
   // Sin estado todavía, con error o con WhatsApp apagado: un solo panel centrado a pantalla completa.
-  if (errorEstado || cargandoEstado || !estado || estado.modo === "apagado") {
+  if (errorEstado || cargandoEstado || !estado || !activo) {
     return (
       <div data-bandeja-completa="" className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-white">
         {dialogos}
@@ -551,18 +561,25 @@ export default function BandejaWhatsapp() {
           <p className="px-4 text-sm text-[#54656F]">Consultando WhatsApp…</p>
         ) : (
           <div className="grid flex-1 place-items-center px-6 py-12 text-center" data-estado-wa="apagado">
-            <div className="grid max-w-md justify-items-center">
-              <span className="grid size-14 place-items-center rounded-2xl bg-emerald-50 text-emerald-700"><MessageCircle className="size-7" aria-hidden="true" /></span>
-              <h2 className="mt-4 text-lg font-bold text-gray-900">WhatsApp aún no está activo para tu empresa</h2>
-              <p className="mt-1 text-sm text-gray-600">Pídele a ADAMIA que lo active. Cuando esté listo, aquí verás y contestarás los chats con tus candidatos.</p>
-              <p className="mt-2 text-sm text-gray-600">Mientras tanto, en «Enlaces de vacantes» puedes copiar la página de cada vacante y decidir si aparecen en la bolsa de trabajo de ADAMIA.</p>
-              {conEnlaces ? (
-                <button type="button" onClick={() => setVacantesAbierto(true)} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full border border-[#D1D7DB] bg-white px-4 text-sm font-semibold text-[#111B21] hover:bg-[#F5F6F6]">
-                  <Link2 className="size-4 text-emerald-700" aria-hidden="true" /> Enlaces de vacantes
-                </button>
-              ) : null}
-              <p className="mt-3 text-[12.5px] text-[#54656F]">{Number(estado.conversaciones_mes) || 0} conversaciones este mes</p>
-            </div>
+            {confirmandoConexion ? (
+              <p role="status" className="text-sm font-medium text-[#54656F]">Confirmando tu WhatsApp con Hades…</p>
+            ) : (
+              <PanelConectar
+                conexion={conexion}
+                idEmpresa={idEmpresa}
+                extra={(
+                  <>
+                    <p className="mt-4 text-sm text-gray-600">Mientras tanto, en «Enlaces de vacantes» puedes copiar la página de cada vacante y decidir si aparecen en la bolsa de trabajo de ADAMIA.</p>
+                    {conEnlaces ? (
+                      <button type="button" onClick={() => setVacantesAbierto(true)} className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-full border border-[#D1D7DB] bg-white px-4 text-sm font-semibold text-[#111B21] hover:bg-[#F5F6F6]">
+                        <Link2 className="size-4 text-emerald-700" aria-hidden="true" /> Enlaces de vacantes
+                      </button>
+                    ) : null}
+                    <p className="mt-3 text-[12.5px] text-[#54656F]">{Number(estado.conversaciones_mes) || 0} conversaciones este mes</p>
+                  </>
+                )}
+              />
+            )}
           </div>
         )}
       </div>
@@ -640,7 +657,7 @@ export default function BandejaWhatsapp() {
         />
         <footer className="grid shrink-0 gap-1.5 border-t border-[#E9EDEF] px-4 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
           <SelectorEmpresa empresas={empresas} idEmpresa={idEmpresa} onCambiar={cambiarEmpresa} />
-          <PieEstado estado={estado} />
+          <PieEstado estado={estado} idEmpresa={idEmpresa} onCambio={() => Promise.all([recargarEstado(), recargarConexion()])} />
         </footer>
       </section>
 
