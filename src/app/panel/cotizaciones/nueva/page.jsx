@@ -63,10 +63,14 @@ function EditorCotizacion() {
 
   // Cargar una cotización existente (al abrir desde el listado).
   const [cargada, setCargada] = useState(false);
+  // Borrador que se está editando: «Guardar» lo actualiza y «Enviar» lo convierte en enviada (INC-COTIZACION-002).
+  // Una cotización ya enviada no se modifica: al reusarla se crea otra.
+  const [idBorrador, setIdBorrador] = useState(null);
   useEffect(() => {
     const c = previa?.cotizacion;
     if (!c || cargada) return;
     setCargada(true);
+    setIdBorrador(c.estado === "borrador" ? Number(c.id) : null);
     setCliente({ nombre: c.cliente_nombre || "", empresa: c.cliente_empresa || "", correo: c.cliente_correo || "", telefono: c.cliente_telefono || "" });
     const items = (Array.isArray(c.conceptos) ? c.conceptos : []).map((x) => ({ concepto: x.concepto || "", descripcion: x.descripcion || "", cantidad: x.cantidad ?? 1, precio: x.precio ?? 0, descuento: x.descuento ?? 0 }));
     setConceptos(items.length ? items : [conceptoVacio()]);
@@ -84,8 +88,8 @@ function EditorCotizacion() {
   // Un solo cuerpo para borrador, «Así le llega» y envío (INC-016: el borrador perdía «Con IVA» y el descuento general).
   const moneda = emisor?.banco?.moneda || "MXN";
   const cuerpoPrevia = useMemo(() => cuerpoCotizacion({
-    cliente, items: t.items, estilo, asunto, mensaje, boton, vence, moneda, asesor: dataUser?.nombre, adjuntos, conIva, descuentoGeneral: descGeneral,
-  }), [cliente, t.items, estilo, asunto, mensaje, boton, vence, moneda, dataUser?.nombre, adjuntos, conIva, descGeneral]);
+    id: idBorrador, cliente, items: t.items, estilo, asunto, mensaje, boton, vence, moneda, asesor: dataUser?.nombre, adjuntos, conIva, descuentoGeneral: descGeneral,
+  }), [cliente, t.items, estilo, asunto, mensaje, boton, vence, moneda, dataUser?.nombre, adjuntos, conIva, descGeneral, idBorrador]);
 
   const setC = (i, campo, val) => setConceptos((cs) => cs.map((c, j) => (j === i ? { ...c, [campo]: val } : c)));
   const quitar = (i) => setConceptos((cs) => (cs.length > 1 ? cs.filter((_, j) => j !== i) : cs));
@@ -159,7 +163,8 @@ function EditorCotizacion() {
     try {
       const { cuerpo, pdfDataUri } = await construirCuerpo();
       const r = await enviarFormData("/checador/cotizaciones/enviar", cuerpo, pdfDataUri);
-      enqueueSnackbar(`Cotización enviada a ${r.correo} (folio ${r.folio}).`, { variant: "success" });
+      setIdBorrador(null);
+      enqueueSnackbar(r.folio ? `Cotización enviada a ${r.correo} (folio ${r.folio}).` : `Cotización enviada a ${r.correo}.`, { variant: "success" });
     } catch (e) { enqueueSnackbar(e.message || "No se pudo enviar.", { variant: "error" }); }
     finally { setEnviando(false); }
   };
@@ -167,6 +172,7 @@ function EditorCotizacion() {
   const guardarBorrador = async () => {
     try {
       const r = await pedir("/checador/cotizaciones", { metodo: "POST", cuerpo: cuerpoPrevia });
+      if (r.id) setIdBorrador(Number(r.id));
       enqueueSnackbar(`Borrador guardado (folio ${r.folio}).`, { variant: "success" });
     } catch (e) { enqueueSnackbar(e.message || "No se pudo guardar.", { variant: "error" }); }
   };

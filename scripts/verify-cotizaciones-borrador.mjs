@@ -1,6 +1,7 @@
 // Verificación en navegador de INC-016 (22/12/2026): «Guardar borrador» de una cotización manda «Cobrar IVA» y el
 // descuento general que eligió el administrador (antes los perdía y el borrador quedaba con IVA y sin descuento).
-// Backend simulado. Uso: NEXT_PUBLIC_RUTA_BACKEND=https://api.prueba.invalid/api npx next build
+// INC-COTIZACION-002: guardar otra vez manda el id del mismo borrador, «Enviar» también, y después de enviar guardar
+// ya no lo manda (una cotización enviada no se modifica). Backend simulado. Uso: NEXT_PUBLIC_RUTA_BACKEND=https://api.prueba.invalid/api npx next build
 //                        CAPTURAS=/ruta node scripts/verify-cotizaciones-borrador.mjs
 import assert from "node:assert/strict";
 import { createHmac, randomUUID } from "node:crypto";
@@ -33,6 +34,12 @@ const sesion = () => ({ todos: true, modulos: { 10: [...OPCIONALES] } });
 const emisor = { nombre: "ADAMIA", correo: "ventas@ejemplo.mx", banco: { moneda: "MXN" }, politicas: [] };
 const pedidos = [];
 
+const esperar = async (fn, msg, ms = 15000) => {
+  const fin = Date.now() + ms;
+  while (Date.now() < fin) { if (await fn()) return; await dormir(150); }
+  assert.fail(msg);
+};
+
 let exito = false;
 const errores = [];
 const browser = await chromium.launch();
@@ -51,12 +58,18 @@ try {
       const p = url.pathname.replace(/^\/api/, "");
       let cuerpo = null;
       try { cuerpo = req.postData() ? JSON.parse(req.postData()) : null; } catch { cuerpo = null; }
+      // «Enviar» va en multipart: el JSON viene en el campo «datos».
+      if (!cuerpo && req.postData()) {
+        const m = /name="datos"\r\n\r\n([\s\S]*?)\r\n--/.exec(req.postData());
+        try { cuerpo = m ? JSON.parse(m[1]) : null; } catch { cuerpo = null; }
+      }
       pedidos.push({ ancho, metodo: req.method(), ruta: p, cuerpo });
       if (p === "/users/verify/token") return json({ message: "Token válido", user: admin, modulos: sesion() });
       if (p === "/checador/modulos/activos") return json({ ok: true, ...sesion() });
       if (p === "/checador/cotizaciones/config") return json(emisor);
       if (p === "/checador/cotizaciones/vista-previa") return json({ ok: true, asunto: "Cotización", html: "<p>Hola</p>", text: "Hola", para: null });
-      if (p === "/checador/cotizaciones" && req.method() === "POST") return json({ ok: true, id: 1, folio: "COT-261222-1234" });
+      if (p === "/checador/cotizaciones" && req.method() === "POST") return json({ ok: true, id: cuerpo?.id ?? 41, folio: cuerpo?.id ? "COT-261222-1234" : "COT-261222-5678" });
+      if (p === "/checador/cotizaciones/enviar") return json({ ok: true, via: "gmail", correo: "ana@ejemplo.mx", id: cuerpo?.id ?? 42, folio: "COT-261222-1234" });
       return json({});
     });
     const pg = await ctx.newPage();
@@ -69,18 +82,36 @@ try {
     await pg.getByLabel("Cobrar IVA (16%)").uncheck();
     await pg.getByText("$9,000.00").first().waitFor();
     await pg.getByRole("button", { name: "Guardar borrador" }).click();
-    await pg.getByText("Borrador guardado (folio COT-261222-1234).").waitFor();
+    await pg.getByText("Borrador guardado (folio COT-261222-5678).").waitFor();
     const post = pedidos.filter((x) => x.ancho === ancho && x.ruta === "/checador/cotizaciones" && x.metodo === "POST");
     assert.equal(post.length, 1, `${ancho}: un solo POST`);
+    assert.equal("id" in post[0].cuerpo, false, `${ancho}: el primer guardado crea el borrador`);
     assert.equal(post[0].cuerpo.con_iva, false, `${ancho}: el borrador lleva «sin IVA»`);
     assert.equal(post[0].cuerpo.descuento_general, 1000, `${ancho}: el borrador lleva el descuento general`);
     assert.equal(post[0].cuerpo.conceptos[0].concepto, "Plan anual");
     if (OUT) await pg.screenshot({ path: `${OUT}/cotizacion-borrador-${ancho}.png`, fullPage: true });
+
+    // INC-COTIZACION-002: guardar otra vez actualiza el mismo borrador (manda su id).
+    await pg.getByRole("button", { name: "Guardar borrador" }).click();
+    await pg.getByText("Borrador guardado (folio COT-261222-1234).").waitFor();
+    const posts = () => pedidos.filter((x) => x.ancho === ancho && x.ruta === "/checador/cotizaciones" && x.metodo === "POST");
+    assert.equal(posts()[1].cuerpo.id, 41, `${ancho}: el segundo guardado manda el id del borrador`);
+    // Enviar ese borrador manda su id; luego guardar ya no (crea otra cotización).
+    await pg.locator('div:has(> label:text-is("Correo del cliente")) > input').fill("ana@ejemplo.mx");
+    pg.once("dialog", (d) => d.accept());
+    await pg.getByRole("button", { name: /Enviar al cliente|Enviar cotización|^Enviar$/ }).first().click();
+    await pg.getByText("Cotización enviada a ana@ejemplo.mx (folio COT-261222-1234).").waitFor();
+    const envio = pedidos.filter((x) => x.ancho === ancho && x.ruta === "/checador/cotizaciones/enviar");
+    assert.equal(envio.length, 1);
+    assert.equal(envio[0].cuerpo?.id, 41, `${ancho}: «Enviar» manda el id del borrador`);
+    await pg.getByRole("button", { name: "Guardar borrador" }).click();
+    await esperar(() => posts().length === 3, `${ancho}: tercer guardado`);
+    assert.equal("id" in posts()[2].cuerpo, false, `${ancho}: después de enviar, guardar crea otra cotización`);
     await ctx.close();
   }
   assert.deepEqual(errores, [], "sin errores de página");
   exito = true;
-  console.log("✓ INC-016 · el borrador de la cotización guarda «sin IVA» y el descuento general (1440 y 390)");
+  console.log("✓ INC-016 · el borrador guarda «sin IVA» y el descuento general · INC-COTIZACION-002 · guardar y enviar usan el mismo borrador (1440 y 390)");
 } finally {
   await browser.close();
   next.kill();

@@ -27,3 +27,8 @@ test("valores por omisión: con IVA y sin descuento general; un descuento vacío
   assert.equal(cuerpoCotizacion({ ...base, descuentoGeneral: "abc" }).descuento_general, 0);
   assert.equal(cuerpoCotizacion({ ...base }).con_iva, true);
 });
+
+test("INC-COTIZACION-002: el id del borrador viaja solo si es válido", () => {
+  assert.equal(cuerpoCotizacion({ ...base, id: 7 }).id, 7);
+  for (const id of [null, undefined, 0, -1, "7", 1.5]) assert.equal("id" in cuerpoCotizacion({ ...base, id }), false, String(id));
+});
