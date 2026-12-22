@@ -179,6 +179,8 @@ function estadoInicial() {
     paquetes, bolsa: { 10: false, 11: false }, bolsaFalla: 0, publico,
     // OT-006: conexión del WhatsApp propio de la empresa (GET /conexion) y lo que pide/confirma la bandeja.
     conexion: { conectado: false, estado: "sin_conectar", numero: null, error: null }, enlaceConexionFalla: 0,
+    cuestionario: { 55: [{ id: 1, texto: "¿Tienes licencia tipo C?", texto_whatsapp: null, tipo: "si_no", opciones: null, obligatoria: true, en_pagina: true,
+      en_whatsapp: true, en_entrevista: false, uso: "filtro", regla: { descartan: ["No"], alertan: null }, que_buscar: null, escala: null, agente_sugiere: false, version: 1 }] },
     // Chat todo-en-uno.
     adjuntoResp: [], subidas: [], descargas: [], ofrecerResp: [], horariosModo: "normal", reagendarComoServidor: false,
   };
@@ -201,12 +203,18 @@ async function instalarMocks(ctx, usuario) {
     if (req.method() === "OPTIONS") return json({});
     const p = url.pathname.replace(/^\/api/, "");
     if (p === "/users/verify/token") return json({ user: usuario });
+    let m0;
     if (!p.startsWith("/reclutamiento/whatsapp")) {
       publicos.push({ ruta: p, params: url.search });
       if (p === "/empresas/activas") return json({ total: S.publico.empresas.length, page: 1, limit: 4, data: S.publico.empresas });
       if (p === "/vacantes/filter") return json({ total: S.publico.vacantes.length, page: 1, limit: 10, data: S.publico.vacantes });
       if (p === "/vacantes/entidades") return json({ entidades: ["Nuevo León"], ciudades: ["Monterrey"], paises: ["México"] });
       if (p === "/empresas/giros") return json({ giros: ["Logística"] });
+      // OT-004: «Cuestionario» de la vacante (reemplazó al editor «Entrevista» en Enlaces de vacantes).
+      if ((m0 = p.match(/^\/reclutamiento\/panel\/vacantes\/(\d+)\/cuestionario$/)) && req.method() === "GET") {
+        return json({ id_vacante: Number(m0[1]), preguntas: S.cuestionario[m0[1]] ?? [], inactivas: [], sugerencias: [], base: [], limites: { pagina: 26, whatsapp: 20, filtros: 8 } });
+      }
+      if (p === "/reclutamiento/panel/escalas") return json({ escalas: [] });
       return json({});
     }
     const ruta = p.slice("/reclutamiento/whatsapp".length);
@@ -716,7 +724,7 @@ try {
   assert.ok(await tamano(hoja.getByRole("switch", { name: "Publicar mis vacantes en la bolsa de trabajo de ADAMIA" })) >= 44);
   assert.ok(await sinScrollHorizontal(tel), "hoja de enlaces sin scroll horizontal");
   if (OUT) await tel.screenshot({ path: OUT + "/11-movil-enlaces-vacantes.png" });
-  await hoja.getByRole("button", { name: "Cerrar" }).tap();
+  await hoja.getByRole("button", { name: "Cerrar" }).first().tap();
   await hoja.waitFor({ state: "detached" });
   await tel.getByRole("button", { name: "Ana Ruiz" }).tap();
   await tel.waitForURL(/\?c=1$/);
@@ -770,7 +778,7 @@ try {
   assert.equal(await tel.evaluate(() => navigator.clipboard.readText()), "https://dev.adamia.com.mx/vacante/chofer-repartidor");
   assert.ok(await sinScrollHorizontal(tel), "hoja con WhatsApp apagado sin scroll horizontal");
   if (OUT) await tel.screenshot({ path: OUT + "/12-movil-apagado-enlaces.png" });
-  await hojaApagada.getByRole("button", { name: "Cerrar" }).tap();
+  await hojaApagada.getByRole("button", { name: "Cerrar" }).first().tap();
   // Conexión con error de Meta: lo dice y ofrece volver a conectar. Pausada por ADAMIA: no ofrece conectar.
   S.conexion = { conectado: false, estado: "error", numero: null, error: "Token revocado" };
   await tel.reload({ waitUntil: "domcontentloaded" });
@@ -958,83 +966,31 @@ try {
   assert.equal(cuenta((x) => x.ruta === "/agente" && x.metodo === "PUT"), 2);
   if (OUT) await r2.screenshot({ path: OUT + "/r2-01-chat-agente-sofia.png" });
 
-  // ——— 13. Preguntas de la entrevista por vacante ———
+  // ——— 13. Preguntas por vacante: «Cuestionario» (OT-004 reemplazó al editor «Entrevista»; su edición completa la prueba
+  // verify-reclutamiento-f2). Aquí: el conteo perezoso y que Enlaces abre el cuestionario de ESA vacante y regresa. ———
   await masOpciones(r2, "Enlaces de vacantes");
   const dlgV = r2.getByRole("dialog", { name: "Enlaces de vacantes" });
   await dlgV.locator('[data-conteo-preguntas="55"]').getByText("1 pregunta").waitFor();
   await dlgV.locator('[data-conteo-preguntas="56"]').getByText("Sin entrevista").waitFor();
   assert.ok(pedidos.some((x) => x.ruta === "/vacantes/55/preguntas" && x.metodo === "GET"), "conteo perezoso con GET de preguntas");
-  await dlgV.getByRole("button", { name: "Entrevista de Operador de montacargas" }).click();
-  const ed = r2.getByRole("dialog", { name: "Entrevista por WhatsApp" });
-  await ed.getByRole("region", { name: "Pregunta 1" }).waitFor();
-  assert.equal(await ed.locator("[data-vista-previa]").first().innerText(), "Ej.: ¿Tienes licencia tipo C? → No descarta");
-  await ed.getByRole("button", { name: "Agregar pregunta (1/8)" }).click();
-  await ed.getByRole("button", { name: "Guardar entrevista" }).click();
-  await ed.getByRole("region", { name: "Pregunta 2" }).getByText("Escribe la pregunta.").waitFor();
-  await r2.waitForFunction(() => document.activeElement?.getAttribute("aria-invalid") === "true");
-  assert.equal(await ed.getByRole("textbox", { name: "Texto de la pregunta 2" }).evaluate((el) => el === document.activeElement), true, "el foco va al primer error");
-  assert.equal(cuenta((x) => x.ruta === "/vacantes/55/preguntas" && x.metodo === "PUT"), 0);
-  const p2 = ed.getByRole("region", { name: "Pregunta 2" });
-  await p2.getByRole("textbox", { name: "Texto de la pregunta 2" }).fill("¿Cuántos años tienes?");
-  await p2.getByRole("combobox", { name: "Tipo de respuesta de la pregunta 2" }).selectOption("numero");
-  // «numero»: rango ACEPTADO; fuera de él descarta o alerta.
-  assert.match(await p2.getByRole("group", { name: "Respuestas que descartan" }).innerText(), /Rango aceptado:\s*de[\s\S]*a[\s\S]*Fuera de este rango descarta/);
-  await p2.getByRole("group", { name: "Respuestas que descartan" }).getByRole("textbox", { name: "Mínimo" }).fill("18");
-  await p2.getByRole("group", { name: "Respuestas que descartan" }).getByRole("textbox", { name: "Máximo" }).fill("17");
-  await p2.getByRole("group", { name: "Respuestas que alertan" }).getByRole("textbox", { name: "Máximo" }).fill("55");
-  await ed.getByRole("button", { name: "Guardar entrevista" }).click();
-  await p2.getByText("el mínimo no puede ser mayor que el máximo").waitFor();
-  const minDesc = p2.getByRole("group", { name: "Respuestas que descartan" }).getByRole("textbox", { name: "Mínimo" });
-  await r2.waitForFunction(() => document.activeElement?.getAttribute("aria-invalid") === "true");
-  assert.equal(await minDesc.evaluate((el) => el === document.activeElement), true, "el foco va al primer campo con error");
-  await p2.getByRole("group", { name: "Respuestas que descartan" }).getByRole("textbox", { name: "Máximo" }).fill("");
-  await p2.locator("[data-vista-previa]").getByText("Ej.: ¿Cuántos años tienes? → menos de 18 descarta · más de 55 alerta", { exact: true }).waitFor({ timeout: 3000 });
-  // Pregunta de opciones: una respuesta no puede descartar y alertar a la vez.
-  await ed.getByRole("button", { name: "Agregar pregunta (2/8)" }).click();
-  const p3 = ed.getByRole("region", { name: "Pregunta 3" });
-  await p3.getByRole("textbox", { name: "Texto de la pregunta 3" }).fill("¿Qué turno prefieres?");
-  await p3.getByRole("combobox", { name: "Tipo de respuesta de la pregunta 3" }).selectOption("opciones");
-  await p3.getByRole("textbox", { name: "Opción 1" }).fill("Matutino");
-  await p3.getByRole("textbox", { name: "Opción 2" }).fill("Nocturno");
-  await p3.getByRole("button", { name: "Agregar opción" }).click();
-  await p3.getByRole("textbox", { name: "Opción 3" }).fill("Mixto");
-  await p3.getByRole("group", { name: "Respuestas que alertan" }).getByRole("checkbox", { name: "Nocturno" }).check();
-  await p3.getByRole("group", { name: "Respuestas que descartan" }).getByRole("checkbox", { name: "Nocturno" }).check();
-  assert.equal(await p3.getByRole("group", { name: "Respuestas que alertan" }).getByRole("checkbox", { name: "Nocturno" }).isChecked(), false, "descartar quita la alerta");
-  await p3.getByRole("group", { name: "Respuestas que alertan" }).getByRole("checkbox", { name: "Mixto" }).check();
-  assert.equal(await p3.locator("[data-vista-previa]").innerText(), "Ej.: ¿Qué turno prefieres? → Nocturno descarta · Mixto alerta");
-  // Reordenar con botones: la edad sube al primer lugar y el foco sigue al botón.
-  await ed.getByRole("button", { name: "Subir pregunta 2" }).click();
-  assert.equal(await ed.getByRole("textbox", { name: "Texto de la pregunta 1" }).inputValue(), "¿Cuántos años tienes?");
-  assert.equal(await ed.getByRole("button", { name: "Bajar pregunta 1" }).evaluate((el) => el === document.activeElement), true, "foco en el botón que sigue disponible");
-  assert.equal(await ed.getByRole("button", { name: "Subir pregunta 1" }).isDisabled(), true);
-  await ed.getByRole("button", { name: "Guardar entrevista" }).click();
-  await ed.waitFor({ state: "detached" });
-  const putP = pedidos.filter((x) => x.ruta === "/vacantes/55/preguntas" && x.metodo === "PUT");
-  assert.equal(putP.length, 1);
-  assert.deepEqual(putP[0].cuerpo, { preguntas: [
-    { orden: 1, texto: "¿Cuántos años tienes?", tipo: "numero", opciones: null, descartan: { min: 18 }, alertan: { max: 55 }, activa: true },
-    { id: 1, orden: 2, texto: "¿Tienes licencia tipo C?", tipo: "si_no", opciones: ["Sí", "No"], descartan: ["No"], alertan: [], activa: true },
-    { orden: 3, texto: "¿Qué turno prefieres?", tipo: "opciones", opciones: ["Matutino", "Nocturno", "Mixto"], descartan: ["Nocturno"], alertan: ["Mixto"], activa: true },
-  ] });
-  await dlgV.locator('[data-conteo-preguntas="55"]').getByText("3 preguntas").waitFor();
-  // Máximo 8, error 400 del API y salida con cambios sin guardar.
-  await dlgV.getByRole("button", { name: "Entrevista de Auxiliar de almacén turno nocturno" }).click();
-  await ed.getByText("Esta vacante aún no tiene entrevista").waitFor();
-  for (let i = 0; i < 8; i++) await ed.getByRole("button", { name: `Agregar pregunta (${i}/8)` }).click();
-  assert.equal(await ed.getByRole("button", { name: "Agregar pregunta (8/8)" }).isDisabled(), true, "máximo 8 preguntas");
-  for (let i = 8; i >= 2; i--) await ed.getByRole("button", { name: `Quitar pregunta ${i}` }).click();
-  await ed.getByRole("textbox", { name: "Texto de la pregunta 1" }).fill("¿Vives cerca de Apodaca?");
-  if (OUT) await r2.screenshot({ path: OUT + "/r2-02-editor-entrevista.png" });
-  S.errores400.push("La vacante ya no está abierta.");
-  await ed.getByRole("button", { name: "Guardar entrevista" }).click();
-  await ed.getByRole("alert").filter({ hasText: "La vacante ya no está abierta." }).waitFor();
-  await ed.getByRole("button", { name: "Cancelar" }).click();
-  await ed.getByRole("button", { name: "Descartar cambios" }).click();
-  await ed.waitFor({ state: "detached" });
-  assert.equal(await dlgV.isVisible(), true, "vuelve a la lista de vacantes");
-  await dlgV.locator('[data-conteo-preguntas="56"]').getByText("Sin entrevista").waitFor();
+  assert.equal(await dlgV.getByRole("button", { name: /^Entrevista de / }).count(), 0, "el editor «Entrevista» ya no existe");
+  await dlgV.getByRole("button", { name: "Cuestionario de Operador de montacargas" }).click();
+  const dlgC = r2.getByRole("dialog", { name: "Cuestionario · Operador de montacargas" });
+  await dlgC.getByText("¿Tienes licencia tipo C?").first().waitFor();
+  assert.ok(publicos.some((x) => x.ruta === "/reclutamiento/panel/vacantes/55/cuestionario"), "pide el cuestionario de la vacante 55");
+  assert.ok(await sinScrollHorizontal(r2), "cuestionario desde Enlaces sin scroll horizontal");
+  if (OUT) await r2.screenshot({ path: OUT + "/r2-02-cuestionario-enlaces.png" });
   await r2.keyboard.press("Escape");
+  await dlgC.waitFor({ state: "detached" });
+  assert.equal(await dlgV.isVisible(), true, "vuelve a la lista de vacantes");
+  await dlgV.getByRole("button", { name: "Cuestionario de Auxiliar de almacén turno nocturno" }).click();
+  const dlgC2 = r2.getByRole("dialog", { name: "Cuestionario · Auxiliar de almacén turno nocturno" });
+  await dlgC2.waitFor();
+  assert.ok(publicos.some((x) => x.ruta === "/reclutamiento/panel/vacantes/56/cuestionario"), "cada vacante pide el suyo");
+  assert.equal(await dlgC2.getByText("¿Tienes licencia tipo C?").count(), 0, "no mezcla preguntas de otra vacante");
+  await r2.keyboard.press("Escape");
+  await dlgC2.waitFor({ state: "detached" });
+  await dlgV.getByRole("button", { name: "Cerrar" }).first().click();
   await dlgV.waitFor({ state: "detached" });
 
   // ——— 14. Filtros por calificación y atención ———
@@ -1138,22 +1094,19 @@ try {
   if (OUT) await t2.screenshot({ path: OUT + "/r2-05-movil-agente.png" });
   await agT.getByRole("button", { name: "Cancelar" }).tap();
   await agT.waitFor({ state: "detached" });
-  // Editor de entrevista a pantalla completa.
+  // Cuestionario de la vacante a pantalla completa (sus botones de 44 px los revisa verify-reclutamiento-f2).
   await masOpciones(t2, "Enlaces de vacantes");
-  await t2.getByRole("button", { name: "Entrevista de Operador de montacargas" }).tap();
-  const edT = t2.getByRole("dialog", { name: "Entrevista por WhatsApp" });
-  await edT.getByRole("region", { name: "Pregunta 3" }).waitFor();
+  await t2.getByRole("button", { name: "Cuestionario de Operador de montacargas" }).tap();
+  const edT = t2.getByRole("dialog", { name: "Cuestionario · Operador de montacargas" });
+  await edT.getByText("¿Tienes licencia tipo C?").filter({ visible: true }).first().waitFor();
   await dormir(300);
   const cajaEd = await edT.boundingBox();
-  assert.ok(cajaEd.x === 0 && cajaEd.width === 390 && cajaEd.height >= 840, `editor a pantalla completa: ${JSON.stringify(cajaEd)}`);
-  const p3T = edT.getByRole("region", { name: "Pregunta 3" });
-  for (const b of [edT.getByRole("button", { name: "Subir pregunta 2" }), edT.getByRole("button", { name: "Quitar pregunta 2" }), p3T.getByRole("button", { name: "Quitar opción 1" }),
-    p3T.getByRole("group", { name: "Respuestas que descartan" }).locator("label").first(), edT.getByRole("button", { name: "Guardar entrevista" })]) assert.ok(await tamano(b) >= 44, "objetivo táctil ≥44 px en el editor");
-  assert.ok(await edT.evaluate((el) => [...el.querySelectorAll("*")].every((n) => n.getBoundingClientRect().right <= 391)), "editor sin desborde horizontal");
-  if (OUT) await t2.screenshot({ path: OUT + "/r2-06-movil-editor.png" });
-  await edT.getByRole("button", { name: "Cancelar" }).tap();
+  assert.ok(cajaEd.x === 0 && cajaEd.width === 390 && cajaEd.height >= 840, `cuestionario a pantalla completa: ${JSON.stringify(cajaEd)}`);
+  assert.ok(await edT.evaluate((el) => [...el.querySelectorAll("*")].every((n) => n.getBoundingClientRect().right <= 391)), "cuestionario sin desborde horizontal");
+  if (OUT) await t2.screenshot({ path: OUT + "/r2-06-movil-cuestionario.png" });
+  await t2.keyboard.press("Escape");
   await edT.waitFor({ state: "detached" });
-  await t2.getByRole("dialog", { name: "Enlaces de vacantes" }).getByRole("button", { name: "Cerrar" }).tap();
+  await t2.getByRole("dialog", { name: "Enlaces de vacantes" }).getByRole("button", { name: "Cerrar" }).first().tap();
   // Chat y evaluación en hoja.
   await t2.getByRole("button", { name: /^Carlos Méndez/ }).tap();
   const hiloT = t2.getByRole("region", { name: "Conversación" });
@@ -1352,9 +1305,9 @@ try {
   assert.ok(cuenta((x) => x.ruta === "/vacantes/55/agenda/horarios") > horariosAntes, "la vista previa se vuelve a pedir tras guardar");
   if (OUT) await r3.screenshot({ path: OUT + "/r3-02-agenda-vacante.png" });
   assert.equal(await dlgAv.evaluate((el) => el.scrollTop), 0, "el encabezado del diálogo no se recorta al enfocar campos con error (radios sr-only contenidos en la zona con scroll)");
-  await dlgAv.getByRole("button", { name: "Cerrar" }).click();
+  await dlgAv.getByRole("button", { name: "Cerrar" }).first().click(); // el del pie (la X de la esquina también se llama «Cerrar»)
   await dlgAv.waitFor({ state: "detached" });
-  await r3.getByRole("dialog", { name: "Enlaces de vacantes" }).getByRole("button", { name: "Cerrar" }).click();
+  await r3.getByRole("dialog", { name: "Enlaces de vacantes" }).getByRole("button", { name: "Cerrar" }).first().click();
 
   // ——— 19. Entrevistas: calendario, filtros, lista y acciones ———
   await linkEntrevistas(r3).click();
@@ -1541,10 +1494,10 @@ try {
   }
   assert.ok(await avT.evaluate((el) => [...el.querySelectorAll("*")].every((n) => n.getBoundingClientRect().right <= 391)), "agenda de la vacante sin desborde horizontal");
   if (OUT) await t3.screenshot({ path: OUT + "/r3-10-movil-agenda-vacante.png" });
-  await avT.getByRole("button", { name: "Cerrar" }).tap();
+  await avT.getByRole("button", { name: "Cerrar" }).first().tap();
   await avT.waitFor({ state: "detached" });
   // Chat con la ventana cerrada en teléfono: «Enviar seguimiento» ≥44 px.
-  await t3.getByRole("dialog", { name: "Enlaces de vacantes" }).getByRole("button", { name: "Cerrar" }).tap();
+  await t3.getByRole("dialog", { name: "Enlaces de vacantes" }).getByRole("button", { name: "Cerrar" }).first().tap();
   await t3.getByRole("button", { name: "+52 442 123 4567" }).tap();
   const segT = t3.locator("[data-seguimiento]");
   await segT.waitFor();
@@ -2058,11 +2011,13 @@ async function chatTodoEnUno(browser, errores) {
   assert.ok(!sub2.cuerpo.includes('name="texto"'), "sin comentario no se manda «texto»");
 
   // Pegar una imagen del portapapeles y quitarla.
-  await hilo.getByRole("textbox", { name: "Mensaje" }).evaluate((el) => {
+  await hilo.getByRole("textbox", { name: "Mensaje" }).evaluate((el, b64) => {
     const d = new DataTransfer();
-    d.items.add(new File([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 1, 2, 3])], "image.png", { type: "image/png" }));
+    // Imagen real (64×64): desde fe7855fc las fotos se convierten a formato web al elegirlas y una falsa no abre.
+    const png = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    d.items.add(new File([png], "image.png", { type: "image/png" }));
     el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: d, bubbles: true, cancelable: true }));
-  });
+  }, PNG_SUBIR.toString("base64"));
   await hilo.locator('[data-adjunto-pendiente="imagen"]').waitFor();
   await hilo.getByRole("button", { name: "Quitar archivo" }).click();
   assert.equal(await hilo.locator("[data-adjunto-pendiente]").count(), 0);
