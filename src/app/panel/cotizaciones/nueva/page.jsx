@@ -163,9 +163,19 @@ function EditorCotizacion() {
     try {
       const { cuerpo, pdfDataUri } = await construirCuerpo();
       const r = await enviarFormData("/checador/cotizaciones/enviar", cuerpo, pdfDataUri);
+      // INC-COTIZACION-003: el correo salió pero no se pudo marcar «enviada»: queda como borrador con su folio y se avisa.
+      if (r.registrado === false) {
+        setIdBorrador(Number(r.id) || null);
+        enqueueSnackbar(r.aviso || `La cotización se envió a ${r.correo}, pero no quedó marcada como enviada.`, { variant: "warning", autoHideDuration: 12000 });
+        return;
+      }
       setIdBorrador(null);
       enqueueSnackbar(r.folio ? `Cotización enviada a ${r.correo} (folio ${r.folio}).` : `Cotización enviada a ${r.correo}.`, { variant: "success" });
-    } catch (e) { enqueueSnackbar(e.message || "No se pudo enviar.", { variant: "error" }); }
+    } catch (e) {
+      // Si no salió el correo pero el servidor ya guardó el borrador, reintentar usa ese mismo (no duplica).
+      if (Number(e?.datos?.id) > 0) setIdBorrador(Number(e.datos.id));
+      enqueueSnackbar(e.message || "No se pudo enviar.", { variant: "error" });
+    }
     finally { setEnviando(false); }
   };
 

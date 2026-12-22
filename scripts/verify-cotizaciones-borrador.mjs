@@ -69,7 +69,13 @@ try {
       if (p === "/checador/cotizaciones/config") return json(emisor);
       if (p === "/checador/cotizaciones/vista-previa") return json({ ok: true, asunto: "Cotización", html: "<p>Hola</p>", text: "Hola", para: null });
       if (p === "/checador/cotizaciones" && req.method() === "POST") return json({ ok: true, id: cuerpo?.id ?? 41, folio: cuerpo?.id ? "COT-261222-1234" : "COT-261222-5678" });
-      if (p === "/checador/cotizaciones/enviar") return json({ ok: true, via: "gmail", correo: "ana@ejemplo.mx", id: cuerpo?.id ?? 42, folio: "COT-261222-1234" });
+      if (p === "/checador/cotizaciones/enviar") {
+        const n = pedidos.filter((x) => x.ancho === ancho && x.ruta === p).length;
+        // INC-COTIZACION-003: 2.º envío → Gmail falla con el borrador ya guardado (id 77); 3.º → salió pero no se marcó.
+        if (n === 2) return json({ error: "No se pudo enviar por Gmail: cuota", id: 77, folio: "COT-261222-7777" }, 502);
+        if (n === 3) return json({ ok: true, via: "gmail", correo: "ana@ejemplo.mx", registrado: false, id: 77, folio: "COT-261222-7777", aviso: "La cotización se envió, pero no se pudo marcar como enviada: quedó como borrador con folio COT-261222-7777. No la reenvíes; avisa a soporte." });
+        return json({ ok: true, via: "gmail", correo: "ana@ejemplo.mx", registrado: true, id: cuerpo?.id ?? 42, folio: "COT-261222-1234" });
+      }
       return json({});
     });
     const pg = await ctx.newPage();
@@ -107,11 +113,24 @@ try {
     await pg.getByRole("button", { name: "Guardar borrador" }).click();
     await esperar(() => posts().length === 3, `${ancho}: tercer guardado`);
     assert.equal("id" in posts()[2].cuerpo, false, `${ancho}: después de enviar, guardar crea otra cotización`);
+
+    // INC-COTIZACION-003: Gmail falla → error visible y el reintento manda el id del borrador que guardó el servidor.
+    const envios = () => pedidos.filter((x) => x.ancho === ancho && x.ruta === "/checador/cotizaciones/enviar");
+    pg.once("dialog", (d) => d.accept());
+    await pg.getByRole("button", { name: "Enviar al cliente" }).click();
+    await pg.getByText("No se pudo enviar por Gmail: cuota").waitFor();
+    pg.once("dialog", (d) => d.accept());
+    await pg.getByRole("button", { name: "Enviar al cliente" }).click();
+    await esperar(() => envios().length === 3, `${ancho}: reintento`);
+    assert.equal(envios()[2].cuerpo?.id, 77, `${ancho}: el reintento usa el borrador ya guardado`);
+    // Salió pero no quedó marcada: aviso (no «enviada» sin más).
+    await pg.getByText(/quedó como borrador con folio COT-261222-7777/).waitFor();
+    assert.equal(await pg.getByText(/^Cotización enviada a/).count(), 0, `${ancho}: no dice «enviada» como si todo estuviera bien`);
     await ctx.close();
   }
   assert.deepEqual(errores, [], "sin errores de página");
   exito = true;
-  console.log("✓ INC-016 · el borrador guarda «sin IVA» y el descuento general · INC-COTIZACION-002 · guardar y enviar usan el mismo borrador (1440 y 390)");
+  console.log("✓ INC-016 · el borrador guarda «sin IVA» y el descuento general · INC-COTIZACION-002 · guardar y enviar usan el mismo borrador · INC-COTIZACION-003 · envío sin registro avisa y reintenta sin duplicar (1440 y 390)");
 } finally {
   await browser.close();
   next.kill();
