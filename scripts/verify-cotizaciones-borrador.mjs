@@ -40,6 +40,8 @@ const esperar = async (fn, msg, ms = 15000) => {
   assert.fail(msg);
 };
 
+const visible = (loc) => loc.locator("visible=true").first();
+
 let exito = false;
 const errores = [];
 const browser = await chromium.launch();
@@ -67,6 +69,11 @@ try {
       if (p === "/users/verify/token") return json({ message: "Token válido", user: admin, modulos: sesion() });
       if (p === "/checador/modulos/activos") return json({ ok: true, ...sesion() });
       if (p === "/checador/cotizaciones/config") return json(emisor);
+      if (p === "/checador/cotizaciones" && req.method() === "GET") return json({ pagina: 1, por_pagina: 50, total: 2, filas: [
+        { id: 51, folio: "COT-ENV-0051", cliente_nombre: "Ana", cliente_empresa: "Transportes Sur", cliente_correo: "ana@ejemplo.mx", total: 9000, moneda: "MXN", estado: "enviada", enviado_en: "2026-12-20 10:00:00", creado_en: "2026-12-20 09:00:00" },
+        { id: 52, folio: "COT-BOR-0052", cliente_nombre: "Luis", cliente_empresa: "Ferretería Norte", cliente_correo: "luis@ejemplo.mx", total: 4500, moneda: "MXN", estado: "borrador", enviado_en: null, creado_en: "2026-12-21 09:00:00" },
+      ] });
+      if (/^\/checador\/cotizaciones\/\d+$/.test(p) && req.method() === "DELETE") return json({ ok: true });
       if (p === "/checador/cotizaciones/vista-previa") return json({ ok: true, asunto: "Cotización", html: "<p>Hola</p>", text: "Hola", para: null });
       if (p === "/checador/cotizaciones" && req.method() === "POST") return json({ ok: true, id: cuerpo?.id ?? 41, folio: cuerpo?.id ? "COT-261222-1234" : "COT-261222-5678" });
       if (p === "/checador/cotizaciones/enviar") {
@@ -126,11 +133,23 @@ try {
     // Salió pero no quedó marcada: aviso (no «enviada» sin más).
     await pg.getByText(/quedó como borrador con folio COT-261222-7777/).waitFor();
     assert.equal(await pg.getByText(/^Cotización enviada a/).count(), 0, `${ancho}: no dice «enviada» como si todo estuviera bien`);
+
+    // Decisión del dueño («Solo borrar borradores»): en el listado solo el borrador tiene «Borrar».
+    await pg.goto(base + "/dashboard/cotizaciones", { waitUntil: "domcontentloaded" });
+    await visible(pg.getByText("COT-BOR-0052")).waitFor({ timeout: 30000 });
+    const botones = pg.getByRole("button", { name: "Borrar" }).locator("visible=true");
+    assert.equal(await botones.count(), 1, `${ancho}: solo un «Borrar» (el del borrador)`);
+    pg.once("dialog", (d) => d.accept());
+    await botones.first().click();
+    await esperar(() => pedidos.some((x) => x.ancho === ancho && x.metodo === "DELETE"), `${ancho}: DELETE`);
+    const del = pedidos.filter((x) => x.ancho === ancho && x.metodo === "DELETE");
+    assert.deepEqual(del.map((x) => x.ruta), ["/checador/cotizaciones/52"], `${ancho}: se borra el borrador, no la enviada`);
+    if (OUT) await pg.screenshot({ path: `${OUT}/cotizaciones-lista-${ancho}.png`, fullPage: true });
     await ctx.close();
   }
   assert.deepEqual(errores, [], "sin errores de página");
   exito = true;
-  console.log("✓ INC-016 · el borrador guarda «sin IVA» y el descuento general · INC-COTIZACION-002 · guardar y enviar usan el mismo borrador · INC-COTIZACION-003 · envío sin registro avisa y reintenta sin duplicar (1440 y 390)");
+  console.log("✓ INC-016 · el borrador guarda «sin IVA» y el descuento general · INC-COTIZACION-002 · guardar y enviar usan el mismo borrador · INC-COTIZACION-003 · envío sin registro avisa y reintenta sin duplicar · solo los borradores se borran (1440 y 390)");
 } finally {
   await browser.close();
   next.kill();

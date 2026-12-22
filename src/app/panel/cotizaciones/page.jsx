@@ -103,7 +103,8 @@ function MisCotizaciones() {
     { accion: "ver", etiqueta: "Abrir", href: `/dashboard/cotizaciones/nueva?id=${c.id}` },
     { accion: "descargar", etiqueta: "Ver PDF", onClick: () => verPdf(c.id) },
     { accion: "duplicar", href: `/dashboard/cotizaciones/nueva?id=${c.id}` },
-    { accion: "eliminar", etiqueta: "Borrar", onClick: () => borrar(c) },
+    // Solo borradores (decisión del dueño, 22/12/2026): una enviada se conserva como constancia; el servidor también lo impide.
+    ...(c.estado === "borrador" ? [{ accion: "eliminar", etiqueta: "Borrar", onClick: () => borrar(c) }] : []),
   ];
 
   const aplicar = () => { setPage(1); setQ(buscar.trim()); };
