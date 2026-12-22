@@ -2,11 +2,13 @@
 
 // Edición de WhatsApp de una empresa (solo administradores de ADAMIA). El API valida de nuevo y manda sus mensajes.
 // Paquete de entrevistas (precio del paquete, entrevistas incluidas al mes y precio por entrevista extra).
+// OT-006: el número y la conexión de Hades los pone la empresa al conectar su WhatsApp; aquí solo se ven.
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MODOS, mensajeErrorApi, validarConfigEmpresa } from "@/lib/whatsapp/reglas.mjs";
 import { guardarEmpresaAdmin } from "@/components/whatsapp/api";
+import { formatearTelefono } from "@/lib/whatsapp/telefono.mjs";
 
 const vacio = (v) => (v === null || v === undefined ? "" : String(v));
 
@@ -31,9 +33,7 @@ export default function DialogoEmpresaWhatsapp({ empresa, onCerrar, onGuardado }
   useEffect(() => {
     if (!empresa) return;
     setForm({
-      modo: empresa.modo || "apagado",
-      zernio_account_id: vacio(empresa.zernio_account_id),
-      numero_whatsapp: vacio(empresa.numero_whatsapp),
+      modo: empresa.modo === "propio" ? "propio" : "apagado",
       precio_conversacion: vacio(empresa.precio_conversacion),
       precio_mensual: vacio(empresa.precio_mensual),
       entrevistas_incluidas: vacio(empresa.entrevistas_incluidas),
@@ -49,7 +49,7 @@ export default function DialogoEmpresaWhatsapp({ empresa, onCerrar, onGuardado }
 
   const guardar = async (e) => {
     e.preventDefault();
-    const { errores: encontrados, cuerpo } = validarConfigEmpresa(form);
+    const { errores: encontrados, cuerpo } = validarConfigEmpresa(form, { conectada });
     setErrores(encontrados);
     setErrorApi("");
     if (Object.keys(encontrados).length) return;
@@ -64,7 +64,7 @@ export default function DialogoEmpresaWhatsapp({ empresa, onCerrar, onGuardado }
     }
   };
 
-  const propio = form.modo === "propio";
+  const conectada = Boolean(empresa?.zernio_account_id);
   const props = (campo) => ({
     id: `wa-${campo}`,
     value: form[campo] ?? "",
@@ -82,16 +82,21 @@ export default function DialogoEmpresaWhatsapp({ empresa, onCerrar, onGuardado }
             <DialogTitle>WhatsApp de {empresa?.nombre_empresa}</DialogTitle>
             <DialogDescription>Define cómo recibe esta empresa los chats de candidatos y cuánto se le cobra.</DialogDescription>
           </DialogHeader>
-          <Campo id="wa-modo" etiqueta="Modo" error={errores.modo} ayuda={form.modo === "compartido" ? "Usa el número de ADAMIA; el ID y número propios son opcionales." : form.modo === "apagado" ? "La empresa no ve la bandeja ni puede generar enlaces." : "La empresa usa su propio número conectado en Hades."}>
+          <div className="grid gap-0.5 rounded-lg border border-gray-200 bg-gray-50 p-3 text-sm" data-numero-empresa="">
+            <span className="font-medium text-gray-800">WhatsApp de la empresa</span>
+            {conectada ? (
+              <>
+                <span className="tabular-nums text-gray-900">{empresa?.numero_whatsapp ? formatearTelefono(empresa.numero_whatsapp) : "Número sin leer"}</span>
+                <span className="font-mono text-xs text-gray-500 [overflow-wrap:anywhere]">{empresa?.zernio_account_id}</span>
+              </>
+            ) : (
+              <span className="text-gray-600">Sin conectar. La empresa lo conecta desde su bandeja de WhatsApp.</span>
+            )}
+          </div>
+          <Campo id="wa-modo" etiqueta="WhatsApp" error={errores.modo} ayuda={form.modo !== "apagado" ? "El asistente contesta en el número de la empresa." : conectada ? "Apagado: el asistente no contesta y la empresa no puede reconectarlo (lo reactiva ADAMIA)." : "Se enciende solo cuando la empresa conecte su WhatsApp."}>
             <select {...props("modo")}>
-              {MODOS.map((m) => <option key={m.valor} value={m.valor}>{m.texto}</option>)}
+              {MODOS.map((m) => <option key={m.valor} value={m.valor} disabled={m.valor === "propio" && !conectada && form.modo !== "propio"}>{m.texto}</option>)}
             </select>
-          </Campo>
-          <Campo id="wa-zernio_account_id" etiqueta={`ID de conexión de Hades${propio ? "" : " (opcional)"}`} error={errores.zernio_account_id}>
-            <input {...props("zernio_account_id")} autoComplete="off" spellCheck={false} />
-          </Campo>
-          <Campo id="wa-numero_whatsapp" etiqueta={`Número de WhatsApp${propio ? "" : " (opcional)"}`} error={errores.numero_whatsapp} ayuda="Con lada de país, por ejemplo +52 55 1234 5678.">
-            <input {...props("numero_whatsapp")} inputMode="tel" autoComplete="off" />
           </Campo>
           <fieldset className="grid gap-4 rounded-lg border border-gray-200 p-3">
             <legend className="px-1 text-sm font-semibold text-gray-800">Paquete de entrevistas</legend>

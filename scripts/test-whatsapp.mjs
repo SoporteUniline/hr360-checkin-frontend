@@ -128,20 +128,21 @@ test("errores del API en palabras claras", () => {
   assert.match(mensajeErrorApi({ message: "Network Error" }), /Sin conexión/);
 });
 
-test("validación del alta de WhatsApp por empresa", () => {
-  const ok = validarConfigEmpresa({ modo: "propio", zernio_account_id: " acc_1 ", numero_whatsapp: "+52 55 1234 5678", precio_conversacion: "1.50", precio_mensual: "$1,200" });
+test("validación del alta de WhatsApp por empresa (OT-006: sin número compartido; número e id los pone la conexión)", () => {
+  const ok = validarConfigEmpresa({ modo: "propio", zernio_account_id: " acc_1 ", numero_whatsapp: "+52 55 1234 5678", precio_conversacion: "1.50", precio_mensual: "$1,200" }, { conectada: true });
   assert.deepEqual(ok.errores, {});
-  assert.deepEqual(ok.cuerpo, { modo: "propio", zernio_account_id: "acc_1", numero_whatsapp: "525512345678", precio_conversacion: 1.5, precio_mensual: 1200, entrevistas_incluidas: null });
-  const faltan = validarConfigEmpresa({ modo: "propio" });
-  assert.ok(faltan.errores.zernio_account_id && faltan.errores.numero_whatsapp);
-  const compartido = validarConfigEmpresa({ modo: "compartido", precio_conversacion: "" });
-  assert.deepEqual(compartido.errores, {});
-  assert.equal(compartido.cuerpo.precio_conversacion, null);
-  assert.equal(compartido.cuerpo.zernio_account_id, null);
+  assert.deepEqual(ok.cuerpo, { modo: "propio", precio_conversacion: 1.5, precio_mensual: 1200, entrevistas_incluidas: null }, "el id y el número escritos a mano ya no viajan");
+  const sinConectar = validarConfigEmpresa({ modo: "propio" });
+  assert.match(sinConectar.errores.modo, /aún no conecta su WhatsApp/);
+  const compartido = validarConfigEmpresa({ modo: "compartido", precio_conversacion: "" }, { conectada: true });
+  assert.ok(compartido.errores.modo, "el modo compartido ya no se acepta");
+  const apagado = validarConfigEmpresa({ modo: "apagado", precio_conversacion: "" });
+  assert.deepEqual(apagado.errores, {});
+  assert.equal(apagado.cuerpo.precio_conversacion, null);
   assert.ok(validarConfigEmpresa({ modo: "apagado", precio_mensual: "-3" }).errores.precio_mensual);
-  assert.ok(validarConfigEmpresa({ modo: "apagado", numero_whatsapp: "123" }).errores.numero_whatsapp);
   assert.ok(validarConfigEmpresa({ modo: "otro" }).errores.modo);
-  assert.equal(textoModo("compartido"), "Número compartido de ADAMIA");
+  assert.equal(textoModo("compartido"), "Apagado", "una empresa vieja en compartido se ve apagada (así la deja la migración)");
+  assert.equal(textoModo("propio"), "Encendido (número de la empresa)");
   assert.equal(formatearPrecio(null), "—");
   assert.match(formatearPrecio(1200), /1,200\.00/);
 });
@@ -169,10 +170,10 @@ test("paquete: entrevistas incluidas del administrador (entero de 0 a 100,000 o 
   assert.deepEqual(leerIncluidas("1,000"), { valor: 1000 });
   assert.deepEqual(leerIncluidas(0), { valor: 0 });
   for (const malo of ["-1", "1.5", "100001", "abc"]) assert.ok(leerIncluidas(malo).error, malo);
-  const ok = validarConfigEmpresa({ modo: "compartido", precio_mensual: "1500", precio_conversacion: "30", entrevistas_incluidas: "200" });
+  const ok = validarConfigEmpresa({ modo: "propio", precio_mensual: "1500", precio_conversacion: "30", entrevistas_incluidas: "200" }, { conectada: true });
   assert.deepEqual(ok.errores, {});
-  assert.deepEqual(ok.cuerpo, { modo: "compartido", zernio_account_id: null, numero_whatsapp: null, precio_conversacion: 30, precio_mensual: 1500, entrevistas_incluidas: 200 });
-  const malo = validarConfigEmpresa({ modo: "compartido", entrevistas_incluidas: "2.5" });
+  assert.deepEqual(ok.cuerpo, { modo: "propio", precio_conversacion: 30, precio_mensual: 1500, entrevistas_incluidas: 200 });
+  const malo = validarConfigEmpresa({ modo: "apagado", entrevistas_incluidas: "2.5" });
   assert.match(malo.errores.entrevistas_incluidas, /número entero de 0 a 100,000/);
 });
 

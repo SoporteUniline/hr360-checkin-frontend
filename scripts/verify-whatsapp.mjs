@@ -112,7 +112,7 @@ function estadoInicial() {
     ],
   };
   const empresas = [
-    { id_empresa: 10, nombre_empresa: "Uniline", modo: "compartido", zernio_account_id: null, numero_whatsapp: "5215598765432", precio_conversacion: 1.5, precio_mensual: 0, conversaciones_mes: 12,
+    { id_empresa: 10, nombre_empresa: "Uniline", modo: "propio", zernio_account_id: "con-uniline-10", numero_whatsapp: "5215598765432", precio_conversacion: 1.5, precio_mensual: 0, conversaciones_mes: 12,
       entrevistas_incluidas: null, entrevistas_mes: 9, entrevistas_extra: 0, importe_estimado: 0 },
     { id_empresa: 11, nombre_empresa: "Uniline Norte", modo: "apagado", zernio_account_id: null, numero_whatsapp: null, precio_conversacion: null, precio_mensual: null, conversaciones_mes: 0,
       entrevistas_incluidas: null, entrevistas_mes: 0, entrevistas_extra: 0, importe_estimado: null },
@@ -175,8 +175,10 @@ function estadoInicial() {
         bloqueos: [], quien_agenda: null, anticipacion_min_minutos: null, dias_adelante: null },
     },
     citas, siguienteCita: 80, citasPorConv: {}, respuestasCita: [], respuestasSeguimiento: [], plantillasMes: 4,
-    conversaciones, mensajes, empresas, vacantes, modo: "compartido", envios: [], siguienteId: 900, entrevistas, sinRespuesta, agente, preguntas, siguientePregunta: 100, errores400: [],
+    conversaciones, mensajes, empresas, vacantes, modo: "propio", envios: [], siguienteId: 900, entrevistas, sinRespuesta, agente, preguntas, siguientePregunta: 100, errores400: [],
     paquetes, bolsa: { 10: false, 11: false }, bolsaFalla: 0, publico,
+    // OT-006: conexión del WhatsApp propio de la empresa (GET /conexion) y lo que pide/confirma la bandeja.
+    conexion: { conectado: false, estado: "sin_conectar", numero: null, error: null }, enlaceConexionFalla: 0,
     // Chat todo-en-uno.
     adjuntoResp: [], subidas: [], descargas: [], ofrecerResp: [], horariosModo: "normal", reagendarComoServidor: false,
   };
@@ -216,7 +218,24 @@ async function instalarMocks(ctx, usuario) {
     let m;
     if (ruta === "/estado") {
       const paquete = S.paquetes[url.searchParams.get("empresa")] ?? { entrevistas_mes: 0, entrevistas_incluidas: null, entrevistas_extra: 0 };
-      return json({ modo: S.modo, numero_whatsapp: S.modo === "apagado" ? null : "5215598765432", conversaciones_mes: 12, puede_usar: S.modo !== "apagado", plantillas_mes: S.plantillasMes, ...paquete });
+      return json({ modo: S.modo, numero_whatsapp: S.modo === "propio" ? "5215598765432" : null, conversaciones_mes: 12, puede_usar: S.modo === "propio", plantillas_mes: S.plantillasMes, ...paquete });
+    }
+    // OT-006: el enlace de Hades se simula regresando directo a la bandeja como lo hace Hades (?conectar=1&conexion_id=…).
+    if (ruta === "/conexion" && req.method() === "GET") return json(S.modo === "propio" ? { conectado: true, estado: "conectado", numero: "5215598765432", error: null } : S.conexion);
+    if (ruta === "/conexion/enlace" && req.method() === "POST") {
+      if (S.enlaceConexionFalla > 0) { S.enlaceConexionFalla -= 1; return json({ codigo: "HADES_INCIERTO", error: "Hades no respondió. Intenta de nuevo." }, 502); }
+      return json({ url: `${base}/panel/whatsapp?conectar=1&empresa=${url.searchParams.get("empresa")}&conexion_id=con-nueva-1234`, vence_en: "2026-12-24T18:00:00Z" });
+    }
+    if (ruta === "/conexion/confirmar" && req.method() === "POST") {
+      if (cuerpo?.conexion_id !== "con-nueva-1234") return json({ codigo: "WA_CONEXION_AJENA", error: "Esa conexión no es de tu empresa." }, 409);
+      S.modo = "propio";
+      return json({ ok: true, numero: "5215598765432" });
+    }
+    if (ruta === "/conexion/desconectar" && req.method() === "POST") {
+      if (cuerpo?.confirmar !== true) return json({ error: "Confirma la desconexión." }, 400);
+      S.modo = "apagado";
+      S.conexion = { conectado: false, estado: "desconectado", numero: null, error: null };
+      return json({ ok: true });
     }
     if (ruta === "/bolsa") {
       const empresa = url.searchParams.get("empresa");
@@ -323,8 +342,9 @@ async function instalarMocks(ctx, usuario) {
     }
     if (ruta === "/admin/empresas" && req.method() === "GET") return json(S.empresas);
     if ((m = ruta.match(/^\/admin\/empresas\/(\d+)$/)) && req.method() === "PUT") {
-      if (cuerpo.zernio_account_id === "acc_sur") return json({ codigo: "WA_CUENTA_DUPLICADA", error: "duplicada" }, 409);
       const e = S.empresas.find((x) => String(x.id_empresa) === m[1]);
+      if ("zernio_account_id" in cuerpo || "numero_whatsapp" in cuerpo) return json({ error: "El número lo conecta la empresa." }, 400);
+      if (cuerpo.modo === "propio" && !e.zernio_account_id) return json({ codigo: "WA_SIN_CONEXION", error: "La empresa aún no conecta su WhatsApp." }, 409);
       Object.assign(e, cuerpo);
       return json(e);
     }
@@ -476,7 +496,7 @@ try {
   const lista = page.getByRole("list", { name: "Conversaciones" });
   await lista.waitFor({ timeout: 30000 });
   assert.equal(await page.getByRole("heading", { level: 1, name: "Chats" }).count(), 1);
-  assert.match(await page.locator('[data-estado-wa="compartido"]').innerText(), /Activo · número compartido de ADAMIA[\s\S]*\+52 55 9876 5432[\s\S]*12 conversaciones este mes[\s\S]*32 de 200 entrevistas este mes/);
+  assert.match(await page.locator('[data-estado-wa="propio"]').innerText(), /Activo · número de tu empresa[\s\S]*\+52 55 9876 5432[\s\S]*Número[\s\S]*12 conversaciones este mes[\s\S]*32 de 200 entrevistas este mes/);
   assert.equal(await page.locator("[data-aviso-extras]").count(), 0, "sin extras no hay aviso");
   assert.equal(await page.getByLabel("Empresa").filter({ visible: true }).count(), 1, "selector de empresa con 2 empresas");
   const items = lista.getByRole("listitem");
@@ -605,7 +625,7 @@ try {
   // Vacante con WhatsApp apagado → 409 WA_APAGADO.
   // Vacante con WhatsApp apagado → 409 WA_APAGADO.
   await accionChat(page, hilo, "Copiar enlace de WhatsApp de la vacante");
-  await page.getByRole("dialog").getByText("WhatsApp no está activado para tu empresa. Pídele a ADAMIA que lo active.").waitFor();
+  await page.getByRole("dialog").getByText("El WhatsApp de tu empresa no está conectado. Conéctalo en la bandeja de WhatsApp.").waitFor();
   await page.keyboard.press("Escape");
   // Búsqueda: manda q al API.
   await page.getByRole("searchbox", { name: "Buscar conversación" }).fill("montacargas");
@@ -651,9 +671,9 @@ try {
   assert.equal(await bolsa.getAttribute("aria-checked"), "true", "si falla, vuelve a como estaba");
   assert.equal(S.bolsa[10], true);
   await dlgVac.getByRole("button", { name: "Copiar enlace de WhatsApp de Auxiliar de almacén turno nocturno" }).click();
-  await dlgVac.getByRole("alert").filter({ hasText: "WhatsApp no está activado para tu empresa. Pídele a ADAMIA que lo active." }).waitFor();
+  await dlgVac.getByRole("alert").filter({ hasText: "El WhatsApp de tu empresa no está conectado. Conéctalo en la bandeja de WhatsApp." }).waitFor();
   await dlgVac.getByRole("button", { name: "Copiar enlace de WhatsApp de Chofer repartidor" }).click();
-  await dlgVac.getByRole("alert").filter({ hasText: "todavía no tiene un número de WhatsApp listo" }).waitFor();
+  await dlgVac.getByRole("alert").filter({ hasText: "no tiene su WhatsApp conectado" }).waitFor();
   if (OUT) await page.screenshot({ path: OUT + "/10-enlaces-vacantes.png" });
   await page.keyboard.press("Escape");
   await dlgVac.waitFor({ state: "detached" });
@@ -720,18 +740,22 @@ try {
   await tel.getByRole("list", { name: "Conversaciones" }).waitFor({ state: "visible" });
   assert.equal(await tel.getByRole("region", { name: "Conversación" }).count(), 0);
 
-  // ——— 10. WhatsApp apagado para la empresa ———
+  // ——— 10. WhatsApp sin conectar (OT-006: cada empresa conecta su número; ya no hay número de ADAMIA) ———
   S.modo = "apagado";
   await tel.reload({ waitUntil: "domcontentloaded" });
-  await tel.getByRole("heading", { name: "WhatsApp aún no está activo para tu empresa" }).waitFor({ timeout: 30000 });
-  assert.match(await tel.locator('[data-estado-wa="apagado"]').innerText(), /Pídele a ADAMIA que lo active/);
+  await tel.getByRole("heading", { name: "Conecta el WhatsApp de tu empresa" }).waitFor({ timeout: 30000 });
+  assert.match(await tel.locator('[data-estado-wa="apagado"]').innerText(), /Tus candidatos te escribirán a TU número/);
+  assert.equal(await tel.getByRole("button", { name: "Conectar mi WhatsApp" }).count(), 1);
+  assert.ok(await tamano(tel.getByRole("button", { name: "Conectar mi WhatsApp" })) >= 44, "botón de conectar táctil");
+  assert.ok(await sinScrollHorizontal(tel), "panel de conectar sin scroll horizontal");
+  if (OUT) await tel.screenshot({ path: OUT + "/11-movil-conectar.png" });
   assert.equal(await tel.getByRole("list", { name: "Conversaciones" }).count(), 0);
   if (OUT) await tel.screenshot({ path: OUT + "/06-movil-apagado.png" });
   // Con WhatsApp apagado «Enlaces de vacantes» sigue: bolsa y página de la vacante funcionan; WhatsApp avisa.
   await tel.getByRole("button", { name: "Enlaces de vacantes" }).tap();
   const hojaApagada = tel.getByRole("dialog", { name: "Enlaces de vacantes" });
   await hojaApagada.getByRole("list", { name: "Vacantes abiertas" }).waitFor();
-  assert.match(await hojaApagada.innerText(), /Los enlaces de WhatsApp funcionan cuando ADAMIA active WhatsApp para tu empresa\./);
+  assert.match(await hojaApagada.innerText(), /Los enlaces de WhatsApp funcionan cuando conectes el WhatsApp de tu empresa\./);
   const bolsaApagada = hojaApagada.getByRole("switch", { name: "Publicar mis vacantes en la bolsa de trabajo de ADAMIA" });
   await hojaApagada.locator('[data-bolsa="si"]').waitFor();
   await bolsaApagada.tap();
@@ -739,7 +763,7 @@ try {
   assert.deepEqual(pedidos.filter((x) => x.ruta === "/bolsa" && x.metodo === "PUT").at(-1).cuerpo, { publicar_bolsa: false });
   assert.equal(S.bolsa[10], false);
   await hojaApagada.getByRole("button", { name: "Copiar enlace de WhatsApp de Chofer repartidor" }).tap();
-  await hojaApagada.getByRole("alert").filter({ hasText: "WhatsApp no está activado para tu empresa. Pídele a ADAMIA que lo active." }).waitFor();
+  await hojaApagada.getByRole("alert").filter({ hasText: "El WhatsApp de tu empresa no está conectado. Conéctalo en la bandeja de WhatsApp." }).waitFor();
   await movil.grantPermissions(["clipboard-read", "clipboard-write"], { origin: base });
   await hojaApagada.getByRole("button", { name: "Copiar enlace de la vacante Chofer repartidor" }).tap();
   await hojaApagada.getByRole("button", { name: "Copiar enlace de la vacante Chofer repartidor" }).filter({ hasText: "Copiado" }).waitFor();
@@ -747,7 +771,43 @@ try {
   assert.ok(await sinScrollHorizontal(tel), "hoja con WhatsApp apagado sin scroll horizontal");
   if (OUT) await tel.screenshot({ path: OUT + "/12-movil-apagado-enlaces.png" });
   await hojaApagada.getByRole("button", { name: "Cerrar" }).tap();
-  S.modo = "compartido";
+  // Conexión con error de Meta: lo dice y ofrece volver a conectar. Pausada por ADAMIA: no ofrece conectar.
+  S.conexion = { conectado: false, estado: "error", numero: null, error: "Token revocado" };
+  await tel.reload({ waitUntil: "domcontentloaded" });
+  await tel.getByRole("heading", { name: "Tu WhatsApp se desconectó" }).waitFor({ timeout: 30000 });
+  assert.match(await tel.locator("[data-estado-conexion]").innerText(), /Meta avisó: «Token revocado»/);
+  assert.equal(await tel.getByRole("button", { name: "Volver a conectar" }).count(), 1);
+  S.conexion = { conectado: false, estado: "pausado", numero: null, error: null };
+  await tel.reload({ waitUntil: "domcontentloaded" });
+  await tel.getByRole("heading", { name: "ADAMIA pausó el WhatsApp de tu empresa" }).waitFor({ timeout: 30000 });
+  assert.equal(await tel.locator("[data-conectar-wa]").count(), 0, "pausada por ADAMIA: la empresa no la reconecta");
+  // Conectar: si Hades no responde, avisa y se puede reintentar; luego abre el enlace, Hades regresa y la bandeja confirma.
+  S.conexion = { conectado: false, estado: "sin_conectar", numero: null, error: null };
+  S.enlaceConexionFalla = 1;
+  await tel.reload({ waitUntil: "domcontentloaded" });
+  await tel.getByRole("button", { name: "Conectar mi WhatsApp" }).tap();
+  await tel.getByRole("alert").filter({ hasText: "Hades no respondió. Intenta de nuevo." }).waitFor();
+  assert.equal(S.modo, "apagado", "sin respuesta de Hades no cambia nada");
+  await tel.getByRole("button", { name: "Conectar mi WhatsApp" }).tap();
+  await tel.getByRole("list", { name: "Conversaciones" }).waitFor({ timeout: 30000 });
+  await tel.getByText("WhatsApp conectado: +52 55 9876 5432.").waitFor();
+  await tel.waitForURL((u) => !/conectar=|conexion_id=/.test(u.search), { timeout: 10000 });
+  const confirmados = pedidos.filter((x) => x.ruta === "/conexion/confirmar");
+  assert.deepEqual([confirmados.length, confirmados[0].cuerpo, /empresa=10/.test(confirmados[0].params)], [1, { conexion_id: "con-nueva-1234" }, true], "confirma una sola vez y para su empresa");
+  if (OUT) await tel.screenshot({ path: OUT + "/13-movil-conectado.png" });
+  // Desconectar desde «Número»: pide confirmación en la misma ventana y manda confirmar: true.
+  await tel.getByRole("button", { name: "Número" }).tap();
+  const dlgNum = tel.getByRole("dialog", { name: "WhatsApp de tu empresa" });
+  assert.match(await dlgNum.innerText(), /\+52 55 9876 5432/);
+  await dlgNum.getByRole("button", { name: "Desconectar" }).tap();
+  const dlgConf = tel.getByRole("dialog", { name: "¿Desconectar tu WhatsApp?" });
+  await dlgConf.getByRole("button", { name: "Cancelar" }).tap();
+  assert.equal(cuenta((x) => x.ruta === "/conexion/desconectar"), 0, "cancelar no desconecta");
+  await dlgNum.getByRole("button", { name: "Desconectar" }).tap();
+  await dlgConf.getByRole("button", { name: "Sí, desconectar" }).tap();
+  await tel.getByRole("heading", { name: "Tu WhatsApp está desconectado" }).waitFor({ timeout: 30000 });
+  assert.deepEqual(pedidos.filter((x) => x.ruta === "/conexion/desconectar").map((x) => x.cuerpo), [{ confirmar: true }]);
+  S.modo = "propio";
   await movil.close();
 
   // ——— 11. Administración por empresa ———
@@ -760,7 +820,7 @@ try {
   await adm.getByRole("heading", { name: "WhatsApp (reclutamiento)" }).waitFor({ timeout: 30000 });
   await adm.getByRole("cell", { name: "Transportes Sur", exact: true }).waitFor();
   assert.equal(await adm.locator('a[href="/dashboard/whatsapp"]').count(), 1, "entrada en el menú de administración");
-  assert.match(await adm.getByRole("row").filter({ hasText: "Transportes Sur" }).innerText(), /Número propio[\s\S]*\+52 33 1234 5678[\s\S]*acc_sur[\s\S]*\$499\.00[\s\S]*\$1\.00[\s\S]*212 \/ 200[\s\S]*12[\s\S]*\$511\.00[\s\S]*87/);
+  assert.match(await adm.getByRole("row").filter({ hasText: "Transportes Sur" }).innerText(), /Encendido[\s\S]*\+52 33 1234 5678[\s\S]*acc_sur[\s\S]*\$499\.00[\s\S]*\$1\.00[\s\S]*212 \/ 200[\s\S]*12[\s\S]*\$511\.00[\s\S]*87/);
   assert.match(await adm.getByRole("row").filter({ hasText: "Uniline Norte" }).innerText(), /0 \/ sin paquete/);
   assert.ok(await sinScrollHorizontal(adm), "administración sin scroll horizontal de la página en escritorio");
   const cajaEditar = await adm.getByRole("button", { name: "Editar WhatsApp de Uniline Norte" }).boundingBox();
@@ -774,13 +834,11 @@ try {
   if (OUT) await adm.screenshot({ path: OUT + "/07-admin-escritorio.png" });
   await adm.getByRole("button", { name: "Editar WhatsApp de Uniline Norte" }).click();
   const dlg = adm.getByRole("dialog", { name: "WhatsApp de Uniline Norte" });
-  await dlg.getByLabel("Modo").selectOption("propio");
-  await dlg.getByRole("button", { name: "Guardar" }).click();
-  await dlg.getByText("Con número propio, escribe el ID de la conexión de Hades.").waitFor();
-  assert.match(await dlg.innerText(), /Con número propio, escribe el número de WhatsApp\./);
-  assert.equal(cuenta((x) => x.metodo === "PUT" && x.ruta.startsWith("/admin/")), 0, "no manda si falta lo obligatorio");
-  await dlg.getByLabel("ID de conexión de Hades").fill("acc_sur");
-  await dlg.getByLabel("Número de WhatsApp").fill("+52 81 5555 0000");
+  // OT-006: sin captura de ID ni número; sin conexión no se puede encender (la empresa conecta desde su bandeja).
+  assert.match(await dlg.locator("[data-numero-empresa]").innerText(), /Sin conectar\. La empresa lo conecta desde su bandeja de WhatsApp\./);
+  assert.equal(await dlg.getByLabel("ID de conexión de Hades").count(), 0);
+  assert.equal(await dlg.getByLabel("Número de WhatsApp").count(), 0);
+  assert.deepEqual(await dlg.getByLabel("WhatsApp", { exact: true }).locator("option").evaluateAll((o) => o.map((x) => [x.value, x.disabled])), [["apagado", false], ["propio", true]]);
   await dlg.getByLabel("Precio por entrevista extra (MXN)").fill("1.25");
   await dlg.getByLabel("Precio del paquete (mensual, MXN)").fill("$1,200");
   await dlg.getByLabel("Entrevistas incluidas al mes").fill("2.5");
@@ -788,17 +846,25 @@ try {
   await dlg.getByText("Escribe un número entero de 0 a 100,000, o déjalo vacío si no tiene paquete.").waitFor();
   assert.equal(cuenta((x) => x.metodo === "PUT" && x.ruta.startsWith("/admin/")), 0, "entrevistas incluidas inválidas: no manda");
   await dlg.getByLabel("Entrevistas incluidas al mes").fill("200");
-  await dlg.getByRole("button", { name: "Guardar" }).click();
-  await dlg.getByRole("alert").filter({ hasText: "Esa conexión de Hades ya la usa otra empresa." }).waitFor();
   if (OUT) await adm.screenshot({ path: OUT + "/08-admin-dialogo.png" });
-  await dlg.getByLabel("ID de conexión de Hades").fill("acc_norte");
   await dlg.getByRole("button", { name: "Guardar" }).click();
   await dlg.waitFor({ state: "detached" });
-  const puts = pedidos.filter((x) => x.metodo === "PUT" && x.ruta.startsWith("/admin/"));
-  assert.equal(puts.length, 2);
-  assert.equal(puts[1].ruta, "/admin/empresas/11");
-  assert.deepEqual(puts[1].cuerpo, { modo: "propio", zernio_account_id: "acc_norte", numero_whatsapp: "528155550000", precio_conversacion: 1.25, precio_mensual: 1200, entrevistas_incluidas: 200 });
-  await adm.getByRole("row").filter({ hasText: "Uniline Norte" }).getByText("acc_norte").waitFor();
+  let puts = pedidos.filter((x) => x.metodo === "PUT" && x.ruta.startsWith("/admin/"));
+  assert.equal(puts.length, 1);
+  assert.equal(puts[0].ruta, "/admin/empresas/11");
+  assert.deepEqual(puts[0].cuerpo, { modo: "apagado", precio_conversacion: 1.25, precio_mensual: 1200, entrevistas_incluidas: 200 });
+  // Empresa conectada: se ve su número (solo lectura) y ADAMIA la puede pausar.
+  await adm.getByRole("searchbox", { name: "Buscar empresa" }).fill("sur");
+  await adm.getByRole("button", { name: "Editar WhatsApp de Transportes Sur" }).click();
+  const dlgSur = adm.getByRole("dialog", { name: "WhatsApp de Transportes Sur" });
+  assert.match(await dlgSur.locator("[data-numero-empresa]").innerText(), /\+52 33 1234 5678[\s\S]*acc_sur/);
+  await dlgSur.getByLabel("WhatsApp", { exact: true }).selectOption("apagado");
+  assert.match(await dlgSur.innerText(), /la empresa no puede reconectarlo \(lo reactiva ADAMIA\)/);
+  await dlgSur.getByRole("button", { name: "Guardar" }).click();
+  await dlgSur.waitFor({ state: "detached" });
+  puts = pedidos.filter((x) => x.metodo === "PUT" && x.ruta.startsWith("/admin/"));
+  assert.deepEqual([puts[1].ruta, puts[1].cuerpo.modo], ["/admin/empresas/12", "apagado"]);
+  await adm.getByRole("row").filter({ hasText: "Transportes Sur" }).getByText("Apagado").waitFor();
   await adm.setViewportSize({ width: 390, height: 844 });
   await adm.getByRole("searchbox", { name: "Buscar empresa" }).fill("");
   assert.ok(await sinScrollHorizontal(adm), "administración sin scroll horizontal en teléfono");
@@ -1636,7 +1702,7 @@ async function bandejaWhatsappWeb(browser, errores) {
   await page.keyboard.press("Escape");
   assert.deepEqual(await columna.getByRole("group", { name: "Filtrar conversaciones" }).getByRole("button").allInnerTexts(), ["Todos", "Atención", "Califica", "Con alerta", "No califica", "Incompleto"]);
   assert.equal(await columna.getByRole("combobox", { name: "Etapa" }).count(), 1, "etapa como filtro compacto");
-  assert.match(await columna.locator("footer").innerText(), /número compartido de ADAMIA · \+52 55 9876 5432 · 12 conversaciones este mes/);
+  assert.match(await columna.locator("footer").innerText(), /número de tu empresa · \+52 55 9876 5432 · Número · 12 conversaciones este mes/);
   if (OUTB) await page.screenshot({ path: OUTB + "/bandeja-01-lista.png" });
 
   // Conversación: encabezado compacto, la IA atiende, ficha cerrada por defecto.

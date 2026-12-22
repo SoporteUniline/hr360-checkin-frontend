@@ -6,10 +6,10 @@ import { MENSAJE_ARCHIVO_GRANDE, MENSAJE_TIPO_NO_PERMITIDO, etiquetaAdjunto } fr
 export const LIMITE_TEXTO = 4096;
 export const MENSAJE_VENTANA =
   "Pasaron más de 24 h desde el último mensaje del candidato: WhatsApp no permite escribirle libremente. Usa «Enviar seguimiento» para mandarle una plantilla aprobada; cuando conteste, el chat se reabre.";
-export const MENSAJE_APAGADO = "WhatsApp no está activado para tu empresa. Pídele a ADAMIA que lo active.";
-export const MENSAJE_SIN_NUMERO = "Tu empresa todavía no tiene un número de WhatsApp listo. Pídele a ADAMIA que lo configure.";
+export const MENSAJE_APAGADO = "El WhatsApp de tu empresa no está conectado. Conéctalo en la bandeja de WhatsApp.";
+export const MENSAJE_SIN_NUMERO = "Tu empresa no tiene su WhatsApp conectado. Conéctalo en la bandeja de WhatsApp y vuelve a intentar.";
 export const MENSAJE_NO_REINTENTABLE = "Este mensaje ya no se puede reintentar. Escribe uno nuevo si hace falta.";
-export const MENSAJE_CUENTA_DUPLICADA = "Esa conexión de Hades ya la usa otra empresa.";
+export const MENSAJE_CUENTA_DUPLICADA = "Ese número de WhatsApp ya está conectado a otra empresa en ADAMIA.";
 // R3: agenda y seguimiento.
 export const MENSAJE_SIN_CUPO = "Ese horario ya se llenó. Elige otro de la lista.";
 export const MENSAJE_VENTANA_ABIERTA = "El chat sigue abierto (el candidato escribió en las últimas 24 h): escríbele directamente, no hace falta plantilla.";
@@ -119,10 +119,11 @@ export function mensajeErrorApi(error, porDefecto = "No se pudo completar la acc
 }
 
 // Validación del formulario de administración (espejo de la del API, que es la que manda).
+// OT-006 (21/12/2026): ya no hay número compartido de ADAMIA. Cada empresa conecta SU número desde su bandeja (enlace de
+// Hades); el administrador solo enciende o apaga y define el paquete. El ID de conexión y el número los pone el API.
 export const MODOS = [
   { valor: "apagado", texto: "Apagado" },
-  { valor: "compartido", texto: "Número compartido de ADAMIA" },
-  { valor: "propio", texto: "Número propio de la empresa" },
+  { valor: "propio", texto: "Encendido (número de la empresa)" },
 ];
 export const textoModo = (modo) => MODOS.find((m) => m.valor === modo)?.texto ?? "Apagado";
 
@@ -130,32 +131,23 @@ const numeroONulo = (v) => {
   const t = String(v ?? "").trim().replace(/[$,\s]/g, "");
   return t === "" ? null : Number(t);
 };
-const textoONulo = (v) => {
-  const t = String(v ?? "").trim();
-  return t === "" ? null : t;
-};
 
 // Devuelve { errores: {campo: texto}, cuerpo } con el cuerpo listo para PUT /admin/empresas/:id.
+// `conectada`: la empresa ya conectó su WhatsApp (sin eso no se puede encender).
 // Paquetes: precio_mensual = precio del paquete; precio_conversacion = precio por entrevista extra;
 // entrevistas_incluidas = entrevistas incluidas al mes (vacío = sin paquete).
-export function validarConfigEmpresa(form) {
+export function validarConfigEmpresa(form, { conectada = false } = {}) {
   const incluidas = leerIncluidas(form?.entrevistas_incluidas);
   const cuerpo = {
     modo: form?.modo,
-    zernio_account_id: textoONulo(form?.zernio_account_id),
-    numero_whatsapp: textoONulo(form?.numero_whatsapp)?.replace(/\D/g, "") || null,
     precio_conversacion: numeroONulo(form?.precio_conversacion),
     precio_mensual: numeroONulo(form?.precio_mensual),
     entrevistas_incluidas: incluidas.error ? null : incluidas.valor,
   };
   const errores = {};
   if (incluidas.error) errores.entrevistas_incluidas = incluidas.error;
-  if (!MODOS.some((m) => m.valor === cuerpo.modo)) errores.modo = "Elige cómo funciona WhatsApp para esta empresa.";
-  if (cuerpo.modo === "propio") {
-    if (!cuerpo.zernio_account_id) errores.zernio_account_id = "Con número propio, escribe el ID de la conexión de Hades.";
-    if (!cuerpo.numero_whatsapp) errores.numero_whatsapp = "Con número propio, escribe el número de WhatsApp.";
-  }
-  if (cuerpo.numero_whatsapp && !/^\d{10,15}$/.test(cuerpo.numero_whatsapp)) errores.numero_whatsapp = "Escribe el número con lada, de 10 a 15 dígitos.";
+  if (!MODOS.some((m) => m.valor === cuerpo.modo)) errores.modo = "Elige si WhatsApp está encendido o apagado para esta empresa.";
+  else if (cuerpo.modo === "propio" && !conectada) errores.modo = "La empresa aún no conecta su WhatsApp. Lo conecta ella desde su bandeja de WhatsApp.";
   for (const campo of ["precio_conversacion", "precio_mensual"]) {
     const v = cuerpo[campo];
     if (v !== null && (!Number.isFinite(v) || v < 0)) errores[campo] = "Escribe un precio válido (0 o más).";
