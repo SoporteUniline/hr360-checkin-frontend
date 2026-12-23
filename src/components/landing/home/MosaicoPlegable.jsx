@@ -5,7 +5,7 @@
 // El HTML del servidor ya trae todas las tarjetas (buscadores y lectores de pantalla las tienen); sin JavaScript un
 // <noscript> las muestra todas. Al abrir, el foco pasa a la primera tarjeta que estaba oculta.
 import { useRef, useState } from "react";
-import { EVENTO_ABIERTO } from "./DatosVivos";
+import { EVENTO_ABIERTO } from "./DatosVivos.jsx";
 
 export default function MosaicoPlegable({ total, children }) {
   const [abierto, setAbierto] = useState(false);
@@ -20,12 +20,32 @@ export default function MosaicoPlegable({ total, children }) {
     });
   };
   return (
-    <div ref={caja} id="mz-todas" className={`mz-plegable${abierto ? " mz-abierto" : ""}`}>
+    <div
+      ref={caja}
+      id="mz-todas"
+      className={`mz-plegable${abierto ? " mz-abierto" : ""}`}
+    >
       {children}
       {abierto ? null : (
-        <button type="button" className="mz-vertodos" aria-expanded="false" aria-controls="mz-todas" onClick={abrir}>
+        <button
+          type="button"
+          className="mz-vertodos"
+          aria-expanded="false"
+          aria-controls="mz-todas"
+          onClick={abrir}
+        >
           Ver todos los módulos ({total})
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m6 9 6 6 6-6" />
+          </svg>
         </button>
       )}
     </div>
