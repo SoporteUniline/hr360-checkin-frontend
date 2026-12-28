@@ -22,9 +22,13 @@
 | 14–20 dic 2026 | YouTube ADAMIA | 3 subs | — | 414 | 2 | 0 | 0 | 0 | Shorts dolores: recibos 176, vacaciones 145 |
 | 14–20 dic 2026 | YouTube Uniline | ? | — | — | — | — | — | 0 | desconectada |
 
+| 21–27 dic 2026 | LinkedIn Diego | 16 | 25 / 43 | — | 1 | 0 | 0 | 0 | 3 posts; top: tablero RH (12 alcance) + comentario de Mohamed sin responder |
+| 21–27 dic 2026 | Resto | — | — | — | — | — | — | 0 | FB ADAMIA/Mamux/Uniline, LI ADAMIA, YT Uniline y YT ADAMIA desconectadas de Zernio desde 20–22 dic: sin publicaciones ni datos. Solo LinkedIn Diego activo |
+
 ## Meta seguidores (+1,000 al 14 feb 2027, sin YouTube)
 | Fecha | FB ADAMIA | FB Mamux | FB Uniline | LI ADAMIA | LI Diego | IG | Total | Meta ritmo | Estado |
 |---|---|---|---|---|---|---|---|---|---|
 | 14 dic (base) | 10 | 39 | 35 | 1 | 13 | — | 98 | 98 | — |
 | 14 dic (lunes) | 10 | 39 | 35 | 1 | 14 | — | 99 | 98 | arranque |
 | 21 dic (lunes) | 14* | 42* | 36* | 1? | 14 | — | ~107 | 223 | 🔴 atrás (-116); 5 cuentas desconectadas de Zernio |
+| 28 dic (lunes) | 14* | 42* | 36* | 1? | 16 | — | ~109 | 348 | 🔴 atrás (-239); 6 cuentas desconectadas desde 20–22 dic |
